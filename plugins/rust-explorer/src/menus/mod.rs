@@ -56,6 +56,16 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], shor
         let m = CreatePopupMenu();
         let add = |id: u32, glyph: &'static str, label: &str| menu::item(m, id as usize, glyph, label, false);
         let reuse = |id: u32, glyph: &'static str| if let Some(&(_, label)) = extra.iter().find(|e| e.0 == id) { add(id, glyph, label) };
+        let modern = ui::win11::enabled();
+        let menu_cut = (MENU_CUT, "\u{E8C6}", t!("Вырезать", "Cut", ar: "قص", ja: "切り取り", pt: "Recortar", zh: "剪切", es: "Cortar", de: "Ausschneiden", fr: "Couper", tw: "剪下", uk: "Вирізати", pl: "Wytnij"));
+        let menu_copy = (MENU_COPY, "\u{E8C8}", t!("Копировать", "Copy", ar: "نسخ", ja: "コピー", pt: "Copiar", zh: "复制", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", tw: "複製", uk: "Копіювати", pl: "Kopiuj"));
+        let menu_delete = (MENU_DELETE, "\u{E74D}", t!("Удалить", "Delete", ar: "حذف", ja: "削除", pt: "Excluir", zh: "删除", es: "Eliminar", de: "Löschen", fr: "Supprimer", tr: "Sil", tw: "刪除", uk: "Видалити", pl: "Usuń"));
+        if modern {
+            let mut top = vec![menu_cut, menu_copy];
+            if extra.iter().any(|e| e.0 == MENU_RENAME) { top.push((MENU_RENAME, "\u{E8AC}", rename_label())); }
+            top.extend([(share::MENU_SHARE_BASE, "\u{E72D}", share::label()), menu_delete]);
+            menu::bar(m, top);
+        }
         if paths.len() <= MOST || paths.iter().all(|p| p.is_file()) {
             add(MENU_OPEN, "\u{E8E5}", open_label());
         }
@@ -84,16 +94,16 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], shor
             add(MENU_LOCATION, "\u{E838}", t!("Открыть расположение файла", "Open file location", ar: "فتح موقع الملف", ja: "ファイルの場所を開く", pt: "Abrir local do arquivo", zh: "打开文件所在的位置", es: "Abrir ubicación del archivo", de: "Dateispeicherort öffnen", fr: "Ouvrir l’emplacement du fichier", tw: "開啟檔案位置", uk: "Відкрити розташування файлу", pl: "Otwórz lokalizację pliku"));
         }
         menu::sep(m);
-        add(MENU_CUT, "\u{E8C6}", t!("Вырезать", "Cut", ar: "قص", ja: "切り取り", pt: "Recortar", zh: "剪切", es: "Cortar", de: "Ausschneiden", fr: "Couper", tw: "剪下", uk: "Вирізати", pl: "Wytnij"));
-        add(MENU_COPY, "\u{E8C8}", t!("Копировать", "Copy", ar: "نسخ", ja: "コピー", pt: "Copiar", zh: "复制", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", tw: "複製", uk: "Копіювати", pl: "Kopiuj"));
+        if !modern { add(menu_cut.0, menu_cut.1, menu_cut.2); }
+        if !modern { add(menu_copy.0, menu_copy.1, menu_copy.2); }
         add(MENU_COPY_PATH, "\u{E71B}", copy_path_label());
         let share_entries = share::append_submenu(m, paths);
         if shortcut {
             add(MENU_SHORTCUT, "\u{E71B}", create_shortcut_label()); // Windows' own is in the long menu only (#1888)
             add(MENU_SHORTCUT_DESKTOP, "\u{E71B}", send_to_desktop_label());
         }
-        reuse(MENU_RENAME, "\u{E8AC}");
-        add(MENU_DELETE, "\u{E74D}", t!("Удалить", "Delete", ar: "حذف", ja: "削除", pt: "Excluir", zh: "删除", es: "Eliminar", de: "Löschen", fr: "Supprimer", tr: "Sil", tw: "刪除", uk: "Видалити", pl: "Usuń"));
+        if !modern { reuse(MENU_RENAME, "\u{E8AC}"); }
+        if !modern { add(menu_delete.0, menu_delete.1, menu_delete.2); }
         menu::sep(m);
         reuse(MENU_EXTRACT, "\u{E896}");
         reuse(MENU_ZIP, "\u{E8B7}");
@@ -105,6 +115,7 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], shor
         reuse(MENU_CALC_SIZE, "\u{E9D9}");
         reuse(MENU_CHECKSUM, "\u{E928}");
         add(MENU_PROPERTIES, "\u{E946}", properties_label());
+        if modern { menu::sep(m); }
         add(MENU_MORE, "\u{E712}", more_label());
         (menu::track_at(h, m, at) as u32, share_entries)
     }

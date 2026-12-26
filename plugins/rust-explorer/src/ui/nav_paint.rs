@@ -248,6 +248,7 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
             } else if nav_bar::hit(h, x) {
                 nav_bar::press(h, y);
             } else if let Some(i) = nav_row_at(y) {
+                if win11_tree::press(i, x) { return 0; }
                 if let Some(sec) = NAV.with_borrow(|n| n.get(i).and_then(|it| it.sec.filter(|_| it.path.as_os_str().is_empty() || x < sc(28)))) {
                     set_section_folded(sec, !section_folded(sec));
                     NAVHOT.set(-1);

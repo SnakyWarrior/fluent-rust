@@ -8,7 +8,7 @@ thread_local! { static ACTIVE: Cell<bool> = const { Cell::new(false) }; }
 pub(super) fn set_test_layout(on: bool) { ACTIVE.set(on); }
 pub(crate) fn enabled() -> bool { ACTIVE.get() }
 pub(crate) fn load() { ACTIVE.set(!place_file().with_file_name("classic-layout").is_file()); }
-pub(super) const HEIGHT: i32 = 136; // title strip, navigation row and command bar, DIP
+pub(super) const HEIGHT: i32 = 135; // title strip, navigation row and command bar, DIP
 pub(crate) fn title() -> &'static str {
     t!("Макет Windows 11", "Windows 11 layout", ar: "تخطيط Windows 11", ja: "Windows 11 レイアウト", pt: "Layout do Windows 11", zh: "Windows 11 布局", cs: "Rozložení Windows 11", es: "Diseño de Windows 11", de: "Windows 11-Layout", fr: "Disposition Windows 11", tr: "Windows 11 düzeni", tw: "Windows 11 版面配置", ko: "Windows 11 레이아웃", uk: "Макет Windows 11")
 }
@@ -220,7 +220,7 @@ pub(super) unsafe fn commands(dc: HDC, l: &Layout, can_back: bool, can_fwd: bool
     let mut seams = vec![l.view.right + sc(5)];
     if let Some(r) = l.cmds.get(6) { seams.push(r.right + sc(5)); }
     if let (Some(first), Some(last)) = (l.cmds.first(), l.cmds.get(4)) { seams.extend([first.left - sc(9), last.right + sc(8)]); }
-    for x in seams { fill(dc, rc(x, sc(96), x + 1, sc(128)), mix(pal().bg, pal().text, 0.1), 0); }
+    for x in seams { fill(dc, rc(x, sc(95), x + 1, sc(127)), mix(pal().bg, pal().text, 0.1), 0); }
     for (i, r) in l.cmds.iter().enumerate() {
         glow(dc, CMD + i as i32, *r, pal().bg, pal().hover, sc(8), hot == CMD + i as i32);
         two_tone(dc, CMD_GLYPHS[i], *r, TINT_CMDS[i], selected || i == 2 || i > 4);

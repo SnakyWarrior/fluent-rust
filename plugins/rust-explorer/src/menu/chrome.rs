@@ -18,13 +18,13 @@ pub(super) fn is_pad(e: &Entry) -> bool {
 }
 
 /// Height of one spacer row reported to the native menu layout through `WM_MEASUREITEM`.
-pub(super) fn pad_height() -> u32 { frame_inset() as u32 }
+pub(super) fn pad_height() -> u32 { (frame_inset() + if crate::ui::win11::enabled() { sc(2) } else { 0 }) as u32 }
 
 unsafe fn insert_pad(m: HMENU, pos: u32) {
     let mut e = Box::new(Entry {
         msaa_sig: 0xAA0D_F00D, msaa_len: 0, msaa_text: ptr::null(), label: vec![0u16; 1],
         glyph: "", checked: false, shell: false, default: false, bitmap: ptr::null_mut(), icon: None, width: None, checkmarks: [ptr::null_mut(); 2],
-        sep: false, sub: false, off: true,
+        sep: false, sub: false, off: true, marks: Cell::new(false),
     });
     e.msaa_text = e.label.as_ptr();
     let mut mi: MENUITEMINFOW = std::mem::zeroed();
@@ -49,6 +49,12 @@ unsafe fn pad_menu(m: HMENU) {
         let sub = GetSubMenu(m, pos as i32);
         if !sub.is_null() { pad_menu(sub); }
     }
+    let rows: Vec<_> = (0..count as u32).filter_map(|pos| {
+        let mut mi = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, fMask: MIIM_DATA, ..Default::default() };
+        (GetMenuItemInfoW(m, pos, 1, &mut mi) != 0).then(|| ours(ODT_MENU, mi.dwItemData)).flatten()
+    }).collect();
+    let marks = rows.iter().any(|e| e.checked);
+    for e in rows { e.marks.set(marks); }
     if count > 0 {
         let mut mi: MENUITEMINFOW = std::mem::zeroed();
         mi.cbSize = size_of::<MENUITEMINFOW>() as u32;

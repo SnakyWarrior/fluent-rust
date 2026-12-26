@@ -6,6 +6,8 @@ use super::*;
 pub const GALLERY: &str = "::{E88865EA-0E1C-4E20-9AA6-EDCD0212C87C}";
 const HOME: &str = "::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}";
 
+pub(super) const DRIVE_GLYPH: &str = "\u{EDA2}";
+
 /// The folder a row opens.
 pub fn nav_target(path: PathBuf) -> Option<PathBuf> { if path.as_os_str() == GALLERY { gallery_folder() } else { Some(path) } }
 
@@ -35,7 +37,7 @@ pub(super) fn rows(home_title: &str, home: PathBuf, drives: &[Drive]) -> (Vec<Na
     v.push(line());
     v.extend(crate::sh::portable_devices().into_iter().map(|d| item(d.clone(), Path::new(crate::sh::PORTABLE).join(d), "\u{E8EA}")));
     v.push(NavItem { sec: Some(Section::Drives), ..item(pc_label(), THIS_PC, "\u{E7F4}") });
-    if !section_folded(Section::Drives) { v.extend(drives.iter().map(|d| item(d.title.clone(), &d.root, "\u{EDA2}"))); }
+    if !section_folded(Section::Drives) { for d in drives { v.push(item(d.title.clone(), &d.root, DRIVE_GLYPH)); win11_tree::rows(Path::new(&d.root), &mut v); } }
     v.push(item(network_label(), NETWORK, "\u{E968}"));
     v.extend(wsl_distros().into_iter().map(|d| item(d.clone(), format!(r"\\wsl.localhost\{d}\"), "\u{E756}")));
     v.push(item(map_label(), MAPDRIVE, "\u{E710}"));
@@ -53,11 +55,11 @@ pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, 
     if tone > 0.001 { fill(dc, rc(sc(2), y, right, y + hgt), mix(pal().bg, pal().text, tone), sc(8)); }
     if here { fill(dc, rc(sc(2), y + sc(7), sc(5), y + hgt - sc(7)), accent(), sc(3)); }
     let (drive, room) = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(|d| (drive_icon(d), d.cap))).unzip();
-    let x = if drive.is_some() { sc(8) } else { 0 }; // the drives are inside This PC
+    let x = sc(8) * win11_tree::depth(it);
     let row = rc(x, y, right, y + hgt);
-    if let Some(sec) = it.sec {
+    if let Some(open) = it.sec.map(|s| !section_folded(s)).or_else(|| win11_tree::arrow(it)) {
         SelectObject(dc, kept_font(10, 400, winrust_common::style::icon_face()) as HFONT);
-        text(dc, if section_folded(sec) { "\u{E76C}" } else { "\u{E70D}" }, rc(sc(8), y, sc(26), y + hgt), pal().text, DT_CENTER);
+        text(dc, if open { "\u{E70D}" } else { "\u{E76C}" }, rc(x + sc(8), y, x + sc(26), y + hgt), pal().text, DT_CENTER);
     }
     let icon = drive.unwrap_or_else(|| nav_icons::icon(if i == 0 { Path::new(HOME) } else { &it.path }));
     if icon >= 0 { win11::folder_icon(dc, x + sc(42), y + hgt / 2, icon); } else {

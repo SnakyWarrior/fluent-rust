@@ -179,8 +179,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             // The Explorer list theme draws column lines in the body, but the rows painted above cover them. Draw the
             // dividers over the whole body so they pass over the rows too, aligned with the header separators.
             let cw = get_metrics().1;
-            let mut x = 0;
-            for w in cw.into_iter().filter(|_| !win11::enabled()) {
+            let mut x = 0; for w in cw.into_iter().filter(|_| !win11::enabled()) {
                 x += w;
                 if x > 1 && x < cr.right { fill(dc, rc(x - 1, top, x, cr.bottom), pal().line, 0); }
             }
@@ -220,9 +219,9 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 let st = c.try_borrow().ok()?;
                 let r = st.rows.get(i)?;
                 let fetch = (r.icon < 0 && !r.hdr).then(|| (st.dir.clone(), r.name.clone(), r.dir));
-                Some((r.name.clone(), r.dir, r.shown_time(), r.size, r.icon, r.hdr, fetch))
+                Some((r.name.clone(), r.dir, r.shown_time(), r.size, r.icon, r.hdr, r.faded, fetch))
             });
-            let Some((name, is_dir, time, size, mut icon, hdr, fetch)) = row else { return CDRF_DODEFAULT as isize };
+            let Some((name, is_dir, time, size, mut icon, hdr, faded, fetch)) = row else { return CDRF_DODEFAULT as isize };
             if let Some((dir, fname, fdir)) = fetch {
                 icon = icon_soon(GetParent(list), &dir, i, &fname, fdir);
             }
@@ -253,13 +252,14 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 fill(dc, rc(pill.left + 1, pill.top + 1, pill.right - 1, pill.bottom - 1), card, sc(10) - 2);
             } else if bg != base { fill(dc, pill, bg, card_round()); }
             if sel && !win11::enabled() { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
+            if win11::enabled() { key_frame(dc, list, i, pill, card); }
             if checks::on() && !drives && (sel || hot) { checks::draw(dc, checks::row_box(r.left, pill), sel); }
             // columns from the header widths cached in CDDS_PREPAINT (left of the row = minus the horizontal scroll)
             let (_, cw, himl, iw, ih) = get_metrics();
             let x = [r.left, r.left + cw[0], r.left + cw[0] + cw[1], r.left + cw[0] + cw[1] + cw[2]];
             let seen = |r: RECT| RectVisible(dc, &r) != 0; // a dragged divider repaints only what is right of it
             let icon_seen = icon >= 0 && seen(rc(0, r.top, x[0] + icon_x() + iw, r.bottom));
-            if icon_seen && clip == clipcue::CUT { draw_dimmed(himl, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, iw, ih); } // a cut file waits half-faded, like in Explorer
+            if icon_seen && (faded || clip == clipcue::CUT) { draw_dimmed(himl, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, iw, ih); } // a cut file waits half-faded, like in Explorer
             else if icon_seen { ImageList_Draw(himl as _, icon, dc, x[0] + icon_x(), (pill.top + pill.bottom - ih) / 2, ILD_TRANSPARENT); }
             let (f_name, f_det) = list_fonts();
             SetBkMode(dc, TRANSPARENT as i32);

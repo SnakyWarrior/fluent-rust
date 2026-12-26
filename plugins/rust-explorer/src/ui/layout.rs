@@ -106,13 +106,13 @@ pub(crate) fn layout(cw: i32, n: usize) -> Layout {
 fn title_layout(cw: i32, n: usize) -> Layout {
     let active = ST.with(|s| s.try_borrow().map_or(0, |s| s.active));
     let TabStrip { tabs, close, prev: tabs_prev, next: tabs_next, plus, first: tab_first, visible: tab_visible } = layout_tabs(cw, n, active);
-    let btn = |i| rc(sc(9 + i * 48), sc(48), sc(45 + i * 48), sc(80));
+    let btn = |i| rc(sc(9 + i * 48), sc(47), sc(45 + i * 48), sc(79));
     let reload = btn(3);
-    let search = rc(cw - sc(11) - (cw * 47 / 200).clamp(sc(100), sc(420)), sc(48), cw - sc(11), sc(80));
-    let pill = rc(sc(201), sc(48), search.left - sc(8), sc(80));
+    let search = rc(cw - sc(11) - (cw * 47 / 200).clamp(sc(100), sc(420)), sc(47), cw - sc(11), sc(79));
+    let pill = rc(sc(201), sc(47), search.left - sc(8), sc(79));
     let (can_new, drives) = ST.with(|s| s.try_borrow().map_or((false, false), |s| (can_create(&s.dir), this_pc(&s.dir))));
     let empty = rc(0, 0, 0, 0);
-    let command = |x, w| rc(x, sc(96), x + w, sc(128));
+    let command = |x, w| rc(x, sc(95), x + w, sc(127));
     let new = if can_new { command(sc(9), new_button_w()) } else { empty };
     let mut x = if can_new { new.right + sc(16) } else { sc(8) };
     // a menu button: its sign, its name and the arrow

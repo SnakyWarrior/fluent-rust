@@ -155,7 +155,7 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
             4 => nav(h, true),
             5 => nav(h, false),
             6 => { if let Some(p) = up_target(&cur_dir()) { go(h, p) } }
-            7 => { clear_shares(); forget_sizes(); rowicons::refresh_types(); thumbicons::clear_cache(); ui::nav_refresh(); if ui::recent() { show_recent(h) } else { reload_kept(h) } }
+            7 => { clear_shares(); forget_sizes(); ui::reread(); rowicons::refresh_types(); thumbicons::clear_cache(); ui::nav_refresh(); if ui::recent() { show_recent(h) } else { reload_kept(h) } }
             8 => viewmode::drop_down(h),
             9 => search_focus(),
             10..=14 => {
@@ -198,6 +198,7 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 unsafe { InvalidateRect(tab, ptr::null(), 0); }
             }
             33 => ui::sort_menu(h),
+            34 => ui::take_tree(), // the folders below an arrow in the left pane were read
             31 => { let (_, _, paths) = selected(); if !paths.is_empty() && !in_zip() { share::execute(h, share::MENU_SHARE_BASE, &share::build_entries(&paths), &paths); } }
             26 => details::toggle(h), // the toolbar's details pane button
             27 => tab_move((lp as usize) & 0xffff, ((lp as usize) >> 16) & 0xffff), // a tab was dragged to a new place on the bar
@@ -285,7 +286,7 @@ fn utf16_prefix_len(s: &str, limit: usize) -> usize {
 #[test]
 fn a_rename_lands_on_its_own_row_when_the_rows_moved_meanwhile() {
     let dir = Path::new(r"C:\folder");
-    let row = |name: &str| Row { display_date: None, name: name.into(), dir: false, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: 0 };
+    let row = |name: &str| Row { display_date: None, faded: false, name: name.into(), dir: false, size: 0, time: 0, icon: -1, thumb: -2, hdr: false, grp: 0 };
     ST.with_borrow_mut(|st| { st.dir = dir.into(); st.rows = ["b.txt", "c.txt"].map(row).into(); }); // a.txt above them was deleted while the question was open
     let names = || ST.with_borrow(|st| st.rows.iter().map(|r| r.name.clone()).collect::<Vec<_>>());
     unsafe { renamed(ptr::null_mut(), "b.txt", &dir.join("b.txt"), "c (2).txt", dir, false) };

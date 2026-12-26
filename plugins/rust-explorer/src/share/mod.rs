@@ -82,10 +82,11 @@ pub unsafe fn append_submenu(parent_menu: HMENU, paths: &[PathBuf]) -> Vec<Share
         if e.sep_before { unsafe { menu::sep(sub) }; }
         unsafe { menu::item(sub, e.id as usize, e.glyph, &e.label, false) };
     }
-    let lbl = t!("Поделиться", "Share", ar: "مشاركة", ja: "共有", pt: "Compartilhar", zh: "分享", es: "Compartir", de: "Teilen", fr: "Partager", tr: "Paylaş", tw: "分享", ko: "공유", uk: "Поділитися", pl: "Udostępnij");
-    unsafe { menu::submenu(parent_menu, "\u{E72D}", lbl, sub) };
+    unsafe { menu::submenu(parent_menu, "\u{E72D}", label(), sub) };
     entries
 }
+
+pub fn label() -> &'static str { t!("Поделиться", "Share", ar: "مشاركة", ja: "共有", pt: "Compartilhar", zh: "分享", es: "Compartir", de: "Teilen", fr: "Partager", tr: "Paylaş", tw: "分享", ko: "공유", uk: "Поділитися", pl: "Udostępnij") }
 
 pub fn is_share_id(id: u32) -> bool { (MENU_SHARE_BASE..=MENU_SHARE_MAX).contains(&id) }
 

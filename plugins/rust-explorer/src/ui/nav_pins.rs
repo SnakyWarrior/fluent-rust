@@ -61,7 +61,7 @@ pub(crate) unsafe fn timer_precise(on: bool) {
 pub(crate) fn nav_w_cur() -> i32 {
     let w = NAV_W_CUR.get();
     if w >= 0 { return w; }
-    let loaded = places::load_nav_w().unwrap_or(NAV_W).clamp(NAV_MIN_W, NAV_MAX_W);
+    let loaded = places::load_nav_w().or_else(explorer_pane_w).unwrap_or(NAV_W).clamp(NAV_MIN_W, NAV_MAX_W);
     NAV_W_CUR.set(loaded);
     loaded
 }

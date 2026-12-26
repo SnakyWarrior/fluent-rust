@@ -6,6 +6,8 @@ use std::{cell::{Cell, RefCell}, path::PathBuf, ptr};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Controls::*, WindowsAndMessaging::*}};
 
 pub(crate) mod assets;
+mod bar;
+pub use bar::bar;
 mod chrome; // custom frame padding and rounded-region trim
 
 mod draw;
@@ -27,6 +29,7 @@ struct Entry {
     sep: bool,
     sub: bool,
     off: bool, // greyed out: shown, but nothing to do now
+    marks: Cell<bool>, // Windows 11 layout: a row of this menu is checked, so every row leaves room for the mark
 }
 
 thread_local! {
@@ -52,7 +55,7 @@ unsafe fn insert(m: HMENU, id: usize, label: &str, glyph: &'static str, checked:
 #[allow(clippy::too_many_arguments)]
 unsafe fn insert_as(m: HMENU, id: usize, label: &str, glyph: &'static str, checked: bool, sep: bool, sub: HMENU, off: bool) {
     let label: Vec<u16> = label.encode_utf16().chain([0]).collect();
-    let mut e = Box::new(Entry { msaa_sig: 0xAA0D_F00D, msaa_len: label.len() as u32 - 1, msaa_text: ptr::null(), label, glyph, checked, shell: false, default: false, bitmap: ptr::null_mut(), icon: None, width: None, checkmarks: [ptr::null_mut(); 2], sep, sub: !sub.is_null(), off });
+    let mut e = Box::new(Entry { msaa_sig: 0xAA0D_F00D, msaa_len: label.len() as u32 - 1, msaa_text: ptr::null(), label, glyph, checked, shell: false, default: false, bitmap: ptr::null_mut(), icon: None, width: None, checkmarks: [ptr::null_mut(); 2], sep, sub: !sub.is_null(), off, marks: Cell::new(false) });
     e.msaa_text = e.label.as_ptr();
     let mut mi: MENUITEMINFOW = std::mem::zeroed();
     mi.cbSize = size_of::<MENUITEMINFOW>() as u32;
@@ -109,7 +112,8 @@ pub unsafe fn track(h: HWND, m: HMENU) -> i32 {
 
 pub unsafe fn track_at(h: HWND, m: HMENU, at: Option<POINT>) -> i32 {
     chrome::prepare(m);
-    let bg = CreateSolidBrush(pal().bg);
+    let bg = CreateSolidBrush(draw::back());
+    let _watch = bar::Watch::new(m);
     let mut info: MENUINFO = std::mem::zeroed();
     info.cbSize = size_of::<MENUINFO>() as u32;
     info.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
@@ -130,7 +134,7 @@ pub unsafe fn track_at(h: HWND, m: HMENU, at: Option<POINT>) -> i32 {
     DestroyMenu(m);
     DeleteObject(bg as _);
     ITEMS.with_borrow_mut(|v| v.clear());
-    id
+    bar::picked(id)
 }
 
 /// The HMENU stays alive while the Shell invokes its verb. Keep every item payload and brush alive with it.
@@ -143,7 +147,7 @@ impl Popup {
     pub fn new(menu: HMENU) -> Self { Self { menu, brush: None } }
 
     pub unsafe fn apply_shell_theme(&mut self) {
-        let bg = CreateSolidBrush(pal().bg);
+        let bg = CreateSolidBrush(draw::back());
         if bg.is_null() { return; }
         let info = MENUINFO {
             cbSize: size_of::<MENUINFO>() as u32,
@@ -194,7 +198,7 @@ pub unsafe fn init_shell_popup(m: HMENU) {
         if !sep && mi.cch == 0 { continue; }
         let mut label = vec![0; mi.cch as usize + 1];
         if !sep && GetMenuStringW(m, pos, label.as_mut_ptr(), label.len() as i32, MF_BYPOSITION) == 0 { continue; }
-        let e = Box::new(Entry { off: false,
+        let e = Box::new(Entry { off: false, marks: Cell::new(false),
             msaa_sig: 0xAA0D_F00D, msaa_len: label.len() as u32 - 1, msaa_text: label.as_ptr(), label,
             glyph: match mi.wID {
                 crate::MENU_ZIP => "\u{E8B7}",
@@ -219,6 +223,20 @@ pub unsafe fn init_shell_popup(m: HMENU) {
         if SetMenuItemInfoW(m, pos, 1, &mi) != 0 {
             ITEMS.with_borrow_mut(|v| v.push(e));
         }
+    }
+}
+
+/// Moves the first `n` rows behind all the others.
+pub unsafe fn to_end(m: HMENU, n: i32) {
+    for _ in 0..n {
+        let mut mi = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, fMask: MIIM_FTYPE | MIIM_ID | MIIM_DATA | MIIM_STATE | MIIM_SUBMENU, ..Default::default() };
+        if GetMenuItemInfoW(m, 0, 1, &mut mi) == 0 { return; }
+        if let Some(e) = ours(ODT_MENU, mi.dwItemData).filter(|e| !e.sep) {
+            mi.fMask |= MIIM_STRING;
+            (mi.dwTypeData, mi.cch) = (e.msaa_text.cast_mut(), e.msaa_len);
+        }
+        RemoveMenu(m, 0, MF_BYPOSITION); // leaves the row's submenu alone
+        InsertMenuItemW(m, GetMenuItemCount(m) as u32, 1, &mi);
     }
 }
 
@@ -283,6 +301,21 @@ unsafe fn bitmap_info(bitmap: HBITMAP) -> Option<BITMAP> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rows_move_behind_the_others_with_their_submenus() {
+        unsafe {
+            let (m, sub) = (CreatePopupMenu(), CreatePopupMenu());
+            submenu(m, "", "New", sub);
+            item(m, 2, "", "Paste", false);
+            item(m, 3, "", "View", false);
+            to_end(m, 2);
+            assert_eq!([GetMenuItemID(m, 0), GetMenuItemID(m, 2)], [3, 2]);
+            assert_eq!(GetSubMenu(m, 1), sub);
+            DestroyMenu(m);
+            ITEMS.with_borrow_mut(Vec::clear);
+        }
+    }
 
     #[test]
     fn secondary_popup_measures_rows_at_its_own_scale() {

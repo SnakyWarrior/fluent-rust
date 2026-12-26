@@ -37,7 +37,7 @@ pub(crate) static BIN_FULL: std::sync::atomic::AtomicU8 = std::sync::atomic::Ato
 thread_local! { pub(crate) static BIN_SHOWN: std::cell::Cell<u8> = const { std::cell::Cell::new(0) }; }
 pub(crate) const SIZE_UNKNOWN: u64 = u64::MAX; // a folder whose size the background walk has not found yet
 #[derive(Clone)]
-pub(crate) struct Row { pub(crate) display_date: Option<u64>, pub(crate) name: String, pub(crate) dir: bool, pub(crate) size: u64, pub(crate) time: u64, pub(crate) icon: i32, pub(crate) thumb: i32, pub(crate) hdr: bool, pub(crate) grp: i32 } // size: SIZE_UNKNOWN = folder size not known yet; time: FILETIME ticks; thumb: -2 not asked, -1 asked, >=0 image-list index; grp: group number, -1 when not grouped (0..7 by date)
+pub(crate) struct Row { pub(crate) display_date: Option<u64>, pub(crate) name: String, pub(crate) dir: bool, pub(crate) faded: bool, pub(crate) size: u64, pub(crate) time: u64, pub(crate) icon: i32, pub(crate) thumb: i32, pub(crate) hdr: bool, pub(crate) grp: i32 } // size: SIZE_UNKNOWN = folder size not known yet; time: FILETIME ticks; thumb: -2 not asked, -1 asked, >=0 image-list index; grp: group number, -1 when not grouped (0..7 by date)
 
 impl Row {
     // The disk time remains the identity used by the folder size cache and rename handling.
@@ -113,12 +113,19 @@ pub(crate) fn toggle_show_hidden_at(flag: &AtomicBool, path: &Path) -> bool {
     on
 }
 
+const WINDOWS: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+
 pub(crate) fn load_show_hidden() {
+    if ui::by_default() { // the Windows 11 layout shares Explorer's own switches
+        SHOW_HIDDEN.store(winrust_common::reg::get_dword(WINDOWS, "Hidden") == Some(1), Relaxed);
+        return SHOW_SYSTEM.store(winrust_common::reg::get_dword(WINDOWS, "ShowSuperHidden") == Some(1), Relaxed);
+    }
     load_show_hidden_from(&SHOW_HIDDEN, &show_hidden_marker());
     load_show_hidden_from(&SHOW_SYSTEM, &show_system_marker());
 }
 
 pub(crate) fn toggle_show_hidden() {
+    if ui::by_default() { let on = !SHOW_HIDDEN.fetch_xor(true, Relaxed); winrust_common::reg::set_dword(WINDOWS, "Hidden", if on { 1 } else { 2 }); return; }
     toggle_show_hidden_at(&SHOW_HIDDEN, &show_hidden_marker());
 }
 
@@ -128,6 +135,7 @@ pub(crate) static SHOW_SYSTEM: AtomicBool = AtomicBool::new(false);
 fn show_system_marker() -> PathBuf { mixed_marker().with_file_name("show-system") }
 
 pub(crate) fn toggle_show_system() {
+    if ui::by_default() { let on = !SHOW_SYSTEM.fetch_xor(true, Relaxed); winrust_common::reg::set_dword(WINDOWS, "ShowSuperHidden", on as u32); return; }
     toggle_show_hidden_at(&SHOW_SYSTEM, &show_system_marker());
 }
 
@@ -143,7 +151,7 @@ pub(crate) const TAB_MOVE_MAGIC: usize = 0x5258_544D; // WM_COPYDATA's dwData fo
 
 pub(crate) fn row(name: String, m: Option<&fs::Metadata>) -> Row {
     let dir = m.is_some_and(|m| m.is_dir());
-    Row { display_date: None, name, dir, size: if dir && !desk() { SIZE_UNKNOWN } else { m.map_or(0, |m| m.len()) }, time: m.map_or(0, |m| m.last_write_time()), icon: -1, thumb: -2, hdr: false, grp: -1 }
+    Row { display_date: None, faded: false, name, dir, size: if dir && !desk() { SIZE_UNKNOWN } else { m.map_or(0, |m| m.len()) }, time: m.map_or(0, |m| m.last_write_time()), icon: -1, thumb: -2, hdr: false, grp: -1 }
 }
 
 // ---------- grouping by date ("Group by date" in the folder's menu): Today, Yesterday, Earlier this week, ... ----------

@@ -97,7 +97,7 @@ pub(crate) fn nav_clamp(cur: i32, by: i32, content: i32, view: i32) -> i32 {
 }
 
 /// The space above the first row.
-pub(crate) fn nav_top() -> i32 { sc(if win11::enabled() { 6 } else { 8 }) }
+pub(crate) fn nav_top() -> i32 { sc(if win11::enabled() { 5 } else { 8 }) }
 
 /// The height of all the rows with the space around them (px).
 pub(crate) fn nav_content() -> i32 {

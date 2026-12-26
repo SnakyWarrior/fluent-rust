@@ -26,6 +26,21 @@ pub(crate) fn set_option_in(dir: &Path, file: &str, on: bool) {
     }
 }
 
+/// The width of the left pane in Windows' own Explorer, until it is dragged here.
+pub(super) fn explorer_pane_w() -> Option<i32> {
+    if !by_default() { return None; }
+    let v = reg::values(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules\GlobalSettings\Sizer").into_iter().find(|v| v.0 == "PageSpaceControlSizer")?.2;
+    Some(i32::from_le_bytes(v.get(..4)?.try_into().ok()?))
+}
+
+/// An accent outline round the row the keyboard is on, once a key was used in the window.
+pub(super) unsafe fn key_frame(dc: HDC, list: HWND, i: usize, card: RECT, bg: u32) {
+    let hides = SendMessageW(list, WM_QUERYUISTATE, 0, 0) as u32 & UISF_HIDEFOCUS != 0;
+    if hides || GetFocus() != list || SendMessageW(list, LVM_GETITEMSTATE, i, LVIS_FOCUSED as isize) == 0 { return; }
+    fill(dc, card, accent(), card_round());
+    fill(dc, rc(card.left + sc(2), card.top + sc(2), card.right - sc(2), card.bottom - sc(2)), bg, card_round() - sc(2));
+}
+
 /// The accent Explorer paints with: the second lighter shade of the Windows accent on dark, the first darker one on light.
 /// shortcut: read once per window process, re-read on WM_DWMCOLORIZATIONCOLORCHANGED if a live accent change matters.
 pub(crate) fn accent() -> u32 {
@@ -41,7 +56,7 @@ fn shades(palette: &[u8]) -> Option<[u32; 2]> {
 }
 
 /// Where a 16 px command glyph is painted in the accent: boxes `[left, top, right, bottom]` in its own 16 x 16 square.
-pub(super) type Tint = &'static [[i32; 4]];
+pub(crate) type Tint = &'static [[i32; 4]];
 pub(super) const TINT_NEW: Tint = &[[4, 4, 12, 12]];
 pub(super) const TINT_SORT: Tint = &[[8, 0, 17, 16]];
 pub(super) const TINT_SIDE: Tint = &[[10, 0, 16, 16]];
@@ -49,8 +64,17 @@ pub(super) const TINT_SHARE: Tint = &[[4, 0, 17, 11]];
 /// Cut, copy, paste, rename, delete, PowerShell, PowerShell as administrator.
 pub(super) const TINT_CMDS: [Tint; 7] = [&[[0, 9, 16, 17]], &[[5, 0, 16, 12]], &[[6, 5, 16, 17]], &[[3, 4, 8, 12], [8, 0, 13, 17]], &[], &[[2, 5, 8, 12]], &[[8, 7, 17, 17]]];
 
+/// The same glyphs in a menu.
+pub(crate) fn tint_of(glyph: &str) -> Tint {
+    match glyph {
+        "\u{E8CB}" => TINT_SORT,
+        "\u{E72D}" => TINT_SHARE,
+        _ => CMD_GLYPHS.iter().position(|&g| g == glyph).map_or(&[], |i| TINT_CMDS[i]),
+    }
+}
+
 /// A command glyph in the middle of `r` (its font is selected): `ink`, and the accent inside `tint`.
-pub(super) unsafe fn two_tone(dc: HDC, glyph: &str, r: RECT, tint: Tint, enabled: bool) {
+pub(crate) unsafe fn two_tone(dc: HDC, glyph: &str, r: RECT, tint: Tint, enabled: bool) {
     let ink = if enabled { pal().text } else { off() };
     if tint.is_empty() { return text(dc, glyph, r, ink, DT_CENTER); }
     let (x, y) = ((r.left + r.right - sc(16)) / 2, (r.top + r.bottom - sc(16)) / 2);

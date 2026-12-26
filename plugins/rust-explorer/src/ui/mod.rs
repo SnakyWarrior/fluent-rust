@@ -40,8 +40,10 @@ pub(crate) mod nav_icons;
 pub(crate) mod fitted;
 mod win11_look;
 mod win11_side;
+mod win11_tree;
 pub(crate) use win11_look::*;
 pub use win11_side::{GALLERY, nav_target};
+pub use win11_tree::{reread, take as take_tree};
 #[cfg(test)]
 mod tests;
 

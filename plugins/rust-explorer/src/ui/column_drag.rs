@@ -103,7 +103,7 @@ pub(crate) unsafe extern "system" fn hdr_sub(h: HWND, m: u32, wp: WPARAM, lp: LP
         HDM_LAYOUT if win11::enabled() => {
             let done = DefSubclassProc(h, m, wp, lp);
             let l = &*(lp as *const HDLAYOUT);
-            if done != 0 && !l.prc.is_null() && !l.pwpos.is_null() { (*l.prc).top += sc(4); (*l.pwpos).cy += sc(4); }
+            if done != 0 && !l.prc.is_null() && !l.pwpos.is_null() { (*l.prc).top += sc(5); (*l.pwpos).cy += sc(5); }
             return done;
         }
         WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {

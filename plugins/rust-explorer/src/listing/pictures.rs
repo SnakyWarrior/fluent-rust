@@ -268,7 +268,7 @@ mod tests {
         assert_eq!(at(r"D:\photos\new.png"), None);
     }
 
-    fn row(name: &str, time: u64, thumb: i32) -> Row { Row { display_date: None, name: name.into(), dir: false, size: 1, time, icon: -1, thumb, hdr: false, grp: -1 } }
+    fn row(name: &str, time: u64, thumb: i32) -> Row { Row { display_date: None, faded: false, name: name.into(), dir: false, size: 1, time, icon: -1, thumb, hdr: false, grp: -1 } }
 
     #[test]
     fn unchanged_files_keep_their_pictures_and_the_other_places_are_free() {
