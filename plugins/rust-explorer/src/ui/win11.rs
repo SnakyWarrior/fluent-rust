@@ -7,7 +7,7 @@ thread_local! { static ACTIVE: Cell<bool> = const { Cell::new(false) }; }
 #[cfg(test)]
 pub(super) fn set_test_layout(on: bool) { ACTIVE.set(on); }
 pub(crate) fn enabled() -> bool { ACTIVE.get() }
-pub(crate) fn load() { ACTIVE.set(place_file().with_file_name("win11-layout").is_file()); }
+pub(crate) fn load() { ACTIVE.set(!place_file().with_file_name("classic-layout").is_file()); }
 pub(super) const HEIGHT: i32 = 136; // title strip, navigation row and command bar, DIP
 pub(crate) fn title() -> &'static str {
     t!("Макет Windows 11", "Windows 11 layout", ar: "تخطيط Windows 11", ja: "Windows 11 レイアウト", pt: "Layout do Windows 11", zh: "Windows 11 布局", cs: "Rozložení Windows 11", es: "Diseño de Windows 11", de: "Windows 11-Layout", fr: "Disposition Windows 11", tr: "Windows 11 düzeni", tw: "Windows 11 版面配置", ko: "Windows 11 레이아웃", uk: "Макет Windows 11")
@@ -15,7 +15,7 @@ pub(crate) fn title() -> &'static str {
 
 pub(crate) fn toggle(h: HWND) {
     if desk() { return; }
-    flip_marker(&place_file().with_file_name("win11-layout"));
+    flip_marker(&place_file().with_file_name("classic-layout"));
     load();
     NEW_W.set(0);
     CAP_DOWN.set(0);
@@ -24,6 +24,8 @@ pub(crate) fn toggle(h: HWND) {
     SCOPE_RECT.set(RECT::default());
     unsafe {
         prepare_browser_frame(h);
+        restyle(h); // fonts, row height and columns are the layout's own
+        nav_refresh();
         let mut r = RECT::default();
         GetClientRect(h, &mut r);
         layout_children(r.right, r.bottom);
@@ -68,7 +70,7 @@ thread_local! {
 }
 
 fn caption_rect(cw: i32, index: i32) -> RECT {
-    rc(cw - sc(46 * index), 0, cw - sc(46 * (index - 1)), sc(38))
+    rc(cw - sc(46 * index), 0, cw - sc(46 * (index - 1)), sc(29))
 }
 
 // Keep the system resize borders. Blank tab-strip space and caption buttons
@@ -80,7 +82,7 @@ pub(crate) unsafe fn window_frame(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> Op
             let r = lp as *mut RECT;
             let old = *r;
             DefWindowProcW(h, m, wp, lp);
-            (*r).top = old.top + if IsZoomed(h) != 0 { (*r).left - old.left } else { 1 };
+            (*r).top = old.top + if IsZoomed(h) != 0 { (*r).left - old.left } else { 1 }; // at 0 Windows draws its own buttons under ours
             Some(0)
         }
         WM_GETMINMAXINFO => {
@@ -173,24 +175,25 @@ pub(super) fn tab_display(path: &PathBuf) -> (String, i32) {
     root_display(path).unwrap_or_else(|| (label(path), folder_index()))
 }
 
-pub(super) unsafe fn dropdown(dc: HDC, key: i32, r: RECT, glyph: &str, title: &str) {
+pub(super) fn details_label() -> &'static str { t!("Сведения", "Details", ar: "التفاصيل", de: "Details", ja: "詳細", pt: "Detalhes", zh: "详细信息", es: "Detalles", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", uk: "Відомості") }
+
+/// A button with a sign and, where there is room, a name; all but the details pane's switch open a menu.
+unsafe fn dropdown(dc: HDC, key: i32, r: RECT, glyph: &str, tint: Tint, title: &str) {
     if r.right <= r.left { return; }
     let wide = r.right - r.left > sc(44);
     let toggle = key == SIDE;
-    let on = toggle && crate::details::enabled();
-    if on { fill(dc, r, pal().active, sc(8)); }
+    if toggle && crate::details::enabled() { fill(dc, r, pal().active, sc(8)); }
     glow(dc, key, r, pal().bg, pal().hover, sc(8), HOT.get() == key);
     let old = SelectObject(dc, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT);
-    text(dc, glyph, if wide { rc(r.left, r.top, r.left + sc(34), r.bottom) } else { r }, if on { pal().accent } else { pal().text }, DT_CENTER);
+    let sign = if wide { rc(r.left, r.top, r.left + sc(34), r.bottom) } else { r };
+    if glyph.is_empty() { lines(dc, sign, 16, 4, pal().text); } else { two_tone(dc, glyph, sign, tint, true); }
     if wide {
-        let end = if toggle { r.right } else { r.right - sc(20) };
-        SelectObject(dc, kept_font(14, 400, ui_face()) as HFONT);
-        let mut label = rc(r.left + sc(34), r.top, end, r.bottom);
-        text(dc, title, label, pal().text, DT_LEFT);
+        SelectObject(dc, kept_font(12, 400, ui_face()) as HFONT);
+        let end = r.left + sc(34) + label_width(dc, title);
+        text(dc, title, rc(r.left + sc(34), r.top, r.right, r.bottom), pal().text, DT_LEFT);
         if !toggle {
-            DrawTextW(dc, w(title).as_ptr(), -1, &mut label, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
-            SelectObject(dc, kept_font(10, 400, winrust_common::style::icon_face()) as HFONT);
-            text(dc, "\u{E70D}", rc(label.right.min(end), r.top, label.right.min(end) + sc(20), r.bottom), pal().text, DT_CENTER);
+            SelectObject(dc, kept_font(8, 400, winrust_common::style::icon_face()) as HFONT);
+            text(dc, "\u{E70D}", rc(end, r.top, end + sc(20), r.bottom), pal().text, DT_CENTER);
         }
     }
     SelectObject(dc, old);
@@ -199,27 +202,28 @@ pub(super) unsafe fn dropdown(dc: HDC, key: i32, r: RECT, glyph: &str, title: &s
 pub(super) unsafe fn commands(dc: HDC, l: &Layout, can_back: bool, can_fwd: bool, focused: bool, query: Option<&str>, folder: &str) {
     let hot = HOT.get();
     let f_glyph = kept_font(16, 400, winrust_common::style::icon_face()) as HFONT;
+    let f_nav = kept_font(14, 400, winrust_common::style::icon_face()) as HFONT;
     let f_txt = kept_font(14, 400, ui_face()) as HFONT;
-    let list = ST.with(|s| s.try_borrow().map_or(ptr::null_mut(), |s| s.list));
+    let (list, thumbs) = ST.with(|s| s.try_borrow().map_or((ptr::null_mut(), false), |s| (s.list, s.thumbs)));
     let selected = !list.is_null() && SendMessageW(list, LVM_GETSELECTEDCOUNT, 0, 0) > 0;
-    // toolbar buttons
     SelectObject(dc, f_glyph);
-    for (k, r, g, enabled) in [(BACK, l.back, "\u{E72B}", can_back), (FWD, l.fwd, "\u{E72A}", can_fwd), (UP, l.up, "\u{E74A}", true), (RELOAD, l.reload, "\u{E72C}", true), (SHARE, l.share, "\u{E72D}", selected), (MORE, l.more, "\u{E712}", true)] {
+    for (k, r, g, tint, enabled) in [(BACK, l.back, "\u{E72B}", &[][..], can_back), (FWD, l.fwd, "\u{E72A}", &[], can_fwd), (UP, l.up, "\u{E74A}", &[], true), (RELOAD, l.reload, "\u{E72C}", &[], true), (SHARE, l.share, "\u{E72D}", TINT_SHARE, selected), (MORE, l.more, "\u{E712}", &[], true)] {
+        if r.right <= r.left { continue; }
         if enabled { glow(dc, k, r, pal().bg, pal().hover, sc(8), hot == k); }
-        text(dc, g, r, if enabled { pal().text } else { off() }, DT_CENTER);
+        SelectObject(dc, if r.top < sc(88) { f_nav } else { f_glyph });
+        two_tone(dc, g, r, tint, enabled);
     }
-    dropdown(dc, NEW, l.new, "\u{E710}", new_label());
-    dropdown(dc, SORT, l.sort, "\u{E8CB}", tip_text(SORT));
-    dropdown(dc, VIEW, l.view, "\u{E8FD}", viewmode::title());
-    dropdown(dc, SIDE, l.side, "\u{E8A1}", t!("Сведения", "Details", ar: "التفاصيل", de: "Details", ja: "詳細", pt: "Detalhes", zh: "详细信息", es: "Detalles", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", uk: "Відомості"));
-    if let Some(first) = l.cmds.first() {
-        for x in [first.left - sc(10), l.sort.left - sc(12)] {
-            fill(dc, rc(x, sc(102), x + 1, sc(122)), pal().line, 0);
-        }
-    }
+    dropdown(dc, NEW, l.new, "\u{ECC8}", TINT_NEW, new_label());
+    dropdown(dc, SORT, l.sort, "\u{E8CB}", TINT_SORT, tip_text(SORT));
+    dropdown(dc, VIEW, l.view, if thumbs { "\u{E80A}" } else { "" }, &[], viewmode::title());
+    dropdown(dc, SIDE, l.side, "\u{E90D}", TINT_SIDE, details_label());
+    let mut seams = vec![l.view.right + sc(5)];
+    if let Some(r) = l.cmds.get(6) { seams.push(r.right + sc(5)); }
+    if let (Some(first), Some(last)) = (l.cmds.first(), l.cmds.get(4)) { seams.extend([first.left - sc(9), last.right + sc(8)]); }
+    for x in seams { fill(dc, rc(x, sc(96), x + 1, sc(128)), mix(pal().bg, pal().text, 0.1), 0); }
     for (i, r) in l.cmds.iter().enumerate() {
         glow(dc, CMD + i as i32, *r, pal().bg, pal().hover, sc(8), hot == CMD + i as i32);
-        text(dc, CMD_GLYPHS[i], *r, if selected || i == 2 { pal().text } else { off() }, DT_CENTER);
+        two_tone(dc, CMD_GLYPHS[i], *r, TINT_CMDS[i], selected || i == 2 || i > 4);
     }
 
     let typing = focused && asking();
@@ -228,13 +232,14 @@ pub(super) unsafe fn commands(dc: HDC, l: &Layout, can_back: bool, can_fwd: bool
         if active { fill(dc, rc(r.left + 1, r.bottom - sc(2), r.right - 1, r.bottom), pal().accent, sc(2)); }
     }
     let srch = l.search;
-    text(dc, "\u{E721}", rc(srch.right - sc(36), srch.top, srch.right, srch.bottom), pal().dim, DT_CENTER);
+    SelectObject(dc, kept_font(12, 400, winrust_common::style::icon_face()) as HFONT);
+    text(dc, "\u{E721}", rc(srch.right - sc(36), srch.top, srch.right, srch.bottom), pal().text, DT_CENTER);
     if !typing {
         SelectObject(dc, f_txt);
         let hint = format!("{} {}", tip_text(SEARCH), folder);
         let query = query.filter(|_| !recent());
-        text(dc, query.unwrap_or(&hint), rc(srch.left + sc(10), srch.top, srch.right - sc(36), srch.bottom), if query.is_some() { pal().text } else { pal().dim }, DT_LEFT);
+        text(dc, query.unwrap_or(&hint), rc(srch.left + sc(15), srch.top, srch.right - sc(36), srch.bottom), if query.is_some() { pal().text } else { pal().dim }, DT_LEFT);
     }
     SelectObject(dc, f_glyph);
-    text(dc, "\u{E7F8}", rc(l.pill.left + sc(6), l.pill.top, l.pill.left + sc(34), l.pill.bottom), pal().text, DT_CENTER);
+    text(dc, "\u{E7F4}", rc(l.pill.left + sc(7), l.pill.top, l.pill.left + sc(35), l.pill.bottom), pal().text, DT_CENTER);
 }

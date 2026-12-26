@@ -69,6 +69,7 @@ unsafe fn fill_flat(dc: HDC, r: RECT, c: u32, rad: i32) {
     if !br.is_null() { GdipFillPath(g, br as *mut GpBrush, path); }
     GdipDeletePath(path);
     GdipDeleteGraphics(g);
+    if win11::enabled() && c & 0x80_8080 == 0 { clear_alpha(dc, r); }
 }
 
 pub(crate) unsafe fn text(dc: HDC, s: &str, mut r: RECT, c: u32, flags: u32) {
@@ -119,7 +120,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
 
     let band = if winrust_common::style::style().light() { listbg() } else { mix(pal().bg, pal().text, 0.045) };
     if modern {
-        fill(dc, rc(0, sc(40), cr.right, sc(88)), band, 0);
+        if !own_bg() { fill(dc, rc(0, sc(40), cr.right, sc(88)), band, 0); }
         caption(dc, hwnd, cr.right);
     }
     // tabs
@@ -133,15 +134,10 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
         let base = mix(mix(mix(pal().bg, pal().hover, th), if modern { band } else { pal().active }, ta), pal().accent, 0.35 * p);
         let (picked, pulled) = drag.map_or((false, false), |d| (d.from == i, d.from == i && d.outside && (l.tabs.len() > 1 || !d.target.is_null())));
         // the dragged tab is dimmed in its old place (or lit while it is being pulled out into a new window)
-        fill(dc, *t, if pulled { mix(base, pal().accent, 0.45) } else if picked { mix(base, pal().bg, 0.55) } else { base }, sc(8));
+        let base = if pulled { mix(base, pal().accent, 0.45) } else if picked { mix(base, pal().bg, 0.55) } else { base };
+        if modern && on { tab_shape(dc, *t, base); } else { fill(dc, *t, base, sc(if modern { 16 } else { 8 })); }
         if modern {
-            if on { fill(dc, rc(t.left, t.bottom - sc(5), t.right, t.bottom), band, 0); }
-            SelectObject(dc, f_txt);
-            if t.right - t.left > sc(70) || (l.close[i].right == 0 && t.right - t.left >= sc(32)) {
-                folder_icon(dc, t.left + sc(20), (t.top + t.bottom) / 2, labels[i].1);
-                if let Some(c) = colors[i] { spot(dc, t.left + sc(26), t.bottom - sc(10), c); }
-                if t.right - t.left > sc(70) { text(dc, &labels[i].0, rc(t.left + sc(36), t.top, t.right - sc(30), t.bottom), pal().text, DT_LEFT); }
-            }
+            tab_face(dc, *t, l.close[i].right > 0, &labels[i], colors[i]);
         } else {
             if ta > 0.01 {
                 let half = sc(12).min((t.right - t.left) / 2);
@@ -187,7 +183,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     }
     if l.plus.right > l.plus.left {
         glow(dc, PLUS, l.plus, pal().bg, pal().hover, sc(6), hot == PLUS);
-        text(dc, "\u{E710}", l.plus, pal().dim, DT_CENTER);
+        text(dc, "\u{E710}", l.plus, if modern { pal().text } else { pal().dim }, DT_CENTER);
     }
 
     let focused = !edit.is_null() && GetFocus() == edit;
@@ -269,7 +265,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
                 parts.insert(0, (pc_label().into(), THIS_PC.into()));
             }
             let width = |s: &str| { let mut r = rc(0, 0, 0, 0); DrawTextW(dc, w(s).as_ptr(), -1, &mut r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX); r.right + sc(16) };
-            let chev = sc(18);
+            let chev = sc(if modern { 26 } else { 18 });
             SelectObject(dc, f_txt);
             let ws: Vec<i32> = parts.iter().map(|p| width(&p.0)).collect();
             // too long: drop parts from the left; a "..." part then opens the last one dropped
@@ -278,20 +274,17 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
             let mut shown: Vec<(String, PathBuf, i32)> = vec![];
             if first > 0 { shown.push(("\u{2026}".into(), parts[first - 1].1.clone(), width("\u{2026}"))); }
             shown.extend(parts[first..].iter().zip(&ws[first..]).map(|(p, &wd)| (p.0.clone(), p.1.clone(), wd)));
-            let mut x = x0;
+            let sign = |x: i32| { SelectObject(dc, if modern { kept_font(10, 400, winrust_common::style::icon_face()) as HFONT } else { f_small }); text(dc, "\u{E76C}", rc(x, t, x + chev, b), if modern { pal().text } else { mix(pal().dim, pill(), 0.3) }, DT_CENTER); };
+            let mut x = if modern { sign(x0); x0 + chev } else { x0 };
             let last = shown.len().saturating_sub(1);
             for (i, (label, path, wd)) in shown.into_iter().enumerate() {
                 let r = rc(x, t, (x + wd).min(x1), b);
                 glow(dc, CRUMB + i as i32, r, pill(), pal().hover, sc(8), hot == CRUMB + i as i32);
                 SelectObject(dc, f_txt);
-                text(dc, &label, r, pal().text, DT_CENTER);
+                text(dc, &label, r, if modern || i == last { pal().text } else { mix(pal().dim, pal().text, if hot == CRUMB + i as i32 { 1.0 } else { 0.35 }) }, DT_CENTER);
                 crumbs.push((r, path));
                 x = r.right;
-                if i < last {
-                    SelectObject(dc, f_small);
-                    text(dc, "\u{E76C}", rc(x, t, x + chev, b), mix(pal().dim, pill(), 0.3), DT_CENTER);
-                    x += chev;
-                }
+                if i < last || modern { sign(x); x += chev; }
             }
         }
     }

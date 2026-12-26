@@ -20,7 +20,7 @@ pub(super) unsafe fn picture(list: HWND, i: usize, cr: RECT) -> Option<RECT> {
 }
 
 /// Where a details row's icon starts, from the row's left edge: after its check box, if there are any.
-pub(crate) fn icon_x() -> i32 { sc(if checks::on() { 38 } else { 16 }) }
+pub(crate) fn icon_x() -> i32 { sc(match (win11::enabled(), checks::on()) { (true, on) => if on { 25 } else { 12 }, (_, true) => 38, _ => 16 }) }
 
 /// Draws the shortcut arrow over the visible .lnk/.url rows, after the list painted them: details rows keep their icon
 /// at the column's offset, the other views are asked for the icon's rect (scrolling, grouping, zoom).
@@ -63,14 +63,16 @@ pub(crate) mod checks {
     static ON: AtomicBool = AtomicBool::new(false);
     /// Present: folder windows show check boxes, as last picked.
     fn marker() -> std::path::PathBuf { crate::compact_marker().with_file_name("folder-checks") }
-    pub(crate) fn load() { ON.store(marker().exists(), Relaxed); }
+    /// The Windows 11 layout shares Explorer's own switch.
+    const WINDOWS: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+    pub(crate) fn load() { ON.store(if by_default() { winrust_common::reg::get_dword(WINDOWS, "AutoCheckSelect") == Some(1) } else { marker().exists() }, Relaxed); }
     #[cfg(test)]
     pub(crate) fn set(on: bool) { ON.store(on, Relaxed); }
     pub(crate) fn on() -> bool { ON.load(Relaxed) }
 
     /// Remembers the choice for the next windows; this one shows it at once.
     pub(crate) fn toggle() {
-        crate::flip_marker(&marker());
+        if by_default() { winrust_common::reg::set_dword(WINDOWS, "AutoCheckSelect", !on() as u32); } else { crate::flip_marker(&marker()); }
         load();
         let (main, grouped) = ST.with_borrow(|st| (st.main_list, st.glist));
         for l in [main, grouped] {
@@ -85,8 +87,9 @@ pub(crate) mod checks {
 
     /// The box of a details row that starts at `left`, on its card `pill`.
     pub(crate) fn row_box(left: i32, pill: RECT) -> RECT {
-        let (x, y) = (left + sc(14), (pill.top + pill.bottom - sc(PX)) / 2);
-        rc(x, y, x + sc(PX), y + sc(PX))
+        let (inset, px) = if win11::enabled() { (sc(10), sc(13)) } else { (sc(14), sc(PX)) };
+        let (x, y) = (left + inset, (pill.top + pill.bottom - px) / 2);
+        rc(x, y, x + px, y + px)
     }
 
     /// The box of item `i` in `list`, in any view; None = it has none.
@@ -108,7 +111,7 @@ pub(crate) mod checks {
     /// The box over the whole list, in the header `r` of the Name column; None = the list has no boxes.
     pub(crate) fn all_box(r: RECT) -> Option<RECT> {
         let files = ST.with(|c| c.try_borrow().is_ok_and(|st| !this_pc(&st.dir) || searching()));
-        (on() && files).then(|| row_box(r.left, r))
+        (on() && files).then(|| row_box(r.left + if win11::enabled() { sc(6) } else { 0 }, r))
     }
 
     /// Whether every file and folder of `list` is selected. A group heading does not count.
@@ -144,9 +147,9 @@ pub(crate) mod checks {
     }
 
     pub(crate) unsafe fn draw(dc: HDC, r: RECT, checked: bool) {
-        fill(dc, r, if checked { pal().accent } else { pal().dim }, sc(4));
-        if !checked { return fill(dc, rc(r.left + 1, r.top + 1, r.right - 1, r.bottom - 1), listbg(), sc(3)); }
-        let f = kept_font(11, 400, winrust_common::style::icon_face()) as HFONT;
+        fill(dc, r, if !checked { if win11::enabled() { mix(listbg(), pal().text, 0.3) } else { pal().dim } } else if win11::enabled() { accent() } else { pal().accent }, sc(4));
+        if !checked { return fill(dc, rc(r.left + 1, r.top + 1, r.right - 1, r.bottom - 1), if win11::enabled() { mix(listbg(), pal().text, 0.09) } else { listbg() }, sc(3)); }
+        let f = kept_font(if win11::enabled() { 9 } else { 11 }, 400, winrust_common::style::icon_face()) as HFONT;
         let old = SelectObject(dc, f);
         SetBkMode(dc, TRANSPARENT as i32);
         text(dc, "\u{E73E}", r, listbg(), DT_CENTER);

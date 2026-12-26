@@ -35,11 +35,22 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
     // where a dragged pin or favorite would land: a line in that gap
     let gap = NAVGAP.get().filter(|_| drag_sec.is_some());
     let gap_line = |dc: HDC, y: i32| fill(dc, rc(sc(24), y - sc(1), cr.right - sc(24), y + sc(1)), pal().accent, sc(1));
+    let gaps = |i: usize, y: i32, hgt: i32| {
+        let Some(sec) = drag_sec.as_ref().filter(|s| s.contains(&i)) else { return };
+        if gap == Some(i - sec.start) { gap_line(dc, y); }
+        if gap == Some(i + 1 - sec.start) && i + 1 == sec.end { gap_line(dc, y + hgt); } // below the last item
+    };
+    let modern = win11::enabled();
     let spacing = compact::cur();
     let right = cr.right - sc(8) - nav_bar::room(&cr); // where the rows end
     NAV.with_borrow(|n| {
         let here = n.iter().enumerate().filter(|(_, it)| !it.path.as_os_str().is_empty() && is_inside(&cur, &it.path.to_string_lossy().to_lowercase())).max_by_key(|(_, it)| (it.path.as_os_str().len(), it.glyph != FAVORITE_GLYPH)).map(|(i, _)| i);
         for (i, it, y) in pane_rows(n, cr.bottom, NAVSCROLL.get()) {
+            if modern {
+                win11_side::paint(dc, it, i, y, cr.right - sc(2) - nav_bar::room(&cr), hot == i as i32, here == Some(i), pin_hot);
+                gaps(i, y, nav_h(it));
+                continue;
+            }
             if this_pc(&it.path) { fill(dc, rc(sc(12), y, cr.right - sc(12), y + 1), pal().line, 0); }
             if it.path.as_os_str().is_empty() {
                 paint_heading(dc, it, i, y, right, hot, pin_hot, f_head, f_glyph);
@@ -84,10 +95,7 @@ pub(crate) unsafe fn paint_nav(hwnd: HWND) {
                 SelectObject(dc, f_small);
                 text(dc, &free_text(drive), rc(bar.left, bar.bottom + sc(1), r.right - sc(8), y + hgt - sc(2)), pal().dim, DT_LEFT);
             }
-            if let Some(ref sec) = drag_sec {
-                if sec.contains(&i) && gap == Some(i - sec.start) { gap_line(dc, y); }
-                if sec.contains(&i) && gap == Some(i + 1 - sec.start) && i + 1 == sec.end { gap_line(dc, y + hgt); } // below the last item
-            }
+            gaps(i, y, hgt);
         }
     });
     nav_bar::paint(dc, &cr);
@@ -214,7 +222,7 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
                 if let Some((i, path)) = nav_at(y).filter(|(_, p)| !command_row(p)) {
                     let mut at = POINT { x, y };
                     ClientToScreen(h, &mut at);
-                    crate::nav_menu(GetParent(h), path, (FIRST_PIN..FIRST_PIN + PIN_COUNT.get()).contains(&i), i, at);
+                    crate::nav_menu(GetParent(h), path, is_pin(i), i, at);
                 }
             }
         }
@@ -240,7 +248,7 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
             } else if nav_bar::hit(h, x) {
                 nav_bar::press(h, y);
             } else if let Some(i) = nav_row_at(y) {
-                if let Some(sec) = NAV.with_borrow(|n| n.get(i).and_then(|it| it.sec)) {
+                if let Some(sec) = NAV.with_borrow(|n| n.get(i).and_then(|it| it.sec.filter(|_| it.path.as_os_str().is_empty() || x < sc(28)))) {
                     set_section_folded(sec, !section_folded(sec));
                     NAVHOT.set(-1);
                     nav_refresh();

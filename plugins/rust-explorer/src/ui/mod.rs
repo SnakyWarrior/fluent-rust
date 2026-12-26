@@ -38,6 +38,10 @@ mod nav_layout;
 mod nav_paint;
 pub(crate) mod nav_icons;
 pub(crate) mod fitted;
+mod win11_look;
+mod win11_side;
+pub(crate) use win11_look::*;
+pub use win11_side::{GALLERY, nav_target};
 #[cfg(test)]
 mod tests;
 
@@ -209,7 +213,7 @@ pub fn set_dpi(dpi: u32) {
 
 pub fn sc(v: i32) -> i32 { (v as f32 * SCALE.get()).round() as i32 }
 /// The gap between the navigation pane and the file list, in pixels.
-pub(crate) fn list_margin() -> i32 { sc(LIST_MARGIN) }
+pub(crate) fn list_margin() -> i32 { sc(if win11::enabled() { 10 } else { LIST_MARGIN }) }
 /// The window's DPI scale factor (1.0 at 96 DPI).
 pub(crate) fn scale() -> f32 { SCALE.get() }
 

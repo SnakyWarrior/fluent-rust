@@ -22,6 +22,7 @@ pub fn set_section_folded(s: Section, folded: bool) {
     FOLDED.set(if folded { FOLDED.get() | b } else { FOLDED.get() & !b });
 }
 
+fn home_label() -> &'static str { t!("Главная", "Home", ar: "الرئيسية", ja: "ホーム", pt: "Início", zh: "主页", es: "Inicio", de: "Start", fr: "Accueil", tr: "Ana sayfa", tw: "首頁", ko: "홈", uk: "Головна", pl: "Strona główna") }
 fn drives_label() -> &'static str { t!("Диски", "Drives", ar: "محركات الأقراص", ja: "ドライブ", pt: "Unidades", zh: "磁盘分区", cs: "Disky", es: "Unidades", de: "Laufwerke", fr: "Lecteurs", tr: "Sürücüler", tw: "磁碟分區", ko: "드라이브", uk: "Диски", pl: "Dyski") }
 pub(crate) fn network_label() -> &'static str { t!("Сеть", "Network", ar: "الشبكة", ja: "ネットワーク", pt: "Rede", zh: "网络", cs: "Síť", es: "Red", de: "Netzwerk", fr: "Réseau", tr: "Ağ", tw: "網路", ko: "네트워크", uk: "Мережа", pl: "Sieć") }
 
@@ -55,10 +56,20 @@ pub fn nav_init(h: HWND) {
     NAVWND.set(h as isize);
     NAVPINHOT.set(false);
     let home = PathBuf::from(env::var_os("USERPROFILE").unwrap_or_default());
+    if win11::enabled() {
+        let drives = drive_inventory();
+        let (v, first, count) = win11_side::rows(home_label(), home, &drives);
+        DRIVES.set(drives);
+        nav_icons::ask_again();
+        FIRST_PIN.set(first);
+        PIN_COUNT.set(count);
+        return NAV.set(v);
+    }
+    FIRST_PIN.set(HOME_ROW + 1);
     let mut v = vec![head(Section::Quick, pins::heading())];
     let mut pin_count = 0;
     if !section_folded(Section::Quick) {
-        v.push(NavItem { title: t!("Главная", "Home", ar: "الرئيسية", ja: "ホーム", pt: "Início", zh: "主页", es: "Inicio", de: "Start", fr: "Accueil", tr: "Ana sayfa", tw: "首頁", ko: "홈", uk: "Головна", pl: "Strona główna").into(), path: home, glyph: "\u{E80F}", cap: None, sec: None });
+        v.push(NavItem { title: home_label().into(), path: home, glyph: "\u{E80F}", cap: None, sec: None });
         let rows = pin_rows();
         pin_count = rows.len();
         v.extend(rows);
@@ -72,7 +83,7 @@ pub fn nav_init(h: HWND) {
             v.push(NavItem { title: labels::favorites_label().into(), path: FAVORITES.into(), glyph: if folded { "\u{E76C}" } else { "\u{E70D}" }, cap: None, sec: None });
             if !folded { v.extend(favorites.into_iter().map(|p| NavItem { title: label(&p), path: p, glyph: FAVORITE_GLYPH, cap: None, sec: None })); }
         }
-        v.push(NavItem { title: t!("Корзина", "Recycle Bin", ar: "سلة المحذوفات", ja: "ごみ箱", pt: "Lixeira", zh: "回收站", es: "Papelera de reciclaje", de: "Papierkorb", fr: "Corbeille", tr: "Geri Dönüşüm Kutusu", tw: "資源回收筒", ko: "휴지통", uk: "Кошик", pl: "Kosz").into(), path: PathBuf::from(crate::BIN), glyph: "\u{E74D}", cap: None, sec: None });
+        v.push(NavItem { title: bin_label().into(), path: PathBuf::from(crate::BIN), glyph: "\u{E74D}", cap: None, sec: None });
         v.push(NavItem { title: pc_label().into(), path: THIS_PC.into(), glyph: "\u{E7F4}", cap: None, sec: None });
     }
     let drives = drive_inventory();
@@ -90,13 +101,16 @@ pub fn nav_init(h: HWND) {
         if !crate::sh::portable_devices().is_empty() {
             v.push(NavItem { title: crate::sh::PORTABLE.into(), path: PathBuf::from(crate::sh::PORTABLE), glyph: "\u{E8EA}", cap: None, sec: None }); // cell phone glyph
         }
-        v.push(NavItem { title: t!("Подключить сетевой диск…", "Map network drive…", ar: "تعيين محرك أقراص الشبكة…", ja: "ネットワーク ドライブの割り当て…", pt: "Mapear unidade de rede…", zh: "映射网络驱动器…", es: "Conectar a unidad de red…", fr: "Connecter un lecteur réseau…", ko: "네트워크 드라이브 연결…", tw: "連線網路磁碟機…", uk: "Підключити мережевий диск…", de: "Netzlaufwerk verbinden…", pl: "Mapuj dysk sieciowy…").into(), path: PathBuf::from(MAPDRIVE), glyph: "\u{E710}", cap: None, sec: None });
+        v.push(NavItem { title: map_label().into(), path: PathBuf::from(MAPDRIVE), glyph: "\u{E710}", cap: None, sec: None });
     }
     DRIVES.set(drives);
     nav_icons::ask_again();
     PIN_COUNT.set(pin_count);
     NAV.with_borrow_mut(|n| *n = v);
 }
+
+pub(crate) fn bin_label() -> &'static str { t!("Корзина", "Recycle Bin", ar: "سلة المحذوفات", ja: "ごみ箱", pt: "Lixeira", zh: "回收站", es: "Papelera de reciclaje", de: "Papierkorb", fr: "Corbeille", tr: "Geri Dönüşüm Kutusu", tw: "資源回收筒", ko: "휴지통", uk: "Кошик", pl: "Kosz") }
+pub(crate) fn map_label() -> &'static str { t!("Подключить сетевой диск…", "Map network drive…", ar: "تعيين محرك أقراص الشبكة…", ja: "ネットワーク ドライブの割り当て…", pt: "Mapear unidade de rede…", zh: "映射网络驱动器…", es: "Conectar a unidad de red…", fr: "Connecter un lecteur réseau…", ko: "네트워크 드라이브 연결…", tw: "連線網路磁碟機…", uk: "Підключити мережевий диск…", de: "Netzlaufwerk verbinden…", pl: "Mapuj dysk sieciowy…") }
 
 #[cfg(test)]
 mod tests {

@@ -17,6 +17,7 @@ pub(crate) fn days_now() -> Days {
 
 /// "Today, 09:48" / "Yesterday, 21:50" for recent files, the plain date otherwise.
 pub(crate) fn friendly_date(ft: u64) -> String {
+    if win11::enabled() { return date(ft); }
     thread_local!(static DAYS: RefCell<Option<(std::time::Instant, Days)>> = const { RefCell::new(None) });
     DAYS.with_borrow_mut(|d| {
         if d.as_ref().is_none_or(|(at, _)| at.elapsed().as_secs() >= 1) { *d = Some((std::time::Instant::now(), days_now())); } // once per paint, not per row
@@ -108,6 +109,7 @@ pub(crate) const USAGE_W: i32 = 110;
 /// The colour of a row or tile card: the selection (stronger while the list has the focus), a soft one under the pointer.
 pub(crate) fn card_bg(sel: bool, hot: bool, focus: bool) -> u32 {
     match (sel, focus) {
+        (true, _) if win11::enabled() => mix(listbg(), pal().text, if hot { 0.155 } else if focus { 0.125 } else { 0.09 }),
         (true, true) => mix(listbg(), pal().accent, if hot { 0.26 } else { 0.20 }),
         (true, false) => mix(listbg(), pal().text, 0.10),
         _ if hot => mix(listbg(), pal().text, 0.055),
@@ -178,17 +180,17 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             // dividers over the whole body so they pass over the rows too, aligned with the header separators.
             let cw = get_metrics().1;
             let mut x = 0;
-            for w in cw {
+            for w in cw.into_iter().filter(|_| !win11::enabled()) {
                 x += w;
                 if x > 1 && x < cr.right { fill(dc, rc(x - 1, top, x, cr.bottom), pal().line, 0); }
             }
             if n == 0 {
                 // an empty folder says so instead of showing a blank list
-                let (f_big, f_txt) = (kept_font(40, 400, winrust_common::style::icon_face()) as HFONT, kept_font(14, 400, ui_face()) as HFONT);
+                let (f_big, f_txt) = (kept_font(40, 400, winrust_common::style::icon_face()) as HFONT, kept_font(if win11::enabled() { 12 } else { 14 }, 400, ui_face()) as HFONT);
                 SetBkMode(dc, TRANSPARENT as i32);
-                let mid = cr.bottom / 3;
+                let mid = if win11::enabled() { top } else { cr.bottom / 3 }; // Explorer: only the words, at the top
                 let of = SelectObject(dc, f_big);
-                text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), pal().dim, 0.5), DT_CENTER);
+                if !win11::enabled() { text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), pal().dim, 0.5), DT_CENTER); }
                 SelectObject(dc, f_txt);
                 let msg = if crate::listing::loading() {
                     t!("Загрузка…", "Loading…", ja: "読み込み中…", pt: "Carregando…", zh: "正在加载…", cs: "Načítání…", es: "Cargando…", de: "Wird geladen…", fr: "Chargement…", tr: "Yükleniyor…", tw: "載入中…", ko: "불러오는 중…", uk: "Завантаження…", ar: "جارٍ التحميل…", pl: "Ładowanie…")
@@ -203,7 +205,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 } else {
                     t!("Эта папка пуста", "This folder is empty", ar: "هذا المجلد فارغ", ja: "このフォルダーは空です", pt: "Esta pasta está vazia", zh: "此文件夹为空", es: "Esta carpeta está vacía", de: "Dieser Ordner ist leer", fr: "Ce dossier est vide", tr: "Bu klasör boş", tw: "此資料夾是空的", ko: "이 폴더는 비어 있습니다", uk: "Ця тека порожня", pl: "Ten folder jest pusty")
                 };
-                text(dc, msg, rc(0, mid + sc(14), cr.right, mid + sc(40)), pal().dim, DT_CENTER);
+                text(dc, msg, rc(0, mid + sc(14), cr.right, mid + sc(40)), if win11::enabled() { pal().text } else { pal().dim }, DT_CENTER);
                 SelectObject(dc, of);
             }
             draw_link_arrows(list, dc, cr, true);
@@ -249,8 +251,8 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 // a copied file waiting to be pasted: a thin accent outline round the row
                 fill(dc, pill, mix(base, pal().accent, 0.55), sc(10));
                 fill(dc, rc(pill.left + 1, pill.top + 1, pill.right - 1, pill.bottom - 1), card, sc(10) - 2);
-            } else if bg != base { fill(dc, pill, bg, sc(10)); }
-            if sel { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
+            } else if bg != base { fill(dc, pill, bg, card_round()); }
+            if sel && !win11::enabled() { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
             if checks::on() && !drives && (sel || hot) { checks::draw(dc, checks::row_box(r.left, pill), sel); }
             // columns from the header widths cached in CDDS_PREPAINT (left of the row = minus the horizontal scroll)
             let (_, cw, himl, iw, ih) = get_metrics();
@@ -270,10 +272,10 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 fill(dc, rc(frame.left + 1, frame.top + 1, frame.right - 1, frame.bottom - 1), self::pill(), sc(4));
                 fill(dc, rc(frame.left + 1, frame.bottom - sc(2), frame.right - 1, frame.bottom), pal().accent, sc(2));
             } else if seen(rc(x[0], r.top, x[1], r.bottom)) {
-                text(dc, &shown, rc(x[0] + icon_x() + iw + sc(12), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
+                text(dc, &shown, rc(x[0] + icon_x() + iw + name_gap(), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
             }
             SelectObject(dc, f_det as HFONT);
-            let dim = if sel { mix(pal().dim, pal().text, 0.45) } else { pal().dim };
+            let dim = if win11::enabled() { mix(listbg(), pal().text, 0.86) } else if sel { mix(pal().dim, pal().text, 0.45) } else { pal().dim };
             let details = if drives { drive_text(&name, 1) } else { friendly_date(time) };
             text(dc, &details, rc(x[1] + sc(CELL_LEFT), pill.top, x[2] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT);
             if let Some(cap) = if drives { drive_info(&name).and_then(|d| d.2) } else { None } {
@@ -283,8 +285,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                     usage_bar(dc, rc(right - sc(USAGE_W), mid - sc(3), right, mid - sc(3) + sc(7)), card, cap);
                 }
             }
-            let kind = if drives { drive_text(&name, 2) } else { type_text(&name, is_dir) };
-            text(dc, &kind, rc(x[2] + sc(CELL_LEFT), pill.top, x[3] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
+            text(dc, &if drives { drive_text(&name, 2) } else { type_text(&name, is_dir) }, rc(x[2] + sc(CELL_LEFT), pill.top, x[3] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
             if cw[3] > 0 {
                 let value = if drives { Some(drive_text(&name, 3)) } else if size != SIZE_UNKNOWN {
                     Some(size_text(size))

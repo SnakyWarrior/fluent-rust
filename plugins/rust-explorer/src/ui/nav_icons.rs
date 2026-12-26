@@ -19,17 +19,9 @@ struct Found { icon: i32, asked: bool }
 
 fn dir() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer") }
 
-fn load_in(dir: &Path) -> bool { dir.join(FILE).exists() }
+fn load_in(dir: &Path) -> bool { option_in(dir, FILE) }
 
-fn set_in(dir: &Path, on: bool) {
-    let p = dir.join(FILE);
-    if on {
-        let _ = fs::create_dir_all(dir);
-        let _ = fs::write(p, "1");
-    } else {
-        let _ = fs::remove_file(p);
-    }
-}
+fn set_in(dir: &Path, on: bool) { set_option_in(dir, FILE, on); }
 
 /// Coloured icons in the left pane are switched on.
 pub(crate) fn on() -> bool {
@@ -76,7 +68,7 @@ fn read(path: &Path) -> i32 {
         Source::Glyph => -1,
         Source::Bin => icon_of(&path.to_path_buf(), true),
         Source::Stock(id) => stock_icon(id),
-        Source::Shell(p) if p == path && !crate::is_network(path) => on_disk(),
+        Source::Shell(p) if p == path && !crate::is_network(path) && !path.starts_with(GALLERY) && !path.starts_with(HOME) => on_disk(),
         Source::Shell(p) => match place_icon(&p.to_string_lossy()) {
             -1 if path.is_absolute() && !path.starts_with(r"\\") => on_disk(), // OneDrive's place is there only while it is signed in
             i => i,

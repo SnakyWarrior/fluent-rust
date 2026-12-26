@@ -15,9 +15,9 @@ impl TabMetrics {
     pub(crate) fn current() -> Self {
         let modern = win11::enabled();
         Self {
-            top: sc(8), bottom: sc(if modern { 40 } else { 36 }), pad: sc(12), gap: sc(4), min_w: sc(44), max_w: sc(if modern { 240 } else { 220 }),
-            close_w_min: sc(72), close_fit: sc(32), close_l: sc(26), close_r: sc(6), close_half_h: sc(10),
-            plus_w: sc(26), nav_w: sc(24), btn_inset_y: sc(2), reserve_w: sc(36),
+            top: sc(8), bottom: sc(if modern { 40 } else { 36 }), pad: sc(if modern { 8 } else { 12 }), gap: sc(4), min_w: sc(44), max_w: sc(if modern { 240 } else { 220 }),
+            close_w_min: sc(72), close_fit: sc(32), close_l: sc(if modern { 32 } else { 26 }), close_r: sc(if modern { 8 } else { 6 }), close_half_h: sc(if modern { 12 } else { 10 }),
+            plus_w: sc(if modern { 38 } else { 26 }), nav_w: sc(24), btn_inset_y: sc(2), reserve_w: sc(36),
         }
     }
 }

@@ -175,14 +175,11 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
             20 if ui::nav_path(lp as usize).is_some_and(|p| p.as_os_str() == ui::MAPDRIVE) => {
                 // the dialog is the shell's wizard and stays open as long as the user likes: on a worker, then refresh the pane
                 let hw = h as usize; // HWND is not Send
-                std::thread::spawn(move || {
-                    map_drive_dialog(hw as HWND);
-                    unsafe { PostMessageW(hw as HWND, wm::WM_UI, 7, 0) };
-                });
+                std::thread::spawn(move || { map_drive_dialog(hw as HWND); unsafe { PostMessageW(hw as HWND, wm::WM_UI, 7, 0) }; });
             }
             20 if ui::nav_path(lp as usize).is_some_and(|p| p.as_os_str() == ui::RECENT) => show_recent(h),
             20 if ui::nav_path(lp as usize).is_some_and(|p| p.as_os_str() == ui::FAVORITES) => labels::flip_folded(),
-            20 => { if let Some(p) = ui::nav_path(lp as usize) { if is_bin(&p) { activate(h, p, true); } else { open_path(h, p); } } } // a folder in the left pane
+            20 => { if let Some(p) = ui::nav_path(lp as usize).and_then(ui::nav_target) { if is_bin(&p) { activate(h, p, true); } else { open_path(h, p); } } } // a folder in the left pane
             23 => bg_menu(h, None), // the folder menu: a long list leaves no empty spot to right-click (#320)
             24 => new_menu(h, ui::new_menu_anchor()), // the New button's drop-down
             25 => {
@@ -201,13 +198,7 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 unsafe { InvalidateRect(tab, ptr::null(), 0); }
             }
             33 => ui::sort_menu(h),
-            31 => {
-                let (_, _, paths) = selected();
-                if !paths.is_empty() && !in_zip() {
-                    let entries = share::build_entries(&paths);
-                    share::execute(h, share::MENU_SHARE_BASE, &entries, &paths);
-                }
-            }
+            31 => { let (_, _, paths) = selected(); if !paths.is_empty() && !in_zip() { share::execute(h, share::MENU_SHARE_BASE, &share::build_entries(&paths), &paths); } }
             26 => details::toggle(h), // the toolbar's details pane button
             27 => tab_move((lp as usize) & 0xffff, ((lp as usize) >> 16) & 0xffff), // a tab was dragged to a new place on the bar
             28 => tab_detach(h, lp as usize), // a tab was dragged out of the bar: open it in a new window

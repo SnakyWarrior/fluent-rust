@@ -82,12 +82,13 @@ pub(crate) unsafe fn nav_on_grip(h: HWND, x: i32) -> bool {
 
 /// The Home row: its menu offers "Show OneDrive in Quick access" while that row is hidden.
 pub const HOME_ROW: usize = 1;
-pub(crate) const FIRST_PIN: usize = HOME_ROW + 1; // after the Quick access heading and Home
+thread_local! { pub(crate) static FIRST_PIN: Cell<usize> = const { Cell::new(HOME_ROW + 1) }; } // after the Quick access heading and Home
+pub(crate) fn pin_range() -> std::ops::Range<usize> { FIRST_PIN.get()..FIRST_PIN.get() + PIN_COUNT.get() }
 /// The fixed OneDrive row's glyph; pinned rows never use it, so it tells that row apart from a pin of the same folder.
 pub(crate) const ONEDRIVE_GLYPH: &str = "\u{E753}";
 
 pub(crate) fn is_pin(i: usize) -> bool {
-    (FIRST_PIN..FIRST_PIN + PIN_COUNT.get()).contains(&i)
+    pin_range().contains(&i)
 }
 
 /// The contiguous range of visible "Favorites" rows in `NAV`, if any.
@@ -101,7 +102,7 @@ pub(crate) fn fav_range() -> Option<std::ops::Range<usize>> {
 
 /// The reorderable section (Quick access pins or Favorites) that row `i` belongs to when it has at least two items.
 pub(crate) fn drag_range(i: usize) -> Option<std::ops::Range<usize>> {
-    if is_pin(i) && PIN_COUNT.get() > 1 { return Some(FIRST_PIN..FIRST_PIN + PIN_COUNT.get()); }
+    if is_pin(i) && PIN_COUNT.get() > 1 { return Some(pin_range()); }
     fav_range().filter(|r| r.len() > 1 && r.contains(&i))
 }
 
@@ -141,7 +142,7 @@ pub(crate) unsafe fn in_pane(h: HWND, x: i32, y: i32) -> bool {
 
 /// The gap inside `range` nearest to height `y`: 0 above its first row, `range.len()` below its last.
 pub(crate) fn drag_gap(y: i32, range: std::ops::Range<usize>) -> usize {
-    let mut top = sc(8) - NAVSCROLL.get();
+    let mut top = nav_top() - NAVSCROLL.get();
     NAV.with_borrow(|n| {
         let mut gap = 0;
         for (i, it) in n.iter().enumerate().take(range.end) {
@@ -184,6 +185,12 @@ pub fn save_pin_place(path: &Path, to: usize) -> std::io::Result<()> {
 /// The OneDrive folder, when OneDrive is set up for this user.
 pub fn onedrive() -> Option<PathBuf> { env::var_os("OneDrive").map(PathBuf::from).filter(|p| p.is_dir()) }
 
+/// The folder of the OneDrive row, if the pane has one. Explorer shows it only while OneDrive is signed in.
+pub(crate) fn onedrive_row() -> Option<PathBuf> {
+    let signed_in = || winrust_common::reg::get_dword(r"HKCU\Software\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}", "System.IsPinnedToNameSpaceTree") == Some(1);
+    onedrive().filter(|_| !onedrive_hidden() && (!win11::enabled() || signed_in()))
+}
+
 /// "Hide from Quick access" on the OneDrive row is a marker file, shared by every window and kept across restarts.
 pub(crate) fn onedrive_marker() -> PathBuf {
     PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"WinRust\quick-access-onedrive-hidden.txt")
@@ -217,10 +224,10 @@ pub fn nav_refresh_pins() {
     // another window hid or showed the OneDrive row: rebuild the pane (only the fixed row counts, not a pin of that folder);
     // so does Windows' switch for recent items
     let (shown, files) = NAV.with_borrow(|nav| (nav.iter().any(|x| x.glyph == ONEDRIVE_GLYPH), nav.iter().any(|x| x.path.as_os_str() == RECENT)));
-    if shown != (onedrive().is_some() && !onedrive_hidden()) || files != recent_allowed() { nav_refresh(); return; }
+    if shown != onedrive_row().is_some() || files != recent_allowed() { nav_refresh(); return; }
     let rows = pin_rows();
     let changed = NAV.with_borrow_mut(|nav| {
-        let range = FIRST_PIN..FIRST_PIN + PIN_COUNT.get();
+        let range = pin_range();
         let Some(old) = nav.get(range.clone()) else { return false; };
         if old == rows { return false; }
         PIN_COUNT.set(rows.len());
@@ -250,7 +257,7 @@ pub fn nav_at(y: i32) -> Option<(usize, PathBuf)> { nav_hit(y).and_then(|i| nav_
 pub fn nav_pin_zone(y: i32) -> bool {
     y >= 0 && match nav_row_at(y) {
         None => true,
-        Some(i) => NAV.with_borrow(|n| n.get(i).is_some_and(|it| it.sec == Some(Section::Quick))),
+        Some(i) => NAV.with_borrow(|n| n.get(i).is_some_and(|it| it.sec == Some(Section::Quick) || it.sec.is_none() && it.path.as_os_str().is_empty())),
     }
 }
 

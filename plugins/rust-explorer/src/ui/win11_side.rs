@@ -1,0 +1,77 @@
+//! The left pane of the Windows 11 layout: Home and Gallery, the pinned folders, This PC with its drives, Network.
+#![allow(unsafe_op_in_unsafe_fn)]
+use super::*;
+
+/// Explorer's own place: no folder, its row opens the pictures.
+pub const GALLERY: &str = "::{E88865EA-0E1C-4E20-9AA6-EDCD0212C87C}";
+const HOME: &str = "::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}";
+
+/// The folder a row opens.
+pub fn nav_target(path: PathBuf) -> Option<PathBuf> { if path.as_os_str() == GALLERY { gallery_folder() } else { Some(path) } }
+
+fn gallery_folder() -> Option<PathBuf> {
+    KNOWN_FOLDERS.with(|c| c.get_or_init(pins::known_folders).iter().find(|f| f.glyph == "\u{E91B}").map(|f| f.path.clone()))
+}
+
+fn item(title: impl Into<String>, path: impl Into<PathBuf>, glyph: &'static str) -> NavItem {
+    NavItem { title: title.into(), path: path.into(), glyph, cap: None, sec: None }
+}
+fn line() -> NavItem { item("", "", "") }
+
+/// The pane's rows, the first pin and the number of pins.
+pub(super) fn rows(home_title: &str, home: PathBuf, drives: &[Drive]) -> (Vec<NavItem>, usize, usize) {
+    // Home lists the recent files; with Windows' switch for them off it is the user's folder
+    let mut v = vec![item(home_title, if recent_allowed() { RECENT.into() } else { home }, "\u{E80F}")];
+    if gallery_folder().is_some() {
+        v.push(item(t!("Галерея", "Gallery", ar: "المعرض", ja: "ギャラリー", pt: "Galeria", zh: "图库", cs: "Galerie", es: "Galería", de: "Katalog", fr: "Galerie", tr: "Galeri", tw: "圖庫", ko: "갤러리", uk: "Галерея", pl: "Galeria"), GALLERY, "\u{E91B}"));
+    }
+    if let Some(p) = onedrive_row() { v.push(item("OneDrive", p, ONEDRIVE_GLYPH)); }
+    v.push(line());
+    let (first, pinned) = (v.len(), pin_rows());
+    let count = pinned.len();
+    v.extend(pinned);
+    v.extend(labels::folders().into_iter().map(|p| item(crate::label(&p), p, FAVORITE_GLYPH)));
+    v.push(item(bin_label(), crate::BIN, "\u{E74D}"));
+    v.push(line());
+    v.extend(crate::sh::portable_devices().into_iter().map(|d| item(d.clone(), Path::new(crate::sh::PORTABLE).join(d), "\u{E8EA}")));
+    v.push(NavItem { sec: Some(Section::Drives), ..item(pc_label(), THIS_PC, "\u{E7F4}") });
+    if !section_folded(Section::Drives) { v.extend(drives.iter().map(|d| item(d.title.clone(), &d.root, "\u{EDA2}"))); }
+    v.push(item(network_label(), NETWORK, "\u{E968}"));
+    v.extend(wsl_distros().into_iter().map(|d| item(d.clone(), format!(r"\\wsl.localhost\{d}\"), "\u{E756}")));
+    v.push(item(map_label(), MAPDRIVE, "\u{E710}"));
+    (v, first, count)
+}
+
+/// Paints row `it` at `y`: `here` = the folder shown is in it, `drop` = a folder dragged over the pane would be pinned.
+pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, hot: bool, here: bool, drop: bool) {
+    let hgt = nav_h(it);
+    if it.path.as_os_str().is_empty() {
+        return fill(dc, rc(sc(9), y + hgt / 2, right - sc(7), y + hgt / 2 + sc(1).max(1)), if drop { accent() } else { mix(pal().bg, pal().text, 0.2) }, 0);
+    }
+    let (th, p) = (hv(5000 + i as i32, hot), press_t(5000 + i as i32));
+    let tone = if here { 0.055 + 0.03 * th } else { 0.055 * th } + 0.03 * p;
+    if tone > 0.001 { fill(dc, rc(sc(2), y, right, y + hgt), mix(pal().bg, pal().text, tone), sc(8)); }
+    if here { fill(dc, rc(sc(2), y + sc(7), sc(5), y + hgt - sc(7)), accent(), sc(3)); }
+    let (drive, room) = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(|d| (drive_icon(d), d.cap))).unzip();
+    let x = if drive.is_some() { sc(8) } else { 0 }; // the drives are inside This PC
+    let row = rc(x, y, right, y + hgt);
+    if let Some(sec) = it.sec {
+        SelectObject(dc, kept_font(10, 400, winrust_common::style::icon_face()) as HFONT);
+        text(dc, if section_folded(sec) { "\u{E76C}" } else { "\u{E70D}" }, rc(sc(8), y, sc(26), y + hgt), pal().text, DT_CENTER);
+    }
+    let icon = drive.unwrap_or_else(|| nav_icons::icon(if i == 0 { Path::new(HOME) } else { &it.path }));
+    if icon >= 0 { win11::folder_icon(dc, x + sc(42), y + hgt / 2, icon); } else {
+        SelectObject(dc, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT);
+        text(dc, it.glyph, rc(x + sc(32), y, x + sc(52), y + hgt), pal().text, DT_CENTER);
+    }
+    let mut end = row.right - sc(2);
+    if is_pin(i) {
+        SelectObject(dc, kept_font(13, 400, winrust_common::style::icon_face()) as HFONT);
+        text(dc, "\u{E841}", rc(end - sc(16), y, end, y + hgt), pal().dim, DT_CENTER);
+        end -= sc(18);
+    }
+    if let Some(c) = labels::color(&it.path) { spot(dc, end - sc(8), y + hgt / 2, c); end -= sc(18); }
+    SelectObject(dc, kept_font(12, 400, ui_face()) as HFONT);
+    text(dc, &it.title, rc(x + sc(55), y, end, y + hgt), pal().text, DT_LEFT);
+    if let Some(Some(cap)) = room { usage_bar(dc, rc(x + sc(55), y + hgt - sc(6), end - sc(8), y + hgt - sc(3)), pal().bg, cap); }
+}

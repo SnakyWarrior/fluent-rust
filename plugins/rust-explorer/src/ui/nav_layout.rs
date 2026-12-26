@@ -19,13 +19,13 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     }
     let mut nw = if cw > sc(760) { sc(clamp_nav_w(nav_w_vis().round() as i32, cw, SCALE.get())) } else { 0 };
     if nw > 0 && !main_list.is_null() {
-        let max_nw = (cw - rest - nc_w - sc(80) - sc(LIST_MARGIN)).max(sc(NAV_MIN_W));
+        let max_nw = (cw - rest - nc_w - sc(80) - list_margin()).max(sc(NAV_MIN_W));
         nw = nw.min(max_nw);
     }
     let h = (ch - top - status).max(0);
-    let lx = nw + sc(LIST_MARGIN);
+    let lx = nw + list_margin();
     let side = crate::details::window();
-    let dw = crate::details::pane_w((cw - sc(LIST_MARGIN)).max(0), nw);
+    let dw = crate::details::pane_w((cw - list_margin()).max(0), nw);
     let new_list_w = (cw - lx - dw).max(0);
     let new_client_w = (new_list_w - nc_w).max(0);
     let live = NAV_DRAG.get().is_some() || NAV_ANIM_ON.get() || crate::details::dragging();
@@ -96,6 +96,9 @@ pub(crate) fn nav_clamp(cur: i32, by: i32, content: i32, view: i32) -> i32 {
     (cur + by).min(content - view).max(0)
 }
 
+/// The space above the first row.
+pub(crate) fn nav_top() -> i32 { sc(if win11::enabled() { 6 } else { 8 }) }
+
 /// The height of all the rows with the space around them (px).
 pub(crate) fn nav_content() -> i32 {
     NAV.with_borrow(|n| n.iter().map(nav_h).sum::<i32>()) + sc(16)
@@ -112,25 +115,26 @@ pub(crate) unsafe fn nav_scroll(hwnd: HWND, by: i32) {
 /// the pane. They rejoin the scrolling list once it reaches them, so commands
 /// below the drives remain reachable. Very short panes scroll as one list.
 pub(crate) fn docked_drives(rows: &[NavItem], height: i32, scroll: i32) -> Option<(usize, i32)> {
+    if win11::enabled() { return None; } // Explorer scrolls the whole pane
     let first = rows.iter().position(|it| this_pc(&it.path))?;
     let count = rows[first..].iter().position(|it| it.path.as_os_str() == MAPDRIVE)?;
     if count <= 1 { return None; }
-    let top = height - sc(8) - rows[first..first + count].iter().map(nav_h).sum::<i32>();
+    let top = height - nav_top() - rows[first..first + count].iter().map(nav_h).sum::<i32>();
     if top < sc(8 + compact::cur().nav_row * 2) { return None; }
-    let normal = sc(8) - scroll + rows[..first].iter().map(nav_h).sum::<i32>();
+    let normal = nav_top() - scroll + rows[..first].iter().map(nav_h).sum::<i32>();
     (normal > top).then_some((first, top))
 }
 
 /// Drawing, opening a folder and dropping files must all use the same visible rows.
 pub(crate) fn pane_rows(rows: &[NavItem], height: i32, scroll: i32) -> impl Iterator<Item = (usize, &NavItem, i32)> {
     let dock = docked_drives(rows, height, scroll);
-    let mut y = sc(8) - scroll;
+    let mut y = nav_top() - scroll;
     rows.iter().enumerate().filter_map(move |(i, it)| {
         if let Some((_, pos)) = dock.filter(|&(first, _)| i == first) { y = pos; }
         let top = y;
         y += nav_h(it);
         if let Some((first, pos)) = dock {
-            if (i < first && y > pos) || (i > first && top >= height - sc(8)) { return None; }
+            if (i < first && y > pos) || (i > first && top >= height - nav_top()) { return None; }
         }
         (y > 0 && top < height).then_some((i, it, top))
     })

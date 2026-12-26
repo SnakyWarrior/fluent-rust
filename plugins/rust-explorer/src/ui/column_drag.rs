@@ -99,6 +99,13 @@ pub(crate) unsafe extern "system" fn hdr_sub(h: HWND, m: u32, wp: WPARAM, lp: LP
         }
         WM_PAINT if paint(h) => return 0,
         WM_ERASEBKGND => return 1,
+        // Explorer keeps some room between its header and the first row
+        HDM_LAYOUT if win11::enabled() => {
+            let done = DefSubclassProc(h, m, wp, lp);
+            let l = &*(lp as *const HDLAYOUT);
+            if done != 0 && !l.prc.is_null() && !l.pwpos.is_null() { (*l.prc).top += sc(4); (*l.pwpos).cy += sc(4); }
+            return done;
+        }
         WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {
             let mut ht: HDHITTESTINFO = std::mem::zeroed();
             ht.pt = POINT { x: (lp & 0xFFFF) as i16 as i32, y: ((lp >> 16) & 0xFFFF) as i16 as i32 };

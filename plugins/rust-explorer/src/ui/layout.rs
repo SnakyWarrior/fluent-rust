@@ -20,7 +20,7 @@ pub(crate) fn new_button_w() -> i32 {
         if c.get() > 0 { return c.get(); }
         let text_w = unsafe {
             let dc = GetDC(ptr::null_mut());
-            let f = font(if win11::enabled() { 14 } else { 13 }, 400, ui_face()) as HFONT;
+            let f = font(if win11::enabled() { 12 } else { 13 }, 400, ui_face()) as HFONT;
             let old = SelectObject(dc, f);
             let label = w(new_label());
             let mut sz: SIZE = std::mem::zeroed();
@@ -30,7 +30,7 @@ pub(crate) fn new_button_w() -> i32 {
             ReleaseDC(ptr::null_mut(), dc);
             sz.cx
         };
-        let width = if win11::enabled() { (text_w + sc(62)).max(sc(90)) } else { (text_w + sc(54)).max(sc(74)) };
+        let width = if win11::enabled() { text_w + sc(34 + 22) } else { (text_w + sc(54)).max(sc(74)) };
         c.set(width);
         width
     })
@@ -106,33 +106,40 @@ pub(crate) fn layout(cw: i32, n: usize) -> Layout {
 fn title_layout(cw: i32, n: usize) -> Layout {
     let active = ST.with(|s| s.try_borrow().map_or(0, |s| s.active));
     let TabStrip { tabs, close, prev: tabs_prev, next: tabs_next, plus, first: tab_first, visible: tab_visible } = layout_tabs(cw, n, active);
-    let btn = |i| rc(sc(8 + i * 40), sc(48), sc(44 + i * 40), sc(80));
+    let btn = |i| rc(sc(9 + i * 48), sc(48), sc(45 + i * 48), sc(80));
     let reload = btn(3);
-    let search = rc(cw - sc(12) - (cw / 4).clamp(sc(100), sc(420)), sc(48), cw - sc(12), sc(80));
-    let pill = rc(sc(172), sc(48), search.left - sc(8), sc(80));
+    let search = rc(cw - sc(11) - (cw * 47 / 200).clamp(sc(100), sc(420)), sc(48), cw - sc(11), sc(80));
+    let pill = rc(sc(201), sc(48), search.left - sc(8), sc(80));
     let (can_new, drives) = ST.with(|s| s.try_borrow().map_or((false, false), |s| (can_create(&s.dir), this_pc(&s.dir))));
     let empty = rc(0, 0, 0, 0);
     let command = |x, w| rc(x, sc(96), x + w, sc(128));
-    let new = if can_new { command(sc(12), new_button_w()) } else { empty };
-    let mut x = if can_new { new.right + sc(20) } else { sc(12) };
-    let wide = cw >= sc(760);
-    let labeled = cw >= sc(900) && (drives || x + sc(282 + 208 + 48 + 112) <= cw);
-    let side = if labeled { command(cw - sc(112), sc(100)) } else { command(cw - sc(48), sc(36)) };
-    let w = if wide { sc(104) } else { sc(40) };
+    let new = if can_new { command(sc(9), new_button_w()) } else { empty };
+    let mut x = if can_new { new.right + sc(16) } else { sc(8) };
+    // a menu button: its sign, its name and the arrow
+    let named = |s: &str| if cw >= sc(760) { sc(34 + 24) + text_w(s, 12) } else { sc(40) };
+    let (sort_w, view_w) = (named(tip_text(win11::SORT)), named(viewmode::title()));
+    let side_w = if cw >= sc(900) { sc(34 + 12) + text_w(win11::details_label(), 12) } else { sc(36) };
+    let side = command(cw - sc(11) - side_w, side_w);
     let mut cmds = vec![];
     let mut share = empty;
-    if !drives && x + sc(282) + 2 * w + sc(48) <= side.left {
+    if !drives && x + sc(6 * 48 + 4 + 10 + 13 + 36) + sort_w + view_w <= side.left {
         for i in 0..5 {
-            if i == 4 { share = command(x, sc(36)); x += sc(44); }
+            if i == 4 { share = command(x, sc(36)); x += sc(48); }
             cmds.push(command(x, sc(36)));
-            x += sc(44);
+            x += sc(48);
         }
-        x += sc(16);
+        x += sc(4);
     }
-    let sort = if drives { empty } else { command(x, w) };
-    if !drives { x += w; }
-    let view = command(x, w);
-    let more = command(view.right + sc(8), sc(36));
+    let sort = if drives { empty } else { command(x, sort_w) };
+    if !drives { x += sort_w + sc(10); }
+    let view = command(x, view_w);
+    let mut end = view.right + sc(13);
+    // WinRust's own buttons come after Explorer's, so those stay where Explorer has them
+    if cmds.len() == 5 && end + sc(2 * 48 + 36 + 8) <= side.left {
+        for _ in 0..2 { cmds.push(command(end, sc(36))); end += sc(48); }
+        end += sc(4);
+    }
+    let more = command(end, sc(36));
     Layout { tabs, close, tabs_prev, tabs_next, tab_first, tab_visible, plus, back: btn(0), fwd: btn(1), up: btn(2), reload, new, pill, search, view, side, sort, share, more, cmds }
 }
 

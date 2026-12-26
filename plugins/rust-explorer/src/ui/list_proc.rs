@@ -178,7 +178,8 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
                     fill_rect_solid(dc, &r, pal().bg);
                     let mut client = RECT::default();
                     GetClientRect(h, &mut client);
-                    if r.right < client.right && r.right > r.left {
+                    let modern = win11::enabled();
+                    if !modern && r.right < client.right && r.right > r.left {
                         fill(dc, rc(r.right - 1, r.top + sc(8), r.right, r.bottom - sc(8)), pal().line, 0);
                     }
                     let mut buf = [0u16; 128];
@@ -189,14 +190,16 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
                     SendMessageW(hdr, HDM_GETITEMW, i, &mut it as *mut _ as isize);
                     let drives = ST.with(|s| s.try_borrow().is_ok_and(|s| this_pc(&s.dir))) && !searching();
                     let sorted = !drives && SORT_COL.load(Relaxed) == i;
-                    let arrow = if !sorted { "" } else if SORT_ASC.load(Relaxed) { "  \u{2191}" } else { "  \u{2193}" };
-                    let f = kept_font(13, if sorted { 600 } else { 400 }, ui_face()) as HFONT;
-                    let of = SelectObject(dc, f);
+                    let arrow = if !sorted || modern { "" } else if SORT_ASC.load(Relaxed) { "  \u{2191}" } else { "  \u{2193}" };
+                    let of = SelectObject(dc, kept_font(8, 400, winrust_common::style::icon_face()) as HFONT);
                     SetBkMode(dc, TRANSPARENT as i32);
+                    if sorted && modern { text(dc, if SORT_ASC.load(Relaxed) { "\u{E70E}" } else { "\u{E70D}" }, rc(r.left, r.top, r.right, r.top + sc(8)), pal().text, DT_CENTER); }
+                    let r = rc(r.left, r.top, r.right, r.bottom - if modern { sc(4) } else { 0 });
+                    SelectObject(dc, if modern { kept_font(12, 400, ui_face()) } else { kept_font(13, if sorted { 600 } else { 400 }, ui_face()) } as HFONT);
                     let all = if i == 0 { checks::all_box(r) } else { None };
                     if let Some(b) = all { checks::draw(dc, b, checks::all_marked(h)); }
-                    let left = all.map_or(r.left + sc(CELL_LEFT), |b| b.right + sc(8));
-                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if sorted { pal().text } else { pal().dim }, if i == 3 { DT_RIGHT } else { DT_LEFT });
+                    let left = all.map_or(r.left + sc(CELL_LEFT), |b| b.right + sc(if modern { 10 } else { 8 }));
+                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(left, r.top, r.right - if i == 3 { size_inset() } else { sc(HEADER_RIGHT) }, r.bottom), if sorted || modern { pal().text } else { pal().dim }, if i == 3 && !modern { DT_RIGHT } else { DT_LEFT });
                     SelectObject(dc, of);
                     CDRF_SKIPDEFAULT as isize
                 }

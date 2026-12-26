@@ -85,7 +85,7 @@ pub unsafe fn fit_columns(list: HWND) {
 /// The native list already excludes its scrollbar from the client rectangle.
 /// Details fill the client area. Only grouped icons keep a separate drag strip.
 pub(crate) fn columns_right(client_width: i32) -> i32 { client_width.max(0) }
-pub(crate) fn grid_right(client_width: i32) -> i32 { (client_width - sc(LIST_MARGIN)).max(0) }
+pub(crate) fn grid_right(client_width: i32) -> i32 { (client_width - list_margin()).max(0) }
 
 /// Fits the browser list's columns to its width: Name takes what the other three leave; the other three never get
 /// narrower than the header and widest value they must show, and the user can make them wider by dragging.
@@ -225,7 +225,7 @@ pub unsafe fn measure_columns(list: HWND, keep: bool) {
                 fit(1, &drive_text(&r.name, 2));
                 fit(2, &drive_text(&r.name, 3));
             } else {
-                fit(0, &friendly_date_in(date_text(r.shown_time()), &days));
+                fit(0, &if win11::enabled() { date(r.shown_time()) } else { friendly_date_in(date_text(r.shown_time()), &days) });
                 fit(1, &type_text(&r.name, r.dir));
             }
         }
@@ -239,7 +239,8 @@ pub unsafe fn measure_columns(list: HWND, keep: bool) {
     DeleteObject(f_bold as HGDIOBJ);
     let prev = COL_W.with(|c| c.get());
     COL_MIN.set(min);
-    let want = [min[0].max(with_bar), min[1], min[2]];
+    let least = if win11::enabled() { [144, 120, 88].map(sc) } else { [0; 3] }; // Explorer's own widths
+    let want = [min[0].max(with_bar).max(least[0]), min[1].max(least[1]), min[2].max(least[2])];
     COL_W.set(if keep { [prev[0].max(want[0]), prev[1].max(want[1]), prev[2].max(want[2])] } else { want });
     fit_browser_columns(list);
 }

@@ -18,17 +18,9 @@ thread_local! {
 
 fn dir() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer") }
 
-fn load_in(dir: &Path) -> bool { dir.join(FILE).exists() }
+fn load_in(dir: &Path) -> bool { option_in(dir, FILE) }
 
-fn set_in(dir: &Path, on: bool) {
-    let p = dir.join(FILE);
-    if on {
-        let _ = fs::create_dir_all(dir);
-        let _ = fs::write(p, "1");
-    } else {
-        let _ = fs::remove_file(p);
-    }
-}
+fn set_in(dir: &Path, on: bool) { set_option_in(dir, FILE, on); }
 
 /// The option is on.
 pub(crate) fn on() -> bool {
@@ -72,7 +64,7 @@ pub(crate) unsafe fn measure(list: HWND, dc: HDC, drives: bool, keep: bool) {
     ImageList_GetIconSize(himl as _, &mut iw, &mut ih);
     let around = icon_x() + iw + sc(24);
     let names = ST.with_borrow(|st| {
-        longest(st.rows.iter().filter(|r| !r.hdr).take(2000).map(|r| row_title(&r.name, drives)), NAME.map(|w| sc(w) - around), sc(16), |s| label_width(dc, s))
+        longest(st.rows.iter().filter(|r| !r.hdr).take(2000).map(|r| row_title(&r.name, drives)), (if win11::enabled() { [260; 2] } else { NAME }).map(|w| sc(w) - around), sc(16), |s| label_width(dc, s))
     });
     WIDTH.set(wanted(WIDTH.get(), around + names, keep));
 }

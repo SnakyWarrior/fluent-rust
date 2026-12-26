@@ -221,6 +221,6 @@ pub unsafe fn end_rename(list: HWND) {
 }
 
 pub(crate) fn list_fonts() -> (isize, isize) {
-    if FONTS.get().0 == 0 { FONTS.set((font(14, 400, ui_face()), font(13, 400, ui_face()))); }
+    if FONTS.get().0 == 0 { let (name, rest) = if win11::enabled() { (12, 12) } else { (14, 13) }; FONTS.set((font(name, 400, ui_face()), font(rest, 400, ui_face()))); }
     FONTS.get()
 }

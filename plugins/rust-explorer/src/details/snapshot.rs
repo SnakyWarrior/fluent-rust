@@ -199,9 +199,9 @@ mod tests {
 
     #[test]
     fn a_drive_tells_its_size_and_what_is_left() {
-        let told: Vec<_> = drive_fields("Local disk", Some((3 << 30, 8 << 30))).into_iter().map(|f| (f.cap, f.val)).collect();
+        let told: Vec<_> = drive_fields("Local Disk", Some((3 << 30, 8 << 30))).into_iter().map(|f| (f.cap, f.val)).collect();
         let place = (location_label(), pc_label().to_string());
-        assert_eq!(told, [(type_label(), "Local disk".to_string()), (size_label(), size_text(8 << 30)), (ui::free_label(), size_text(3 << 30)), place]);
+        assert_eq!(told, [(type_label(), "Local Disk".to_string()), (size_label(), size_text(8 << 30)), (ui::free_label(), size_text(3 << 30)), place]);
         assert_eq!(drive_fields("", None).len(), 1, "an empty card reader");
     }
 
