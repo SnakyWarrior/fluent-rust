@@ -298,8 +298,3 @@ fn small_text_on_the_lit_row_is_readable_in_every_style() {
         assert!(contrast >= 4.5, "{contrast:.2} with the accent {:06x}", p.accent);
     }
 }
-
-/// What an open switch says of itself.
-pub(super) fn on_word() -> &'static str {
-    t!("Вкл.", "On", ar: "مفعّل", ja: "オン", pt: "Ligado", zh: "开", es: "Activado", de: "Ein", fr: "Activé", tr: "Açık", tw: "開啟", uk: "Увімк.", pl: "Wł.")
-}

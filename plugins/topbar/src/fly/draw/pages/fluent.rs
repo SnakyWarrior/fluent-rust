@@ -223,7 +223,7 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
             text(dc, "\u{E711}", rc, if over == Some(a) { pal().text } else { pal().dim }, DT_CENTER);
         }
         // a connected one is called by what it is connected to, as Windows does
-        let label = if i <= 1 && on && !sub.is_empty() && (i != 0 || signal >= 0) && sub != super::super::on_word() { sub } else { name };
+        let label = if i <= 1 && on && !sub.is_empty() && (i != 0 || signal >= 0) && sub != on_word() { sub } else { name };
         SelectObject(dc, if label.chars().count() > 15 { f_tiny } else { f_small });
         text(dc, label, r(l - 5, t + TILE.1 + 4, l + TILE.0 + 5, t + TILE.1 + 24), pal().text, DT_CENTER | DT_END_ELLIPSIS);
     }

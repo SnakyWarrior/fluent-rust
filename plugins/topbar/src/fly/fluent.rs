@@ -146,3 +146,8 @@ fn the_folders_are_the_ones_windows_shows_in_windows_order() {
     assert!(folders_in(&places[..15]).is_empty() && folders_in(&[]).is_empty());
     assert_eq!(i18n::style::START_LINKS[22].6, "shell:UsersFilesFolder");
 }
+
+/// What an open switch says of itself.
+pub(super) fn on_word() -> &'static str {
+    t!("Вкл.", "On", ar: "مفعّل", ja: "オン", pt: "Ligado", zh: "开", es: "Activado", de: "Ein", fr: "Activé", tr: "Açık", tw: "開啟", uk: "Увімк.", pl: "Wł.")
+}
