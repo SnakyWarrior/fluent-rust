@@ -134,7 +134,7 @@ pub(crate) unsafe fn on_capture_lost(hwnd: HWND) -> LRESULT {
     0
 }
 
-/// Lets go of a slider, the scroll thumb or a display of the arrangement picture.
+// Lets go of a slider, the scroll thumb or a display of the arrangement picture.
 thread_local! {
     // Windows 11 styles: the row and the sidebar line held down, which act when let go.
     static HELD: std::cell::Cell<Option<(Option<usize>, Option<sidebar::Nav>)>> = const { std::cell::Cell::new(None) };
