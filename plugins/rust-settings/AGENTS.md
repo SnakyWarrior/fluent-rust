@@ -17,7 +17,7 @@ documented Win32 or WinRT calls only: no `reg.exe`, no shell, no strings run as 
 | `groups/` (`background`, `contrast`, `ask`, `see`, `hear`, `clock`, `machines`, `people`) | background and lock screen, contrast themes, a color typed by the user, vision, hearing, time and region, printers and fonts, accounts, recovery and games |
 | `groups/admin.rs`, `groups/slow.rs` | the five settings of the whole PC, changed by an elevated copy (`--admin <name> <0/1>`); what is read in a thread, and the names of apps |
 | `knobs.rs`, `themes.rs`, `glyphs.rs` | settings that are one Windows parameter (drop-downs, switches); Windows' themes and accent colours; the icon of a row |
-| `overview/` (`mod`, `layout`, `state`, `paint`) | Home: the PC, its network and last update check, settings used often, Windows' themes; what is slow to read comes from a thread |
+| `overview/` (`mod`, `layout`, `state`, `paint`) | Home: the PC, its network and last update check, settings used often, Windows' themes; what is slow to read, its pictures too (`draw::picture_soon`), comes from a thread |
 | `sidebar.rs`, `chrome.rs` | the account, the groups and the search in the title bar; the window's own caption buttons and scroll thumb |
 | `glass/` (`mod`, `back`), `fx.rs`, `frame.rs` | cards, sliders and switches, the backdrop behind them; animations and their pacing |
 | `draw/` (`mod`, `paint`, `ink`, `rows`, `values`, `popups`, `cache`, `video`) | colours (`theme`) and shapes, one frame, its texts, page rows, their cached values, bottom bar and open list, GDI caches |

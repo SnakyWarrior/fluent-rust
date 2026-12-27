@@ -58,6 +58,21 @@ fn open_notepad(name: &str, template: &str) {
     let _ = winrust_common::launch::executable_args(&notepad, &[&path.to_string_lossy()]);
 }
 
+const NO_KILL: &str = "topbar-no-kill.txt";
+
+/// "End task" in the menu of an app on the bar: Windows' own switch in the Windows 11 styles, the bar's in the others.
+pub(super) fn end_task() -> bool {
+    if st::bar_style().is_win11() { winrust_common::shell_opts::end_task() } else { read_opt(NO_KILL) == 0 }
+}
+
+pub(super) fn flip_end_task() {
+    if st::bar_style().is_win11() {
+        if winrust_common::shell_opts::set_end_task(!end_task()) { crate::knobs::announce(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"); }
+    } else {
+        write_opt(NO_KILL, u32::from(end_task()), 0);
+    }
+}
+
 const NO_POWER: &str = "topbar-no-power.txt";
 
 /// The bar's own power buttons, as topbar reads them (its power/actions.rs): "0" has them, any other text has not, and

@@ -90,7 +90,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     if has_chevron {
         glow(dc, TAPP, hot == TAPP, cell(l.apps.0, tray_w()), pal().bg, pal().hover, sc(8));
         SelectObject(dc, f_glyph);
-        let open_tf = IsWindowVisible(TRAYFLY.get()) != 0;
+        let open_tf = popups::tray_open();
         let turn = hv(TF_KEY, open_tf); // the chevron turns over as the flyout opens, and back
         let cc = cell(l.apps.0, tray_w());
         chevron(dc, (cc.left + cc.right) / 2, mid, status_sc(5), if at_top() { 180.0 } else { 0.0 } + 180.0 * turn, if fluent() { pal().text } else { mix(pal().text, pal().accent, turn) });

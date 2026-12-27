@@ -2,6 +2,13 @@
 use std::ptr::null_mut;
 use windows_sys::Win32::{Foundation::*, System::Registry::*, UI::WindowsAndMessaging::*};
 
+/// How long ago the mouse or a key was last used, in milliseconds.
+pub fn idle_ms() -> u32 {
+    use windows_sys::Win32::{System::SystemInformation::GetTickCount, UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO}};
+    let mut last = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    unsafe { if GetLastInputInfo(&mut last) == 0 { u32::MAX } else { GetTickCount().wrapping_sub(last.dwTime) } }
+}
+
 pub fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }

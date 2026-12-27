@@ -38,7 +38,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/calendar.rs` | the month grid and reminders. |
 | `fly/rem_rows.rs` | which reminders of the picked day are in view, and the wheel over them. |
 | `fly/notes.rs` | the notification rows of the calendar panel in the other styles. |
-| `fly/centre.rs` + `fly/centre/` | the notification centre of the Windows 11 styles, a window of its own over the calendar: `list.rs` = rows by app, scroll and the dragged card, `mouse.rs`, `paint.rs`. Look at it with `topbar --preview notes` (made-up ones). |
+| `fly/centre.rs` + `fly/centre/` | the notification centre of the Windows 11 styles, a window of its own over the calendar: `list.rs` = rows by app (notes of one title share a card that opens), scroll and the dragged card, `mouse.rs`, `paint.rs`. Look at it with `topbar --preview notes` (made-up ones). |
 | `fly/draw.rs` | drawing the flyouts. |
 | `fly/hover.rs` | which rows of Start a moving pointer repaints. |
 | `fly/menus.rs` | context menus and the output device list. |
@@ -85,7 +85,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `progress.rs` | an app's progress on its button (ITaskbarList3), drawn over the icon's lower edge. |
 | `ptp.rs` | a precision touchpad's HID reports put together into frames of contacts in mm (pure, tested). |
 | `quick/` | the quick settings states and switches; `source.rs`: the window of the player whose track the island shows |
-| `quiet.rs` | "Do not disturb": the switch `common::quiet` as the bar sees it. Ask `quiet::on()` before showing anything the user did not ask for. |
+| `quiet.rs` | "Do not disturb": the switch `common::quiet` (Windows' own) as the bar sees it, read again every second. Ask `quiet::on()` before showing anything the user did not ask for. |
 | `rec.rs` | screen recording: the session, its frame and the small window with the time, Pause and Stop. Recording tests need an unlocked desktop: `cargo test -p topbar --bin topbar recording_ -- --ignored --test-threads 1` |
 | `rec/gpu.rs` | the pictures through Desktop Duplication, all on the graphics card (a 4K screen is too slow through GDI, the fallback in `rec.rs`) |
 | `rec/mp4.rs` | the MP4 file through Media Foundation (its DLLs are loaded by hand: "N" editions have none) |

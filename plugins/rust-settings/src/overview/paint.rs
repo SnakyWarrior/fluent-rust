@@ -34,7 +34,7 @@ pub(crate) unsafe fn paint(mem: HDC, a: &App, t: &Theme, cw: i32, ch: i32, scrol
             let (path, stamp) = backdrop::still();
             shape(mem, screen, rgb(0, 0, 0), rd(10));
             winrust_common::style::keep_opaque(screen, rd(10));
-            draw::thumb(mem, inset(screen, p(4)), rd(6), (path.as_deref(), stamp));
+            draw::picture_soon(mem, inset(screen, p(4)), rd(6), true, t.card, (path.as_deref(), stamp));
             let to = RECT { left: screen.right + p(16), right: on(&lay.parts[1].1).left - p(12), ..screen };
             let to = if to.right < to.left + p(80) { RECT { right: col(cw, a.dpi).1, ..to } } else { to };
             ink.bold(18.0, name, line(to, 4, 24), t.fg, DT_LEFT);
@@ -95,7 +95,7 @@ pub(crate) unsafe fn paint(mem: HDC, a: &App, t: &Theme, cw: i32, ch: i32, scrol
                 }
                 Part::Theme(k) => {
                     let Some(x) = themes::list().get(k) else { continue };
-                    draw::thumb(mem, r, rd(8), (Some(&x.picture), None));
+                    draw::picture_soon(mem, r, rd(8), false, t.card, (Some(&x.picture), None));
                     glass::with_canvas(mem, |g| {
                         let c = RECT { left: r.right - p(46), top: r.bottom - p(46), right: r.right - p(4), bottom: r.bottom - p(4) };
                         glass::fill_rounded_on(g, c, themes::card(x), 1.0, rd(8));

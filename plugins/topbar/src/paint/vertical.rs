@@ -72,7 +72,7 @@ pub(super) unsafe fn paint_vert(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
     let has_chevron = tray::chevron_shown();
     if has_chevron {
         glow(dc, TAPP, hot == TAPP, cell(l.apps.0, tray_w()), pal().bg, pal().hover, sc(8));
-        let turn = hv(TF_KEY, IsWindowVisible(TRAYFLY.get()) != 0);
+        let turn = hv(TF_KEY, popups::tray_open());
         chevron(dc, cx, l.apps.0 + tray_w() / 2, status_sc(5), if left { 90.0 } else { 270.0 } + 180.0 * turn, if fluent() { pal().text } else { mix(pal().text, pal().accent, turn) });
     }
     SelectObject(dc, f_txt);

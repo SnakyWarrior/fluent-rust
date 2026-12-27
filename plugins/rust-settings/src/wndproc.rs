@@ -174,7 +174,9 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 net_arrived(hwnd);
                 0
             }
-            // one page a tick: input and painting go on in between
+            // one page a tick: input and painting go on in between; some take a fifth of a second, so not under a moving
+            // mouse, unless the search needs them
+            WM_TIMER if wp == FILL_TIMER && GetDlgItem(hwnd, sidebar::NAV_SEARCH).is_null() && sys::idle_ms() < 400 => 0,
             WM_TIMER if wp == FILL_TIMER => {
                 let next = APP.with_borrow(|a| (0..a.pages.len()).find(|&i| a.pages[i].rows.is_empty() && !matches!(i, APPS_PAGE | DEFAULT_APPS_PAGE) && !a.filled.contains(&i)));
                 match next {

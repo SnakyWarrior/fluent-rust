@@ -403,6 +403,26 @@ mod fly_tests {
     }
 
     #[test]
+    fn a_second_click_on_a_menus_button_closes_it() {
+        let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe {
+            SetProcessDPIAware();
+            init(GetModuleHandleW(null()));
+            super::menu(200, None, vec![super::MItem::new("One")], |_| {});
+            let hw = FH.get();
+            assert!(super::click_closes_menu(hw) && !is_open(Kind::Menu)); // found open
+            // the press already took its focus away
+            super::DEACT_WND.set(hw);
+            DEACT.set((Some(Kind::Menu), now_ms()));
+            assert!(super::click_closes_menu(hw));
+            assert!(!super::click_closes_menu(hw)); // the third one opens it again
+            DEACT.set((Some(Kind::Menu), now_ms()));
+            assert!(!super::click_closes_menu(null_mut())); // another button's menu
+            close_now();
+        }
+    }
+
+    #[test]
     fn repeated_menu_replaces_previous_window_cleanly_and_dismisses_on_esc() {
         let _guard = START_PANEL_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe {

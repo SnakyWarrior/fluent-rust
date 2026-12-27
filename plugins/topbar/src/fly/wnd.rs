@@ -217,7 +217,7 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 RECLAIM_TRIES.set(8);
                 SetTimer(hw, RECLAIM_TIMER, 15, None);
             } else {
-                DEACT.set((Some(k), now_ms()));
+                DEACT.set((Some(k), now_ms())); DEACT_WND.set(FH.get());
                 close();
             }
         }
@@ -245,7 +245,7 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             } else {
                 KillTimer(hw, RECLAIM_TIMER);
                 RECLAIM_TRIES.set(0);
-                DEACT.set((Some(k), now_ms()));
+                DEACT.set((Some(k), now_ms())); DEACT_WND.set(FH.get());
                 close();
             }
         }

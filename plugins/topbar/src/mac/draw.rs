@@ -112,7 +112,7 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
     let cell = |x: i32, w: i32| RECT { left: x, top, right: x + w, bottom: bot };
     let has_chevron = tray::chevron_shown();
     if has_chevron {
-        let open_tf = IsWindowVisible(TRAYFLY.get()) != 0;
+        let open_tf = popups::tray_open();
         wash(dc, cell(l.apps.0, sc(24)), lit(TAPP, hot == TAPP || open_tf), sc(8));
         let turn = ease(hv(TF_KEY, open_tf));
         let cc = cell(l.apps.0, sc(24));

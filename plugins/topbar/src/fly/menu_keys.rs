@@ -2,6 +2,13 @@
 
 use super::*;
 
+/// Whether the click that is handled now closed the menu `w`, or finds it open and closes it: a menu's own button.
+pub(crate) fn click_closes_menu(w: HWND) -> bool {
+    if is_open(Kind::Menu) && current_hwnd() == Some(w) { close(); return true; }
+    let (kind, at) = DEACT.replace((None, 0));
+    kind == Some(Kind::Menu) && DEACT_WND.get() == w && unsafe { now_ms() }.saturating_sub(at) < 400
+}
+
 /// The row `vk` goes to from `now` among the `rows` that can be picked, round at both ends. None: not a key for the menu.
 fn step(rows: &[u8], now: Option<u8>, vk: VIRTUAL_KEY) -> Option<u8> {
     let last = rows.len().checked_sub(1)?;

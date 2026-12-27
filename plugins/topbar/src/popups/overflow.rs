@@ -125,7 +125,7 @@ pub(crate) unsafe fn fly_refresh() {
     let bar = BAR.load(Relaxed) as HWND;
     InvalidateRect(bar, null(), 0);
     let w = TRAYFLY.get();
-    if IsWindowVisible(w) == 0 {
+    if !super::fly_wnd::tray_open() {
         return;
     }
     if !tray::chevron_shown() {
@@ -139,10 +139,11 @@ pub(crate) unsafe fn fly_refresh() {
 
 pub(crate) unsafe fn fly_toggle() {
     let w = TRAYFLY.get();
-    if IsWindowVisible(w) != 0 {
+    if super::fly_wnd::tray_open() {
         super::fly_wnd::hide_tray_flyout(w);
         return;
     }
+    TF_OUT.set((0, 0.0)); // opened again while it was leaving
     TRAY_MENU_OWNER.set(0);
     FHOT.set(-1);
     FLY_OVER.set((null_mut(), 0));
@@ -162,7 +163,7 @@ pub(crate) unsafe fn fly_toggle() {
 /// The open tray flyout goes above `cx` (screen x) of another monitor's bar, where its chevron was clicked.
 pub(crate) unsafe fn fly_over(bar: HWND, cx: i32) {
     let w = TRAYFLY.get();
-    if IsWindowVisible(w) == 0 { return; }
+    if !super::fly_wnd::tray_open() { return; }
     FLY_OVER.set((bar, cx)); // it stays there when `fly_refresh` lays it out again
     crate::second::keep_bar_awake(bar);
     let (_, fw, fh) = fly_size();

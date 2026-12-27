@@ -124,11 +124,8 @@ pub(super) fn row_to_mark<T: PartialEq>(rows: &[T], seen: &T, now: &T) -> Option
 /// The open picker has the keyboard, so Win+Space and Alt+Shift switch the bar's own thread: its mark follows that one.
 pub(super) unsafe fn follow_in_picker() {
     PICKER.with_borrow_mut(|open| {
-        let Some(picker) = open else { return };
-        if !fly::is_open(fly::Kind::Menu) || fly::current_hwnd() != Some(picker.window) {
-            *open = None;
-            return;
-        }
+        // a closed one stays known: the click that closed it may be on the language button
+        let Some(picker) = open.as_mut().filter(|p| fly::is_open(fly::Kind::Menu) && fly::current_hwnd() == Some(p.window)) else { return };
         let layout = GetKeyboardLayout(0);
         let tip = profile::active(layout);
         // a row without a text service stands for the layout alone
@@ -140,8 +137,9 @@ pub(super) unsafe fn follow_in_picker() {
     });
 }
 
-/// The input language picker above the language button.
+/// The input language picker above the language button; a second click closes it.
 pub(crate) unsafe fn lang_menu(bar: HWND) {
+    if PICKER.take().is_some_and(|p| fly::click_closes_menu(p.window)) { return; }
     picker(tip_cx(&bar_layout(bar), LANG), bar);
 }
 

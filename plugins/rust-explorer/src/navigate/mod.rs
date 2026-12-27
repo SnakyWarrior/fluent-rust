@@ -212,33 +212,6 @@ pub(super) fn shown_name(name: &str, desktop: bool) -> String {
     display_label(name, desktop, ui::searching())
 }
 
-/// `shown_name` of a file or folder, without the file's extension while Windows hides those of known types.
-pub(super) fn shown_row(name: &str, desktop: bool, dir: bool) -> String {
-    let mut shown = shown_name(name, desktop);
-    if let Some(ext) = hidden_ext(name, dir).filter(|e| shown.ends_with(*e)) { shown.truncate(shown.len() - ext.len() - 1); }
-    shown
-}
-
-/// The extension of file `name` that is not shown: Windows' "File name extensions" is off and it knows the type.
-pub(crate) fn hidden_ext(name: &str, dir: bool) -> Option<&str> {
-    if dir || !ui::by_default() || !winrust_common::shell_opts::hide_extensions() { return None; }
-    let p = std::path::Path::new(name);
-    p.file_stem().filter(|s| !s.is_empty())?;
-    p.extension()?.to_str().filter(|e| known_type(e))
-}
-
-/// Windows has the type `ext` in its registry and does not ask for its extension to be shown always.
-fn known_type(ext: &str) -> bool {
-    use winrust_common::reg;
-    thread_local! { static KNOWN: std::cell::RefCell<std::collections::HashMap<String, bool>> = Default::default(); }
-    let ext = ext.to_lowercase();
-    if let Some(known) = KNOWN.with_borrow(|k| k.get(&ext).copied()) { return known; }
-    let known = !ext.is_empty() && !ext.contains(' ') && reg::get_text(&format!(r"HKCR\.{ext}"), "")
-        .is_some_and(|class| !class.is_empty() && !reg::exists(&format!(r"HKCR\{class}"), Some("AlwaysShowExt")));
-    KNOWN.with_borrow_mut(|k| k.insert(ext, known));
-    known
-}
-
 /// The text of a row: the file name alone on the desktop and for search results (their rows carry whole paths), the
 /// row's own name otherwise.
 fn display_label(name: &str, desktop: bool, search: bool) -> String {
@@ -282,6 +255,8 @@ pub(super) fn col(list: HWND, i: i32, text: &str, width: i32) {
 
 
 mod closed;
+mod extensions;
+pub(crate) use extensions::{hidden_ext, shown_row};
 mod targets; pub(super) use targets::{above, address_text, label, pc_label, this_pc, up_target, window_target};
 mod tabs;
 mod typed; pub(super) use typed::typed_path;
@@ -412,14 +387,6 @@ mod name_tests {
                 assert_eq!(starts_with_lower(name, &t), name.to_lowercase().starts_with(&t), "{name:?} / {t:?}");
             }
         }
-    }
-
-    #[test]
-    fn only_extensions_that_windows_knows_can_be_hidden() {
-        assert!(super::known_type("TXT")); // part of every Windows
-        assert!(!super::known_type("nosuchtype"));
-        assert!(!super::known_type("5 final copy")); // "notes 1.5 final copy" has no extension
-        assert_eq!(super::hidden_ext("folder.txt", true), None);
     }
 
     #[test]

@@ -10,6 +10,7 @@ thread_local! {
     pub(super) static BAR_ROOM: Cell<i32> = const { Cell::new(0) };
     pub(super) static FLY: Cell<Option<Kind>> = const { Cell::new(None) };
     pub(super) static FH: Cell<HWND> = const { Cell::new(null_mut()) };
+    pub(super) static DEACT_WND: Cell<HWND> = const { Cell::new(null_mut()) }; // its window
     pub(super) static DEACT: Cell<(Option<Kind>, u64)> = const { Cell::new((None, 0)) }; // panel closed by losing focus, and when
     pub(super) static RECLAIM_TRIES: Cell<u8> = const { Cell::new(0) };
     pub(super) static CAL: Cell<(i32, i32)> = const { Cell::new((2026, 1)) };

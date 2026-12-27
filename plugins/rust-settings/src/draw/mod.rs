@@ -236,7 +236,7 @@ mod rows;
 mod values;
 mod video;
 
-pub(super) use cache::{clear_caches, picture as thumb};
+pub(super) use cache::{clear_caches, picture_soon};
 #[cfg(test)]
 pub(super) use cache::scaled_wallpaper;
 pub(super) use ink::Ink;

@@ -51,7 +51,7 @@ struct WallKey {
     h: i32,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Slot {
     Preview,
     Thumb,
@@ -209,6 +209,51 @@ pub(super) unsafe fn preview_picture(dc: HDC, r: RECT, d: i32, source: (Option<&
 /// Draws a video thumbnail `source` in `r`, corners of diameter `d` (bounded LRU cache).
 pub(crate) unsafe fn picture(dc: HDC, r: RECT, d: i32, source: (Option<&std::path::Path>, Option<std::time::SystemTime>)) {
     unsafe { draw_picture(dc, r, d, Slot::Thumb, source) };
+}
+
+/// Pictures made in a thread, on their way to `THUMBS`: (slot, key, bitmap). A 4K picture takes a tenth of a second to read.
+static MADE: Mutex<Vec<(Slot, WallKey, isize)>> = Mutex::new(Vec::new());
+type Order = (Slot, std::path::PathBuf, Option<std::time::SystemTime>, i32, i32);
+static ASKED: Mutex<Vec<Order>> = Mutex::new(Vec::new());
+static MAKER: LazyLock<mpsc::Sender<Order>> = LazyLock::new(|| {
+    let (send, orders) = mpsc::channel::<Order>();
+    std::thread::spawn(move || {
+        for order in orders {
+            let (slot, path, mtime, w, h) = order.clone();
+            let screen = unsafe { GetDC(null_mut()) };
+            let bmp = unsafe { scaled_wallpaper(screen, Some(&path), w, h) };
+            unsafe { ReleaseDC(null_mut(), screen) };
+            MADE.lock().unwrap().push((slot, WallKey { path: Some(path), mtime, w, h }, bmp as isize));
+            ASKED.lock().unwrap().retain(|o| *o != order);
+            unsafe { InvalidateRect(MAIN.load(std::sync::atomic::Ordering::Relaxed) as HWND, null(), 0) };
+        }
+    });
+    send
+});
+
+/// `picture` for Home, that never waits: `ground` is there until a thread has made the picture. `own`: in the slot of the
+/// wallpaper preview, so that the same file in two sizes on one page does not push itself out at every frame.
+pub(crate) unsafe fn picture_soon(dc: HDC, r: RECT, d: i32, own: bool, ground: u32, source: (Option<&std::path::Path>, Option<std::time::SystemTime>)) {
+    let slot = if own { Slot::Preview } else { Slot::Thumb };
+    let (w, h) = (r.right - r.left, r.bottom - r.top);
+    for (slot, key, bmp) in std::mem::take(&mut *MADE.lock().unwrap()) {
+        if bmp != 0 { THUMBS.with_borrow_mut(|c| c.insert(slot, key, bmp as HBITMAP, free_bitmap)); }
+    }
+    if let Some(path) = source.0.filter(|p| w > 0 && h > 0 && !live::is_video(p)) && THUMBS.with_borrow_mut(|c| c.get(slot, source, w, h)).is_none() {
+        let order: Order = (slot, path.to_path_buf(), source.1, w, h);
+        let mut asked = ASKED.lock().unwrap();
+        if !asked.contains(&order) {
+            asked.push(order.clone());
+            let _ = MAKER.send(order);
+        }
+        drop(asked);
+        unsafe {
+            winrust_common::style::keep_opaque(r, d);
+            shape(dc, r, ground, d);
+        }
+        return;
+    }
+    unsafe { draw_picture(dc, r, d, slot, source) };
 }
 
 unsafe fn draw_picture(dc: HDC, r: RECT, d: i32, slot: Slot, source: (Option<&std::path::Path>, Option<std::time::SystemTime>)) {

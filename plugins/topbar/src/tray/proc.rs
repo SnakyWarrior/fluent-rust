@@ -113,7 +113,7 @@ pub(super) fn taskband(skip: &mut Vec<HWND>, code: WPARAM, w: HWND, alive: impl 
 
 /// How SHQueryUserNotificationState asks the taskbar whether the user may be disturbed; the answer is a QUNS_ value. Left
 /// unanswered it says 0, and programs (this bar too, see `notif::welcome`) then keep their notifications to themselves.
-const NOTIFY_STATE: u32 = 0x4EF;
+pub(super) const NOTIFY_STATE: u32 = 0x4EF;
 
 fn notify_state(explorer: usize, fullscreen: bool, quiet: bool) -> LRESULT {
     match explorer {
