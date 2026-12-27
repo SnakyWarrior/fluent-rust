@@ -27,6 +27,11 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
             text(dc, &cal_clock_date(&now), r(18, 48, w - 18, 68), pal().accent, DT_LEFT);
             fill(dc, r(16, CAL_CLOCK_H - 2, w - 16, CAL_CLOCK_H - 1), pal().line, 0);
         }
+        if cy == DATE_H && !cm.show_clock {
+            fluent::strip(dc, r(0, 0, w, DATE_H), sc(DATE_H) - 1);
+            SelectObject(dc, f_txt);
+            text(dc, &cal_clock_date(&display_now()), r(16, 0, w - 16, DATE_H), pal().text, DT_LEFT);
+        }
         let (y, m) = CAL.get();
         SelectObject(dc, f_title);
         // the month is laid out for CAL_W and zoomed by rm()/mz(): larger in the island's month alone

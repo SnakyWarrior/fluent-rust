@@ -144,7 +144,8 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             let (sw, sh) = (mr - ml, mb - mt);
             let bh = bar_h();
             let bar_top_y = if at_top() { mt } else { mb - bh - dock_gap() };
-            let room = if vert() { sh - sc(16) } else if at_top() { sh - bh - sc(16) } else { bar_top_y - mt - sc(16) };
+            let air = sc(crate::fly_gap());
+            let room = if vert() { sh - sc(16) } else if at_top() { sh - bh - air - sc(8) } else { bar_top_y - mt - air - sc(8) };
             BAR_ROOM.set(room.max(1));
             let (w, h) = size(k);
             let (w, h) = (sc(w), sc(h));
@@ -156,7 +157,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 let bw = (br - bx).max(1);
                 let menu_x = map_coord(MENU_X.get(), sys_mon[0], sys_mon[2], ml, mr) - w / 2;
                 // Win7 Start hugs the screen's left edge; the other flyouts keep their 8 px air.
-                ml + flyout_x(k, w, sw, bx - ml, bw, opens_at_left(k), menu_x - ml, if w7 { 0 } else { sc(8) })
+                ml + flyout_x(k, w, sw, bx - ml, bw, opens_at_left(k), menu_x - ml, if w7 { 0 } else { air })
             };
             // min/max, not clamp: a page taller than the screen (the bar page at 150 %) made clamp panic and the menu never
             // showed on a side bar (#271)
@@ -168,9 +169,9 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             } else if vert() {
                 (mb - sc(8) - h).max(mt + sc(8))
             } else if at_top() {
-                mt + bh + if w7 { 0 } else { sc(8) }
+                mt + bh + if w7 { 0 } else { air }
             } else {
-                (bar_top_y - if w7 { 0 } else { sc(8) } - h).max(mt + sc(8))
+                (bar_top_y - if w7 { 0 } else { air } - h).max(mt + sc(8))
             };
             let hw = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | if glass { 0 } else { WS_EX_LAYERED }, class.as_ptr(), null(), WS_POPUP, x, if animate { fy + sc(14) } else { fy }, w, h, null_mut(), null_mut(), GetModuleHandleW(null()), null());
             if hw.is_null() { return null_mut(); }

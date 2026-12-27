@@ -5,6 +5,7 @@ use super::*;
 
 mod bt;
 mod cal;
+mod fluent;
 mod menu;
 mod quick;
 mod start;
@@ -16,6 +17,7 @@ mod wifi;
 
 pub(in crate::fly::draw) use bt::paint_bt;
 pub(in crate::fly::draw) use cal::paint_cal;
+pub(in crate::fly::draw) use fluent::quick;
 pub(in crate::fly::draw) use menu::{menu_two_lines, paint_menu};
 pub(in crate::fly::draw) use quick::paint_quick;
 pub(in crate::fly::draw) use start::paint_start;

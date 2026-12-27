@@ -6,6 +6,7 @@ use super::*;
 pub(super) fn size(k: Kind) -> (i32, i32) {
     match k {
         Kind::Quick if crate::mac() => (QW, sl_top() + 44 * sliders() + Q_OUT + 6 + 60 + 10 + 36 + QM),
+        Kind::Quick if crate::fluent() => quick_size(),
         Kind::Quick => (360, sl_top() + 44 * sliders() + OUTPUT_H + 12 + (MEDIA_H - 8) + 12 + 48),
         Kind::Volume => draw::volume_size(),
         Kind::Cal if CAL_MINI.get() => (mz(CAL_W), mz(CAL_H)), // the month alone, from the island's date
@@ -108,18 +109,18 @@ pub(super) fn round_rows(visible_count: usize) -> i32 {
 
 /// The first slider's row.
 pub(super) fn sl_top() -> i32 {
-    if crate::mac() { Q_ROUND_Y + Q_ROUND.1 * round_rows(visible_tiles().len()) + 6 } else { 16 + TILE_DY * tile_rows_for(visible_tiles().len()) + 4 }
+    if crate::mac() { Q_ROUND_Y + Q_ROUND.1 * round_rows(visible_tiles().len()) + 6 } else if crate::fluent() { quick_sliders() } else { 16 + TILE_DY * tile_rows_for(visible_tiles().len()) + 4 }
 }
 
 /// Width and height of the tile in grid place `p`, unscaled.
 pub(super) fn slot_size(p: usize) -> (i32, i32) {
-    if !crate::mac() { (TILE_W, TILE_H) } else if p < 4 { Q_WIDE } else { Q_ROUND }
+    if crate::fluent() { (TILE.0, TILE_H) } else if !crate::mac() { (TILE_W, TILE_H) } else if p < 4 { Q_WIDE } else { Q_ROUND }
 }
 
 /// Non-Oxid tile sub-rectangles at logical top-left `(l, t)`: icon badge, corner button and VPN quit cross.
 pub(super) fn tile_badge_rect(l: i32, t: i32) -> RECT { r(l + 10, t + 10, l + 44, t + 44) }
-pub(super) fn tile_more_rect(l: i32, t: i32) -> RECT { r(l + 66, t + 8, l + 96, t + 38) }
-pub(super) fn tile_vpn_quit_rect(l: i32, t: i32) -> RECT { r(l + 44, t + 12, l + 66, t + 34) }
+pub(super) fn tile_more_rect(l: i32, t: i32) -> RECT { if crate::fluent() { return r(l + TILE.0 / 2, t, l + TILE.0, t + TILE.1); } r(l + 66, t + 8, l + 96, t + 38) }
+pub(super) fn tile_vpn_quit_rect(l: i32, t: i32) -> RECT { if crate::fluent() { return r(l + 78, t + 50, l + 100, t + 72); } r(l + 44, t + 12, l + 66, t + 34) }
 
 /// The grid place of a visible tile.
 pub(super) fn place_of(id: u8) -> usize {
@@ -203,7 +204,9 @@ pub(super) fn set_order(o: [u8; TILES as usize]) {
 
 /// Top left of grid place `p`, in unscaled pixels.
 pub(super) fn slot(p: usize) -> (i32, i32) {
-    if !crate::mac() {
+    if crate::fluent() {
+        quick_slot(p)
+    } else if !crate::mac() {
         (16 + TILE_DX * (p % 3) as i32, 16 + TILE_DY * (p / 3) as i32)
     } else if p < 4 {
         (QM + (Q_WIDE.0 + 8) * (p % 2) as i32, QM + (Q_WIDE.1 + 8) * (p / 2) as i32)

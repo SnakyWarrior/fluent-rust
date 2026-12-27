@@ -58,6 +58,9 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
             let date = glide::day_date(day_no);
             let cell = at(18 + 42 * col, top, 60 + 42 * col, bottom);
             let (seen, whole) = cut(cell, area);
+            // Windows 11 marks a day with a circle
+            let seen = if crate::fluent() && whole { let d = (seen.right - seen.left - (seen.bottom - seen.top)) / 2; RECT { left: seen.left + d, right: seen.right - d, ..seen } } else { seen };
+            let round = if crate::fluent() { 2 * round } else { round };
             let today = (n.0, n.1, n.2) == date;
             if today {
                 fill(dc, seen, p.accent, if whole { round } else { 0 });

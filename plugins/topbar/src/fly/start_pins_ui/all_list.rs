@@ -170,7 +170,8 @@ pub(super) fn nav_items(nodes: &[StartNode], pin_count: usize) -> Vec<NavItem> {
         .filter_map(|n| match *n {
             StartNode::PinTile { idx, left, top, right, .. } => Some(NavItem { sel: idx, left, top, right }),
             StartNode::AppRow { idx, left, top, right, .. } => Some(NavItem { sel: pin_count + idx, left, top, right }),
-            StartNode::SectionHeader { .. } | StartNode::LetterHeader { .. } => None,
+            // shortcut: the arrows pass over Recent's files, give them a place in SEL when someone needs that
+            StartNode::SectionHeader { .. } | StartNode::LetterHeader { .. } | StartNode::HeaderButton { .. } | StartNode::RecentFile { .. } => None,
         })
         .collect()
 }

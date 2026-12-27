@@ -185,10 +185,12 @@ pub(in crate::fly) fn start_content_rects(w: i32) -> Vec<(RECT, Act)> {
                 }
             }
             StartNode::LetterHeader { top, bottom, .. } => {
-                if let Some(rc) = clip_to_vp(start_node_rect(12, top, w - 12, bottom, sy)) {
+                if let Some(rc) = clip_to_vp(start_node_rect(pad(), top, w - pad(), bottom, sy)) {
                     nodes_v.push((rc, Act::LetterHeader(node_idx)));
                 }
             }
+            StartNode::HeaderButton { act, left, top, right, bottom } => nodes_v.extend(clip_to_vp(start_node_rect(left, top, right, bottom, sy)).map(|rc| (rc, act))),
+            StartNode::RecentFile { idx, left, top, right, bottom } => nodes_v.extend(clip_to_vp(start_node_rect(left, top, right, bottom, sy)).map(|rc| (rc, Act::RecentFile(idx)))),
             StartNode::SectionHeader { .. } => {}
         }
     }

@@ -5,6 +5,7 @@ use super::*;
 
 pub(crate) mod atmosphere;
 mod bar;
+mod fluent;
 mod frosted;
 mod icons;
 mod logo;
@@ -25,6 +26,7 @@ thread_local! {
 }
 
 pub(crate) use bar::paint;
+pub(crate) use fluent::{BELL_W, preview_bar, search_pill};
 pub(crate) use icons::{
     CHARGING, SAVER, app_mark, app_pill, battery_color, battery_level, battery_moves, bolt, clear_exe_icons, fill, icon_of, mark_colors, set_mark_color,
     task_icon, text, tray_attention,

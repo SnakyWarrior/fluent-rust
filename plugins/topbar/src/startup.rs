@@ -84,7 +84,7 @@ pub(super) fn run() {
             }
             return;
         }
-        // `topbar --preview quick|wifi|start|menu|lang|month|settings`: one flyout (or the settings window) on its own (no bar, no hooks),
+        // `topbar --preview bar|quick|cal|wifi|start|menu|lang|month|settings`: one flyout (or the settings window) on its own (no bar, no hooks),
         // to look at a style change (`month`: the calendar the island's date opens); the process is closed by hand
         // `topbar --end-app <window handle> [dry]`: what "End process" does for that window's app, without a bar (to
         // check it on a window made for the test); with `dry` it only lists the processes in the trace file
@@ -125,7 +125,7 @@ pub(super) fn run() {
             if let Some(file) = std::env::var_os("OXID_PREVIEW_SHOT") {
                 let _ = liquid::PICTURE.set(file.into());
             }
-            if p == "settings" {
+            if p == "bar" { paint::preview_bar(); } else if p == "settings" {
                 settings::bar_settings();
             } else if p == "bar-menu" {
                 fly::context_menu(barmon::width() / 2);
@@ -151,7 +151,7 @@ pub(super) fn run() {
                     fly::preview_type(&q); // as if this had been typed into the search
                 }
             } else {
-                fly::toggle(match p.as_str() { "wifi" => fly::Kind::Wifi, "bt" => fly::Kind::Bt, "volume" => fly::Kind::Volume, _ => fly::Kind::Quick });
+                fly::toggle(match p.as_str() { "wifi" => fly::Kind::Wifi, "bt" => fly::Kind::Bt, "volume" => fly::Kind::Volume, "cal" => fly::Kind::Cal, _ => fly::Kind::Quick });
             }
             let mut msg: MSG = zeroed();
             while winrust_common::msg::next(&mut msg) {

@@ -62,12 +62,17 @@ fn icon_worker() -> &'static (Mutex<IconQueue>, Condvar) {
     })
 }
 
-pub(super) fn enqueue_icon(path: Vec<u16>, px: i32) {
+pub(super) fn enqueue_icon(path: Vec<u16>, px: i32) { enqueue_icon_at(path, px, false) }
+
+/// An icon on screen now: before the ones warmed in the background.
+pub(super) fn enqueue_seen_icon(path: Vec<u16>, px: i32) { enqueue_icon_at(path, px, true) }
+
+fn enqueue_icon_at(path: Vec<u16>, px: i32, first: bool) {
     let (lock, cvar) = icon_worker();
     let mut q = lock.lock().unwrap();
     if q.queued.insert(path.clone()) {
-        let generation = q.generation;
-        q.fifo.push_back((path, px, generation));
+        let item = (path, px, q.generation);
+        if first { q.fifo.push_front(item) } else { q.fifo.push_back(item) }
         cvar.notify_one();
     }
 }

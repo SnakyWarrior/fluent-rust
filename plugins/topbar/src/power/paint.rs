@@ -4,7 +4,7 @@ pub(crate) const SEARCH_GLYPH: &str = "\u{E721}";
 
 /// Draws the power buttons; `cell(start, len)` is the button's rectangle along the bar.
 pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, cell: impl Fn(i32, i32) -> RECT) {
-    let button_font = if mac_dock() { f_glyph } else { navigation_font(cell(0, sc(32)), f_glyph) };
+    let button_font = if mac_dock() { f_glyph } else { navigation_font(cell(0, sc(32)), f_glyph, 16) };
     SelectObject(dc, button_font);
     for (i, &k) in power_keys().iter().enumerate() {
         let rc = cell(l.power.0 + i as i32 * sc(32), sc(32));
@@ -43,28 +43,32 @@ pub(crate) fn lead_keys() -> &'static [i32] {
     lead_row(search_slots(), opt(Opt::NoTaskView) == 0, opt(Opt::RecycleBin) != 0)
 }
 
-/// The slots Search takes in a row of buttons: the wide field takes four (#228); Windows 7 has no wide field.
+/// The slots Search takes in a row of buttons: the wide field takes four (#228), in the Windows 11 styles five as wide as Windows' box or three with a label;
+/// Windows 7 has no wide field.
 pub(crate) fn search_slots() -> usize {
     match opt(Opt::NoSearch) {
-        0 if opt(Opt::SearchPill) != 0 && !vert() && !win7() => 4,
+        0 if opt(Opt::SearchPill) != 0 && !vert() && !win7() => match opt(Opt::SearchPill) { _ if !fluent() => 4, 2 => 3, _ => 5 },
         0 => 1,
         _ => 0,
     }
 }
 
 fn lead_row(search: usize, taskview: bool, trash: bool) -> &'static [i32] {
-    const ALL: [i32; 6] = [SEARCH, SEARCH, SEARCH, SEARCH, TASKVIEW, TRASH];
+    const ALL: [i32; 7] = [SEARCH, SEARCH, SEARCH, SEARCH, SEARCH, TASKVIEW, TRASH];
+    const NO_VIEW: [i32; 6] = [SEARCH, SEARCH, SEARCH, SEARCH, SEARCH, TRASH];
     match (taskview, trash) {
-        (true, true) => &ALL[4 - search..],
-        (true, false) => &ALL[4 - search..5],
+        (true, true) => &ALL[5 - search..],
+        (true, false) => &ALL[5 - search..6],
         (false, false) => &ALL[..search],
-        (false, true) => [&[TRASH][..], &[SEARCH, TRASH], &[], &[], &[SEARCH, SEARCH, SEARCH, SEARCH, TRASH]][search],
+        (false, true) => &NO_VIEW[5 - search..],
     }
 }
 
 /// The gear, compressed buttons and power group can have three different slot sizes.
 /// Each caller restores the original font before the next lookup.
-unsafe fn navigation_font(cell: RECT, fallback: HFONT) -> HFONT {
+/// `plain`: the glyph's size in the Windows 11 styles while the user has not set one.
+unsafe fn navigation_font(cell: RECT, fallback: HFONT, plain: i32) -> HFONT {
+    if fluent() && opt(Opt::NavigationIconPx) == 0 { return symbol_font(sc(plain).min(cell.right - cell.left), fallback); }
     let Some(px) = crate::paint::navigation_px(cell) else { return fallback };
     symbol_font(px, fallback)
 }
@@ -88,15 +92,15 @@ pub(crate) unsafe fn symbol_font(px: i32, fallback: HFONT) -> HFONT {
 
 /// The `glyph` of a one-slot button in `cell`, over its highlight.
 pub(crate) unsafe fn lead_icon(dc: HDC, glyph: &str, cell: RECT, hot: bool, f_glyph: HFONT) {
-    SelectObject(dc, navigation_font(cell, f_glyph));
-    text(dc, glyph, cell, if hot { pal().text } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
+    SelectObject(dc, navigation_font(cell, f_glyph, 20));
+    text(dc, glyph, cell, if hot || fluent() { pal().text } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
     SelectObject(dc, f_glyph);
 }
 
 /// The wide search field in `rc`, over its highlight: the glass, then what is typed into Start or the field's name (#228).
 pub(crate) unsafe fn search_field(dc: HDC, rc: RECT, f_glyph: HFONT) {
     let glass = RECT { right: rc.left + sc(36), ..rc };
-    SelectObject(dc, navigation_font(glass, f_glyph));
+    SelectObject(dc, navigation_font(glass, f_glyph, 16));
     text(dc, SEARCH_GLYPH, glass, pal().dim, DT_CENTER);
     SelectObject(dc, bar_fonts()[0]);
     let at = RECT { left: rc.left + sc(38), right: rc.right - sc(8), ..rc };
@@ -131,8 +135,8 @@ pub(crate) unsafe fn paint_lead(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, c
         let slots = lead_keys().iter().filter(|&&x| x == k).count() as i32;
         if slots > 1 {
             let rc = cell(at, slots * (l.bw + l.gap) - l.gap);
-            glow(dc, k, hot == k, rc, mix(pal().bg, pal().hover, 0.7), pal().hover, sc(16));
-            search_field(dc, rc, f_glyph);
+            if !fluent() { glow(dc, k, hot == k, rc, mix(pal().bg, pal().hover, 0.7), pal().hover, sc(16)); }
+            search_field(dc, if fluent() { crate::paint::search_pill(dc, rc, hot == k) } else { rc }, f_glyph);
             continue;
         }
         let rc = cell(at, len);

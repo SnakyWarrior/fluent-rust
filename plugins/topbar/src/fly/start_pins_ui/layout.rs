@@ -20,7 +20,7 @@ pub(super) fn all_grid() -> bool {
 
 pub(in crate::fly) fn visible_pin_count(query_empty: bool) -> usize {
     let pin_count = if query_empty { lock_pins().items.len() } else { 0 };
-    crate::start_pins::visible_pin_count(crate::opt(crate::Opt::NoStartPins), query_empty, pin_count)
+    crate::start_pins::visible_pin_count(crate::opt(crate::Opt::NoStartPins), query_empty, pin_count.min(pin_cap()))
 }
 
 /// Apps listed under an expanded Start folder shift right by half a Start list icon, so the folder reads as their parent.
@@ -49,7 +49,7 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
     let grouped_grid = grid_all && prefs.group_by_initial;
     // Grouping owns a fixed rail slot for the whole initial page, including Pinned and Recent above the All list, so
     // the rail can never cover the last tile column. Typing a query and the ungrouped compact grid reclaim the width.
-    let reserve_rail = query_empty && prefs.group_by_initial;
+    let reserve_rail = query_empty && prefs.group_by_initial && !crate::start_fluent();
     let content_w = w - if reserve_rail { RAIL_RESERVED } else { 0 };
     let pin_count = visible_pin_count(query_empty);
     let f = filtered();
@@ -79,19 +79,20 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
             top: y,
             bottom: y + START_HEADER_H,
         });
+        if crate::start_fluent() && lock_pins().items.len() > 2 * cols() { nodes.push(header_button(w, y, Act::PinsAll)); }
         y += START_HEADER_H;
-        let cw = (content_w - 24) / GRID_COLS as i32;
+        let cw = col_w(content_w, 0);
         for idx in 0..pin_count {
-            let (c, row) = ((idx % GRID_COLS) as i32, (idx / GRID_COLS) as i32);
+            let (c, row) = ((idx % cols()) as i32, (idx / cols()) as i32);
             nodes.push(StartNode::PinTile {
                 idx,
-                left: 12 + c * cw,
+                left: pad() + c * cw,
                 top: y + row * PIN_H,
-                right: 12 + (c + 1) * cw,
+                right: pad() + (c + 1) * cw,
                 bottom: y + (row + 1) * PIN_H,
             });
         }
-        let pin_rows = pin_count.div_ceil(GRID_COLS) as i32;
+        let pin_rows = pin_count.div_ceil(cols()) as i32;
         y += pin_rows * PIN_H;
         y += SECTION_GAP;
     }
@@ -108,7 +109,7 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
                 let (left, right) = recent_column(content_w, idx);
                 (left, right, RECENT_H)
             } else {
-                (12, content_w - 12, LIST_H)
+                (pad(), content_w - pad(), LIST_H)
             };
             nodes.push(StartNode::AppRow { idx, left, top: y, right, bottom: y + height, tile: horizontal_recent });
             if !horizontal_recent {
@@ -122,6 +123,8 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
     }
 
     if query_empty {
+        y = recent_nodes(w, y, recent_files().len(), &mut nodes);
+        if crate::start_fluent() { nodes.push(header_button(w, y, Act::StartView)); }
         nodes.push(StartNode::SectionHeader {
             text: t!(
                 "Все",
@@ -158,44 +161,44 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
         nodes.append(&mut grid_nodes);
         sections.append(&mut grid_sections);
         y = end_y;
-        GRID_COLS
+        cols()
     } else if grid_all {
-        let cw = (w - 24) / GRID_COLS as i32;
+        let cw = col_w(w, 0);
         for idx in recent_count..app_count {
             let i = idx - recent_count;
-            let (c, row) = ((i % GRID_COLS) as i32, (i / GRID_COLS) as i32);
+            let (c, row) = ((i % cols()) as i32, (i / cols()) as i32);
             nodes.push(StartNode::AppRow {
                 idx,
-                left: 12 + c * cw,
+                left: pad() + c * cw,
                 top: y + row * GRID_H,
-                right: 12 + (c + 1) * cw,
+                right: pad() + (c + 1) * cw,
                 bottom: y + (row + 1) * GRID_H,
                 tile: true,
             });
         }
-        y += (app_count - recent_count).div_ceil(GRID_COLS) as i32 * GRID_H;
-        GRID_COLS
+        y += (app_count - recent_count).div_ceil(cols()) as i32 * GRID_H;
+        cols()
     } else if grouped_list {
         let apps = lock_apps();
         let open_folder = lock_open_group().clone();
         let indent = folder_indent();
         let mut last_bucket: Option<String> = None;
         for (idx, &ai) in f.iter().enumerate().skip(recent_count) {
-            let mut left = 12;
+            let mut left = pad();
             if let Some(app) = apps.get(ai) {
                 if is_open_folder_child(app, &open_folder) {
                     left = list_row_left(left, indent, true);
                 } else {
                     let bucket = all_list::letter_bucket(&app.name);
                     if last_bucket.as_deref() != Some(bucket.as_str()) {
-                        nodes.push(StartNode::LetterHeader { label: bucket.clone(), top: y, bottom: y + LETTER_H });
+                        nodes.push(StartNode::LetterHeader { label: bucket.clone(), top: y, bottom: y + letter_h() });
                         sections.push((bucket.clone(), y));
-                        y += LETTER_H;
+                        y += letter_h();
                         last_bucket = Some(bucket);
                     }
                 }
             }
-            nodes.push(StartNode::AppRow { idx, left, top: y, right: content_w - 12, bottom: y + LIST_H, tile: false });
+            nodes.push(StartNode::AppRow { idx, left, top: y, right: content_w - pad(), bottom: y + LIST_H, tile: false });
             y += LIST_H;
         }
         1
@@ -224,8 +227,8 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
         let first = if query_empty { recent_count } else { 0 };
         for idx in first..app_count {
             let folder_child = query_empty && f.get(idx).and_then(|&ai| apps.get(ai)).is_some_and(|app| is_open_folder_child(app, &open_folder));
-            let left = list_row_left(12, indent, folder_child);
-            nodes.push(StartNode::AppRow { idx, left, top: y, right: w - 12, bottom: y + LIST_H, tile: false });
+            let left = list_row_left(pad(), indent, folder_child);
+            nodes.push(StartNode::AppRow { idx, left, top: y, right: w - pad(), bottom: y + LIST_H, tile: false });
             y += LIST_H;
         }
         1

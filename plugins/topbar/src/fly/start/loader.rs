@@ -198,12 +198,18 @@ pub fn load_apps() {
     drop(apps);
     LAST_APPS_LOAD.store(unsafe { now_ms() }, Relaxed);
     APPS_LOADING.store(false, Release);
+    let files = crate::start_fluent() && super::recent_files::load();
     if same {
+        if files { show_apps(); }
         return;
     }
     for path in warm {
         enqueue_icon(path, px);
     }
+    show_apps();
+}
+
+fn show_apps() {
     let hw = START_HW.load(Relaxed);
     if hw != 0 {
         unsafe { PostMessageW(hw as HWND, WM_APP_APPS, 0, 0) };

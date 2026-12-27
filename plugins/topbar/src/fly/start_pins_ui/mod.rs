@@ -121,6 +121,8 @@ pub(super) enum StartNode {
     SectionHeader { text: &'static str, top: i32, bottom: i32 },
     LetterHeader { label: String, top: i32, bottom: i32 },
     PinTile { idx: usize, left: i32, top: i32, right: i32, bottom: i32 },
+    HeaderButton { act: Act, left: i32, top: i32, right: i32, bottom: i32 },
+    RecentFile { idx: usize, left: i32, top: i32, right: i32, bottom: i32 },
     AppRow { idx: usize, left: i32, top: i32, right: i32, bottom: i32, tile: bool },
 }
 

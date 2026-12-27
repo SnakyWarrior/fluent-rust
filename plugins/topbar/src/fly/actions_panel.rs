@@ -181,11 +181,23 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
             }
         }
         Act::PinGroupMember(_) => {}
+        Act::PinsAll => {
+            crate::set_opt(Opt::StartPinsAll, u32::from(pin_cap() != usize::MAX));
+            clamp_start_scroll(start_w());
+        }
+        Act::StartView => {
+            crate::start_prefs::set_grid(!crate::start_prefs::grid());
+            clamp_start_scroll(start_w());
+        }
+        Act::RecentFile(i) => {
+            open_recent_file(i);
+            close();
+        }
         Act::PowerMenu => {
-            // Two-column Win7 Start's shut-down arrow: open or close the power menu above the button.
-            if crate::start_win7() {
+            // Two-column Win7 Start's shut-down arrow and Windows 11's power button: open or close the menu above it.
+            if crate::start_win7() || crate::start_fluent() {
                 let (w, h) = size(Kind::Start);
-                let open = !POWER_MENU.get() && win7::power_menu_rows(w, h, power_order().len()) > 0;
+                let open = !POWER_MENU.get() && (crate::start_fluent() || win7::power_menu_rows(w, h, power_order().len()) > 0);
                 POWER_MENU.set(open);
                 CONFIRM.set(-1);
                 OVER.set(None);

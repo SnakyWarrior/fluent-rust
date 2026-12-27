@@ -59,11 +59,19 @@ pub(crate) fn hibernate_glyph() -> &'static str {
 }
 
 pub(crate) fn power_shown() -> bool {
-    !power_off_marker().exists()
+    match std::fs::read_to_string(power_off_marker()) {
+        Ok(s) => s.trim() == "0", // switched on in a style that has them off
+        Err(_) => !fluent(), // Windows 11 has them in Start
+    }
+}
+
+/// The power buttons as the style has them.
+pub(crate) fn power_as_style() {
+    let _ = std::fs::remove_file(power_off_marker());
 }
 
 pub(crate) fn set_power_shown(on: bool) {
-    let _ = if on { std::fs::remove_file(power_off_marker()) } else { std::fs::write(power_off_marker(), "1") };
+    let _ = if on && !fluent() { std::fs::remove_file(power_off_marker()) } else { std::fs::write(power_off_marker(), if on { "0" } else { "1" }) };
 }
 
 /// Start's power buttons, left to right: lock, switch user (with other accounts on the PC), sign out, sleep, hibernate (where

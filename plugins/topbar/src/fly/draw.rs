@@ -102,6 +102,7 @@ thread_local! { static CANVAS: RefCell<crate::surface::Surface> = RefCell::defau
 pub(super) fn release_canvas() { CANVAS.take(); forget_moving(); }
 pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     let _t = crate::liquid::Span::new("panel-frame");
+    if k == Kind::Quick && crate::fluent() { resize_state_panel(hw, k); } // the player comes and goes with the music
     let mut ps: PAINTSTRUCT = zeroed();
     let wdc = BeginPaint(hw, &mut ps);
     let mut cr: RECT = zeroed();
@@ -155,6 +156,7 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     if k != Kind::Cal { winrust_common::dwrite::begin_text_frame(dc, cr.right, cr.bottom); }
     match k {
         Kind::Quick if crate::mac() => mac_quick(dc, w, h, &hot, [f_txt, f_small, f_glyph, f_gs, f_semi]),
+        Kind::Quick if crate::fluent() => quick(dc, w, h, [f_small, f_glyph, f_semi, f_gs, f_tiny]),
         Kind::Quick => paint_quick(dc, k, w, h, f_txt, f_small, f_glyph, f_semi, f_gs, f_tiny),
         Kind::Volume => paint_volume(dc, w, h, f_txt, f_small, f_glyph, f_semi, f_gs),
         Kind::Cal => {
@@ -169,7 +171,7 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
         Kind::Tools => paint_tools(dc, w, h, f_glyph),
         Kind::Start if win7_start => paint_start_win7(dc, k, w, h, f_txt, f_small, f_glyph, f_semi, f_title),
         Kind::Start if crate::start_mac() => mac_start(dc, w, h, &hot, [f_txt, f_small, f_glyph, f_gs, f_semi]),
-        Kind::Start => paint_start(dc, k, w, h, f_txt, f_small, f_glyph, f_semi, f_title, f_label),
+        Kind::Start => paint_start(dc, k, w, h, f_txt, f_small, f_glyph, f_semi, f_title, f_label, f_gs),
     }
     if k == Kind::Start {
         start_bar::paint(dc);

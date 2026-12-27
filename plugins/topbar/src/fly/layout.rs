@@ -5,6 +5,7 @@ use super::*;
 pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
     let (w, h) = size(k);
     match k {
+        Kind::Quick if crate::fluent() => quick_rects(w, h),
         Kind::Quick => {
             // 3-column grid of supported tiles; Wi-Fi, Bluetooth and the hotspot have a round "more" button in the corner (found first: act_at searches backwards)
             let mut v = vec![];
@@ -224,8 +225,8 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                     let top = fav_y() + fav_h() + LINK_PAD;
                     v.extend(links().into_iter().enumerate().map(|(j, i)| (r(w - SIDE_W, top + LINK_H * j as i32, w - 12, top + LINK_H * (j as i32 + 1)), Act::Link(i as u8))));
                 }
-                v.extend(power_rects(w, h));
-                if show_start_search() { v.push((r(w - 58, 24, w - 26, 52), Act::Keyboard)); } // inside the search field, at its right end
+                v.extend(if crate::start_fluent() { foot_rects(w, h) } else { power_rects(w, h) });
+                if show_start_search() && !crate::start_fluent() { v.push((r(w - 58, 24, w - 26, 52), Act::Keyboard)); } // inside the search field, at its right end
                 if fav_on() {
                     let tw = (w - 32) / FAV_N as i32;
                     v.extend(favorites().into_iter().enumerate().map(|(j, ai)| {
@@ -271,8 +272,7 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
 /// Slider row hit-test rect in `Kind::Quick` (`glass` = Oxid style) for `a` at logical row top `y`.
 pub(super) fn quick_slider_rect(w: i32, y: i32, glass: bool, a: Act) -> RECT {
     if glass { r(QM + 38, y, w - QM, y + 40) }
-    else if a == Act::BrightSlide { r(64, y, w - 24, y + 40) }
-    else { r(64, y, w - 64, y + 40) }
+    else { r(64, y, w - if a == Act::BrightSlide { 24 } else { 64 }, y + 40) }
 }
 
 /// Capsule rectangle of an Oxid slider inside its hit-test row `rc`.
@@ -290,7 +290,7 @@ pub(super) fn slider_span(k: Kind, mac: bool, rc: RECT) -> crate::slider::Span {
         let c = slider_capsule(k, rc);
         crate::slider::Span::capsule(c.left, c.top, c.right, c.bottom)
     } else {
-        crate::slider::Span::track(rc.left, rc.right, sc(10), sc(10 + SL_PCT_W))
+        crate::slider::Span::track(rc.left, rc.right, sc(10), sc(if k == Kind::Quick && crate::fluent() { 10 } else { 10 + SL_PCT_W }))
     }
 }
 

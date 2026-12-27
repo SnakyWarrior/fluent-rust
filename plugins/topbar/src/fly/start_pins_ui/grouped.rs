@@ -6,7 +6,7 @@ use super::*;
 /// row and gets its own heading; unused cells at the end of its last row stay blank rather than being filled by the next
 /// letter. The right rail width is reserved from every tile column.
 pub(in crate::fly) fn grouped_grid_nodes(w: i32, start_y: i32, entries: &[(usize, String)]) -> (Vec<StartNode>, Vec<(String, i32)>, i32) {
-    let cw = (w - 24 - RAIL_RESERVED) / GRID_COLS as i32;
+    let cw = col_w(w, if crate::start_fluent() { 0 } else { RAIL_RESERVED });
     let mut nodes = Vec::with_capacity(entries.len() + 8);
     let mut sections = Vec::new();
     let mut y = start_y;
@@ -15,26 +15,26 @@ pub(in crate::fly) fn grouped_grid_nodes(w: i32, start_y: i32, entries: &[(usize
     for (idx, bucket) in entries {
         if current != Some(bucket.as_str()) {
             if in_group > 0 {
-                y += in_group.div_ceil(GRID_COLS) as i32 * GRID_H;
+                y += in_group.div_ceil(cols()) as i32 * GRID_H;
                 in_group = 0;
             }
-            nodes.push(StartNode::LetterHeader { label: bucket.clone(), top: y, bottom: y + LETTER_H });
+            nodes.push(StartNode::LetterHeader { label: bucket.clone(), top: y, bottom: y + letter_h() });
             sections.push((bucket.clone(), y));
-            y += LETTER_H;
+            y += letter_h();
             current = Some(bucket.as_str());
         }
-        let (col, row) = ((in_group % GRID_COLS) as i32, (in_group / GRID_COLS) as i32);
+        let (col, row) = ((in_group % cols()) as i32, (in_group / cols()) as i32);
         nodes.push(StartNode::AppRow {
             idx: *idx,
-            left: 12 + col * cw,
+            left: pad() + col * cw,
             top: y + row * GRID_H,
-            right: 12 + (col + 1) * cw,
+            right: pad() + (col + 1) * cw,
             bottom: y + (row + 1) * GRID_H,
             tile: true,
         });
         in_group += 1;
     }
-    if in_group > 0 { y += in_group.div_ceil(GRID_COLS) as i32 * GRID_H; }
+    if in_group > 0 { y += in_group.div_ceil(cols()) as i32 * GRID_H; }
     (nodes, sections, y)
 }
 

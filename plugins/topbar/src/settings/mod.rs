@@ -108,6 +108,7 @@ mod rows;
 mod rows_bar;
 mod rows_extra;
 mod rows_look;
+mod rows_search;
 mod screenshots;
 mod scroll;
 mod snapshot;
@@ -123,6 +124,7 @@ use nav::*;
 use nav::{activate, frame, hit}; // ours, not the bar's of the same name
 use reset::*;
 use rows::*;
+use rows_search::search_rows;
 use screenshots::*;
 
 pub(crate) use dialogs::{ask_color, pick_file};

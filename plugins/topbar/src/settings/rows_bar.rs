@@ -205,11 +205,8 @@ pub(super) unsafe fn buttons_rows() -> Vec<Row> {
     rows.extend(start_power_rows());
     rows.extend([
         head(t!("Кнопки панели", "Taskbar buttons", ar: "أزرار شريط المهام", zh: "任务栏按钮", tw: "工作列按鈕", es: "Botones de la barra", ja: "バーのボタン", pt: "Botões da barra", uk: "Кнопки панелі", fr: "Boutons de la barre des tâches", de: "Schaltflächen der Taskleiste", tr: "Görev çubuğu düğmeleri", pl: "Przyciski paska zadań")),
-        toggle(t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisa", zh: "搜索", es: "Buscar", de: "Suche", fr: "Recherche", tr: "Ara", tw: "搜尋", ko: "검색", uk: "Пошук", pl: "Szukaj"), crate::opt(Opt::NoSearch) == 0, tb(|| flip(Opt::NoSearch))),
     ]);
-    if crate::opt(Opt::NoSearch) == 0 {
-        rows.push(toggle(t!("Широкое поле поиска", "Wide search field", ar: "حقل بحث واسع", ja: "幅の広い検索ボックス", pt: "Campo de pesquisa largo", zh: "宽搜索框", es: "Campo de búsqueda ancho", de: "Breites Suchfeld", fr: "Champ de recherche large", tr: "Geniş arama alanı", tw: "寬搜尋方塊", ko: "넓은 검색창", uk: "Широке поле пошуку", cs: "Široké pole hledání", pl: "Szerokie pole wyszukiwania"), crate::opt(Opt::SearchPill) != 0, tb(|| flip(Opt::SearchPill))));
-    }
+    rows.extend(search_rows());
     let qhint = if crate::opt(Opt::NoNet) != 0 && crate::opt(Opt::NoSound) != 0 {
         t!("Оба скрыты: «Быстрые параметры» в ПКМ-меню и по Win+A", "Both hidden: Quick settings stays in bar menu or Win+A", ar: "كلاهما مخفي: تبقى الإعدادات السريعة في قائمة الشريط أو عبر Win+A", zh: "两者皆隐藏：快速设置仍在右键菜单或 Win+A", tw: "兩者皆隱藏：快速設定仍在右鍵選單或 Win+A", es: "Ambos ocultos: Configuración rápida sigue en el menú o Win+A", ja: "両方非表示: クイック設定は右クリックまたは Win+A", pt: "Ambos ocultos: Configurações rápidas seguem no menu ou Win+A", uk: "Обидва приховані: «Швидкі параметри» в меню ПКМ або Win+A", fr: "Les deux masquées : les paramètres rapides restent dans le menu de la barre ou avec Win+A", de: "Beide ausgeblendet: Schnelleinstellungen bleiben im Leistenmenü oder über Win+A", tr: "İkisi de gizli: Hızlı ayarlar çubuk menüsünde veya Win+A ile kalır", pl: "Oba ukryte: Szybkie ustawienia pozostają w menu paska i pod Win+A")
     } else {

@@ -4,6 +4,8 @@
 use super::*;
 
 mod bar_style;
+mod fluent;
+pub(crate) use fluent::*;
 pub(crate) use bar_style::*;
 
 pub(super) static OPT_VALS: std::sync::OnceLock<[std::sync::atomic::AtomicU32; OPTS.len()]> = std::sync::OnceLock::new();
@@ -46,6 +48,7 @@ pub(super) fn opt_vals() -> &'static [std::sync::atomic::AtomicU32; OPTS.len()] 
             raw[Opt::IslandKeepOpen as usize],
         );
         vals[Opt::Attention as usize] = attention::Mode::from_opt(vals[Opt::Attention as usize]) as u32;
+        windows_defaults(&raw, &mut vals);
         vals.map(Into::into)
     })
 }
@@ -155,7 +158,7 @@ pub(crate) fn set_opt(o: Opt, v: u32) {
         if !bar.is_null() { unsafe { PostMessageW(bar, DIM_CHANGED, 0, 0); } }
     }
     let f = appdata_file(OPTS[o as usize].1);
-    let _ = if v == 0 { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
+    let _ = if v == 0 && !follows_windows(o) { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
     if matches!(o, Opt::NoDeviceBattery) { devbat::on_opt_change(v != 0); }
     if matches!(o, Opt::StartProgram) { start_program::forget(); }
     // The global reset uses the same setting path as the explicit Off choice.

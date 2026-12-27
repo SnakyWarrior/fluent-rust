@@ -74,7 +74,11 @@ pub(super) unsafe fn bg_layer(wdc: HDC, cr: RECT) -> HDC {
         win7::win7_layer(dc, cr);
         return dc;
     }
-    super::frosted::frosted_layer(dc, cr, flat);
+    super::frosted::frosted_layer(dc, cr, flat || crate::fluent());
+    if crate::fluent() && !flat && !vert() { // Windows 11's bar is plain, with a line towards the windows
+        let y = if at_top() { h - 1 } else { 0 };
+        fill(dc, RECT { left: 0, top: y, right: cr.right, bottom: y + 1 }, p.line, 0);
+    }
     dc
 }
 

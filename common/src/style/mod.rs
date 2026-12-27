@@ -143,6 +143,10 @@ impl Style {
     pub fn is_win7(self) -> bool {
         matches!(self, Style::Win7 | Style::Win7Dark)
     }
+    /// Windows 11 light or dark: the bar and its panels in Windows 11's own shapes, not only its colours.
+    pub fn is_win11(self) -> bool {
+        matches!(self, Style::Win11Light | Style::Win11Dark)
+    }
     /// Frosted glass: the bar and its panels blur what is behind them (DWM acrylic), drawn on black that DWM keys out.
     pub fn glass(self) -> bool {
         self == Style::Mac
@@ -317,6 +321,7 @@ mod tests {
         assert!(Style::Win11Light.light());
         assert!(!Style::Win11Dark.light());
         assert!(!square_with(Style::Win11Light, Corners::Style) && !square_with(Style::Win11Dark, Corners::Style));
+        assert!(ALL.into_iter().filter(|s| s.is_win11()).eq([Style::Win11Light, Style::Win11Dark]));
         assert!(!Style::Win11Light.beta() && !Style::Win11Dark.beta());
         assert_eq!(PALS[9].bg, rgb(243, 243, 243));
         assert_eq!(PALS[10].bg, rgb(32, 32, 32));

@@ -10,6 +10,7 @@ mod cal_wheel;
 mod calendar;
 mod cal_clock;
 mod quick_time;
+mod fluent;
 mod tiles;
 pub(crate) mod menus; // the bar's right-click menu; its labels are shown in the settings' Bar menu page too
 mod admin;
@@ -69,6 +70,7 @@ pub(crate) use radio::brightness_fast; // the island reads it for its readout
 use start_pins_ui::*;
 use calendar::*;
 use cal_clock::*;
+use fluent::*;
 use tiles::*;
 pub(crate) use menus::*;
 use menus::app_menu; // ours, not the bar's of the same name
@@ -129,6 +131,7 @@ enum Act {
     NoteClear,
     App(usize), // index into the filtered list
     StartLetter(usize), // fixed first-letter navigation rail of the grouped All list
+    PinsAll, StartView, RecentFile(usize), // Windows 11's Start: every pin or two rows, list or grid, a file of Recent
     StartScroll, // the strip of Start’s scrollbar
     LetterHeader(usize), // clickable Start All-apps letter header: opens the letter-jump grid
     JumpLetter(usize), // enabled cell in the Start letter-jump grid
@@ -138,8 +141,7 @@ enum Act {
     PinGroupTitle, // editable group title inside an open Pinned Group card
     PinGroupMember(usize), // member tile inside an open Pinned Group card
     Power(u8),  // 0 lock, 1 sleep, 2 restart, 3 shut down, 4 hibernate
-    PowerMenu,   // Win7 Start: the shut-down button's arrow opens the power menu
-    PowerMenuClose, // Win7 Start: a click beside the open power menu closes it
+    PowerMenu, PowerMenuClose, // the power menu of Win7's and Windows 11's Start opens; a click beside it closes it
     PowerGo(u8), // the question that follows a power button: yes
     PowerNo,     // ...and no
     Media(u8),  // quick settings' player: 0 previous, 1 play / pause, 2 next
@@ -189,8 +191,7 @@ const WM_APP_ICON: u32 = WM_APP + 20;
 const ICON_TIMER: usize = 7; // icons that finished loading are shown together, not with a repaint each
 const RECLAIM_TIMER: usize = 8; // reclaims focus from stock Start when it briefly steals activation
 const WM_APP_APPS: u32 = WM_APP + 21;
-/// Start's height below its app list: the gap and the power buttons.
-const START_FOOT: i32 = 112;
+const START_FOOT: i32 = 112; // Start's height below its app list: the gap and the power buttons
 const GRID_COLS: usize = 6;
 const GRID_H: i32 = 82;
 

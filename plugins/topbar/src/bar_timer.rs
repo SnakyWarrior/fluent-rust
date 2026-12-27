@@ -33,6 +33,7 @@ thread_local! {
 
 /// Releases Liquid GPU / Oxid-only resources whenever the active style or `liquid` toggle does not use them.
 pub(crate) unsafe fn cleanup_inactive_style() {
+    crate::restyle_defaults(); // what the user has not chosen goes with the style
     liquid::sync_gpu();
     if !mac() {
         shelf::release();

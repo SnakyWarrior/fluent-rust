@@ -4,14 +4,17 @@ use super::*;
 use super::start_tiles::{tile_inset, subtle_hover, draw_stack_on_outline, draw_store_banner, draw_pin_tile, draw_tile_label, draw_list_row_text, draw_drag_ghost, draw_start_footer};
 use super::start_rail::draw_start_letter_rail;
 #[allow(clippy::too_many_arguments)]
-pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_semi: HFONT, f_title: HFONT, f_label: HFONT) {
+pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_semi: HFONT, f_title: HFONT, f_label: HFONT, f_gs: HFONT) {
     let card = card();
     let icons = start_icon_sizes();
     let over = OVER.get();
     let hot = |a: Act| over == Some(a);
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
     let q = QUERY.with_borrow(|q| q.clone());
-    if show_start_search() && RectVisible(dc, &r(0, 0, w, start_top())) != 0 {
+    let foot = || if crate::start_fluent() { fluent::start_foot(dc, w, h, f_txt, f_small, f_glyph) } else { draw_start_footer(dc, w, h, f_glyph, f_small, over) };
+    if crate::start_fluent() {
+        if show_start_search() { fluent::start_search(dc, w, &q, f_txt, f_glyph); }
+    } else if show_start_search() && RectVisible(dc, &r(0, 0, w, start_top())) != 0 {
         // Search bar
         surface(dc, r(20, 20, w - 20, 56), card, sc(36));
         SelectObject(dc, f_glyph);
@@ -38,6 +41,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     let vp_top = list_y();
     let vp_bot = start_vp_bottom();
     let hov = subtle_hover();
+    let files = recent_files();
     let f = &layout.filtered;
     let pin_items = lock_pins().items.clone();
     let drop_preview = active_drag.and_then(|d| pin_drop_preview(w, d));
@@ -48,7 +52,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
         IntersectClipRect(dc, 0, sc(vp_top), sc(w), sc(vp_bot));
         paint_start_letters(dc, w, over, hov, f_title, f_semi, f_txt);
         RestoreDC(dc, saved);
-        if RectVisible(dc, &r(0, vp_bot, w, h)) != 0 { draw_start_footer(dc, w, h, f_glyph, f_small, over); }
+        if RectVisible(dc, &r(0, vp_bot, w, h)) != 0 { foot(); }
         return;
     }
     let chosen = CHOSEN.get();
@@ -69,7 +73,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     for (node_idx, node) in layout.nodes.iter().enumerate() {
         match node {
             StartNode::SectionHeader { text: heading, top, bottom } => {
-                let rc = start_node_rect(24, *top + 2, w - 24, *bottom - 6, sy);
+                let rc = start_node_rect(pad() + 12, *top + 2, w - pad() - 12, *bottom - 6, sy);
                 if RectVisible(dc, &rc) != 0 {
                     SelectObject(dc, f_semi);
                     text(dc, heading, rc, pal().text, DT_LEFT);
@@ -77,14 +81,22 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 }
             }
             StartNode::LetterHeader { label, top, bottom } => {
-                let row_rc = start_node_rect(12, *top, w - 12, *bottom, sy);
+                let row_rc = start_node_rect(pad(), *top, w - pad(), *bottom, sy);
                 if RectVisible(dc, &row_rc) != 0 {
                     let is_hot = !drag_on && over == Some(Act::LetterHeader(node_idx));
                     row_glow(dc, 5_000_000 + node_idx as i32, is_hot, row_rc, pal().bg, hov, sc(6));
                     SelectObject(dc, f_label);
-                    text(dc, label, start_node_rect(24, *top, w - 24, *bottom, sy), pal().text, DT_LEFT);
+                    text(dc, label, start_node_rect(pad() + 12, *top, w - pad() - 12, *bottom, sy), pal().text, DT_LEFT);
                     SelectObject(dc, f_txt);
                 }
+            }
+            StartNode::HeaderButton { act, left, top, right, bottom } => {
+                let rc = start_node_rect(*left, *top, *right, *bottom, sy);
+                if RectVisible(dc, &rc) != 0 { fluent::header_button(dc, rc, *act, f_small, f_gs); }
+            }
+            StartNode::RecentFile { idx, left, top, right, bottom } => {
+                let rc = start_node_rect(*left, *top, *right, *bottom, sy);
+                if RectVisible(dc, &rc) != 0 && let Some(file) = files.get(*idx) { fluent::recent_file(dc, rc, *idx, file, f_txt, f_small); }
             }
             StartNode::PinTile { idx, left, top, right, bottom } => {
                 if active_drag.is_some_and(|d| d.src == PinDragSrc::Top(*idx)) {
@@ -160,7 +172,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                     SelectObject(dc, f_txt);
                     continue;
                 }
-                let kind = if sel && !q.is_empty() { "Enter ↵" } else if app.is_store { t!("Приложение", "App", ar: "تطبيق", ja: "アプリ", pt: "App", ar: "تطبيق", zh: "应用", es: "Aplicación", fr: "Application", tr: "Uygulama", tw: "應用程式", uk: "Програма", de: "App", pl: "Aplikacja") } else { "" };
+                let kind = if sel && !q.is_empty() { "Enter ↵" } else if app.is_store && !crate::start_fluent() { t!("Приложение", "App", ar: "تطبيق", ja: "アプリ", pt: "App", ar: "تطبيق", zh: "应用", es: "Aplicación", fr: "Application", tr: "Uygulama", tw: "應用程式", uk: "Програма", de: "App", pl: "Aplikacja") } else { "" };
                 draw_list_row_text(dc, rc, rc.left + sc(46), &app.name, kind, f_txt, f_small);
             }
         }
@@ -175,7 +187,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     RestoreDC(dc, saved);
     draw_start_letter_rail(dc, &layout, sy, vp_top, vp_bot, card, f_txt, f_semi, f_small, over);
     if RectVisible(dc, &r(0, vp_bot, w, h)) != 0 {
-        draw_start_footer(dc, w, h, f_glyph, f_small, over);
+        foot();
     }
 
     if q.is_empty() {
