@@ -41,7 +41,8 @@ unsafe fn draw(dc: HDC, w: i32, hgt: i32) {
     let mut g: *mut GpGraphics = null_mut();
     GdipCreateFromHDC(dc, &mut g);
     GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
-    let rr = |g: *mut GpGraphics, (l, t, r, b): (i32, i32, i32, i32), rad: i32, c: Rgb| round_rect(g, p(l) as f32, p(t) as f32, (p(r) - p(l)) as f32, (p(b) - p(t)) as f32, p(rad) as f32, c);
+    let winui = style().is_win11(); // buttons and fields have 4 px corners there
+    let rr = |g: *mut GpGraphics, (l, t, r, b): (i32, i32, i32, i32), rad: i32, c: Rgb| round_rect(g, p(l) as f32, p(t) as f32, (p(r) - p(l)) as f32, (p(b) - p(t)) as f32, p(if winui && b - t > 30 { 4 } else { rad }) as f32, c);
 
     let all: Vec<(Entry, bool)> = ss(|s| s.list.clone().flatten().unwrap_or_default());
     let counts = [all.len(), all.iter().filter(|x| x.1).count(), all.iter().filter(|x| mods::installed(&x.0.file)).count() + local.len()];

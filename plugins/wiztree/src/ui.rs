@@ -59,7 +59,10 @@ pub(crate) fn rescan(hwnd: HWND, drive: char) {
 /// A dark caption on the dark styles (#301).
 pub(crate) unsafe fn title_bar(hwnd: HWND) {
     let dark = !winrust_common::style::style().light() as i32;
-    unsafe { DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE as u32, &dark as *const _ as _, 4) };
+    unsafe {
+        DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE as u32, &dark as *const _ as _, 4);
+        winrust_common::style::mica_again(hwnd);
+    }
 }
 
 unsafe fn paint(hwnd: HWND) {
@@ -142,7 +145,7 @@ unsafe fn paint(hwnd: HWND) {
             text(&head, RECT { left: (12.0 * k) as i32, top: 0, right: w - 12, bottom: top }, pal.accent, one);
             text(&foot, RECT { left: (12.0 * k) as i32, top: h - bot, right: w - 12, bottom: h }, pal.dim, one);
         });
-        BitBlt(dc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
+        winrust_common::style::show_on_mica(hwnd, dc, mem, rc, winrust_common::style::pal().bg, None);
         SelectObject(mem, old);
         DeleteObject(bmp as _);
         DeleteDC(mem);

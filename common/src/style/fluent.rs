@@ -123,6 +123,7 @@ const OWN_TINT: u8 = 0xC4;
 pub unsafe fn mica(hwnd: HWND, strip: i32, caption: Option<u32>) -> Option<u8> {
     use windows_sys::Win32::{Graphics::Dwm::DwmSetWindowAttribute, UI::WindowsAndMessaging::{GetPropW, RemovePropW, SetPropW}};
     let on = super::style().is_win11() && transparency() && super::atmos::current().is_none();
+    if unsafe { bare(hwnd) } { return unsafe { acrylic(hwnd, on) }; }
     let (prop, want) = (MICA.encode_utf16().chain([0]).collect::<Vec<u16>>(), if on { strip as isize + 2 } else { 0 });
     unsafe {
         if GetPropW(hwnd, prop.as_ptr()) as isize != want {
@@ -154,6 +155,25 @@ pub unsafe fn solid_child(child: HWND) {
         SetWindowLongW(child, GWL_EXSTYLE, GetWindowLongW(child, GWL_EXSTYLE) | WS_EX_LAYERED as i32);
         SetLayeredWindowAttributes(child, 0, 255, LWA_ALPHA);
     }
+}
+
+/// Windows gives Mica only to windows with a caption; the others get acrylic, as its own flyouts have.
+unsafe fn bare(hwnd: HWND) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GWL_STYLE, GetWindowLongW, WS_CAPTION};
+    unsafe { GetWindowLongW(hwnd, GWL_STYLE) as u32 & WS_CAPTION != WS_CAPTION }
+}
+
+unsafe fn acrylic(hwnd: HWND, on: bool) -> Option<u8> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetPropW, RemovePropW, SetPropW};
+    let (prop, bg) = (MICA.encode_utf16().chain([0]).collect::<Vec<u16>>(), super::pal().bg);
+    let want = if on { bg as usize + 1 } else { 0 };
+    unsafe {
+        if GetPropW(hwnd, prop.as_ptr()) as usize != want {
+            super::set_glass(hwnd, bg, on.then_some(OWN_TINT));
+            if on { SetPropW(hwnd, prop.as_ptr(), want as _); } else { RemovePropW(hwnd, prop.as_ptr()); }
+        }
+    }
+    on.then_some(0) // the tint is in the acrylic already
 }
 
 const MICA: &str = "winrust_mica";
