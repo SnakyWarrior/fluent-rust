@@ -1,4 +1,4 @@
-//! Command execution (`run_cmd`) and UI font picker helpers.
+//! What the commands of the rows do (`run_cmd`).
 
 use super::*;
 
@@ -27,6 +27,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     say(if ext::uninstall(&c) { tf!("Запущено удаление «{}»", "Uninstalling \"{}\"", ar: "جارٍ إلغاء تثبيت \"{}\"", ja: "「{}」をアンインストールしています", pt: "Desinstalando \"{}\"", zh: "正在卸载“{}”", es: "Desinstalando «{}»", de: "„{}“ wird deinstalliert", fr: "Désinstallation de « {} »", tr: "\"{}\" kaldırılıyor", tw: "正在解除安裝「{}」", uk: "Запущено видалення «{}»", pl: "Odinstalowywanie „{}”", label) } else { tf!("Не удалось запустить удаление «{}»", "Could not start uninstalling \"{}\"", ar: "تعذر بدء إلغاء تثبيت \"{}\"", ja: "「{}」のアンインストールを開始できませんでした", pt: "Não foi possível iniciar a desinstalação de \"{}\"", zh: "无法开始卸载“{}”", es: "No se pudo iniciar la desinstalación de «{}»", de: "Deinstallation von „{}“ konnte nicht gestartet werden", fr: "Impossible de démarrer la désinstallation de « {} »", tr: "\"{}\" kaldırma işlemi başlatılamadı", tw: "無法開始解除安裝「{}」", uk: "Не вдалося запустити видалення «{}»", pl: "Nie udało się rozpocząć odinstalowywania „{}”", label) });
                 }
             }
+            Cmd::Sure(_) if !once_more(label) => {}
             Cmd::Restore(path) => {
                 if once_more(label) {
                     security::restore(path);
@@ -94,10 +95,20 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
         Cmd::ClearClipboard => {
             say(if knobs::clear_clipboard() { t!("Буфер обмена очищен", "Clipboard cleared", tw: "已清除剪貼簿") } else { t!("Буфер обмена занят другой программой", "Another program is using the clipboard", tw: "剪貼簿正由其他程式使用") }.into());
         }
+        Cmd::DeskColor(c) => if let Err(e) = wall::set_color(c) { say(e) },
+        Cmd::Web(url) => if !wall::link::browse(url) { say(wall::not_opened()) },
+        Cmd::Run(f) => if let Some(m) = f(hwnd) { say(m) },
+        Cmd::Sure(f) => { // the second click: the first one armed it below
+            if let Some(m) = f(hwnd) { say(m) }
+        }
+        Cmd::Open(file, args) => if let Some(m) = groups::run_file(hwnd, &file, &args) { say(m) },
+        Cmd::Printer(name) => if let Some(m) = groups::set_printer(&name) { say(m) },
+        Cmd::Write(key, name, v) => _ = sys::set_hkcu_dword(&key, name, v),
+        Cmd::Ask(what) => open_prompt(hwnd, Prompt::Ask(what)),
         Cmd::Rename => winrust_common::settings::open_native("ms-settings:about"),
         Cmd::Theme(i) => if !themes::apply(i) { say(t!("Не удалось применить тему", "Could not apply the theme", tw: "無法套用佈景主題").into()) },
         Cmd::Accent(c) => if !themes::set_accent(c) { say(t!("Не удалось изменить цвет", "Could not change the color", tw: "無法變更色彩").into()) },
-        Cmd::Consent(what, on) => if !groups::set_consent(what, on) { say(t!("Windows не разрешила изменить это здесь", "Windows did not allow changing this here", tw: "Windows 不允許在此變更").into()) },
+        Cmd::Consent(what, on) => if !groups::set_consent(&what, on) { say(t!("Windows не разрешила изменить это здесь", "Windows did not allow changing this here", tw: "Windows 不允許在此變更").into()) },
         Cmd::Startup(scope, ref name, on) => {
             if !groups::set_startup(scope, name, on) {
                 say(t!("Эта программа запускается для всех пользователей: измените её в Диспетчере задач от имени администратора", "This one starts for every user: change it in Task Manager as administrator", tw: "此程式會為所有使用者啟動：請以系統管理員身分在工作管理員中變更").into());
@@ -116,7 +127,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
         }
         Cmd::UiFont => {
             let cur = winrust_common::style::ui_face();
-            if let Some(name) = pick_ui_font(hwnd, cur) {
+            if let Some(name) = font::pick_ui_font(hwnd, cur) {
                 match winrust_common::style::set_custom_ui_font(&name) {
                     Ok(()) => {
                         sync_ui_font_row(hwnd);
@@ -248,49 +259,6 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
             }
         }
         refresh_page(hwnd);
-    }
-}
-
-/// Updates cached fonts and the `UI font…` row label without rebuilding all pages.
-pub(crate) unsafe fn sync_ui_font_row(hwnd: HWND) {
-    refresh_fonts();
-    let face = winrust_common::style::ui_face().to_string();
-    APP.with_borrow_mut(|a| {
-        for p in &mut a.pages {
-            for r in &mut p.rows {
-                if let Row::Item(_, val, Cmd::UiFont) = r {
-                    *val = face.clone();
-                }
-            }
-        }
-    });
-    unsafe { InvalidateRect(hwnd, null(), 0) };
-}
-
-/// Opens Windows' native font picker pre-seeded with `current` and returns the selected family name.
-unsafe fn pick_ui_font(hwnd: HWND, current: &str) -> Option<String> {
-    use windows_sys::Win32::{
-        Graphics::Gdi::LOGFONTW,
-        UI::Controls::Dialogs::{CF_INITTOLOGFONTSTRUCT, CF_SCREENFONTS, CHOOSEFONTW, ChooseFontW},
-    };
-    unsafe {
-        let mut lf: LOGFONTW = std::mem::zeroed();
-        lf.lfHeight = -16;
-        lf.lfWeight = 400;
-        for (dst, src) in lf.lfFaceName.iter_mut().zip(current.encode_utf16()) {
-            *dst = src;
-        }
-        let mut cf: CHOOSEFONTW = std::mem::zeroed();
-        cf.lStructSize = std::mem::size_of::<CHOOSEFONTW>() as u32;
-        cf.hwndOwner = hwnd;
-        cf.lpLogFont = &mut lf;
-        cf.Flags = CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT;
-        if ChooseFontW(&mut cf) == 0 {
-            return None;
-        }
-        let end = lf.lfFaceName.iter().position(|&c| c == 0).unwrap_or(lf.lfFaceName.len());
-        let name = String::from_utf16_lossy(&lf.lfFaceName[..end]).trim().to_string();
-        (!name.is_empty()).then_some(name)
     }
 }
 

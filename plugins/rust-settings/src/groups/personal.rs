@@ -5,7 +5,8 @@ use super::*;
 const PREVALENCE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
 pub(super) fn colors() -> Vec<Row> {
-    let mut rows = vec![knobs::hint(knobs::MODE.row(t!("Выберите режим", "Choose your mode", tw: "選擇您的模式")), t!("Цвета Windows и приложений", "Change the colors that appear in Windows and your apps", tw: "變更 Windows 與應用程式中顯示的色彩"))];
+    let mut rows: Vec<Row> = (0..3).map(Row::Preview).collect();
+    rows.push(knobs::hint(knobs::MODE.row(t!("Выберите режим", "Choose your mode", tw: "選擇您的模式")), t!("Цвета Windows и приложений", "Change the colors that appear in Windows and your apps", tw: "變更 Windows 與應用程式中顯示的色彩")));
     if (knobs::MODE.cur)() == Some(2) {
         rows.extend([
             knobs::SYSTEM_MODE.row(t!("Режим Windows", "Choose your default Windows mode", tw: "選擇您的預設 Windows 模式")),
@@ -14,17 +15,28 @@ pub(super) fn colors() -> Vec<Row> {
     }
     rows.extend([
         toggle_row(t!("Эффекты прозрачности", "Transparency effects", ar: "تأثيرات الشفافية", ja: "透明効果", pt: "Efeitos de transparência", zh: "透明效果", es: "Efectos de transparencia", de: "Transparenzeffekte", fr: "Effets de transparence", tr: "Saydamlık efektleri", tw: "透明效果", ko: "투명 효과", uk: "Ефекти прозорості", pl: "Efekty przezroczystości"), PERSONALIZE, "EnableTransparency", 1, 1),
-        head(t!("Цвет элементов", "Accent color", tw: "輔色")),
-        knobs::hint(knobs::switch(t!("Выбирать автоматически", "Choose automatically", tw: "自動選擇"), themes::automatic, themes::flip_automatic, "\u{E771}"),
-            t!("Windows берёт цвет из фона рабочего стола", "Windows takes it from your desktop background", tw: "Windows 會從桌面背景取色")),
     ]);
-    rows.extend((0..themes::ACCENT_ROWS).map(Row::Accents));
-    rows.extend([
+    let mut inside = vec![Row::Caption(t!("Недавние цвета", "Recent colors", tw: "最近使用的色彩").into()), Row::Accents(0), Row::Caption(t!("Цвета Windows", "Windows colors", tw: "Windows 色彩").into())];
+    inside.extend(themes::grid(0));
+    inside.extend([
+        folds::push(t!("Другие цвета", "Custom colors", tw: "自訂色彩"), t!("Показать цвета", "View colors", tw: "檢視色彩"), Cmd::Ask(Ask::Accent)),
         knobs::toggle(t!("Цвет элементов в «Пуске» и на панели задач", "Show accent color on Start and taskbar", tw: "在開始和工作列上顯示輔色"), "", PREVALENCE, "ColorPrevalence", 1, 0),
         toggle_row(t!("Акцентный цвет на заголовках окон", "Accent color on title bars", ar: "لون التمييز على أشرطة العناوين", ja: "タイトル バーにアクセント カラーを表示", pt: "Cor de destaque nas barras de título", zh: "标题栏上的强调色", es: "Color de énfasis en las barras de título", de: "Akzentfarbe auf Titelleisten", fr: "Couleur d’accentuation des barres de titre", tr: "Başlık çubuklarında vurgu rengi", tw: "標題列上的輔色", uk: "Колір акценту на заголовках вікон", pl: "Kolor akcentu na paskach tytułu"), r"Software\Microsoft\Windows\DWM", "ColorPrevalence", 1, 0),
     ]);
+    rows.extend(folds::card("accent", true, ACCENT.row(t!("Цвет элементов", "Accent color", tw: "輔色")), inside));
+    rows.extend([related(), page(CONTRAST_PAGE, background::contrast_about())]);
+    rows.extend(folds::help("help-colors", t!("Цвета", "Colors", tw: "色彩"), &[
+        (t!("Изменение цветов Windows", "Changing colors in Windows", tw: "變更 Windows 中的色彩"), "https://support.microsoft.com/windows/personalize-your-colors-in-windows-3290d30f-d064-5cfe-6470-2fe9c6533e37"),
+    ]));
     rows
 }
+
+static ACCENT: knobs::Choice = knobs::Choice {
+    glyph: "\u{E790}",
+    items: || vec![t!("Вручную", "Manual", tw: "手動").into(), t!("Автоматически", "Automatic", tw: "自動").into()],
+    cur: || themes::automatic().map(usize::from),
+    set: |i| if themes::automatic().is_some_and(|on| on != (i == 1)) { themes::flip_automatic() },
+};
 
 pub(super) fn themes() -> Vec<Row> {
     let shown = winrust_common::wallpaper::stamp().0;
@@ -33,7 +45,12 @@ pub(super) fn themes() -> Vec<Row> {
         let now = if themes::current(x, shown.as_deref()) { t!("Используется", "In use", tw: "使用中") } else { "" };
         Row::Item(x.name.clone(), now.into(), Cmd::Theme(i))
     }));
-    deskicon_rows::append(&mut rows); // desktop icons controlled by Windows' desktop icon settings
+    let mut icons = vec![];
+    deskicon_rows::append(&mut icons); // desktop icons controlled by Windows' desktop icon settings
+    icons.retain(|r| !matches!(r, Row::Header(_)));
+    rows.push(related());
+    rows.extend(folds::plain("deskicons", false, t!("Параметры значков рабочего стола", "Desktop icon settings", tw: "桌面圖示設定"), t!("Какие значки показывать", "Which icons the desktop shows", tw: "桌面要顯示的圖示"), "\u{E7F4}", icons));
+    rows.push(page(CONTRAST_PAGE, background::contrast_about()));
     rows
 }
 

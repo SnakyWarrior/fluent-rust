@@ -22,9 +22,12 @@ fn how() -> String {
 
 /// Opens one of `SITES`. Through explorer.exe with the desktop user's token: the bar runs elevated and starts this window, and
 /// the browser must not inherit that.
-pub(crate) fn open_site(url: &'static str) {
+pub(crate) fn open_site(url: &'static str) { note(if browse(url) { how() } else { not_opened() }); }
+
+/// Opens a page in the user's browser, the way of `open_site`.
+pub(crate) fn browse(url: &'static str) -> bool {
     use winrust_common::launch::{executable_args, system_program};
-    note(if executable_args(system_program("explorer.exe").as_ref(), &[url]) { how() } else { not_opened() });
+    executable_args(system_program("explorer.exe").as_ref(), &[url])
 }
 
 static BUSY: AtomicBool = AtomicBool::new(false);

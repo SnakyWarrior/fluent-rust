@@ -145,7 +145,7 @@ pub(crate) fn shortcuts_rows() -> Vec<Row> {
 
 /// The rows of the pages that change by themselves; the others are built once.
 pub(crate) fn dynamic(page: usize, apps: &mut Option<Vec<ext::App>>) -> Option<Vec<Row>> {
-    match page {
+    let rows = match page {
         0 => Some(display_rows()),
         1 => Some(sound_rows()),
         2 => Some(power_rows()),
@@ -169,5 +169,6 @@ pub(crate) fn dynamic(page: usize, apps: &mut Option<Vec<ext::App>>) -> Option<V
         WINRUST_UPDATE_PAGE => Some(winrust_update_rows()),
         STORAGE_PAGE => Some(storage_rows()),
         _ => groups::rows(page),
-    }
+    };
+    rows.map(|r| groups::framed(page, r))
 }

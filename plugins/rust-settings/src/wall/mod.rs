@@ -6,6 +6,7 @@ use std::{io::{ErrorKind, Write}, path::{Path, PathBuf}};
 
 mod address;
 mod download;
+pub(crate) use download::not_opened;
 mod image;
 pub(super) mod link;
 pub(super) mod lock;
@@ -92,23 +93,15 @@ fn color_of(file: &Path) -> Option<String> {
     (ours && hex.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("#{hex}"))
 }
 
-/// The value of the "Solid color" row, read at every paint; empty while the wallpaper is a picture.
-pub(super) fn color_text() -> String {
-    backdrop::still().0.and_then(|f| color_of(&f)).unwrap_or_default()
-}
-
-/// A click on the "Solid color" row.
-pub(super) fn pick_color(hwnd: HWND) {
-    if let Some(c) = sys::pick_color(hwnd, unsafe { GetSysColor(COLOR_DESKTOP) }) {
-        if let Err(e) = set_color(c) {
-            note(e);
-        }
-    }
+/// The one color of the desktop (COLORREF); None while it shows a picture.
+pub(crate) fn color() -> Option<u32> {
+    let hex = u32::from_str_radix(color_of(&backdrop::still().0?)?.get(1..)?, 16).ok()?;
+    Some(rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8))
 }
 
 /// Makes `c` the desktop color (kept in the registry for the next sign-in) and a picture of it the wallpaper: with no
 /// wallpaper at all the desktop goes on showing Windows' cached copy of the last picture. After a failure the old color is back.
-fn set_color(c: u32) -> Result<(), String> {
+pub(crate) fn set_color(c: u32) -> Result<(), String> {
     const KEY: &str = r"Control Panel\Colors";
     let [r, g, b, _] = c.to_le_bytes();
     let picture = || apply(&format!("solid-{r:02X}{g:02X}{b:02X}"), "bmp", &solid_bmp([r, g, b])).map(drop);

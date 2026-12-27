@@ -1,6 +1,7 @@
 //! What every page is called, by its number.
 
 pub(crate) fn name(page: usize) -> &'static str {
+    if let Some(m) = super::more::get(page) { return (m.name)(); }
     match page {
         0 => t!("Экран", "Display", ja: "ディスプレイ", pt: "Tela", zh: "显示器", es: "Pantalla", de: "Bildschirm", fr: "Écran", tr: "Ekran", tw: "顯示器", ko: "디스플레이", uk: "Екран", ar: "العرض", pl: "Ekran"),
         1 => t!("Звук", "Sound", ja: "サウンド", pt: "Som", zh: "声音", es: "Sonido", fr: "Son", tr: "Ses", tw: "音效", ko: "소리", uk: "Звук", ar: "الصوت", de: "Sound", pl: "Dźwięk"),
@@ -38,6 +39,8 @@ pub(crate) fn name(page: usize) -> &'static str {
         33 => t!("Темы", "Themes", tw: "佈景主題"),
         34 => t!("Пуск", "Start", tw: "開始"),
         35 => t!("Автозагрузка", "Startup", tw: "啟動"),
+        37 => t!("Экран блокировки", "Lock screen", tw: "鎖定畫面"),
+        38 => t!("Контрастные темы", "Contrast themes", tw: "對比佈景主題"),
         _ => t!("Память", "Storage", tw: "儲存空間"),
     }
 }

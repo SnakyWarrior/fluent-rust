@@ -19,7 +19,7 @@ what, is said beside it.
 - [x] Tray, the hidden icons' panel, clock, bell
 - [x] Start: pinned apps, all apps, groups, the phone beside it
 - [x] Search: apps, settings, files and folders
-- [x] Quick settings: Wi-Fi, Bluetooth, sound, brightness, media, tiles
+- [x] Quick settings: Wi-Fi, Bluetooth, sound, brightness, media, tiles to add, remove and move
 - [x] Notifications, the notification centre and the calendar
 - [x] The volume pill that the volume keys bring up, with a speaker whose waves come out of it and go back in
 - [x] Clipboard history (Win+V), emoji and symbols (Win+.), screen capture (PrtSc, Win+Shift+S)
@@ -50,7 +50,9 @@ what, is said beside it.
 
 - [x] Home, the search, the sidebar, and the groups of Windows' Settings
 - [x] Fluent Rust's own options inside the pages where they belong
-- [ ] Every page to the last level (*part*: the rarest ones open Windows' own Settings)
+- [x] The frames of Windows: cards that open, the preview of the screen, related settings and help
+- [x] Accessibility, privacy, time and region, printers, AutoPlay, USB, fonts, games, video, activation, recovery
+- [ ] Every page to the last level (*part*: sign-in options, adding accounts, family, backup, work or school, Remote Desktop, projecting, optional features, cameras, touchpad and pen open Windows' own Settings)
 - [ ] What is left only in Control Panel
 
 ## Apps and tools

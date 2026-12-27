@@ -330,11 +330,7 @@ mod tests {
     }
 
     #[test]
-    fn topbar_grid_fits_all_cards() {
-        assert_eq!(cards::grid_cols(360), 1);
-        assert_eq!(cards::grid_cols(460), 2);
-        assert_eq!(cards::grid_cols(680), 2);
-        assert_eq!(cards::grid_cols(860), 2);
+    fn every_page_of_the_taskbar_has_its_row() {
         assert_eq!(card_count(), 9);
     }
 

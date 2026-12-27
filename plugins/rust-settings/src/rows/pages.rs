@@ -90,7 +90,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
 }
 
 fn rows_of(page: usize) -> Vec<Row> {
-    match page {
+    groups::framed(page, match page {
         0 => display_rows(),
         1 => sound_rows(),
         2 => power_rows(),
@@ -100,7 +100,6 @@ fn rows_of(page: usize) -> Vec<Row> {
         DEFAULT_APPS_PAGE => default_apps::rows(),
         WU_PAGE => wu_rows(),
         PERSONAL_PAGE => groups::look_rows(),
-        WALL_PAGE => wall_rows(),
         TOPBAR_PAGE => topbar_opts::rows(),
         MENU_PAGE => menu_rows(),
         SECURITY_PAGE => security::rows(),
@@ -109,23 +108,7 @@ fn rows_of(page: usize) -> Vec<Row> {
         ABOUT_PAGE => about_rows(),
         STORAGE_PAGE => storage_rows(),
         i => groups::rows(i).unwrap_or_default(),
-    }
-}
-
-fn wall_rows() -> Vec<Row> {
-    let head = |s: &str| Row::Header(s.into());
-    let mut rows = vec![head(t!("Фон рабочего стола", "Desktop background", ar: "خلفية سطح المكتب", ja: "デスクトップの背景", pt: "Plano de fundo", zh: "桌面背景", es: "Fondo de escritorio", de: "Desktophintergrund", fr: "Arrière-plan du bureau", tr: "Masaüstü arka planı", tw: "桌面背景", ko: "바탕 화면 배경", uk: "Тло робочого стола", pl: "Tło pulpitu"))];
-rows.extend((0..4).map(Row::Preview));
-rows.extend(backdrop::row());
-rows.extend([
-    Row::Item(t!("Выбрать картинку…", "Choose a picture…", ar: "اختيار صورة…", ja: "画像を選択…", pt: "Escolher imagem…", zh: "选择图片…", es: "Elegir una imagen…", de: "Bild auswählen …", fr: "Choisir une image…", tr: "Bir resim seç…", tw: "選擇圖片…", ko: "사진 선택…", uk: "Вибрати зображення…", pl: "Wybierz obraz…").into(), String::new(), Cmd::Wallpaper),
-    backdrop::fit_row(),
-    Row::Cycle(t!("Сплошной цвет…", "Solid color…", ar: "لون ثابت…", ja: "単色…", pt: "Cor sólida…", zh: "纯色…", es: "Color sólido…", de: "Volltonfarbe …", fr: "Couleur unie…", tr: "Düz renk…", tw: "純色…", ko: "단색…", uk: "Суцільний колір…", pl: "Jednolity kolor…").into(), wall::color_text, Op::DeskColor),
-]);
-rows.extend(wall::link::rows());
-rows.extend(wall::lock::rows());
-    rows.extend(live::rows());
-    rows
+    })
 }
 
 fn about_rows() -> Vec<Row> {

@@ -12,8 +12,9 @@ pub(super) fn label(row: &Row) -> Option<&str> {
         Row::Wifi(n, _) => Some(&n.ssid),
         Row::Menu(e) => Some(&e.name),
         Row::Optional(_, title, _) => Some(title),
-        Row::Hint(inner, _) => label(inner),
-        Row::Detail(_) | Row::Accents(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => None,
+        Row::Hint(inner, _) | Row::Group(inner, ..) | Row::Sub(inner) => label(inner),
+        Row::Title(name, ..) | Row::Push(name, ..) => Some(name),
+        Row::Caption(_) | Row::Link(..) | Row::Shots | Row::Detail(_) | Row::Accents(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => None,
     }
 }
 
@@ -42,7 +43,7 @@ pub(super) fn hits_with(pages: &[Page], query: &str, visible: impl Fn(usize) -> 
     let words: Vec<&str> = query.split_whitespace().collect();
     let mut hits: Vec<(u8, Hit)> = vec![];
     for (page, pg) in pages.iter().enumerate().filter(|(i, _)| !words.is_empty() && visible(*i)) {
-        if rank(&words, &pg.title, "", "").is_some() || PAGE_KEYS[page].iter().any(|k| k.starts_with(&query)) {
+        if rank(&words, &pg.title, "", "").is_some() || page_keys().nth(page).is_some_and(|ks| ks.iter().any(|k| k.starts_with(&query))) {
             hits.push((0, Hit { page, section: String::new(), name: String::new() }));
         }
         if page == SECURITY_PAGE {
@@ -69,7 +70,8 @@ pub(super) fn hits_with(pages: &[Page], query: &str, visible: impl Fn(usize) -> 
             continue;
         }
         let mut section = "";
-        for row in &pg.rows {
+        fn inside(r: &Row) -> &[Row] { if let Row::Group(.., rows) = r { rows } else { &[] } }
+        for row in pg.rows.iter().flat_map(|r| std::iter::once(r).chain(inside(r))) {
             let Some(l) = label(row) else { continue };
             if matches!(row, Row::Header(_)) {
                 section = "";
@@ -117,6 +119,7 @@ pub(super) unsafe fn open(hwnd: HWND, page: usize, section: String, name: String
             refresh_page(hwnd);
             if section.is_empty() { return; }
         }
+        if APP.with_borrow(|a| a.pages.get(page).is_some_and(|p| folds::reveal(&p.rows, &name))) { refresh_page(hwnd); }
         APP.with_borrow_mut(|a| {
             if !name.is_empty() {
                 let top = a.pages.get(page).and_then(|p| place(&p.rows, &section, &name).map(|i| row_top(&p.rows, i.saturating_sub(1))));
@@ -137,7 +140,7 @@ mod tests {
     use super::*;
 
     fn pages() -> Vec<Page> {
-        let mut v: Vec<Page> = (0..PAGE_KEYS.len()).map(|i| Page { title: format!("Page{i}"), rows: vec![] }).collect();
+        let mut v: Vec<Page> = (0..PAGES).map(|i| Page { title: format!("Page{i}"), rows: vec![] }).collect();
         let info = |s: &str| Row::Info(s.into(), "value".into());
         v[0].title = "Display".into();
         v[0].rows = vec![Row::Header("Selected display".into()), info("Refresh rate"), Row::Header("Colour".into()), info("Night light")];

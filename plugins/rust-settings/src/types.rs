@@ -1,7 +1,7 @@
 //! Shared UI row, command, action, prompt, and geometry types for rust-settings.
 
 use crate::{audio, bright, ext, live, menu, net, overview, power, sidebar, wifi};
-use windows_sys::Win32::Foundation::RECT;
+use windows_sys::Win32::Foundation::{HWND, RECT};
 
 pub(crate) enum Row {
     /// On when the DWORD equals `on_when`; a missing value counts as `default`.
@@ -42,8 +42,16 @@ pub(crate) enum Row {
     Accents(u8),
     /// The colour circles, over two rows.
     Swatches(u8),
-    /// One of the four slots of the wallpaper's picture, drawn like `Arrange`.
+    /// One of the three slots of the little screen with the wallpaper, drawn like `Arrange`.
     Preview(u8),
+    /// A card that opens (folds.rs): its head, its name, whether it is open, and while it is closed what is in it.
+    Group(Box<Row>, &'static str, bool, Vec<Row>),
+    /// A row inside such a card.
+    Sub(Box<Row>),
+    /// The head of a card that only opens: name, line, icon.
+    Title(String, String, &'static str),
+    /// A name with a button (and its icon, if any), a small heading, a link (its icon, if any), the last pictures of the desktop.
+    Push(String, String, Cmd, &'static str), Caption(String), Link(String, &'static str, Cmd), Shots,
     /// Wraps a row with a muted second-line description inside `ROW_H`.
     Hint(Box<Row>, String),
     /// Topbar live preview (`kind`: 0 clock, 1 island, 2 bar, 3 buttons) or 4-card position picker.
@@ -134,7 +142,6 @@ pub(crate) enum Op {
     WinRustNotifyOnly, // switch between silent auto-install and notify-before-install
     PictureScreen, PictureFit, LiveScreen, // which display "Choose a picture…", its fit mode, and the video rows act on
     LiveVolume, LiveSpeed, LiveFit, LivePause,
-    DeskColor, // a solid color as the desktop background
     WallpaperLink, // the picture behind the link on the clipboard
     FwDomain, FwPrivate, FwPublic, SmartScreen, Pua,
     EdgeSmartScreen, EdgePua, Cfa, MemoryIntegrity,
@@ -170,6 +177,10 @@ pub(crate) enum Cmd {
     Wallpaper, LockWallpaper, LockFromDesktop,
     /// Opens a site with free wallpapers in the browser.
     WallpaperSite(&'static str),
+    /// A page of help, in the browser.
+    Web(&'static str), DeskColor(u32),
+    /// A plain action of a page; the text it gives, if any, is shown in the bottom bar.
+    Run(fn(HWND) -> Option<String>), Sure(fn(HWND) -> Option<String>), Open(String, String), Printer(String), Ask(crate::groups::Ask),
     OpenShortcuts(Option<&'static str>),
     /// A live wallpaper (a video of the user's own, or one of Wallpaper Engine's): a click plays it.
     Video(live::Video),
@@ -188,7 +199,9 @@ pub(crate) enum Cmd {
     /// A program that starts with Windows, and whether it should.
     Startup(winrust_common::startup::Scope, String, bool),
     /// Whether apps may use a thing of the PC (the camera, the location).
-    Consent(&'static str, bool),
+    Consent(String, bool),
+    /// Writes a number under HKEY_CURRENT_USER.
+    Write(String, &'static str, u32),
     /// Windows' accent colour; None: taken from the picture on the desktop.
     Accent(Option<u32>),
     PhoneLink(&'static str),
@@ -252,26 +265,10 @@ pub(crate) enum Prompt {
     HotPass,
     /// The Night Light schedule: "HH:MM-HH:MM", empty turns it off.
     NightSchedule,
+    /// A value one of the plain pages asks for.
+    Ask(crate::groups::Ask),
     /// Custom DNS servers for the selected adapter (prefill text).
     Dns(String),
-}
-
-/// Desktop pixels <-> device pixels of the arrangement picture.
-pub(crate) struct Map {
-    pub(crate) s: f32,
-    pub(crate) cx: f32,
-    pub(crate) cy: f32,
-    pub(crate) ox: f32,
-    pub(crate) oy: f32,
-}
-
-impl Map {
-    pub(crate) fn dev(&self, x: i32, y: i32) -> (i32, i32) {
-        ((self.ox + (x as f32 - self.cx) * self.s) as i32, (self.oy + (y as f32 - self.cy) * self.s) as i32)
-    }
-    pub(crate) fn desk(&self, x: i32, y: i32) -> (i32, i32) {
-        (((x as f32 - self.ox) / self.s + self.cx) as i32, ((y as f32 - self.oy) / self.s + self.cy) as i32)
-    }
 }
 
 pub(crate) enum Act {
@@ -286,6 +283,7 @@ pub(crate) enum Act {
     Track(i32),
     Flip(&'static str, &'static str, u32),
     Do(Op),
+    Fold(&'static str), Shot(usize),
     Pick(Op, usize, RECT), // open the list of values of the row at this index and place
     Slide(Dial, i32),
     Cmd(Cmd),

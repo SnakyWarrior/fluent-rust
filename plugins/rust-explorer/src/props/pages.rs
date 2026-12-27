@@ -183,6 +183,7 @@ impl Win {
             end = end.max(page.bottom);
             pages.push((tab, page));
         }
+        self.page = self.page.min(pages.len() - 1); // it is painted before `show` runs
         self.pages = pages;
         self.strip = end + p(4);
         sheet::strip(sheet::Place { window: h, scale: s, wide: W, fonts: &self.fonts }, self.strip, &[(IDOK, ask::button_text(IDOK)), (IDCANCEL, ask::button_text(IDCANCEL)), (ID_APPLY, texts::apply().into())]);

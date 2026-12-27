@@ -12,7 +12,7 @@ const MAX_REDIRECTS: usize = 5;
 /// the last one can go past it.
 pub(super) const MAX_TIME: Duration = Duration::from_secs(5 * 60);
 
-pub(super) fn not_opened() -> String {
+pub(crate) fn not_opened() -> String {
     t!("Не удалось открыть ссылку", "Could not open the link", ar: "تعذّر فتح الرابط", ja: "リンクを開けませんでした", pt: "Não foi possível abrir o link", zh: "无法打开该链接", es: "No se pudo abrir el enlace", de: "Der Link konnte nicht geöffnet werden", fr: "Impossible d’ouvrir le lien", tr: "Bağlantı açılamadı", tw: "無法開啟連結", ko: "링크를 열 수 없습니다", uk: "Не вдалося відкрити посилання", pl: "Nie udało się otworzyć linku").into()
 }
 

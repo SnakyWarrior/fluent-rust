@@ -102,7 +102,19 @@ enum Own {
 /// The rust-settings target for an exact `ms-settings:` address (a bare `ms-settings:` is Win+I: the home grid).
 /// Only these: any other address keeps going to Windows' own Settings.
 fn own_page(uri: &str) -> Option<Own> {
-    match uri.trim().to_ascii_lowercase().as_str() {
+    /// Pages rust-settings calls by the word after `ms-settings:` itself.
+    const SAME: [&str; 40] = [
+        "activation", "recovery", "printers", "autoplay", "usb", "fonts", "personalization-lighting", "videoplayback", "yourinfo", "otherusers", "dateandtime", "regionlanguage", "gaming-gamebar",
+        "gaming-gamedvr", "gaming-gamemode", "easeofaccess", "easeofaccess-display", "easeofaccess-visualeffects", "easeofaccess-mousepointer", "easeofaccess-cursor", "easeofaccess-magnifier",
+        "easeofaccess-colorfilter", "easeofaccess-highcontrast", "easeofaccess-audio", "easeofaccess-closedcaptioning", "easeofaccess-narrator", "easeofaccess-keyboard", "easeofaccess-mouse",
+        "privacy-general", "privacy-speech", "privacy-speechtyping", "privacy-feedback", "search-permissions", "privacy-location", "privacy-webcam", "privacy-microphone", "privacy-notifications",
+        "privacy-accountinfo", "privacy-contacts", "privacy-calendar",
+    ];
+    let address = uri.trim().to_ascii_lowercase();
+    if let Some(page) = address.strip_prefix("ms-settings:").and_then(|a| SAME.into_iter().find(|p| *p == a)) {
+        return Some(Own::Page(page));
+    }
+    match address.as_str() {
         "ms-settings:" => Some(Own::Home),
         "ms-settings:display" | "ms-settings:nightlight" => Some(Own::Page("display")),
         "ms-settings:sound" => Some(Own::Page("sound")),
@@ -121,7 +133,6 @@ fn own_page(uri: &str) -> Option<Own> {
         "ms-settings:typing" | "ms-settings:devicestyping" => Some(Own::Page("typing")),
         "ms-settings:startupapps" => Some(Own::Page("startup")),
         "ms-settings:defaultapps" => Some(Own::Page("defaultapps")),
-        "ms-settings:yourinfo" => Some(Own::Page("accounts")),
         "ms-settings:privacy" => Some(Own::Page("privacy")),
         "ms-settings:lockscreen" => Some(Own::Page("lockscreen")),
         "ms-settings:powersleep" | "ms-settings:batterysaver" => Some(Own::Page("power")),
@@ -300,7 +311,8 @@ mod tests {
         assert_eq!(own_page("ms-settings:network-mobilehotspot"), Some(Own::Page("network")));
         assert_eq!(own_page("ms-settings:windowsupdate"), Some(Own::Page("update")));
         assert_eq!(own_page("ms-settings:shortcuts"), Some(Own::Page("shortcuts")));
-        assert_eq!(own_page("ms-settings:easeofaccess"), None);
+        assert_eq!(own_page("ms-settings:easeofaccess"), Some(Own::Page("easeofaccess")));
+        assert_eq!(own_page("ms-settings:signinoptions"), None);
         assert_eq!(own_page("ms-settings:sound; calc"), None);
     }
 
@@ -345,7 +357,7 @@ mod tests {
         let never_exe = || -> Option<PathBuf> { panic!("exe lookup should be skipped") };
         let never_launch = |_: &Path, _: &[&str]| -> bool { panic!("launch should be skipped") };
         assert!(!open_own_with("ms-settings:", false, never_exe, never_launch));
-        assert!(!open_own_with("ms-settings:easeofaccess", true, never_exe, never_launch));
+        assert!(!open_own_with("ms-settings:signinoptions", true, never_exe, never_launch));
         assert!(!open_own_with("ms-settings:sound", true, || None, never_launch));
     }
 }

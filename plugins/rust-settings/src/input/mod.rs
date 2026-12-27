@@ -47,22 +47,25 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
         }
         let rows = &a.pages.get(a.page)?.rows;
         let idx = row_at_scrolled(a, cw, x, y)?;
-        let row = match rows.get(idx)? {
-            Row::Hint(inner, _) => inner.as_ref(),
-            r => r,
-        };
+        let whole = rows.get(idx)?;
+        let row = folds::core(whole);
+        let end = if matches!(whole, Row::Group(..)) { 16 + draw::ARROW } else { 16 };
+        if let Row::Group(_, key, ..) = whole && !folds::on_control(idx, x, col(cw, a.dpi).1 - p(end)) { return Some(Act::Fold(key)); }
+        let place = || { let ((left, right), top) = (col(cw, a.dpi), p(ROWS_TOP + row_top(rows, idx)) - p(a.scroll)); RECT { left, top, right, bottom: top + p(row_height(whole)) } };
         match row {
             Row::Cycle(_, _, op) if listed(*op) => {
-                let ((left, right), top) = (col(cw, a.dpi), p(ROWS_TOP + row_top(rows, idx)) - p(a.scroll));
-                let mid = top + p(row_height(row)) / 2;
-                Some(Act::Pick(*op, idx, RECT { left, top: mid - p(16), right: right - p(16), bottom: mid + p(16) }))
+                let r = place();
+                let mid = (r.top + r.bottom) / 2;
+                Some(Act::Pick(*op, idx, RECT { top: mid - p(16), right: r.right - p(end), bottom: mid + p(16), ..r }))
             }
             Row::Cycle(_, _, op) => Some(Act::Do(*op)),
             Row::Slider(_, src, ..) => {
                 let (l, r) = track(cw, a.dpi);
                 (x >= l - p(12) && x <= r + p(12)).then_some(Act::Slide(*src, x))
             }
-            Row::Item(_, _, cmd) => Some(Act::Cmd(cmd.clone())),
+            Row::Push(_, _, cmd, _) => folds::on_control(idx, x, i32::MAX).then(|| Act::Cmd(cmd.clone())),
+            Row::Shots => draw::shot_at(place(), a.dpi, x, y).map(Act::Shot),
+            Row::Item(_, _, cmd) | Row::Link(_, _, cmd) => Some(Act::Cmd(cmd.clone())),
             Row::Arrange(_) => Some(Act::Arr(x, y)),
             Row::Styles(k) => Some(Act::Gallery(x, *k)),
             Row::Walls(line, half) => {
@@ -89,10 +92,9 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             Row::Switch(_, _, op) => Some(Act::Do(*op)),
             Row::Check(_, _, _, cmd) => Some(Act::Cmd(cmd.clone())),
             Row::Accents(k) => {
-                let ((left, right), top) = (col(cw, a.dpi), p(ROWS_TOP + row_top(rows, idx)) - p(a.scroll));
-                themes::accent_at(RECT { left, top, right, bottom: top + p(SLOT_H) }, *k, x, y).map(|c| Act::Cmd(Cmd::Accent(Some(c))))
+                themes::accent_at(place(), a.dpi, *k, x, y).map(|c| Act::Cmd(if *k >= themes::DESK { Cmd::DeskColor(c) } else { Cmd::Accent(Some(c)) }))
             }
-            Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) => None,
+            Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) | Row::Group(..) | Row::Sub(_) | Row::Title(..) | Row::Caption(_) => None,
         }
     })
 }
@@ -155,7 +157,6 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
         }
         Op::PictureScreen => backdrop::next(),
         Op::LiveScreen | Op::LiveVolume | Op::LiveSpeed | Op::LiveFit | Op::LivePause => live::change(op),
-        Op::DeskColor => wall::pick_color(_hwnd),
         Op::WallpaperLink => wall::link::start(_hwnd),
         Op::FwDomain | Op::FwPrivate | Op::FwPublic | Op::SmartScreen | Op::Pua | Op::EdgeSmartScreen | Op::EdgePua | Op::Cfa | Op::MemoryIntegrity => security::toggle(op),
         Op::HotName => unsafe { open_prompt(_hwnd, Prompt::HotName) },
@@ -215,9 +216,11 @@ pub(super) fn note(s: String) {
 
 
 mod commands;
+mod font;
 mod nav;
 
-pub(super) use commands::{run_cmd, sync_ui_font_row};
+pub(super) use commands::run_cmd;
+pub(super) use font::sync_ui_font_row;
 pub(super) use nav::{
     clamp_scroll, close_subview, go_back, go_home, fill, goto, net_arrived, refresh_page, start_drag, view_max,
 };

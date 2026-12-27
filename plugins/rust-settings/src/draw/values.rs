@@ -51,7 +51,7 @@ pub(super) fn value_switch(i: usize, read: impl FnOnce() -> Option<bool>) -> Opt
 /// The cards of a page as runs of rows (first, end); the titles between them have none.
 pub(super) fn cards(rows: &[Row]) -> Vec<(usize, usize)> {
     let mut out: Vec<(usize, usize)> = vec![];
-    for (i, row) in rows.iter().enumerate().filter(|(_, r)| !matches!(r, Row::Header(_))) {
+    for (i, row) in rows.iter().enumerate().filter(|(_, r)| !folds::bare(r)) {
         match out.last_mut() {
             Some(last) if last.1 == i && joined(&rows[i - 1], row) => last.1 = i + 1,
             _ => out.push((i, i + 1)),
@@ -69,7 +69,7 @@ mod tests {
         let info = || Row::Info(String::new(), String::new());
         let item = || Row::Item(String::new(), String::new(), Cmd::CleanTemp);
         assert_eq!(cards(&[Row::Header("a".into()), info(), info(), item(), Row::Header("b".into()), item()]), [(1, 3), (3, 4), (5, 6)]);
-        assert_eq!(cards(&[Row::Preview(0), Row::Preview(1), item()]), [(0, 2), (2, 3)]);
+        assert_eq!(cards(&[Row::Preview(0), Row::Preview(1), item()]), [(2, 3)]);
         assert!(cards(&[]).is_empty());
     }
 }

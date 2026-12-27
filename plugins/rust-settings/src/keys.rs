@@ -11,7 +11,9 @@ fn stand(a: &App) -> Option<usize> {
 /// The rows Tab stops at. The pictures (displays, styles, colours) are for the mouse.
 fn acts(row: &Row) -> bool {
     match row {
-        Row::Hint(inner, _) => acts(inner),
+        Row::Hint(inner, _) | Row::Sub(inner) => acts(inner),
+        Row::Group(..) | Row::Push(..) | Row::Link(..) => true,
+        Row::Title(..) | Row::Caption(_) | Row::Shots => false,
         Row::Cycle(_, _, op) => !matches!(op, Op::Nop),
         Row::Toggle { .. } | Row::Slider(..) | Row::Item(..) | Row::Adapter(..) | Row::Switch(..) | Row::Wifi(..) | Row::Menu(_) | Row::Optional(..) | Row::Check(..) => true,
         Row::Detail(d) => matches!(d, menu::Detail::File { .. }),
@@ -95,7 +97,9 @@ pub(super) unsafe fn press(hwnd: HWND, k: VIRTUAL_KEY) -> bool {
             Some((i, part, dial, place(a, rc.right, i, a.scroll * a.dpi / 96)?))
         });
         let Some((i, part, dial, r)) = at else { return false };
-        let (x, y) = ((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        let button = APP.with_borrow(|a| !a.home && a.pages.get(a.page).and_then(|p| p.rows.get(i)).is_some_and(|r| matches!(folds::core(r), Row::Push(..)) && !matches!(r, Row::Group(..))));
+        let x = if button { r.right - 30 * APP.with_borrow(|a| a.dpi) / 96 } else { (r.left + r.right) / 2 };
+        let y = (r.top + r.bottom) / 2;
         match (k, dial, part) {
             (VK_LEFT | VK_RIGHT, Some(dial), _) => {
                 if let Some(v) = dial.level() {

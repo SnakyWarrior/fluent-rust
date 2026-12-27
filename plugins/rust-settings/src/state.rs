@@ -51,9 +51,10 @@ pub(crate) struct App {
 thread_local! { pub(crate) static APP: RefCell<App> = RefCell::new(App::default()) }
 
 /// Words that select each page, in the order of `pages()`.
-pub(crate) const PAGE_KEYS: [&[&str]; PAGES] = [&["display"], &["sound"], &["power", "battery", "powersleep", "batterysaver"], &["network", "wifi", "ethernet", "dns"], &["bluetooth", "airplane", "connecteddevices"], &["apps", "appsfeatures"], &["defaultapps", "default"], &["update"], &["look", "style"], &["wallpaper", "lockscreen"], &["topbar", "taskbar", "barsettings"], &["contextmenu", "rightclick"], &["security", "defender"], &["shortcut", "hotkey", "keyboard"], &["winrust", "updater"], &["about"],
-    &["system", "systemhub"], &["devices"], &["personalize", "personalization"], &["programs", "appshub"], &["accounts", "yourinfo"], &["time", "dateandtime", "region"], &["gaming"], &["accessibility", "easeofaccess"], &["privacy"],
-    &["notifications"], &["multitasking"], &["clipboard"], &["developers"], &["phone", "mobile-devices"], &["mouse", "mousetouchpad"], &["typing", "devicestyping"], &["colors", "darkmode"], &["themes"], &["start"], &["startup"], &["storage", "storagesense"]];
+pub(crate) fn page_keys() -> impl Iterator<Item = &'static [&'static str]> { PAGE_KEYS.iter().copied().chain(crate::groups::more::MORE.iter().map(|m| m.keys)) }
+const PAGE_KEYS: [&[&str]; FIRST_MORE] = [&["display"], &["sound"], &["power", "battery", "powersleep", "batterysaver"], &["network", "wifi", "ethernet", "dns"], &["bluetooth", "airplane", "connecteddevices"], &["apps", "appsfeatures"], &["defaultapps", "default"], &["update"], &["look", "style"], &["wallpaper", "personalization-background", "background"], &["topbar", "taskbar", "barsettings"], &["contextmenu", "rightclick"], &["security", "defender"], &["shortcut", "hotkey", "keyboard"], &["winrust", "updater"], &["about"],
+    &["system", "systemhub"], &["devices"], &["personalize", "personalization"], &["programs", "appshub"], &["accounts"], &["time"], &["gaming"], &["accessibility", "easeofaccess"], &["privacy"],
+    &["notifications"], &["multitasking"], &["clipboard"], &["developers"], &["phone", "mobile-devices"], &["mouse", "mousetouchpad", "easeofaccess-mouse"], &["typing", "devicestyping"], &["colors", "darkmode"], &["themes"], &["start"], &["startup"], &["storage", "storagesense"], &["lockscreen", "screensaver"], &["highcontrast", "contrast", "easeofaccess-highcontrast"]];
 
 pub(crate) const NET_PAGE: usize = 3;
 pub(crate) const BT_PAGE: usize = 4;
@@ -90,7 +91,11 @@ pub(crate) const THEMES_PAGE: usize = 33;
 pub(crate) const START_PAGE: usize = 34;
 pub(crate) const STARTUP_PAGE: usize = 35;
 pub(crate) const STORAGE_PAGE: usize = 36;
-pub(crate) const PAGES: usize = 37;
+pub(crate) const LOCK_PAGE: usize = 37;
+pub(crate) const CONTRAST_PAGE: usize = 38;
+/// The pages after these are the lines of `groups/more.rs`.
+pub(crate) const FIRST_MORE: usize = 39;
+pub(crate) const PAGES: usize = FIRST_MORE + crate::groups::more::COUNT;
 
 thread_local! { pub(crate) static EXPANDED: RefCell<Option<String>> = const { RefCell::new(None) } } // the adapter whose details show
 thread_local! { pub(crate) static RADIO: std::cell::Cell<Option<(bool, bool)>> = const { std::cell::Cell::new(None) } }

@@ -1,9 +1,14 @@
 //! The rows of a page: their cards, texts, switches, sliders, fields and pictures.
 
-use super::cache::{picture, preview_picture, program_icon};
+use super::cache::{picture, program_icon};
 use super::values::{Value, cards, value, value_switch, value_text};
 use super::video::walls_row;
 use super::*;
+
+/// The rows that are one button, as Windows lights them; a card with a control in it stays still.
+fn lights(row: &Row) -> bool {
+    match row { Row::Hint(r, _) => lights(r), r => matches!(r, Row::Item(..) | Row::Adapter(..) | Row::Wifi(..) | Row::Menu(_) | Row::Optional(..) | Row::Detail(_)) }
+}
 
 pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll: i32, hover: Option<usize>, ink: &mut Ink) {
     unsafe {
@@ -21,7 +26,10 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
         };
         let (cl, cr) = col(cw, a.dpi);
         let tops = row_tops(&pg.rows);
-        let row_y = |i: usize| p(ROWS_TOP + tops[i]) - scroll;
+        let sliding = folds::slide(&pg.rows); // a card opening: what is in it comes from under its head
+        let row_y = |i: usize| p(ROWS_TOP + tops[i]) - scroll - sliding.filter(|s| i > s.0).map_or(0, |s| p(s.2));
+        folds::forget_edges();
+        let whole = ink.clip;
         let winui = glass::winui::on(&t);
         glass::with_canvas(mem, |g| {
             for (from, end) in cards(&pg.rows) {
@@ -40,17 +48,22 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
             let y = row_y(i);
             if y > view.bottom { break; }
             let r = RECT { left: cl, top: y, right: cr, bottom: y + p(row_height(row)) };
-            let icon = if matches!(row, Row::Header(_)) { None } else { glyphs::glyph(row) };
-            let indented = icon.is_some() || matches!(row, Row::Adapter(..) | Row::Wifi(..));
-            let inner = RECT { left: r.left + p(if indented { 56 } else { 16 }), right: r.right - p(16), ..r };
-            if let Row::Header(s) = row {
+            let (place, row) = (row, folds::inner(row));
+            let (sub, group) = (matches!(place, Row::Sub(_)), matches!(place, Row::Group(..)));
+            let icon = if sub || matches!(row, Row::Header(_)) { None } else { glyphs::glyph(row) };
+            let indented = sub || icon.is_some() || matches!(row, Row::Adapter(..) | Row::Wifi(..));
+            let inner = RECT { left: r.left + p(if indented { 56 } else { 16 }), right: r.right - p(if group { 16 + inside::ARROW } else { 16 }), ..r };
+            if group && !matches!(row, Row::Title(..)) { folds::set_edge(i, inner.right - p(120)); }
+            let cut = sliding.filter(|s| i > s.0 && i < s.1).map(|s| row_y(s.0) + p(row_height(&pg.rows[s.0])));
+            let saved = cut.map(|top| { let s = SaveDC(mem); IntersectClipRect(mem, cl, top, cr, view.bottom); ink.clip.top = top.max(whole.top); s });
+            if let Row::Header(s) = row { // never in a card
                 ink.bold(14.0, s, RECT { left: r.left + p(2), top: r.top + p(16), bottom: r.bottom - p(4), ..inner }, t.fg, DT_LEFT);
                 continue;
             }
-            let first = i == 0 || !joined(&pg.rows[i - 1], row);
-            let alone = first && pg.rows.get(i + 1).is_none_or(|n| !joined(row, n));
+            let first = i == 0 || !joined(&pg.rows[i - 1], place);
+            let alone = first && pg.rows.get(i + 1).is_none_or(|n| !joined(place, n));
             glass::with_canvas(mem, |g| {
-                if !first && !matches!(row, Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Accents(_) | Row::Preview(1..) | Row::Arrange(1..) | Row::BarPreview(_, 1..) | Row::BarPosition(1..) | Row::BarMenuItem(_, true, _) | Row::Detail(_)) {
+                if !first && !(matches!(row, Row::Caption(_)) && matches!(folds::inner(&pg.rows[i - 1]), Row::Accents(_))) && !matches!(row, Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Accents(_) | Row::Preview(1..) | Row::Arrange(1..) | Row::BarPreview(_, 1..) | Row::BarPosition(1..) | Row::BarMenuItem(_, true, _) | Row::Detail(_)) {
                     glass::winui::line(g, r, &t);
                 }
                 if found == Some(i) {
@@ -58,16 +71,19 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     glass::fill_rounded_on(g, inset(r, p(4)), t.fg, 0.1, rd(20));
                     glass::fill_rounded_on(g, RECT { left: r.left + p(6), top: r.top + p(14), right: r.left + p(9), bottom: r.bottom - p(14) }, t.accent, 1.0, rd(3));
                 }
-                if hover == Some(i) {
+                if hover == Some(i) && !folds::bare(place) && (!winui || group || lights(row)) {
                     let k = fx::FX.with_borrow_mut(|f| f.row_hover(hover));
                     let over = if alone { r } else { inset(r, p(4)) };
                     glass::fill_rounded_on(g, over, t.fg, if glass::winui::held(winui) { 0.015 } else if winui { 0.03 } else { 0.07 } * k, rd(if alone { 28 } else { 20 }));
                 }
             });
             if let Some(icon) = icon { ink.icon(20.0, icon, RECT { left: r.left + p(14), right: r.left + p(38), ..r }, t.fg, DT_CENTER); }
+            if let Row::Group(_, _, open, _) = place {
+                ink.icon(12.0, if *open { "\u{E70E}" } else { "\u{E70D}" }, RECT { left: r.right - p(48), right: r.right - p(16), ..r }, t.fg, DT_CENTER);
+            }
             let (row, hint) = match row { Row::Hint(inner, h) => (inner.as_ref(), Some(h.as_str())), r => (r, None) };
             match row {
-                Row::Header(_) | Row::Hint(..) => {}
+                Row::Header(_) | Row::Hint(..) | Row::Group(..) | Row::Sub(_) => {}
                 Row::Menu(e) => {
                     menu_row(ink, e, r, inner, &t, &p);
                     glass::with_canvas(mem, |g| glass::switch(g, inner.right, (r.top + r.bottom) / 2, Some(fx::FX.with_borrow_mut(|f| f.knob(i, e.on))), &t, a.dpi, false));
@@ -135,6 +151,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     let lr = if list || t.themed { RECT { right: (inner.right - fw - p(10)).max(inner.left), ..inner } } else { inner };
                     row_label(ink, label, hint, r, lr, if matches!(op, Op::Hidden) { t.accent } else { t.fg }, t.dim, &p);
                     if list {
+                        folds::set_edge(i, inner.right - fw);
                         let mid = (r.top + r.bottom) / 2;
                         let f = RECT { left: inner.right - fw, right: inner.right, top: mid - p(16), bottom: mid + p(16) };
                         glass::with_canvas(mem, |g| glass::field(g, f, &t, rd(16), if open { 1.0 } else { 0.0 }));
@@ -203,18 +220,13 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     ink.body(14.0, label, RECT { left: view.right + p(16), ..inner }, t.fg, DT_LEFT);
                     ink.body(14.0, now, inner, t.dim, DT_RIGHT);
                 }
-                Row::Accents(k) => themes::paint_accents(mem, ink, r, *k, None, &t),
+                Row::Accents(k) => themes::paint_accents(mem, ink, r, a.dpi, *k, &t),
                 Row::Item(label, value, cmd) => paint_item(mem, ink, a, &t, r, inner, hint, label, value, cmd, &p),
                 Row::Preview(k) => {
-                    let top = r.top - p(SLOT_H * *k as i32);
-                    let (h, mid) = (p(SLOT_H * 4 - 20), (r.left + r.right) / 2);
-                    let w = (h * GetSystemMetrics(SM_CXSCREEN) / GetSystemMetrics(SM_CYSCREEN).max(1)).min(r.right - r.left - p(32));
                     let sv = SaveDC(mem);
                     IntersectClipRect(mem, r.left, r.top, r.right, r.bottom);
-                    let (path, mtime) = preview.get_or_insert_with(|| {
-                        backdrop::shown(playing.get_or_insert_with(winrust_common::live_wallpaper::Live::load))
-                    });
-                    preview_picture(mem, RECT { left: mid - w / 2, top: top + p(10), right: mid - w / 2 + w, bottom: top + p(10) + h }, rd(12), (path.as_deref(), *mtime));
+                    let (path, mtime) = preview.get_or_insert_with(|| backdrop::shown(playing.get_or_insert_with(winrust_common::live_wallpaper::Live::load)));
+                    inside::screen(mem, a, RECT { top: r.top - p(SLOT_H * *k as i32), bottom: r.top + p(SLOT_H * (3 - *k as i32)), ..r }, &t, (path.as_deref(), *mtime));
                     RestoreDC(mem, sv);
                 }
                 Row::PowerOrder => topbar_opts::position_ui::paint_power_order(mem, ink, r, &t, a.dpi),
@@ -228,54 +240,13 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     (ink.clip, _) = (whole, RestoreDC(mem, sv));
                 }
                 Row::Walls(line, half) => walls_row(mem, a, &t, ink, r, line, *half, &mut playing),
-                Row::Styles(k) | Row::Swatches(k) => {
-                    // drawn whole in each of its two rows, clipped to it
-                    let top = r.top - p(SLOT_H * (*k % 2) as i32);
-                    let sv = SaveDC(mem);
-                    IntersectClipRect(mem, r.left, r.top, r.right, r.bottom);
-                    let whole = ink.clip;
-                    ink.clip = RECT { left: r.left, top: r.top.max(whole.top), right: r.right, bottom: r.bottom.min(whole.bottom) };
-                    if matches!(row, Row::Swatches(_)) {
-                        look::swatches(mem, ink, RECT { top, ..r }, &t, a.dpi);
-                    } else {
-                        let w = (r.right - r.left) / look::GALLERY_COLS as i32;
-                        for c in 0..look::GALLERY_COLS {
-                            let x = r.left + w * c as i32;
-                            look::card(mem, ink, RECT { left: x, top, right: x + w, bottom: top + p(SLOT_H * 2) }, *k as usize / 2 * look::GALLERY_COLS + c, &t, a.dpi);
-                        }
-                    }
-                    ink.clip = whole;
-                    RestoreDC(mem, sv);
-                }
-                Row::Arrange(k) => {
-                    // the whole picture is drawn in every slot, clipped to it: scrolling shows the right part of it
-                    let top = r.top - p(SLOT_H * *k as i32);
-                    let bx = RECT { left: r.left + p(16), top: top + p(10), right: r.right - p(16), bottom: top + p(SLOT_H * 4) - p(10) };
-                    let sv = SaveDC(mem);
-                    IntersectClipRect(mem, r.left, r.top, r.right, r.bottom);
-                    let whole = ink.clip;
-                    ink.clip = RECT { left: r.left, top: r.top.max(whole.top), right: r.right, bottom: r.bottom.min(whole.bottom) };
-                    let map = arr_map(&a.layout, bx);
-                    let sel = display::selected_index();
-                    for (j, m) in a.layout.iter().enumerate() {
-                        let (x, y) = match &a.arr {
-                            Some(d) if d.idx == j => d.cur,
-                            _ => (m.x, m.y),
-                        };
-                        let (x0, y0) = map.dev(x, y);
-                        let (x1, y1) = map.dev(x + m.w, y + m.h);
-                        let mr = RECT { left: x0, top: y0, right: x1, bottom: y1 };
-                        let dragging = a.arr.as_ref().is_some_and(|d| d.idx == j);
-                        shape(mem, mr, if j == sel { t.accent } else { t.off }, rd(6));
-                        shape(mem, inset(mr, p(2)), if j == sel { mix(t.accent, t.bg, if dragging { 0.0 } else { 0.25 }) } else { mix(t.card, t.fg, 0.1) }, rd(5));
-                        ink.bold(25.0, &(j + 1).to_string(), mr, if j == sel { t.on_accent } else { t.fg }, DT_CENTER);
-                        if m.primary {
-                            shape(mem, RECT { left: x0 + (x1 - x0) / 2 - p(14), top: y1 - p(10), right: x0 + (x1 - x0) / 2 + p(14), bottom: y1 - p(6) }, if j == sel { t.on_accent } else { t.dim }, rd(4));
-                        }
-                    }
-                    ink.clip = whole;
-                    RestoreDC(mem, sv);
-                }
+                Row::Styles(k) | Row::Swatches(k) => pictures::gallery(mem, ink, a, &t, r, row, k),
+                Row::Arrange(k) => pictures::arrange(mem, ink, a, &t, r, k),
+                Row::Push(label, text, ..) => inside::button(mem, ink, a, &t, (r, inner), i, (label, hint, text), hover == Some(i)),
+                Row::Title(label, about, _) => inside::title(ink, r, inner, label, about, &t, &p),
+                Row::Caption(s) => ink.body(14.0, s, RECT { top: r.top + p(8), ..inner }, t.fg, DT_LEFT),
+                Row::Link(s, glyph, _) => inside::link(ink, r, inner, (s, glyph), &t, hover == Some(i), &p),
+                Row::Shots => inside::shots(mem, ink, r, &t, a.dpi),
                 Row::Slider(label, dial, icon) => {
                     let (l, rt) = track(cw, a.dpi);
                     let mut lab = RECT { right: l - p(64), ..inner };
@@ -295,6 +266,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     ink.body(14.0, &percent_text(v), RECT { left: l - p(64), right: l - p(16), ..inner }, t.dim, DT_RIGHT);
                 }
             }
+            if let Some(s) = saved { RestoreDC(mem, s); ink.clip = whole; }
         }
     }
 }

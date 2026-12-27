@@ -38,7 +38,7 @@ pub(super) fn theme_for(p: &winrust_common::style::Pal, s: winrust_common::style
     if !glass {
         let bg = glass::solid_base_color(p.bg, custom_bg);
         let up = |t: f32| mix(bg, p.text, t);
-        return Theme { bg, card, sep: up(0.1), hover: mix(card, p.text, 0.045), accent: p.accent, fg: p.text, dim: p.dim, off: up(0.2), square: s.square(), glass, light, themed: false, online: None, good, warn, bad, on_accent: white };
+        return Theme { bg, card, sep: up(0.1), hover: mix(card, p.text, 0.045), accent: p.accent, fg: p.text, dim: p.dim, off: up(0.2), square: s.square(), glass, light, themed: false, online: None, good, warn, bad, on_accent: if s.is_win11() { st::on_accent() } else { white } };
     }
     // the slate of the glass, unless the user picked a background; the solid colours stand in where nothing shines through
     let bg = glass::solid_base_color(if light { rgb(220, 228, 242) } else { rgb(34, 40, 58) }, custom_bg);
@@ -227,8 +227,10 @@ pub(super) fn bar(cw: i32, ch: i32, dpi: i32) -> (RECT, RECT) {
 }
 mod cache;
 mod ink;
+mod inside;
 mod menu_ui;
 mod paint;
+mod pictures;
 mod popups;
 mod rows;
 mod values;
@@ -238,6 +240,7 @@ pub(super) use cache::{clear_caches, picture as thumb};
 #[cfg(test)]
 pub(super) use cache::scaled_wallpaper;
 pub(super) use ink::Ink;
+pub(crate) use inside::{ARROW, keep, shot_at};
 pub(super) use menu_ui::{menu_row, paint_detail, paint_item};
 pub(super) use paint::{crumb_at, invalidate_sidebar, paint};
 pub(super) use values::stale;

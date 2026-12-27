@@ -99,9 +99,30 @@ pub(crate) const ACCENTS: [u32; 48] = {
     }
     out
 };
-/// Colours in one row of the page; the rows are `Row::Accents(0..ACCENT_ROWS)`.
-pub(crate) const ACCENT_COLS: usize = 16;
-pub(crate) const ACCENT_ROWS: u8 = (ACCENTS.len() / ACCENT_COLS) as u8;
+/// Colours in one row of the page. `Row::Accents(0)` is the row of the last ones used, 1..=ROWS Windows' own; the same from
+/// `DESK` on is for the colour of the desktop.
+pub(crate) const COLS: usize = 9;
+pub(crate) const ROWS: u8 = ACCENTS.len().div_ceil(COLS) as u8;
+pub(crate) const DESK: u8 = 100;
+
+/// The accents used last, newest first, as Windows keeps them.
+fn history() -> Vec<u32> {
+    const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\History\Colors";
+    let mut all: Vec<u32> = (0..6).filter_map(|i| winrust_common::reg::get_dword(KEY, &format!("ColorHistory{i}"))).map(|c| c & 0x00FF_FFFF).collect();
+    if let Some(now) = accent() && !all.contains(&now) { all.insert(0, now); }
+    all.truncate(5);
+    all
+}
+
+fn line(row: u8) -> Vec<u32> {
+    match row % DESK {
+        0 => history(),
+        n => ACCENTS.iter().skip((n as usize - 1) * COLS).take(COLS).copied().collect(),
+    }
+}
+
+/// The grid of Windows' colours for the accent or, from `DESK`, for the desktop.
+pub(crate) fn grid(from: u8) -> impl Iterator<Item = Row> { (1..=ROWS).map(move |k| Row::Accents(from + k)) }
 
 pub(crate) fn accent() -> Option<u32> { winrust_common::reg::get_dword(DWM, "AccentColor").map(|v| v & 0x00FF_FFFF) }
 
@@ -141,34 +162,40 @@ pub(crate) fn set_accent(color: Option<u32>) -> bool {
     auto && done
 }
 
-/// One row of the colours in `r`: squares with a check on the one in use.
-pub(crate) unsafe fn paint_accents(mem: HDC, ink: &mut Ink, r: RECT, row: u8, hover: Option<usize>, t: &draw::Theme) {
-    let now = accent();
-    for c in 0..ACCENT_COLS {
-        let color = ACCENTS[row as usize * ACCENT_COLS + c];
-        let b = accent_cell(r, c);
+/// One row of the colours in `r`: squares, the one in use with a ring and a mark in its corner.
+pub(crate) unsafe fn paint_accents(mem: HDC, ink: &mut Ink, r: RECT, dpi: i32, row: u8, t: &draw::Theme) {
+    let p = |v: i32| v * dpi / 96;
+    let rd = |v: i32| if t.square { 0 } else { p(v) };
+    let now = if row >= DESK { wall::color() } else { accent() };
+    for (c, color) in line(row).into_iter().enumerate() {
+        let b = accent_cell(r, dpi, c);
+        let chosen = now == Some(color);
+        let mark = RECT { left: b.right - p(18), top: b.top + p(2), right: b.right - p(2), bottom: b.top + p(18) };
         unsafe {
             glass::with_canvas(mem, |g| {
-                glass::fill_rounded_on(g, b, color, 1.0, if t.square { 0 } else { 8 });
-                if hover == Some(c) { glass::outline(g, b, t.fg, 0.9, 2.0, if t.square { 0 } else { 8 }); }
+                glass::fill_rounded_on(g, b, color, 1.0, rd(8));
+                if chosen {
+                    glass::outline(g, b, t.fg, 1.0, 2.0 * dpi as f32 / 96.0, rd(8));
+                    glass::fill_rounded_on(g, mark, t.fg, 1.0, rd(6));
+                }
             });
         }
-        if now == Some(color) { ink.icon(14.0, "\u{E73E}", b, rgb(255, 255, 255), DT_CENTER); }
+        unsafe { draw::keep(mem, b, rd(8)) };
+        if chosen { ink.icon(10.0, "\u{E73E}", mark, t.bg, DT_CENTER); }
     }
 }
 
-fn accent_cell(r: RECT, c: usize) -> RECT {
-    let (pad, h) = ((r.bottom - r.top) / 4, (r.bottom - r.top) * 21 / 26);
-    let step = ((r.right - r.left - 2 * pad) / ACCENT_COLS as i32).min(h + pad / 3);
-    let s = (step - pad / 3).max(4);
-    let (left, top) = (r.left + pad + step * c as i32, (r.top + r.bottom - s) / 2);
-    RECT { left, top, right: left + s, bottom: top + s }
+fn accent_cell(r: RECT, dpi: i32, c: usize) -> RECT {
+    let p = |v: i32| v * dpi / 96;
+    let (s, left) = (p(41), r.left + p(56) + p(45) * c as i32);
+    RECT { left, top: r.top + p(2), right: left + s, bottom: r.top + p(2) + s }
 }
 
 /// The colour under (x, y) of row `row` in `r`.
-pub(crate) fn accent_at(r: RECT, row: u8, x: i32, y: i32) -> Option<u32> {
-    let c = (0..ACCENT_COLS).find(|&c| { let b = accent_cell(r, c); x >= b.left && x < b.right && y >= b.top && y < b.bottom })?;
-    ACCENTS.get(row as usize * ACCENT_COLS + c).copied()
+pub(crate) fn accent_at(r: RECT, dpi: i32, row: u8, x: i32, y: i32) -> Option<u32> {
+    let all = line(row);
+    let c = (0..all.len()).find(|&c| { let b = accent_cell(r, dpi, c); x >= b.left && x < b.right && y >= b.top && y < b.bottom })?;
+    all.get(c).copied()
 }
 
 #[cfg(test)]
@@ -194,13 +221,14 @@ mod tests {
     }
 
     #[test]
-    fn every_colour_is_hit_in_its_middle_and_stays_in_its_row() {
-        for w in [330, 848, 1000] {
-            let r = RECT { left: 10, top: 100, right: 10 + w, bottom: 152 };
-            for c in 0..ACCENT_COLS {
-                let b = accent_cell(r, c);
+    fn every_colour_is_hit_in_its_middle_and_all_are_shown() {
+        assert_eq!((1..=ROWS).map(|k| line(k).len()).sum::<usize>(), ACCENTS.len());
+        for dpi in [96, 120, 144, 192] {
+            let r = RECT { left: 10, top: 100, right: 1010 * dpi / 96, bottom: 100 + 45 * dpi / 96 };
+            for (c, color) in line(2).into_iter().enumerate() {
+                let b = accent_cell(r, dpi, c);
                 assert!(b.right <= r.right && b.top >= r.top && b.bottom <= r.bottom);
-                assert_eq!(accent_at(r, 1, (b.left + b.right) / 2, 126), Some(ACCENTS[16 + c]));
+                assert_eq!(accent_at(r, dpi, DESK + 2, (b.left + b.right) / 2, (b.top + b.bottom) / 2), Some(color));
             }
         }
         assert_eq!(ACCENTS[16], rgb(0, 120, 212));

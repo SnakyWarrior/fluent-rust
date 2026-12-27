@@ -61,7 +61,7 @@ pub(super) unsafe fn on_mousemove(hwnd: HWND, lp: LPARAM) -> LRESULT {
             } else if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
                 topbar_opts::card_at(rc.right, a.dpi, a.scroll, x, y)
             } else {
-                a.pages.get(a.page).and_then(|pg| row_at_scrolled(a, rc.right, x, y).filter(|&i| !matches!(pg.rows[i], Row::Info(..) | Row::Progress(..) | Row::Accents(_) | Row::Header(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::Detail(menu::Detail::Info(..)))))
+                a.pages.get(a.page).and_then(|pg| row_at_scrolled(a, rc.right, x, y).filter(|&i| !matches!(folds::core(&pg.rows[i]), Row::Caption(_) | Row::Shots | Row::Info(..) | Row::Progress(..) | Row::Accents(_) | Row::Header(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::Detail(menu::Detail::Info(..)))))
             };
             let changed = std::mem::replace(&mut a.hover, now) != now;
             if changed {
@@ -136,6 +136,8 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
             Some(Act::Do(Op::Hidden)) => open_prompt(hwnd, Prompt::Ssid),
             Some(Act::Do(op)) => display_or_mute(hwnd, op),
             Some(Act::Pick(op, row, at)) => open_pick(hwnd, op, row, at),
+            Some(Act::Fold(key)) => { folds::flip(key); refresh_page(hwnd); }
+            Some(Act::Shot(i)) => if let Some(Err(e)) = folds::recent().get(i).map(|f| backdrop::set(&f.to_string_lossy())) { note(e) },
             Some(Act::Slide(dial, x)) => {
                 let (l, r) = track(rc.right, APP.with_borrow(|a| a.dpi));
                 start_drag(hwnd, dial, l, r, x);
@@ -156,9 +158,7 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
             },
             Some(Act::Cmd(cmd)) => {
                 let label = APP.with_borrow(|a| row_at_scrolled(a, rc.right, (lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32).and_then(|i| match a.pages.get(a.page)?.rows.get(i)? {
-                    Row::Item(l, ..) => Some(l.clone()),
-                    Row::Hint(inner, _) => match inner.as_ref() { Row::Item(l, ..) => Some(l.clone()), _ => None },
-                    Row::Check(l, ..) => Some(l.clone()),
+                    r if matches!(folds::core(r), Row::Item(..) | Row::Check(..) | Row::Push(..)) => find::label(r).map(String::from),
                     _ => None,
                 }));
                 run_cmd(hwnd, &label.unwrap_or_default(), cmd);

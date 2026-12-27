@@ -82,6 +82,10 @@ impl Fx {
         self.moving |= t < 1.0;
         t.clamp(0.0, 1.0)
     }
+    /// Something outside this file still moves.
+    pub(super) fn go_on(&mut self) { self.moving = true; }
+    /// The rows have other numbers now.
+    pub(super) fn reindex(&mut self) { self.switches.clear(); self.row = (None, 0.0); }
     pub(super) fn row_hover(&mut self, i: Option<usize>) -> f32 {
         if self.row.0 != i {
             self.row = (i, 0.0);

@@ -12,7 +12,7 @@ mod system;
 mod winrust_apply;
 mod winrust_updates;
 
-pub(super) use layout::{max_scroll, reveal_open_menu, row_at, row_height, row_top, row_tops, joined};
+pub(super) use layout::{Map, max_scroll, reveal_open_menu, row_at, row_height, row_top, row_tops, joined};
 
 pub(super) use devices::{
     bars, bt_rows, display_rows, network_rows, power_rows, sound_rows, storage_rows, toggle_row, wifi_offline,

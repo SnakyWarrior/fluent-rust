@@ -3,13 +3,28 @@
 
 use super::*;
 
+pub(crate) mod admin;
 mod apps;
+mod ask;
+mod background;
+mod clock;
+mod contrast;
+mod frames;
+mod hear;
 mod hubs;
+mod machines;
+pub(crate) mod more;
 mod names;
+mod people;
 mod personal;
 mod privacy;
+mod see;
+mod slow;
 mod system;
 pub(crate) use names::name;
+pub(crate) use ask::Ask;
+pub(crate) use frames::framed;
+pub(crate) use machines::set_printer;
 pub(crate) use apps::set_startup;
 pub(crate) use personal::look_rows;
 pub(crate) use privacy::{asked_glyph, set_consent};
@@ -25,11 +40,12 @@ pub(crate) fn parent(page: usize) -> Option<usize> {
     Some(match page {
         0 | 1 | 2 | WINRUST_UPDATE_PAGE | ABOUT_PAGE | NOTIFY_PAGE | MULTITASK_PAGE | CLIPBOARD_PAGE | DEVELOPERS_PAGE | STORAGE_PAGE => SYSTEM_PAGE,
         BT_PAGE | SHORTCUTS_PAGE | PHONE_PAGE | MOUSE_PAGE => DEVICES_PAGE,
-        PERSONAL_PAGE | WALL_PAGE | TOPBAR_PAGE | MENU_PAGE | COLORS_PAGE | THEMES_PAGE | START_PAGE => PERSONALIZE_PAGE,
+        PERSONAL_PAGE | WALL_PAGE | TOPBAR_PAGE | MENU_PAGE | COLORS_PAGE | THEMES_PAGE | START_PAGE | LOCK_PAGE => PERSONALIZE_PAGE,
         APPS_PAGE | DEFAULT_APPS_PAGE | STARTUP_PAGE => PROGRAMS_PAGE,
         TYPING_PAGE => TIME_PAGE,
+        CONTRAST_PAGE => ACCESS_PAGE,
         SECURITY_PAGE => PRIVACY_PAGE,
-        _ => return None,
+        _ => return more::get(page).map(|m| m.up),
     })
 }
 
@@ -56,7 +72,7 @@ pub(crate) fn rows(page: usize) -> Option<Vec<Row>> {
     Some(match page {
         SYSTEM_PAGE | DEVICES_PAGE | PERSONALIZE_PAGE | PROGRAMS_PAGE | TIME_PAGE => hubs::rows(page),
         ACCOUNTS_PAGE => hubs::accounts(),
-        GAMING_PAGE => apps::gaming(),
+        GAMING_PAGE => more::of(GAMING_PAGE),
         ACCESS_PAGE => privacy::access(),
         PRIVACY_PAGE => privacy::rows(),
         NOTIFY_PAGE => system::notifications(),
@@ -66,11 +82,14 @@ pub(crate) fn rows(page: usize) -> Option<Vec<Row>> {
         PHONE_PAGE => apps::phone(),
         MOUSE_PAGE => apps::mouse(),
         TYPING_PAGE => apps::typing(),
+        WALL_PAGE => background::background(),
+        LOCK_PAGE => background::lock(),
+        CONTRAST_PAGE => contrast::rows(),
         COLORS_PAGE => personal::colors(),
         THEMES_PAGE => personal::themes(),
         START_PAGE => personal::start(),
         STARTUP_PAGE => apps::startup(),
-        _ => return None,
+        _ => return more::get(page).map(|m| (m.rows)()),
     })
 }
 
@@ -81,6 +100,15 @@ fn page(i: usize, about: &str) -> Row { knobs::hint(Row::Item(name(i).into(), St
 fn windows(label: &str, about: &str, address: &'static str) -> Row { knobs::hint(Row::Item(label.into(), String::new(), Cmd::Windows(address)), about) }
 
 fn head(s: &str) -> Row { Row::Header(s.into()) }
+
+fn related() -> Row { head(t!("Связанные параметры", "Related settings", tw: "相關設定")) }
+
+/// Starts a program of Windows, or opens a file; what to say when it could not.
+pub(crate) fn run_file(hwnd: HWND, file: &str, args: &str) -> Option<String> {
+    let (op, file, args) = (wide("open"), wide(file), wide(args));
+    let done = unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(hwnd, op.as_ptr(), file.as_ptr(), args.as_ptr(), null(), SW_SHOWNORMAL) } as isize > 32;
+    (!done).then(|| t!("Не удалось открыть", "Could not open it", tw: "無法開啟").into())
+}
 
 #[cfg(test)]
 mod tests {
@@ -93,7 +121,7 @@ mod tests {
             assert!(!name(i).is_empty());
             let Some(up) = parent(i) else { continue };
             assert!(parent(up).is_none() && GROUPS[of(i)] == Some(up));
-            let linked = rows(up).unwrap().iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(**inner, Row::Item(_, _, Cmd::OpenPage(p)) if p == i)));
+            let linked = rows(up).unwrap_or_else(|| crate::rows::pages_for(|p| p == up)[up].rows.split_off(0)).iter().any(|r| matches!(folds::core(r), Row::Item(_, _, Cmd::OpenPage(p)) if *p == i));
             assert!(linked || i == TOPBAR_PAGE && !topbar_installed(), "{i} is not on the page of {up}");
         }
     }
@@ -102,7 +130,7 @@ mod tests {
     fn every_page_of_this_module_has_rows_and_every_row_an_icon() {
         for i in (0..PAGES).filter(|&i| i != STARTUP_PAGE) {
             for r in rows(i).unwrap_or_default() {
-                let bare = matches!(&r, Row::Header(_) | Row::Info(..) | Row::Accents(_) | Row::Check(..));
+                let bare = matches!(&r, Row::Header(_) | Row::Info(..) | Row::Sub(_) | Row::Link(..) | Row::Preview(_) | Row::Accents(_) | Row::Check(..));
                 assert!(bare || glyphs::glyph(&r).is_some() || matches!(r, Row::Item(_, _, Cmd::Theme(_))), "page {i}: {:?}", find::label(&r));
             }
         }

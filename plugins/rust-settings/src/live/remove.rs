@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn the_trash_button_is_the_corner_of_its_picture() {
-        let mut a = App { dpi: 96, pages: vec![crate::Page { title: String::new(), rows: (0..3).map(crate::Row::Preview).collect() }], ..App::default() };
+        let mut a = App { dpi: 96, pages: vec![crate::Page { title: String::new(), rows: (0..3).map(crate::Row::Arrange).collect() }], ..App::default() };
         let (l, r) = crate::draw::col(940, 96);
         let second = l + (r - l) / super::super::PER_LINE as i32 * 2; // the right end of the second picture's column
         let hit = |a: &App, row, c, x, y| remove_hit(a, 940, row, c, x, y);

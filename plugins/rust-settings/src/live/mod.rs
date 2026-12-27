@@ -264,6 +264,8 @@ fn fit_text() -> String {
         t!("Заполнение", "Fill", ar: "تعبئة", ja: "画面に合わせる", pt: "Preencher", zh: "填充", es: "Rellenar", de: "Ausfüllen", fr: "Remplir", tr: "Doldur", tw: "填滿", ko: "채우기", uk: "Заповнення", pl: "Wypełnij").into()
     }
 }
+/// Whether a display shows a video now.
+pub(crate) fn playing() -> bool { Live::load().active() }
 fn pause_on() -> Option<bool> { Some(Live::load().pause) }
 
 /// The live part of the Wallpapers page.

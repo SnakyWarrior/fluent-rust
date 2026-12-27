@@ -43,9 +43,10 @@ pub(super) unsafe fn open_prompt(hwnd: HWND, pr: Prompt) {
         SendMessageW(ed, WM_SETFONT, font as usize, 0);
         SendMessageW(ed, EM_LIMITTEXT, limit, 0);
         SendMessageW(ed, EM_SETMARGINS, 3, (6 * dpi / 96 * 0x10001) as isize); // left and right
-        if let Prompt::Dns(prefill) = &pr {
-            if !prefill.is_empty() {
-                SetWindowTextW(ed, wide(prefill).as_ptr());
+        let there = match &pr { Prompt::Dns(p) => Some(p.clone()), Prompt::Ask(what) => Some(what.now()), _ => None };
+        if let Some(there) = there {
+            if !there.is_empty() {
+                SetWindowTextW(ed, wide(&there).as_ptr());
                 SendMessageW(ed, EM_SETSEL, 0, -1);
             }
         }
@@ -167,6 +168,13 @@ pub(super) unsafe fn submit_prompt(hwnd: HWND) {
                 }
             }
             Some(Prompt::NightSchedule) => match ext::submit_schedule(&s) { Ok(()) => { close_prompt(hwnd); refresh_page(hwnd); } Err(m) => APP.with_borrow_mut(|a| (a.prompt, a.msg) = (Some(Prompt::NightSchedule), Some(m))) },
+            Some(Prompt::Ask(what)) => match what.submit(&s) {
+                Ok(()) => { close_prompt(hwnd); refresh_page(hwnd); }
+                Err(m) => {
+                    APP.with_borrow_mut(|a| (a.prompt, a.msg) = (Some(Prompt::Ask(what)), Some(m)));
+                    SendMessageW(ed as HWND, EM_SETSEL, 0, -1);
+                }
+            },
             Some(Prompt::Dns(prefill)) => match net::dns::submit_custom(&s) {
                 Ok(msg) => {
                     close_prompt(hwnd);

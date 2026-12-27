@@ -190,7 +190,7 @@ fn read_original_image_file() -> Option<PathBuf> {
     uri_to_path(&raw).filter(|p| !current_label(Some(p)).is_empty())
 }
 
-fn current_text() -> String {
+pub(crate) fn current_text() -> String {
     CURRENT.lock().ok().map(|p| current_label(p.as_deref())).unwrap_or_default()
 }
 
@@ -214,29 +214,6 @@ pub(crate) fn refresh(done: impl FnOnce() + Send + 'static) {
             }
         }
     });
-}
-
-/// Refreshes the cached filename on the "Choose a lock screen picture…" row in place.
-pub(crate) fn sync_row() {
-    let text = current_text();
-    APP.with_borrow_mut(|a| {
-        if let Some(pg) = a.pages.get_mut(WALL_PAGE) {
-            for r in &mut pg.rows {
-                if let Row::Item(_, val, Cmd::LockWallpaper) = r {
-                    *val = text.clone();
-                }
-            }
-        }
-    });
-}
-
-/// Rows for the Lock screen section on the Wallpapers page.
-pub(crate) fn rows() -> Vec<Row> {
-    vec![
-        Row::Header(t!("Экран блокировки", "Lock screen", ja: "ロック画面", pt: "Tela de bloqueio", zh: "锁屏界面", cs: "Zamykací obrazovka", es: "Pantalla de bloqueo", de: "Sperrbildschirm", fr: "Écran de verrouillage", tr: "Kilit ekranı", tw: "鎖定畫面", ko: "잠금 화면", uk: "Екран блокування", pl: "Ekran blokady").into()),
-        Row::Item(t!("Выбрать картинку для экрана блокировки…", "Choose a lock screen picture…", ja: "ロック画面の画像を選択…", pt: "Escolher imagem da tela de bloqueio…", zh: "选择锁屏图片…", cs: "Vybrat obrázek zamykací obrazovky…", es: "Elegir una imagen de pantalla de bloqueo…", de: "Bild für den Sperrbildschirm auswählen …", fr: "Choisir une image d’écran de verrouillage…", tr: "Kilit ekranı resmi seç…", tw: "選擇鎖定畫面圖片…", ko: "잠금 화면 사진 선택…", uk: "Вибрати зображення для екрана блокування…", pl: "Wybierz obraz ekranu blokady…").into(), current_text(), Cmd::LockWallpaper),
-        Row::Item(t!("Использовать текущие обои рабочего стола", "Use current desktop wallpaper", ja: "現在のデスクトップ壁紙を使う", pt: "Usar o papel de parede atual da área de trabalho", zh: "使用当前桌面壁纸", cs: "Použít aktuální tapetu plochy", es: "Usar el fondo de escritorio actual", de: "Aktuellen Desktophintergrund verwenden", fr: "Utiliser le fond d’écran actuel du bureau", tr: "Geçerli masaüstü duvar kâğıdını kullan", tw: "使用目前的桌面桌布", ko: "현재 바탕 화면 배경 사용", uk: "Використати поточні шпалери робочого стола", pl: "Użyj bieżącej tapety pulpitu").into(), String::new(), Cmd::LockFromDesktop),
-    ]
 }
 
 /// Opens the picture picker and applies the chosen image to the lock screen on a background thread.
@@ -348,19 +325,5 @@ mod tests {
         assert!(other.contains("invalid arg"), "{other}");
         let empty = format_winrt_error(0x8007_0057_u32 as i32, "   ");
         assert!(empty.contains("0x80070057"), "{empty}");
-    }
-
-    #[test]
-    fn lock_screen_rows_expose_both_actions_and_are_searchable() {
-        let lock_rows = rows();
-        assert_eq!(lock_rows.len(), 3);
-        assert!(matches!(&lock_rows[0], Row::Header(_)));
-        assert!(matches!(&lock_rows[1], Row::Item(_, _, Cmd::LockWallpaper)));
-        assert!(matches!(&lock_rows[2], Row::Item(_, _, Cmd::LockFromDesktop)));
-
-        let mut fake: Vec<Page> = (0..PAGE_KEYS.len()).map(|i| Page { title: format!("Page{i}"), rows: vec![] }).collect();
-        fake[WALL_PAGE].rows = lock_rows;
-        assert!(find::hits_with(&fake, "lockscreen", |_| true).iter().any(|h| h.page == WALL_PAGE));
-        assert!(find::hits_with(&fake, "блокировки", |_| true).iter().any(|h| h.page == WALL_PAGE && !h.name.is_empty()));
     }
 }

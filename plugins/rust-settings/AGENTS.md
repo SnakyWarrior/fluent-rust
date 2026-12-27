@@ -12,13 +12,18 @@ documented Win32 or WinRT calls only: no `reg.exe`, no shell, no strings run as 
 | `main.rs`, `types.rs`, `state.rs`, `wndproc.rs`, `events.rs` | entry point and CLI helpers; shared UI/command types; `App` state and constants; main window procedure and its longer arms |
 | `rows/` (`mod`, `app_meta`, `devices`, `system`, `pages`, `winrust_updates`, `winrust_apply`) | row builders for every page and WinRust updater status/apply rows |
 | `groups/` (`mod`, `names`, `personal`, `system`, `apps`, `privacy`, `hubs`) | the groups of Windows 11's Settings: which page is in which, the pages that only lead on, and the rows of the pages Windows has and WinRust had not |
+| `groups/more.rs`, `groups/names.rs` | the pages that are only settings of Windows, one line each: words that open it, name, line, icon, the page above, its rows; the names of the others |
+| `groups/frames.rs`, `folds.rs` | which rows of the hardware pages stand together and in what order, as in Windows; the cards that open and close, the related links and help at the end of a page |
+| `groups/` (`background`, `contrast`, `ask`, `see`, `hear`, `clock`, `machines`, `people`) | background and lock screen, contrast themes, a color typed by the user, vision, hearing, time and region, printers and fonts, accounts, recovery and games |
+| `groups/admin.rs`, `groups/slow.rs` | the five settings of the whole PC, changed by an elevated copy (`--admin <name> <0/1>`); what is read in a thread, and the names of apps |
 | `knobs.rs`, `themes.rs`, `glyphs.rs` | settings that are one Windows parameter (drop-downs, switches); Windows' themes and accent colours; the icon of a row |
 | `overview/` (`mod`, `layout`, `state`, `paint`) | Home: the PC, its network and last update check, settings used often, Windows' themes; what is slow to read comes from a thread |
 | `sidebar.rs`, `chrome.rs` | the account, the groups and the search in the title bar; the window's own caption buttons and scroll thumb |
 | `glass/` (`mod`, `back`), `fx.rs`, `frame.rs` | cards, sliders and switches, the backdrop behind them; animations and their pacing |
 | `draw/` (`mod`, `paint`, `ink`, `rows`, `values`, `popups`, `cache`, `video`) | colours (`theme`) and shapes, one frame, its texts, page rows, their cached values, bottom bar and open list, GDI caches |
+| `draw/inside.rs`, `draw/pictures.rs` | what only cards have (buttons, links, the last pictures, the little screen); the display arrangement and the style gallery |
 | `bright.rs` | brightness of the selected display (its own panel, or DDC/CI for a monitor on a cable) |
-| `handlers.rs`, `input/` (`mod`, `nav`, `commands`) | window-procedure helpers; clicks, navigation, and command dispatch |
+| `handlers.rs`, `input/` (`mod`, `nav`, `commands`, `font`) | window-procedure helpers; clicks, navigation, command dispatch, and the choice of the font |
 | `labels/` (`mod`, `picker`), `pick_keys.rs`, `prompts.rs`, `fields.rs` | formatted values, `ms-settings:` routing, and dropdown picker; its keys; text prompt and Wi-Fi dialogs; the text fields' key handling |
 | `find.rs` | what the sidebar's search finds: rows by the labels the pages have in memory; opens a result's page with the row in view and marked |
 | `sys.rs`, `look.rs`, `default_apps.rs` | registry reads/writes; WinRust style/appearance choices; default apps status |
@@ -31,6 +36,7 @@ documented Win32 or WinRT calls only: no `reg.exe`, no shell, no strings run as 
 | `security/` (`mod`, `ops`, `wmi`, `defender`, `status`, `cards`, `icons`, `paint`, `rows`), `wu.rs` | Security Center, WMI/Defender CLI, security page cards/painting/rows; Windows Update Agent |
 | `wall/` (`mod`, `link`, `address`, `download`, `image`) | a solid color as the wallpaper and keeping a picture as the wallpaper; the rows for wallpaper sites and a copied link; which addresses may be opened; the download (WinINet); whether the picture is complete |
 | `backdrop.rs` | the desktop picture, on every display or on one |
+| `backdrop/show.rs` | the slideshow of the desktop |
 | `live/` (`mod`, `engine`, `grid`, `remove`) | local video wallpapers and Wallpaper Engine Workshop integration (played by `plugins/rs-wallpaper`) |
 | `ext/` (`mod`, `proxy_vpn`, `cleanup`, `night`, `apps`, `app_sizes`), `menu.rs` | proxy, VPN, disk cleanup, night light, installed apps and sizes; right-click menu extensions |
 

@@ -6,7 +6,13 @@ use crate::*;
 /// The height (logical px) of a row without the gap under it.
 pub(crate) fn row_height(row: &Row) -> i32 {
     match row {
+        Row::Group(r, ..) => row_height(r),
+        Row::Sub(r) => folds::sub_height(r),
         Row::Detail(_) => DETAIL_H,
+        Row::Caption(_) => 38,
+        Row::Link(..) => 40,
+        Row::Shots => 132,
+        Row::Accents(_) => 45,
         Row::Header(_) => HEAD_H,
         Row::Info(..) | Row::State(..) => INFO_H,
         Row::Progress(..) | Row::Wifi(..) | Row::BarMenuItem(..) => SLOT_H,
@@ -18,7 +24,8 @@ pub(crate) fn row_height(row: &Row) -> i32 {
 /// Which part of a picture drawn over several rows this one shows.
 fn slot(row: &Row) -> Option<u8> {
     match row {
-        Row::Arrange(k) | Row::Styles(k) | Row::Walls(_, k) | Row::Swatches(k) | Row::Preview(k) | Row::BarPreview(_, k) | Row::BarPosition(k) | Row::Accents(k) => Some(*k),
+        Row::Sub(r) => slot(r),
+        Row::Arrange(k) | Row::Styles(k) | Row::Walls(_, k) | Row::Swatches(k) | Row::Preview(k) | Row::BarPreview(_, k) | Row::BarPosition(k) => Some(*k),
         _ => None,
     }
 }
@@ -27,6 +34,8 @@ fn slot(row: &Row) -> Option<u8> {
 pub(crate) fn joined(row: &Row, next: &Row) -> bool {
     match (row, next) {
         (Row::Header(_), _) | (_, Row::Header(_)) => false,
+        (_, Row::Sub(_)) => true,
+        (Row::Sub(_), _) | (Row::Link(..), _) | (_, Row::Link(..)) => false,
         (_, Row::Detail(_)) | (Row::Walls(..), Row::Walls(..)) => true,
         (Row::Cycle(..) | Row::Styles(_), Row::Styles(_)) => true,
         (Row::Wifi(..), Row::Wifi(..)) | (Row::BarMenuItem(..), Row::BarMenuItem(..)) | (Row::Adapter(..), Row::Info(..)) => true,
@@ -95,6 +104,24 @@ pub(crate) fn reveal_open_menu(rows: &[Row], scroll: i32, ch: i32) -> i32 {
     s.clamp(0, max_scroll(rows, ch))
 }
 
+/// Desktop pixels <-> device pixels of the arrangement picture.
+pub(crate) struct Map {
+    pub(crate) s: f32,
+    pub(crate) cx: f32,
+    pub(crate) cy: f32,
+    pub(crate) ox: f32,
+    pub(crate) oy: f32,
+}
+
+impl Map {
+    pub(crate) fn dev(&self, x: i32, y: i32) -> (i32, i32) {
+        ((self.ox + (x as f32 - self.cx) * self.s) as i32, (self.oy + (y as f32 - self.cy) * self.s) as i32)
+    }
+    pub(crate) fn desk(&self, x: i32, y: i32) -> (i32, i32) {
+        (((x as f32 - self.ox) / self.s + self.cx) as i32, ((y as f32 - self.oy) / self.s + self.cy) as i32)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -124,7 +151,7 @@ mod tests {
 
     #[test]
     fn the_parts_of_a_picture_lie_without_a_gap() {
-        let rows: Vec<Row> = (0..4).map(Row::Preview).chain([Row::BarPosition(0), Row::BarPosition(1)]).collect();
+        let rows: Vec<Row> = (0..4).map(Row::Arrange).chain([Row::BarPosition(0), Row::BarPosition(1)]).collect();
         assert_eq!(row_tops(&rows), [0, SLOT_H, 2 * SLOT_H, 3 * SLOT_H, 4 * SLOT_H + GAP, 5 * SLOT_H + GAP, 6 * SLOT_H + 2 * GAP]);
     }
 

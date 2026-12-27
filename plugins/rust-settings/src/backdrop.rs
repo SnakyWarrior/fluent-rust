@@ -3,6 +3,8 @@ use super::*;
 use std::{path::{Path, PathBuf}, sync::atomic::{AtomicUsize, Ordering::Relaxed}, time::SystemTime};
 use winrust_common::{live_wallpaper::{self, Live, displays}, wallpaper};
 
+pub(crate) mod show;
+
 static SCREEN: AtomicUsize = AtomicUsize::new(0); // the nth display, 0 = all of them; a download sets its picture from a thread
 
 /// The entry of the list (the displays, then "All displays") for the display `n`.

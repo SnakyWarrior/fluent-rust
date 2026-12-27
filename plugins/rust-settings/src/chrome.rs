@@ -228,7 +228,7 @@ mod tests {
     use super::*;
 
     fn app(rows: usize, dpi: i32) -> App {
-        let mut pages: Vec<Page> = (0..PAGE_KEYS.len()).map(|_| Page { title: String::new(), rows: Vec::new() }).collect();
+        let mut pages: Vec<Page> = (0..PAGES).map(|_| Page { title: String::new(), rows: Vec::new() }).collect();
         pages[0].rows = (0..rows).map(|i| Row::Info(i.to_string(), String::new())).collect();
         App { pages, dpi, ..App::default() }
     }

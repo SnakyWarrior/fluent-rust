@@ -228,14 +228,17 @@ pub(super) fn dispatch_op(op: SecOp, ok_msg: String, blocked_msg: String) {
 }
 
 /// Runs `rust-settings.exe --sec ...` elevated via UAC. Returns None if cancelled by user, Some(success) otherwise.
-pub(super) fn run_elevated(op: &SecOp) -> Option<bool> {
+pub(super) fn run_elevated(op: &SecOp) -> Option<bool> { launch_elevated(&encode_op(op)) }
+
+/// This program once more, as an administrator, with `args`; it waits for its end.
+pub(crate) fn launch_elevated(args: &[String]) -> Option<bool> {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError},
         System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject},
         UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW},
     };
     let me = std::env::current_exe().ok()?;
-    let args = encode_op(op).into_iter().map(|a| quote_win_arg(&a)).collect::<Vec<_>>().join(" ");
+    let args = args.iter().map(|a| quote_win_arg(a)).collect::<Vec<_>>().join(" ");
     let (verb, exe, params) = (wide("runas"), wide(&me.to_string_lossy()), wide(&args));
     let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
     info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
