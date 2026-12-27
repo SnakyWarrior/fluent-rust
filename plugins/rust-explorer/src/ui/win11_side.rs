@@ -58,14 +58,16 @@ const PINNED: &str = "System.IsPinnedToNameSpaceTree";
 pub(crate) fn shown(clsid: &str) -> bool { reg::get_dword(&format!(r"HKCU\Software\Classes\CLSID\{clsid}"), PINNED) != Some(0) }
 pub(crate) fn show(clsid: &str, on: bool) { reg::set_dword(&format!(r"HKCU\Software\Classes\CLSID\{clsid}"), PINNED, on as u32); }
 
-/// The used part of a drive at the foot of its row, as WinUI's ProgressBar: a hairline and a 3 px bar on it.
-unsafe fn usage(dc: HDC, r: RECT, (free, total): (u64, u64)) {
+/// A drive's row is its own bar: the whole button is the drive, and its used part is filled with the accent.
+unsafe fn usage(dc: HDC, r: RECT, (free, total): (u64, u64), hot: f32) {
     let used = 1.0 - free as f32 / total.max(1) as f32;
-    let mid = r.bottom - sc(5);
-    fill(dc, rc(r.left, mid, r.right, mid + sc(1).max(1)), mix(pal().bg, pal().text, 0.35), 0);
-    let high = sc(3).max(2);
-    let end = r.left + (((r.right - r.left) as f32 * used) as i32).max(high);
-    fill(dc, rc(r.left, mid - high / 2, end, mid - high / 2 + high), if used > 0.9 { winrust_common::style::BAD } else { accent() }, high);
+    fill(dc, r, mix(pal().bg, pal().text, 0.05 + 0.03 * hot), sc(8));
+    let end = r.left + ((r.right - r.left) as f32 * used) as i32;
+    if end <= r.left { return; }
+    let kept = SaveDC(dc);
+    IntersectClipRect(dc, r.left, r.top, end, r.bottom); // the row's round corners, a straight edge where the used part ends
+    fill(dc, r, mix(pal().bg, if used > 0.9 { winrust_common::style::BAD } else { accent() }, 0.36 + 0.10 * hot), sc(8));
+    RestoreDC(dc, kept);
 }
 
 /// Paints row `it` at `y`: `here` = the folder shown is in it, `drop` = a folder dragged over the pane would be pinned.
@@ -78,12 +80,10 @@ pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, 
     let (th, p) = (hv(5000 + i as i32, hot), press_t(5000 + i as i32));
     let held = hot && fluent() && windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState(1) < 0;
     let tone = if held { 0.04 } else if here { 0.055 + 0.03 * th } else { 0.055 * th } + 0.03 * p;
-    if tone > 0.001 { fill(dc, rc(sc(2), y, right, y + hgt), mix(pal().bg, pal().text, tone), sc(8)); }
+    if let Some(cap) = it.cap { usage(dc, rc(sc(2), y + sc(1), right, y + hgt - sc(1)), cap, th.max(if here { 0.6 } else { 0.0 })); } else if tone > 0.001 { fill(dc, rc(sc(2), y, right, y + hgt), mix(pal().bg, pal().text, tone), sc(8)); }
     if here { fill(dc, rc(sc(2), y + sc(7), sc(5), y + hgt - sc(7)), accent(), sc(3)); }
     let drive = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(drive_icon));
     let x = sc(8) * win11_tree::depth(it);
-    if let Some(cap) = it.cap { usage(dc, rc(x + sc(55), y, right - sc(10), y + hgt), cap); }
-    let hgt = hgt - if it.cap.is_some() { sc(5) } else { 0 }; // the sign and the name stand over the bar
     let row = rc(x, y, right, y + hgt);
     if let Some(open) = it.sec.map(|s| !section_folded(s)).or_else(|| win11_tree::arrow(it)) {
         SelectObject(dc, kept_font(10, 400, winrust_common::style::icon_face()) as HFONT);

@@ -35,7 +35,10 @@ unsafe fn picture(path: &std::path::Path, t: i32, make: Option<(isize, u32)>) ->
         let norm = PathBuf::from(path.to_string_lossy().replace('/', "\\"));
         let f = SHCreateItemFromParsingName::<_, _, IShellItemImageFactory>(PCWSTR(wide(&norm).as_ptr()), None).ok()?;
         // never bigger than the cell: a folder asked at 144 px came back 256 px and pad() cut it off (#988)
-        if let Some((main, era)) = make { return super::later::make(&f, t, main, era, path); }
+        if let Some((main, era)) = make {
+            if let Some(own) = own(path, t) { return Some(own); }
+            return super::later::make(&f, t, main, era, path);
+        }
         let bmp = f.GetImage(SIZE { cx: t, cy: t }, SIIGBF_RESIZETOFIT | SIIGBF_THUMBNAILONLY | SIIGBF_INCACHEONLY).ok()?;
         let mut bm: windows_sys::Win32::Graphics::Gdi::BITMAP = std::mem::zeroed();
         windows_sys::Win32::Graphics::Gdi::GetObjectW(bmp.0 as _, size_of_val(&bm) as i32, &mut bm as *mut _ as _);
@@ -45,8 +48,14 @@ unsafe fn picture(path: &std::path::Path, t: i32, make: Option<(isize, u32)>) ->
     }
 }
 
+/// The picture of a file Windows has none for.
+fn own(path: &std::path::Path, t: i32) -> Option<windows::Win32::Graphics::Gdi::HBITMAP> {
+    crate::svg::is(path).then(|| crate::svg::bitmap(path, t, false)).flatten().map(windows::Win32::Graphics::Gdi::HBITMAP)
+}
+
 /// The item's picture, at most `size` on a side, as an HBITMAP the caller deletes. Blocks: for worker threads.
 pub fn image(path: &PathBuf, size: i32) -> Option<isize> {
+    if let Some(own) = own(path, size) { return Some(own.0 as isize); }
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         let bmp = SHCreateItemFromParsingName::<_, _, IShellItemImageFactory>(PCWSTR(wide(path).as_ptr()), None)
@@ -203,8 +212,7 @@ pub fn clip_text_get() -> Option<String> {
             let hg = HGLOBAL(data.0);
             let p = GlobalLock(hg) as *const u16;
             if p.is_null() { return None; }
-            let units = std::slice::from_raw_parts(p, GlobalSize(hg) / 2);
-            let text = units.split(|&c| c == 0).next().map(String::from_utf16_lossy);
+            let text = std::slice::from_raw_parts(p, GlobalSize(hg) / 2).split(|&c| c == 0).next().map(String::from_utf16_lossy);
             let _ = GlobalUnlock(hg);
             text
         });

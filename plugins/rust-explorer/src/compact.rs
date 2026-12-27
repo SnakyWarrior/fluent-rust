@@ -54,10 +54,10 @@ pub(crate) fn metrics(compact: bool) -> Spacing { if compact { COMPACT_SPACING }
 /// The spacing in effect now.
 pub(crate) fn cur() -> Spacing { if crate::ui::win11::enabled() { WIN11[on() as usize] } else { metrics(on()) } }
 
-/// Rows as high as Explorer's: normal, compact. Its pane has lines in place of headings; a drive's row has room for a thin usage bar at its foot.
+/// Rows as high as Explorer's: normal, compact. Its pane has lines in place of headings; a drive's row is itself its usage bar.
 const WIN11: [Spacing; 2] = [
-    Spacing { details_row_h: 27, card_top: 2, card_bottom: 2, nav_head: 32, nav_row: 32, nav_drive: 36, ..NORMAL },
-    Spacing { details_row_h: 21, card_top: 1, card_bottom: 1, nav_head: 16, nav_row: 24, nav_drive: 29, ..COMPACT_SPACING },
+    Spacing { details_row_h: 27, card_top: 2, card_bottom: 2, nav_head: 32, nav_row: 32, nav_drive: 32, ..NORMAL },
+    Spacing { details_row_h: 21, card_top: 1, card_bottom: 1, nav_head: 16, nav_row: 24, nav_drive: 24, ..COMPACT_SPACING },
 ];
 
 /// Held by the tests that switch the spacing or measure rows by it: they run at the same time.

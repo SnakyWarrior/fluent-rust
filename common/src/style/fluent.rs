@@ -137,8 +137,8 @@ pub unsafe fn mica(hwnd: HWND, strip: i32, caption: Option<u32>) -> Option<u8> {
             let set = |attr: u32, v: u32| DwmSetWindowAttribute(hwnd, attr, (&raw const v).cast(), 4);
             // controls Windows paints leave their dark text clear: a light window that has some gets Mica, only where it is bare
             let mica = on && strip >= 0 && !bare(hwnd) && super::style().light();
-            // a frame over part of the window would hide the blur there
-            if !bare(hwnd) { extend(hwnd, if mica || on && strip < 0 { strip } else { 0 }); }
+            // a frame over the window would hide the blur there, and with "accent colour on title bars" it takes that colour
+            if !bare(hwnd) { extend(hwnd, if mica { strip } else { 0 }); }
             set(38, if mica { 2 } else { 1 }); // DWMWA_SYSTEMBACKDROP_TYPE: DWMSBT_MAINWINDOW, DWMSBT_NONE
             super::set_glass(hwnd, tint, (on && !mica).then_some(alpha));
             if on { set(35, 0xFFFF_FFFE); } else if let Some(c) = caption { set(35, c); } // DWMWA_CAPTION_COLOR: none shows the glass

@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
+<p align="center"><img src="logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
 
@@ -31,7 +33,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.ja.md">日本語</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <b>한국어</b> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a></p>
 
-<p align="center"><img src="docs/screenshots/taskbar.webp" alt="Normal 스타일의 WinRust 바탕 화면: 파란색과 주황색 배경 위의 Rust Explorer와 설정, 아래쪽 바에 표시된 앱 아이콘과 CPU, 메모리" width="100%"></p>
+<p align="center"><img src="../screenshots/taskbar.webp" alt="Normal 스타일의 WinRust 바탕 화면: 파란색과 주황색 배경 위의 Rust Explorer와 설정, 아래쪽 바에 표시된 앱 아이콘과 CPU, 메모리" width="100%"></p>
 
 > [!WARNING]
 > **먼저 확인하세요.** WinRust는 Windows Search를 끄고 작업 표시줄을 숨기며, 파일 탐색기를 셸에서 제외할 수 있습니다. 실행 파일은 코드 서명되지 않아 SmartScreen 경고가 표시될 수 있습니다. 설치 프로그램은 먼저 복원 지점 생성을 시도하지만(시스템 보호가 켜져 있을 때만, 24시간에 최대 한 번), 먼저 테스트용 PC나 가상 머신에서 사용해 보세요.
@@ -78,12 +80,12 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/explorer.webp" alt="Normal 테마의 Rust Explorer: 탭, 빠른 액세스, 드라이브, WinRustDemo 폴더"><br><sub><b>Rust Explorer</b> · 탭, 빠른 액세스, 깔끔한 프로젝트 폴더</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/task-manager.webp" alt="Normal 테마의 WinRust 작업 관리자 성능 페이지: CPU 그래프, 메모리, 디스크, Ethernet, GPU"><br><sub><b>작업 관리자</b> · CPU, 메모리, 디스크, Ethernet, GPU를 보여 주는 성능 페이지</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/explorer.webp" alt="Normal 테마의 Rust Explorer: 탭, 빠른 액세스, 드라이브, WinRustDemo 폴더"><br><sub><b>Rust Explorer</b> · 탭, 빠른 액세스, 깔끔한 프로젝트 폴더</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/task-manager.webp" alt="Normal 테마의 WinRust 작업 관리자 성능 페이지: CPU 그래프, 메모리, 디스크, Ethernet, GPU"><br><sub><b>작업 관리자</b> · CPU, 메모리, 디스크, Ethernet, GPU를 보여 주는 성능 페이지</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="사이드바 탐색과 디스플레이, 소리, 전원 및 저장소, 네트워크, Windows Update, 보안 카드를 표시하는 WinRust 설정 개요 화면"><br><sub><b>설정</b> · 사이드바 탐색 및 디스플레이·시스템 개요</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="13가지 스타일의 미리 보기가 있는 WinRust 설정의 개인 설정 페이지"><br><sub><b>개인 설정</b> · 13가지 스타일, 원하는 색, 언어</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/settings.webp" alt="사이드바 탐색과 디스플레이, 소리, 전원 및 저장소, 네트워크, Windows Update, 보안 카드를 표시하는 WinRust 설정 개요 화면"><br><sub><b>설정</b> · 사이드바 탐색 및 디스플레이·시스템 개요</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/personalization.webp" alt="13가지 스타일의 미리 보기가 있는 WinRust 설정의 개인 설정 페이지"><br><sub><b>개인 설정</b> · 13가지 스타일, 원하는 색, 언어</sub></td>
 </tr>
 </table>
 
@@ -143,7 +145,7 @@ UAC에서 **다른 관리자 계정**의 암호를 입력하더라도 시작 프
 <summary><b>rust-search</b> · 모든 NTFS 드라이브의 파일 검색, Alt+Space</summary>
 <br>
 
-topbar와 함께 사용하면 Win+R로 실행 모드가 열립니다. 실행 기록, 폴더 자동 완성(Tab), Ctrl+Shift+Enter로 관리자 권한 실행을 지원합니다. Win+S와 Win+Q로도 검색할 수 있습니다. 검색 결과 위에 계산기(`2+2*2`, Enter를 누르면 복사), 이름으로 찾는 Windows 도구 및 설정, `kill <name>` 프로세스 종료, 모드 명령을 표시합니다. 시작 메뉴 상단에 **모드 스토어**가 고정됩니다 (`mods`를 입력해도 열림). 커뮤니티 모드는 단축키, 검색 명령, 타이머, 창/배터리/클립보드 반응, 작업 표시줄 위젯, 텍스트 확장 등을 지원합니다. 샌드박스에서 실행되며 설치 전 권한을 표시합니다. 검토 및 서명된 모드에는 **✓ Checked by a moderator** 표시가 붙습니다 ([직접 만들기](mods/README.md)). 결과에서 제외할 폴더는 `%APPDATA%\WinRust\search-exclude.txt`에 한 줄씩 적으세요(`D:\Builds`, 드라이브 전체 `W:`, 어디서나 같은 이름 `node_modules`). 다음 검색부터 적용됩니다. 특정 드라이브의 색인을 중지하려면 작업 스케줄러(관리자)에서 `rs-search-<문자>` 작업을 비활성화하세요(재설치/업데이트 후에도 유지됩니다). 파일 내용 검색: `text:phrase *.rs C:\folder` (확장자와 폴더는 생략 가능, 기본값은 사용자 프로필). 일반 텍스트, PDF, Office 문서를 읽으며 최근에 변경한 파일부터 검색합니다. 백그라운드 색인은 없습니다. 첫 검색은 파일을 읽어야 해서 몇 분이 걸릴 수 있고(백신이 열 때마다 검사), 이후에는 몇 초면 됩니다. 기억한 내용은 `%LOCALAPPDATA%\rs-search\content.bin`에 저장됩니다(파일 수십만 개에 수백 MB).
+topbar와 함께 사용하면 Win+R로 실행 모드가 열립니다. 실행 기록, 폴더 자동 완성(Tab), Ctrl+Shift+Enter로 관리자 권한 실행을 지원합니다. Win+S와 Win+Q로도 검색할 수 있습니다. 검색 결과 위에 계산기(`2+2*2`, Enter를 누르면 복사), 이름으로 찾는 Windows 도구 및 설정, `kill <name>` 프로세스 종료, 모드 명령을 표시합니다. 시작 메뉴 상단에 **모드 스토어**가 고정됩니다 (`mods`를 입력해도 열림). 커뮤니티 모드는 단축키, 검색 명령, 타이머, 창/배터리/클립보드 반응, 작업 표시줄 위젯, 텍스트 확장 등을 지원합니다. 샌드박스에서 실행되며 설치 전 권한을 표시합니다. 검토 및 서명된 모드에는 **✓ Checked by a moderator** 표시가 붙습니다 ([직접 만들기](../../mods/README.md)). 결과에서 제외할 폴더는 `%APPDATA%\WinRust\search-exclude.txt`에 한 줄씩 적으세요(`D:\Builds`, 드라이브 전체 `W:`, 어디서나 같은 이름 `node_modules`). 다음 검색부터 적용됩니다. 특정 드라이브의 색인을 중지하려면 작업 스케줄러(관리자)에서 `rs-search-<문자>` 작업을 비활성화하세요(재설치/업데이트 후에도 유지됩니다). 파일 내용 검색: `text:phrase *.rs C:\folder` (확장자와 폴더는 생략 가능, 기본값은 사용자 프로필). 일반 텍스트, PDF, Office 문서를 읽으며 최근에 변경한 파일부터 검색합니다. 백그라운드 색인은 없습니다. 첫 검색은 파일을 읽어야 해서 몇 분이 걸릴 수 있고(백신이 열 때마다 검사), 이후에는 몇 초면 됩니다. 기억한 내용은 `%LOCALAPPDATA%\rs-search\content.bin`에 저장됩니다(파일 수십만 개에 수백 MB).
 
 **Windows에서 바뀌는 것:** Windows Search 서비스를 비활성화하고 SearchHost.exe를 차단하며 작업 표시줄 검색 상자를 숨깁니다.
 
@@ -165,7 +167,7 @@ topbar와 함께 사용하면 Win+R로 실행 모드가 열립니다. 실행 기
 
 Explorer 없이 동작합니다. 검색, 작업 보기, 설정 버튼 숨기기, 넓은 검색창, 글자 크기, 터치 키보드 버튼을 지원합니다. 앱 행 가운데 정렬, 모니터별 창 표시, 여러 창 클릭 미리 보기, PrtSc 영역 캡처, Alt+Tab 호버 및 스토어 배너 숨기기 기능이 있습니다. 알림을 클릭하면 전체 내용을 표시하고 네트워크 목록에서 VPN 버튼을 사용할 수 있습니다. v0.8.7부터: 창을 끌 때 맞춤 위치 미리 보기, Explorer 없이 Win+화살표, 작업 보기 버튼의 가상 데스크톱, 앱 점프 목록, 앱 버튼에 놓은 파일을 그 앱으로 열기, 빠른 설정의 VPN 타일과 볼륨 믹서, 아일랜드 날짜를 누르면 달력, 잠금·절전·종료 전 확인, 선택 사항인 휴지통 버튼과 GPU 위젯, 트레이 아이콘 크기와 아이콘 간격. Win+Shift+S로 도구 모음 열기: 영역, 창 또는 전체 화면을 스크린샷이나 동영상으로 저장. Win+Shift+R로 녹화 시작 및 종료(컴퓨터 소리가 포함된 MP4, 마이크 녹음 선택 가능, `Videos\Screen Recordings`에 저장).
 
-**Windows에서 바뀌는 것:** 기본 작업 표시줄을 숨깁니다. **reshell**도 설치합니다(바로 가기: Win+Ctrl+1/2/3 및 Win+\`으로 가상 데스크톱 전환, Win+1..9로 작업 표시줄 앱 실행, Win+D 바탕 화면 표시, Win+I 설정 열기, Win+E 파일 관리자 열기. topbar가 종료되면 작업 표시줄 복원). **rs-du**와 PowerShell 프로필 설정도 포함됩니다 (`zoxide`, `grep`=rg, `ll`=eza, `cat`=bat; 해당 도구가 없으면 아무 작업도 하지 않음). **rust-settings**도 설치되어 있으면 **Bar settings**는 WinRust 설정의 **Topbar** 페이지(8개 카드, 실시간 미리 보기, 기본 바 메뉴 편집기, 시계·소리 아이콘 표시 토글)를 엽니다. **rust-settings**가 없으면 톱니바퀴 또는 작업 표시줄 우클릭 메뉴의 **Bar settings**에서 독립 설정 창이 열리며 테마/색상, 저장된 테마, 위치/크기, 버튼, 창/알림, 언어, 초기화를 설정할 수 있습니다. 변경 사항은 즉시 적용되며 키보드(화살표, Enter, Tab, Esc)로 조작할 수 있습니다. 앱 버튼을 드래그해 순서를 바꿀 수 있습니다. 시작 메뉴는 폴더 기준으로 앱을 그룹화하고 고정 앱을 위에 표시합니다. 넓은 검색창이 켜져 있으면 검색 결과가 창 위에 표시됩니다. CPU/메모리 위젯, 보조 모니터별 알림 영역 아이콘, 창을 드래그하는 동안 가운데 클릭해 다음 모니터로 이동하는 기능도 있습니다. 재생 중인 곡을 바에 보여 주는 위젯 [View Bar Spotify](plugins/view-bar-spotify/README.md)도 설치합니다(`viewbar`로 열고 `viewbar off`로 닫음).
+**Windows에서 바뀌는 것:** 기본 작업 표시줄을 숨깁니다. **reshell**도 설치합니다(바로 가기: Win+Ctrl+1/2/3 및 Win+\`으로 가상 데스크톱 전환, Win+1..9로 작업 표시줄 앱 실행, Win+D 바탕 화면 표시, Win+I 설정 열기, Win+E 파일 관리자 열기. topbar가 종료되면 작업 표시줄 복원). **rs-du**와 PowerShell 프로필 설정도 포함됩니다 (`zoxide`, `grep`=rg, `ll`=eza, `cat`=bat; 해당 도구가 없으면 아무 작업도 하지 않음). **rust-settings**도 설치되어 있으면 **Bar settings**는 WinRust 설정의 **Topbar** 페이지(8개 카드, 실시간 미리 보기, 기본 바 메뉴 편집기, 시계·소리 아이콘 표시 토글)를 엽니다. **rust-settings**가 없으면 톱니바퀴 또는 작업 표시줄 우클릭 메뉴의 **Bar settings**에서 독립 설정 창이 열리며 테마/색상, 저장된 테마, 위치/크기, 버튼, 창/알림, 언어, 초기화를 설정할 수 있습니다. 변경 사항은 즉시 적용되며 키보드(화살표, Enter, Tab, Esc)로 조작할 수 있습니다. 앱 버튼을 드래그해 순서를 바꿀 수 있습니다. 시작 메뉴는 폴더 기준으로 앱을 그룹화하고 고정 앱을 위에 표시합니다. 넓은 검색창이 켜져 있으면 검색 결과가 창 위에 표시됩니다. CPU/메모리 위젯, 보조 모니터별 알림 영역 아이콘, 창을 드래그하는 동안 가운데 클릭해 다음 모니터로 이동하는 기능도 있습니다. 재생 중인 곡을 바에 보여 주는 위젯 [View Bar Spotify](../../plugins/view-bar-spotify/README.md)도 설치합니다(`viewbar`로 열고 `viewbar off`로 닫음).
 
 </details>
 
@@ -263,27 +265,27 @@ WinRust 바탕 화면의 빈 공간을 마우스 오른쪽 버튼으로 클릭�
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>파란색 Windows 11 스타일, 화면 아래쪽 작업 표시줄</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>검은 배경에 초록색, Consolas 글꼴, 각진 모서리</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="Floating dock"><br><b>Floating dock</b><br><sub>화면 가운데의 알약 모양 작업 표시줄. 최대화된 창은 화면 전체를 사용하며 도크는 창 위에서 숨겨졌다가 화면 아래쪽 가장자리에서 다시 나타납니다.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>파란색 Windows 11 스타일, 화면 아래쪽 작업 표시줄</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>검은 배경에 초록색, Consolas 글꼴, 각진 모서리</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/dock.webp" alt="Floating dock"><br><b>Floating dock</b><br><sub>화면 가운데의 알약 모양 작업 표시줄. 최대화된 창은 화면 전체를 사용하며 도크는 창 위에서 숨겨졌다가 화면 아래쪽 가장자리에서 다시 나타납니다.</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="Tiling"><br><b>Tiling</b><br><sub>위쪽의 얇은 작업 표시줄, 호박색 강조색, Normal과 같은 둥근 모서리. "Tile the windows"로 창을 나란히 배치합니다.</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="White road"><br><b>White road</b><br><sub>아이보리색과 금색. 작업 표시줄, 패널, rust-settings 뒤에 옅은 저폴리곤 삼각형과 금색 선이 표시됩니다.</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="Ruby"><br><b>Ruby</b><br><sub>짙은 가넷색과 밝은 루비 강조색. 작업 표시줄과 패널 뒤에 부드러운 수직 그라데이션과 은은한 광택이 표시됩니다.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/tiling.webp" alt="Tiling"><br><b>Tiling</b><br><sub>위쪽의 얇은 작업 표시줄, 호박색 강조색, Normal과 같은 둥근 모서리. "Tile the windows"로 창을 나란히 배치합니다.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/road.webp" alt="White road"><br><b>White road</b><br><sub>아이보리색과 금색. 작업 표시줄, 패널, rust-settings 뒤에 옅은 저폴리곤 삼각형과 금색 선이 표시됩니다.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/ruby.webp" alt="Ruby"><br><b>Ruby</b><br><sub>짙은 가넷색과 밝은 루비 강조색. 작업 표시줄과 패널 뒤에 부드러운 수직 그라데이션과 은은한 광택이 표시됩니다.</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98 (베타)"><br><b>Windows 98 (베타)</b><br><sub>고전적인 회색과 남색 강조색, 각진 모서리, Tahoma. 패널과 탐색기에 3D 입체 효과가 있습니다.</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>흰색 글자의 Aero풍 반투명 파란색</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 Light"><br><b>Windows 11 Light</b><br><sub>Windows 11의 밝은 회색과 파란색 강조</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win98.webp" alt="Windows 98 (베타)"><br><b>Windows 98 (베타)</b><br><sub>고전적인 회색과 남색 강조색, 각진 모서리, Tahoma. 패널과 탐색기에 3D 입체 효과가 있습니다.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>흰색 글자의 Aero풍 반투명 파란색</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-light.webp" alt="Windows 11 Light"><br><b>Windows 11 Light</b><br><sub>Windows 11의 밝은 회색과 파란색 강조</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 Dark"><br><b>Windows 11 Dark</b><br><sub>Windows 11의 어두운 회색과 하늘색 강조</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (베타; <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>GPU에서 렌더링되는 Liquid Glass 독 및 패널; 유리 효과는 끌 수 있습니다.</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="벚꽃"><br><b>벚꽃</b><br><sub>분홍에서 연보라로 이어지는 은은한 그라데이션</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-dark.webp" alt="Windows 11 Dark"><br><b>Windows 11 Dark</b><br><sub>Windows 11의 어두운 회색과 하늘색 강조</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (베타; <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>GPU에서 렌더링되는 Liquid Glass 독 및 패널; 유리 효과는 끌 수 있습니다.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/sakura.webp" alt="벚꽃"><br><b>벚꽃</b><br><sub>분홍에서 연보라로 이어지는 은은한 그라데이션</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="라군"><br><b>라군</b><br><sub>초록에서 파랑으로 이어지는 짙은 청록 그라데이션</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/lagoon.webp" alt="라군"><br><b>라군</b><br><sub>초록에서 파랑으로 이어지는 짙은 청록 그라데이션</sub></td>
 </tr>
 </table>
 
@@ -298,9 +300,9 @@ Windows 테마를 따라가려면 **Bar settings → Saved looks → Follow Wind
 
 선택한 스타일은 `%ProgramData%\WinRust\style.txt`에 저장됩니다.
 
-청록색 플로팅 독을 원하면 [Mist Teal](assets/themes/mist-teal.txt)의 두 줄을 `%ProgramData%\WinRust\themes.txt`(UTF-8)에 추가한 뒤 **Bar settings → Saved looks**에서 **Mist Teal Light** 또는 **Mist Teal Dark**를 선택하세요.
+청록색 플로팅 독을 원하면 [Mist Teal](../../assets/themes/mist-teal.txt)의 두 줄을 `%ProgramData%\WinRust\themes.txt`(UTF-8)에 추가한 뒤 **Bar settings → Saved looks**에서 **Mist Teal Light** 또는 **Mist Teal Dark**를 선택하세요.
 
-[Resource colors](assets/themes/resource-colors.txt)에는 같은 방법으로 추가할 수 있는 스타일이 10개 더 있습니다. **Resource Blue**, **Purple**, **Green**, **Amber**, **Red**가 각각 Light와 Dark로 제공되며, CPU, 메모리, 디스크, 네트워크, GPU에 색이 하나씩 대응합니다. 작업 표시줄, 파일 관리자, 검색, 그리고 메모장과 계산기 같은 도구에 적용되고, 작업 관리자는 자체 색을 유지합니다. 나만의 스타일을 만들려면 한 줄을 복사해 이름과 `RRGGBB` 값을 바꾸세요.
+[Resource colors](../../assets/themes/resource-colors.txt)에는 같은 방법으로 추가할 수 있는 스타일이 10개 더 있습니다. **Resource Blue**, **Purple**, **Green**, **Amber**, **Red**가 각각 Light와 Dark로 제공되며, CPU, 메모리, 디스크, 네트워크, GPU에 색이 하나씩 대응합니다. 작업 표시줄, 파일 관리자, 검색, 그리고 메모장과 계산기 같은 도구에 적용되고, 작업 관리자는 자체 색을 유지합니다. 나만의 스타일을 만들려면 한 줄을 복사해 이름과 `RRGGBB` 값을 바꾸세요.
 
 작업 표시줄 설정(투명도 섹션)에서 **미리 보기 배경 투명하게**를 켜면 Alt+Tab 및 작업 표시줄 창 미리 보기의 가장자리가 반투명해집니다. 창 카드, 제목, 실시간 썸네일은 불투명하게 유지됩니다. 기본값은 꺼짐이며 **작업 표시줄 불투명도**와 별개입니다.
 
@@ -310,7 +312,7 @@ Windows 테마를 따라가려면 **Bar settings → Saved looks → Follow Wind
 
 한 대의 PC에서 한 번 측정한 값입니다(Windows 11 IoT Enterprise 10.0.26300, RTX 4060 Laptop, NTFS). 실험실 수치가 아닌 대략적인 규모로 봐 주세요.
 
-<p align="center"><img src="docs/screenshots/benchmark.ko.webp" alt="WinRust 벤치마크 차트: 파일 검색 185×, ZIP 압축 64×, 셸 메모리 8배 절감, 폴더 창 7× 빠름" width="100%"></p>
+<p align="center"><img src="../screenshots/benchmark.ko.webp" alt="WinRust 벤치마크 차트: 파일 검색 185×, ZIP 압축 64×, 셸 메모리 8배 절감, 폴더 창 7× 빠름" width="100%"></p>
 
 | 항목 | Windows | WinRust | 차이 |
 |---|---:|---:|---:|
@@ -473,7 +475,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 | `build-plugins.ps1` | 플러그인만 빌드해 `payload\`에 복사 (설치 프로그램은 다시 빌드하지 않음) |
 | `update-plugin.ps1 <plugin>` | 설치 프로그램을 다시 빌드하지 않고 설치된 플러그인 하나를 빌드/재설치 (UAC 관리자 권한 요청) |
 | `user-mode.ps1`, `dev-update.ps1` | 개발자 모드: Explorer 위에서 `%LOCALAPPDATA%`의 topbar, rust-explorer, rs-shell, reshell 실행 및 관리자 권한 없이 교체 |
-| `check.ps1` | 세 프로젝트의 clippy와 테스트. 코딩 에이전트용 안내는 [AGENTS.md](AGENTS.md) |
+| `check.ps1` | 세 프로젝트의 clippy와 테스트. 코딩 에이전트용 안내는 [AGENTS.md](../../AGENTS.md) |
 | `bench.ps1` | 검색 및 작업 관리자 벤치마크 |
 | `publish.ps1`, `release.ps1` | 변경사항 커밋 및 push, `WinRust.exe`가 포함된 GitHub 릴리스 생성 |
 
@@ -496,7 +498,7 @@ plugin-launcher autoupdate               (WinRust-update 작업이 실행하는 
 
 ### Windows 바탕 화면 호환성
 
-Windows 탐색기의 바탕 화면을 필요로 하는 배경 화면 엔진 및 바탕 화면 정리 도구를 위해 오버레이는 선택형 [네이티브 바탕 화면 모드](docs/native-desktop.md)를 지원합니다.
+Windows 탐색기의 바탕 화면을 필요로 하는 배경 화면 엔진 및 바탕 화면 정리 도구를 위해 오버레이는 선택형 [네이티브 바탕 화면 모드](../native-desktop.md)를 지원합니다.
 WinRust 작업 표시줄과 도구는 유지하면서 Windows가 바탕 화면 아이콘과 메뉴를 관리합니다.
 
 ### 플러그인 추가
@@ -508,11 +510,11 @@ WinRust 작업 표시줄과 도구는 유지하면서 Windows가 바탕 화면 �
 
 ## 라이선스
 
-원하는 라이선스를 선택해 [MIT](LICENSE-MIT) 또는 [Apache-2.0](LICENSE-APACHE)으로 사용할 수 있습니다.
+원하는 라이선스를 선택해 [MIT](../../LICENSE-MIT) 또는 [Apache-2.0](../../LICENSE-APACHE)으로 사용할 수 있습니다.
 
 ---
 
 <p align="center">
-  <img src="assets/logo.svg" alt="" width="42"><br>
+  <img src="logo.svg" alt="" width="42"><br>
   <sub>Rust로 제작 · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">버그 신고</a> · WinRust가 도움이 되었다면 스타를 눌러 주세요</sub>
 </p>

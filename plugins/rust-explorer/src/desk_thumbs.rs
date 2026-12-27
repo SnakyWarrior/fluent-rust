@@ -109,6 +109,11 @@ fn loader() -> &'static Sender<Job> {
 
 /// The picture of `path`, at most `px` on a side, centered on a transparent `px` x `px` canvas; on a loader thread.
 unsafe fn thumbnail(path: &Path, px: i32) -> Option<Box<[u32]>> {
+    if let Some(own) = crate::svg::is(path).then(|| crate::svg::bitmap(path, px, false)).flatten() {
+        let out = pad_pixels(own, px);
+        DeleteObject(own as HGDIOBJ);
+        return out;
+    }
     let norm = PathBuf::from(path.to_string_lossy().replace('/', "\\"));
     let item = SHCreateItemFromParsingName::<_, _, IShellItemImageFactory>(PCWSTR(w(&norm.to_string_lossy()).as_ptr()), None).ok()?;
     // A folder preview may be classified as a composite icon by the shell.

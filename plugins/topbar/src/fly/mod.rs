@@ -7,7 +7,7 @@ mod radio;
 mod bt;
 mod cal_keys;
 mod cal_wheel;
-mod calendar;
+mod calendar; mod centre;
 mod cal_clock;
 mod quick_time;
 mod fluent;
@@ -68,10 +68,10 @@ use bt::*;
 pub(crate) use radio::brightness_fast; // the island reads it for its readout
 use start_pins_ui::*;
 use calendar::*; use notes::*;
+pub(crate) use centre::thrown;
 use cal_clock::*;
 use fluent::*;
-use tiles::*;
-pub(crate) use menus::*;
+use tiles::*; pub(crate) use menus::*;
 use menus::app_menu; // ours, not the bar's of the same name
 use draw::paint; // ours, not the bar's of the same name
 use super::*;

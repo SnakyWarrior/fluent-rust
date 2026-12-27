@@ -1,3 +1,5 @@
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
 # Code signing policy
 
 **Status:** WinRust releases are **not code-signed yet**, so Windows SmartScreen may warn about them. We intend to apply to the SignPath Foundation. If accepted, this applies to signed releases:

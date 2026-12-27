@@ -126,6 +126,18 @@ pub fn paint_strip(h: HWND, strip: i32, f: impl FnOnce(HDC, RECT)) {
     }
 }
 
+/// `paint` for a window without a title that lies on the panels' glass; its bare parts have the colour of the style's ground.
+pub fn paint_glass(h: HWND, f: impl FnOnce(HDC, RECT)) {
+    unsafe {
+        let mut ps: PAINTSTRUCT = std::mem::zeroed();
+        let dc = BeginPaint(h, &mut ps);
+        let mut r: RECT = std::mem::zeroed();
+        GetClientRect(h, &mut r);
+        buffered_to(dc, r, f, |mem| _ = winrust_common::style::show_on_mica(h, dc, mem, r, pal().bg, None));
+        EndPaint(h, &ps);
+    }
+}
+
 /// Draws `r` of `dc` off screen first, so nothing flickers.
 pub fn buffered(dc: HDC, r: RECT, f: impl FnOnce(HDC, RECT)) {
     buffered_to(dc, r, f, |mem| unsafe { _ = BitBlt(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, mem, r.left, r.top, SRCCOPY) });

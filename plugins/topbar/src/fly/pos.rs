@@ -17,7 +17,7 @@ pub(super) fn rm(l: i32, t: i32, rr: i32, b: i32) -> RECT {
 }
 pub(super) const REM_ROWS: usize = 3; // the reminders of the picked day that fit under the month
 pub(super) const REM_H: i32 = 76 + 30 * REM_ROWS as i32 + 8; // the reminders: title, input, rows
-pub(super) const NOTES_H: i32 = 40 + 56 * 3 + 8; // 3 rows, or 2 of the Windows 11 styles' cards; the notifications below it (#126)
+pub(super) const NOTES_H: i32 = 40 + 56 * 3 + 8; // 3 rows; the notifications below it (#126)
 
 /// Wi-Fi panel rows in logical px: (top, bottom) per network (the connected one is a taller card),
 /// y of the "Other networks" label, and the panel height.
@@ -218,6 +218,7 @@ pub(super) unsafe fn settle(k: Kind, x: i32, y: i32, w: i32, h: i32) {
         if k == Kind::Start && crate::start_win7() { SetWindowRgn(hw, start_region(w, h), 1); } else { crate::material::round(hw, w, h, rr(16)); }
     }
     InvalidateRect(hw, null(), 0);
+    if k == Kind::Cal { centre::follow(); }
 }
 
 /// Moves the just opened menu next to another monitor's bar and centres it on screen x `cx` (in that monitor's real

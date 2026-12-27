@@ -84,6 +84,9 @@ pub(super) unsafe fn paint(h: HWND) {
         paint_icon(dc, info.icon, geo.pad, geo.pad, geo.icon_px);
     }
 
+    let picture = info.pic && !matches!(geo.shown, Shown::Failed);
+    picture::paint_grip(dc, picture.then_some((geo.pad + geo.pic_h, geo.content_top)), cr.right);
+
     let mut layout = build_layout(dc, &info, &geo);
     let view_h = (layout.clip_bottom - layout.clip_top).max(1);
     let max_scroll = (layout.total_h - view_h).max(0);

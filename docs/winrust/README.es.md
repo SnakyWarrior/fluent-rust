@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
+<p align="center"><img src="logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
 
@@ -31,7 +33,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.ja.md">日本語</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a> · <b>Español</b></p>
 
-<p align="center"><img src="docs/screenshots/taskbar.webp" alt="Escritorio de WinRust con el estilo Normal: Rust Explorer y Configuración sobre un fondo azul y naranja, con la barra en la parte inferior mostrando iconos de aplicaciones, CPU y memoria" width="100%"></p>
+<p align="center"><img src="../screenshots/taskbar.webp" alt="Escritorio de WinRust con el estilo Normal: Rust Explorer y Configuración sobre un fondo azul y naranja, con la barra en la parte inferior mostrando iconos de aplicaciones, CPU y memoria" width="100%"></p>
 
 > [!WARNING]
 > **Léelo antes.** WinRust desactiva la Búsqueda de Windows, oculta la barra de tareas y puede desactivar el Explorador como shell. El exe no está firmado digitalmente, así que SmartScreen te avisará. El instalador intenta crear antes un punto de restauración (Windows solo lo crea si la Protección del sistema está activada, y como máximo una vez cada 24 horas), así que pruébalo primero en un equipo de repuesto o en una máquina virtual.
@@ -39,7 +41,7 @@
 > Descárgalo solo desde [GitHub Releases](https://github.com/HuhDept/WinRust/releases); `winrust.com` no es nuestro.
 
 > [!IMPORTANT]
-> **Aviso sobre entrenamiento de IA.** No permitimos que Anthropic entrene con WinRust ni con nada de lo que producimos. Esto abarca el código, la documentación, las incidencias, las solicitudes de incorporación de cambios y los comentarios. Lee la declaración completa en [ANTHROPIC-AI-TRAINING-REFUSAL.md](ANTHROPIC-AI-TRAINING-REFUSAL.md).
+> **Aviso sobre entrenamiento de IA.** No permitimos que Anthropic entrene con WinRust ni con nada de lo que producimos. Esto abarca el código, la documentación, las incidencias, las solicitudes de incorporación de cambios y los comentarios. Lee la declaración completa en [ANTHROPIC-AI-TRAINING-REFUSAL.md](../../ANTHROPIC-AI-TRAINING-REFUSAL.md).
 
 <details>
 <summary><b>Índice</b></summary>
@@ -82,12 +84,12 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/explorer.webp" alt="Rust Explorer con el tema Normal mostrando pestañas, Acceso rápido, unidades y la carpeta WinRustDemo"><br><sub><b>Rust Explorer</b> · Pestañas, Acceso rápido y una carpeta de proyecto ordenada</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/task-manager.webp" alt="Página Rendimiento del Administrador de tareas de WinRust con gráfica de CPU, memoria, discos, Ethernet y GPU con el tema Normal"><br><sub><b>Administrador de tareas</b> · Página Rendimiento con CPU, memoria, discos, Ethernet y GPU</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/explorer.webp" alt="Rust Explorer con el tema Normal mostrando pestañas, Acceso rápido, unidades y la carpeta WinRustDemo"><br><sub><b>Rust Explorer</b> · Pestañas, Acceso rápido y una carpeta de proyecto ordenada</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/task-manager.webp" alt="Página Rendimiento del Administrador de tareas de WinRust con gráfica de CPU, memoria, discos, Ethernet y GPU con el tema Normal"><br><sub><b>Administrador de tareas</b> · Página Rendimiento con CPU, memoria, discos, Ethernet y GPU</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="Vista general Pantalla y sistema de Configuración de WinRust, con navegación lateral y tarjetas de Pantalla, Sonido, Energía y almacenamiento, Red, Windows Update y Seguridad"><br><sub><b>Configuración</b> · Navegación lateral y vista general Pantalla y sistema</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="La página Personalización de Configuración de WinRust con vistas previas de los 13 estilos"><br><sub><b>Personalización</b> · Los 13 estilos, tus propios colores, el idioma</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/settings.webp" alt="Vista general Pantalla y sistema de Configuración de WinRust, con navegación lateral y tarjetas de Pantalla, Sonido, Energía y almacenamiento, Red, Windows Update y Seguridad"><br><sub><b>Configuración</b> · Navegación lateral y vista general Pantalla y sistema</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/personalization.webp" alt="La página Personalización de Configuración de WinRust con vistas previas de los 13 estilos"><br><sub><b>Personalización</b> · Los 13 estilos, tus propios colores, el idioma</sub></td>
 </tr>
 </table>
 
@@ -146,7 +148,7 @@ Al desinstalar, `rust-explorer` restaura los valores de inicio de los servicios 
 <summary><b>rust-search</b> · Búsqueda de archivos en todas las unidades NTFS, Alt+Espacio</summary>
 <br>
 
-Con topbar, Win+R abre su modo Ejecutar: historial, autocompletado de carpetas (Tab), Ctrl+Shift+Enter ejecuta como administrador. Win+S y Win+Q también abren la búsqueda. Filas instantáneas por encima de los archivos: una calculadora (`2+2*2`, Enter copia), herramientas y ajustes de Windows por su nombre, `kill <name>` cierra un programa, los comandos de tus mods. La **tienda de mods** está anclada en la parte superior de Inicio (o escribe `mods`): mods de la comunidad en el lenguaje de mods de WinRust (atajos de teclado, comandos de búsqueda, temporizadores, reacciones a ventanas / batería / portapapeles, widgets en la barra, expansión de texto; aislados en un entorno restringido, con los permisos a la vista antes de instalar), marcados como **✓ Revisado por un moderador de WinRust** cuando se han revisado y firmado ([crea el tuyo](mods/README.md)). Para dejar carpetas fuera de los resultados, anótalas en `%APPDATA%\WinRust\search-exclude.txt`, una por línea: `D:\Builds` (esa carpeta y todo su contenido), `W:` (la unidad entera) o `node_modules` (archivos o carpetas con ese nombre en cualquier parte); la siguiente búsqueda usa el archivo. Para dejar de indexar una unidad, deshabilita su tarea `rs-search-<letter>` en el Programador de tareas (como administrador): reinstalar y actualizar la mantienen deshabilitada. Busca dentro de los archivos con `text:phrase *.rs C:\folder` (las extensiones y la carpeta son opcionales; por defecto, tu perfil de usuario): lee texto sin formato, PDF y documentos de Office, empezando por los modificados más recientemente. No hay indexación en segundo plano: la primera búsqueda lee los archivos y puede tardar minutos (el antivirus analiza cada uno al abrirlo); las siguientes tardan segundos. Lo aprendido se guarda en `%LOCALAPPDATA%\rs-search\content.bin` (unos cientos de MB para cientos de miles de archivos).
+Con topbar, Win+R abre su modo Ejecutar: historial, autocompletado de carpetas (Tab), Ctrl+Shift+Enter ejecuta como administrador. Win+S y Win+Q también abren la búsqueda. Filas instantáneas por encima de los archivos: una calculadora (`2+2*2`, Enter copia), herramientas y ajustes de Windows por su nombre, `kill <name>` cierra un programa, los comandos de tus mods. La **tienda de mods** está anclada en la parte superior de Inicio (o escribe `mods`): mods de la comunidad en el lenguaje de mods de WinRust (atajos de teclado, comandos de búsqueda, temporizadores, reacciones a ventanas / batería / portapapeles, widgets en la barra, expansión de texto; aislados en un entorno restringido, con los permisos a la vista antes de instalar), marcados como **✓ Revisado por un moderador de WinRust** cuando se han revisado y firmado ([crea el tuyo](../../mods/README.md)). Para dejar carpetas fuera de los resultados, anótalas en `%APPDATA%\WinRust\search-exclude.txt`, una por línea: `D:\Builds` (esa carpeta y todo su contenido), `W:` (la unidad entera) o `node_modules` (archivos o carpetas con ese nombre en cualquier parte); la siguiente búsqueda usa el archivo. Para dejar de indexar una unidad, deshabilita su tarea `rs-search-<letter>` en el Programador de tareas (como administrador): reinstalar y actualizar la mantienen deshabilitada. Busca dentro de los archivos con `text:phrase *.rs C:\folder` (las extensiones y la carpeta son opcionales; por defecto, tu perfil de usuario): lee texto sin formato, PDF y documentos de Office, empezando por los modificados más recientemente. No hay indexación en segundo plano: la primera búsqueda lee los archivos y puede tardar minutos (el antivirus analiza cada uno al abrirlo); las siguientes tardan segundos. Lo aprendido se guarda en `%LOCALAPPDATA%\rs-search\content.bin` (unos cientos de MB para cientos de miles de archivos).
 
 **Qué cambia en Windows:** desactiva el servicio Búsqueda de Windows, bloquea SearchHost.exe y oculta el cuadro de búsqueda de la barra de tareas
 
@@ -166,7 +168,7 @@ Con topbar, Win+R abre su modo Ejecutar: historial, autocompletado de carpetas (
 
 Notificaciones emergentes sin el Explorador; Buscar, Vista de tareas y el engranaje se pueden ocultar; un campo de búsqueda ancho, tamaño del texto y un botón de teclado táctil. Opciones nuevas: la fila de aplicaciones centrada; cada barra muestra solo las ventanas de su monitor; vistas previas al hacer clic cuando hay varias ventanas; PrtSc captura una región; sin selección al pasar el ratón en Alt+Tab ni banner de la tienda. Al hacer clic en una notificación se ve su texto completo, y la lista de redes tiene un botón de VPN. Desde la v0.8.7: vista previa de acoplamiento al arrastrar, Win+flechas sin el Explorador, escritorios virtuales desde el botón Vista de tareas, listas de accesos directos (jump lists) de las aplicaciones, los archivos soltados sobre el botón de una aplicación se abren en ella, icono de VPN y mezclador de volumen en la configuración rápida, un calendario bajo la fecha de la isla, una pregunta antes de bloquear, suspender o apagar, botón de la Papelera de reciclaje y widget de GPU opcionales, tamaño y separación de los iconos de la bandeja. Win+Shift+S abre una barra de herramientas: captura un área, una ventana o la pantalla completa, como imagen o como vídeo; Win+Shift+R inicia y detiene una grabación (MP4 con el sonido del equipo y, si lo activas, el micrófono, en `Videos\Screen Recordings`).
 
-**Qué cambia en Windows:** oculta la barra de tareas original. También instala **reshell** (atajos: Win+Ctrl+1/2/3 y Win+\` cambian de escritorio (Win+1..9 abren los botones de aplicaciones de la barra), Win+D muestra el escritorio, Win+I abre Configuración, Win+E el administrador de archivos; recupera la barra de tareas si la barra falla), **rs-du** y un bloque en tu perfil de PowerShell (`zoxide`, `grep`=rg, `ll`=eza, `cat`=bat; no hace nada si no están). Cuando también está instalado **rust-settings**, **Configuración de la barra** abre la página **Barra superior** dentro de Configuración de WinRust (diseño de 8 tarjetas, vistas previas en directo, editor nativo del Menú de la barra e interruptores para mostrar u ocultar el reloj y el icono de sonido). Sin **rust-settings**, el engranaje (o **Configuración de la barra** en el menú del botón derecho de la barra) abre la ventana de configuración independiente con las secciones a la izquierda: Tema y colores (el estilo, cualquier color de la barra y de las ventanas de WinRust, la opacidad de la barra), Aspectos guardados (guarda tus propios aspectos y alterna entre ellos), posición y tamaño (borde inferior / superior / izquierdo / derecho, ocultación automática, tamaño de la barra, de los iconos y del texto), botones de la barra (centrados o en el extremo izquierdo como en Windows 10, Inicio en la esquina del extremo izquierdo, qué botones se muestran), ventanas y notificaciones (acoplamiento, mosaico, una barra en cada monitor, Alt+Tab), Idioma y Restablecer; los cambios se aplican al momento y el teclado también funciona (flechas, Enter, Tab, Esc). Los botones de aplicaciones se reordenan arrastrándolos. Además: Inicio agrupa las aplicaciones según su carpeta del menú Inicio (las ancladas quedan arriba y el resto sigue en la lista); con el campo de búsqueda ancho activado, escribes directamente en él y los resultados se abren encima; widgets integrados de CPU y memoria; la barra de cada monitor adicional puede mostrar sus propios iconos de la bandeja; un clic central mientras arrastras una ventana la envía al monitor siguiente. También instala [View Bar Spotify](plugins/view-bar-spotify/README.md), un widget en la barra con lo que se está reproduciendo (`viewbar` lo abre, `viewbar off` lo cierra).
+**Qué cambia en Windows:** oculta la barra de tareas original. También instala **reshell** (atajos: Win+Ctrl+1/2/3 y Win+\` cambian de escritorio (Win+1..9 abren los botones de aplicaciones de la barra), Win+D muestra el escritorio, Win+I abre Configuración, Win+E el administrador de archivos; recupera la barra de tareas si la barra falla), **rs-du** y un bloque en tu perfil de PowerShell (`zoxide`, `grep`=rg, `ll`=eza, `cat`=bat; no hace nada si no están). Cuando también está instalado **rust-settings**, **Configuración de la barra** abre la página **Barra superior** dentro de Configuración de WinRust (diseño de 8 tarjetas, vistas previas en directo, editor nativo del Menú de la barra e interruptores para mostrar u ocultar el reloj y el icono de sonido). Sin **rust-settings**, el engranaje (o **Configuración de la barra** en el menú del botón derecho de la barra) abre la ventana de configuración independiente con las secciones a la izquierda: Tema y colores (el estilo, cualquier color de la barra y de las ventanas de WinRust, la opacidad de la barra), Aspectos guardados (guarda tus propios aspectos y alterna entre ellos), posición y tamaño (borde inferior / superior / izquierdo / derecho, ocultación automática, tamaño de la barra, de los iconos y del texto), botones de la barra (centrados o en el extremo izquierdo como en Windows 10, Inicio en la esquina del extremo izquierdo, qué botones se muestran), ventanas y notificaciones (acoplamiento, mosaico, una barra en cada monitor, Alt+Tab), Idioma y Restablecer; los cambios se aplican al momento y el teclado también funciona (flechas, Enter, Tab, Esc). Los botones de aplicaciones se reordenan arrastrándolos. Además: Inicio agrupa las aplicaciones según su carpeta del menú Inicio (las ancladas quedan arriba y el resto sigue en la lista); con el campo de búsqueda ancho activado, escribes directamente en él y los resultados se abren encima; widgets integrados de CPU y memoria; la barra de cada monitor adicional puede mostrar sus propios iconos de la bandeja; un clic central mientras arrastras una ventana la envía al monitor siguiente. También instala [View Bar Spotify](../../plugins/view-bar-spotify/README.md), un widget en la barra con lo que se está reproduciendo (`viewbar` lo abre, `viewbar off` lo cierra).
 
 </details>
 
@@ -264,27 +266,27 @@ El engranaje del extremo izquierdo de la barra abre **Configuración de la barra
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>Azul de Windows 11, con la barra abajo</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>Verde sobre negro, Consolas, esquinas rectas</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="Dock flotante"><br><b>Dock flotante</b><br><sub>Una barra en forma de píldora en el centro; las ventanas maximizadas ocupan toda la pantalla, el dock se desliza para apartarse de ellas y vuelve en el borde inferior</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>Azul de Windows 11, con la barra abajo</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>Verde sobre negro, Consolas, esquinas rectas</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/dock.webp" alt="Dock flotante"><br><b>Dock flotante</b><br><sub>Una barra en forma de píldora en el centro; las ventanas maximizadas ocupan toda la pantalla, el dock se desliza para apartarse de ellas y vuelve en el borde inferior</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="Mosaico"><br><b>Mosaico</b><br><sub>Una barra fina arriba, acento ámbar, redondeada como Normal; «Organizar en mosaico las ventanas abiertas» coloca las ventanas abiertas una al lado de otra</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="Camino blanco"><br><b>Camino blanco</b><br><sub>Marfil claro con oro: tenues triángulos low-poly, algunos perfilados en oro, detrás de la barra, sus paneles y rust-settings</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="Rubí"><br><b>Rubí</b><br><sub>Granate profundo con un acento rubí vivo: un degradado suave de arriba abajo con un brillo tenue, detrás de la barra y sus paneles</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/tiling.webp" alt="Mosaico"><br><b>Mosaico</b><br><sub>Una barra fina arriba, acento ámbar, redondeada como Normal; «Organizar en mosaico las ventanas abiertas» coloca las ventanas abiertas una al lado de otra</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/road.webp" alt="Camino blanco"><br><b>Camino blanco</b><br><sub>Marfil claro con oro: tenues triángulos low-poly, algunos perfilados en oro, detrás de la barra, sus paneles y rust-settings</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/ruby.webp" alt="Rubí"><br><b>Rubí</b><br><sub>Granate profundo con un acento rubí vivo: un degradado suave de arriba abajo con un brillo tenue, detrás de la barra y sus paneles</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Gris clásico con acento azul marino, esquinas rectas, Tahoma. Biseles 3D en la barra y el Explorador</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Azul cristal al estilo Aero con texto blanco</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 claro"><br><b>Windows 11 claro</b><br><sub>Los grises claros de Windows 11 con acento azul</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Gris clásico con acento azul marino, esquinas rectas, Tahoma. Biseles 3D en la barra y el Explorador</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Azul cristal al estilo Aero con texto blanco</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-light.webp" alt="Windows 11 claro"><br><b>Windows 11 claro</b><br><sub>Los grises claros de Windows 11 con acento azul</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 oscuro"><br><b>Windows 11 oscuro</b><br><sub>Los grises oscuros de Windows 11 con acento azul claro</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; por <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>Dock y paneles Liquid Glass renderizados en la GPU; el cristal se puede desactivar</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="Sakura"><br><b>Sakura</b><br><sub>Rosa pálido con un degradado suave de rosa a lila</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-dark.webp" alt="Windows 11 oscuro"><br><b>Windows 11 oscuro</b><br><sub>Los grises oscuros de Windows 11 con acento azul claro</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; por <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>Dock y paneles Liquid Glass renderizados en la GPU; el cristal se puede desactivar</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/sakura.webp" alt="Sakura"><br><b>Sakura</b><br><sub>Rosa pálido con un degradado suave de rosa a lila</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="Laguna"><br><b>Laguna</b><br><sub>Verde azulado profundo con un degradado de verde a azul</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/lagoon.webp" alt="Laguna"><br><b>Laguna</b><br><sub>Verde azulado profundo con un degradado de verde a azul</sub></td>
 </tr>
 </table>
 
@@ -299,9 +301,9 @@ El archivo opcional `%ProgramData%\WinRust\windows-looks.txt` contiene `light=<s
 
 La elección se guarda en `%ProgramData%\WinRust\style.txt`.
 
-Para tener un dock flotante verde azulado, añade las dos líneas de [Mist Teal](assets/themes/mist-teal.txt) a `%ProgramData%\WinRust\themes.txt` (un archivo de texto UTF-8). Abre **Configuración de la barra → Aspectos guardados** y elige **Mist Teal Light** o **Mist Teal Dark**.
+Para tener un dock flotante verde azulado, añade las dos líneas de [Mist Teal](../../assets/themes/mist-teal.txt) a `%ProgramData%\WinRust\themes.txt` (un archivo de texto UTF-8). Abre **Configuración de la barra → Aspectos guardados** y elige **Mist Teal Light** o **Mist Teal Dark**.
 
-[Resource colors](assets/themes/resource-colors.txt) añade diez más de la misma forma: **Resource Blue**, **Purple**, **Green**, **Amber** y **Red**, cada uno en Light y Dark. Hay un color para cada recurso de un PC: CPU, memoria, disco, red y GPU. Dan color a la barra, el administrador de archivos, la búsqueda y herramientas como el Bloc de notas y la Calculadora; el Administrador de tareas conserva sus propios colores. Para crear un aspecto propio, copia una línea y cambia su nombre y los valores `RRGGBB`.
+[Resource colors](../../assets/themes/resource-colors.txt) añade diez más de la misma forma: **Resource Blue**, **Purple**, **Green**, **Amber** y **Red**, cada uno en Light y Dark. Hay un color para cada recurso de un PC: CPU, memoria, disco, red y GPU. Dan color a la barra, el administrador de archivos, la búsqueda y herramientas como el Bloc de notas y la Calculadora; el Administrador de tareas conserva sus propios colores. Para crear un aspecto propio, copia una línea y cambia su nombre y los valores `RRGGBB`.
 
 Activa **Fondo transparente de la vista previa** en la configuración de la barra (sección de transparencia) para que los bordes de las vistas previas de ventanas de Alt+Tab y de la barra de tareas sean translúcidos. Las tarjetas de ventana, los títulos y las miniaturas en directo siguen siendo opacos. Esta opción está desactivada de forma predeterminada y es independiente de **Opacidad de la barra**.
 
@@ -311,7 +313,7 @@ Activa **Fondo transparente de la vista previa** en la configuración de la barr
 
 Mediciones puntuales en un solo equipo (Windows 11 IoT Enterprise 10.0.26300, RTX 4060 Laptop, NTFS). Tómalas como órdenes de magnitud, no como cifras de laboratorio.
 
-<p align="center"><img src="docs/screenshots/benchmark.webp" alt="Gráfico de mediciones de WinRust: búsqueda de archivos 185× más rápida, compresión ZIP 64× más rápida, 8× menos memoria del shell y ventanas de carpeta 7× más rápidas que Windows" width="100%"></p>
+<p align="center"><img src="../screenshots/benchmark.webp" alt="Gráfico de mediciones de WinRust: búsqueda de archivos 185× más rápida, compresión ZIP 64× más rápida, 8× menos memoria del shell y ventanas de carpeta 7× más rápidas que Windows" width="100%"></p>
 
 | Qué | Windows | WinRust | Diferencia |
 |---|---:|---:|---:|
@@ -474,7 +476,7 @@ Resultado: `target\release\plugin-launcher.exe`, con todos los plugins dentro. C
 | `build-plugins.ps1` | solo los plugins → `payload\` (sin recompilar el instalador) |
 | `update-plugin.ps1 <plugin>` | recompila y reinstala un plugin instalado sin recompilar el instalador (pide permisos de administrador mediante UAC) |
 | `user-mode.ps1`, `dev-update.ps1` | modo desarrollador: ejecuta topbar, rust-explorer, rs-shell y reshell desde `%LOCALAPPDATA%` por encima del Explorador y sustitúyelos sin permisos de administrador |
-| `check.ps1` | clippy y pruebas de los tres proyectos; las notas para agentes de programación están en [AGENTS.md](AGENTS.md) |
+| `check.ps1` | clippy y pruebas de los tres proyectos; las notas para agentes de programación están en [AGENTS.md](../../AGENTS.md) |
 | `bench.ps1` | las mediciones de la búsqueda y del Administrador de tareas |
 | `publish.ps1`, `release.ps1` | commit y push; versión de GitHub con `WinRust.exe` |
 
@@ -500,7 +502,7 @@ Varios plugins en un mismo comando se instalan en el orden de la tabla (topbar a
 ### Compatibilidad con el escritorio nativo
 
 Para motores de fondos de pantalla y organizadores del escritorio que necesitan el escritorio del Explorador de Windows,
-la superposición admite un [modo de escritorio nativo](docs/native-desktop.md) opcional.
+la superposición admite un [modo de escritorio nativo](../native-desktop.md) opcional.
 Conserva la barra de tareas y las herramientas de WinRust mientras Windows se encarga de los iconos y menús del escritorio.
 
 ### Añadir un plugin
@@ -516,11 +518,11 @@ WinRust no guarda datos de los proyectos: cada proyecto distribuye su propio `wi
 
 ## Licencia
 
-Con licencia [MIT](LICENSE-MIT) o [Apache-2.0](LICENSE-APACHE), a tu elección.
+Con licencia [MIT](../../LICENSE-MIT) o [Apache-2.0](../../LICENSE-APACHE), a tu elección.
 
 ---
 
 <p align="center">
-  <img src="assets/logo.svg" alt="" width="42"><br>
+  <img src="logo.svg" alt="" width="42"><br>
   <sub>Hecho con Rust · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">Informar de un error</a> · Dale una estrella al repositorio si WinRust te resulta útil</sub>
 </p>

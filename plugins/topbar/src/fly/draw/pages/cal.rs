@@ -19,7 +19,7 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
         let cm = cal_metrics();
         let cy = cm.clock_h;
-        let top = if cm.show_notifs && cm.note_y == 0 { NOTES_H } else { 0 }; // the notifications are over it
+        let top = 0;
         if cm.show_clock {
             let now = display_now();
             SelectObject(dc, f_big);
@@ -124,7 +124,7 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
         }
         // notifications
         let ny = cm.note_y;
-        if ny > 0 { fill(dc, r(16, ny - 2, w - 16, ny - 1), pal().line, 0); }
+        fill(dc, r(16, ny - 2, w - 16, ny - 1), pal().line, 0);
         SelectObject(dc, f_semi);
         text(dc, t!("Уведомления", "Notifications", ar: "الإشعارات", ja: "通知", pt: "Notificações", zh: "通知", es: "Notificaciones", de: "Benachrichtigungen", tr: "Bildirimler", tw: "通知", ko: "알림", uk: "Сповіщення", fr: "Notifications", ar: "الإشعارات", de: "Benachrichtigungen", tr: "Bildirimler", pl: "Powiadomienia"), r(20, ny + 6, w - 120, ny + 34), pal().text, DT_LEFT);
         let list = &page.notes;
@@ -138,7 +138,6 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
                     scroll_mark(dc, w, ny + 40, NOTES_H - 48, crate::notif::rows(), page.first, page.total);
                 }
                 for (n, rect, x) in note_cards(notes, w) {
-                    if crate::fluent() && READING.get().is_none() { notes::card(dc, n, rect, x, [f_txt, f_small, f_semi, f_gs]); continue; }
                     let body = n.whole();
                     g(Act::NoteOpen(n.id), rect, card, mix(card, pal().text, 0.06), sc(10));
                     SelectObject(dc, f_label);

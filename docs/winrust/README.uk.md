@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
+<p align="center"><img src="logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
 
@@ -31,7 +33,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <b>Українська</b> · <a href="README.ja.md">日本語</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a></p>
 
-<p align="center"><img src="docs/screenshots/taskbar.webp" alt="Робочий стіл WinRust у стилі «Звичайний»: Rust Explorer і Параметри на синьо-помаранчевих шпалерах, унизу панель зі значками програм, завантаженням ЦП і пам'яті" width="100%"></p>
+<p align="center"><img src="../screenshots/taskbar.webp" alt="Робочий стіл WinRust у стилі «Звичайний»: Rust Explorer і Параметри на синьо-помаранчевих шпалерах, унизу панель зі значками програм, завантаженням ЦП і пам'яті" width="100%"></p>
 
 > [!WARNING]
 > **Спочатку прочитайте це.** WinRust вимикає пошук Windows, приховує панель завдань і може вимкнути Провідник як оболонку. Виконуваний файл не підписано, тому SmartScreen покаже попередження. Перед встановленням інсталятор намагається створити точку відновлення (Windows робить її лише за увімкненого захисту системи й не частіше одного разу на добу), тож спершу спробуйте на запасній машині або у віртуальній машині.
@@ -39,7 +41,7 @@
 > Завантажуйте лише з [GitHub Releases](https://github.com/HuhDept/WinRust/releases); `winrust.com` — не наш сайт.
 
 > [!IMPORTANT]
-> **Повідомлення щодо навчання ШІ.** Ми не дозволяємо Anthropic навчатися на WinRust або на будь-чому, що ми створюємо. Це стосується коду, документації, issues, pull requests і коментарів. Повну заяву читайте в [ANTHROPIC-AI-TRAINING-REFUSAL.md](ANTHROPIC-AI-TRAINING-REFUSAL.md).
+> **Повідомлення щодо навчання ШІ.** Ми не дозволяємо Anthropic навчатися на WinRust або на будь-чому, що ми створюємо. Це стосується коду, документації, issues, pull requests і коментарів. Повну заяву читайте в [ANTHROPIC-AI-TRAINING-REFUSAL.md](../../ANTHROPIC-AI-TRAINING-REFUSAL.md).
 
 <details>
 <summary><b>Зміст</b></summary>
@@ -81,12 +83,12 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/explorer.webp" alt="Rust Explorer у темі «Звичайний»: вкладки, швидкий доступ, диски й тека WinRustDemo"><br><sub><b>Rust Explorer</b> · Вкладки, швидкий доступ і охайна тека проєкту</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/task-manager.webp" alt="Сторінка продуктивності Диспетчера завдань WinRust із графіками ЦП, пам'яті, дисків, Ethernet і ГП у темі «Звичайний»"><br><sub><b>Диспетчер завдань</b> · Сторінка продуктивності: ЦП, пам'ять, диски, Ethernet і ГП</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/explorer.webp" alt="Rust Explorer у темі «Звичайний»: вкладки, швидкий доступ, диски й тека WinRustDemo"><br><sub><b>Rust Explorer</b> · Вкладки, швидкий доступ і охайна тека проєкту</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/task-manager.webp" alt="Сторінка продуктивності Диспетчера завдань WinRust із графіками ЦП, пам'яті, дисків, Ethernet і ГП у темі «Звичайний»"><br><sub><b>Диспетчер завдань</b> · Сторінка продуктивності: ЦП, пам'ять, диски, Ethernet і ГП</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="Огляд «Дисплей і система» у Параметрах WinRust із бічною панеллю та картками дисплея, звуку, живлення, мережі, оновлень і безпеки"><br><sub><b>Параметри</b> · Бічна панель і огляд «Дисплей і система»</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="Сторінка «Персоналізація» в Параметрах WinRust із мініатюрами всіх 13 стилів"><br><sub><b>Персоналізація</b> · Усі 13 стилів, власні кольори, мова</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/settings.webp" alt="Огляд «Дисплей і система» у Параметрах WinRust із бічною панеллю та картками дисплея, звуку, живлення, мережі, оновлень і безпеки"><br><sub><b>Параметри</b> · Бічна панель і огляд «Дисплей і система»</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/personalization.webp" alt="Сторінка «Персоналізація» в Параметрах WinRust із мініатюрами всіх 13 стилів"><br><sub><b>Персоналізація</b> · Усі 13 стилів, власні кольори, мова</sub></td>
 </tr>
 </table>
 
@@ -146,7 +148,7 @@
 <summary><b>rust-search</b> · Пошук файлів по всіх дисках NTFS, Alt+Space</summary>
 <br>
 
-Із topbar Win+R відкриває режим «Виконати»: історія, автодоповнення тек (Tab), Ctrl+Shift+Enter запускає від імені адміністратора. Win+S і Win+Q також відкривають пошук. Миттєві рядки над файлами: калькулятор (`2+2*2`, Enter копіює), системні інструменти та налаштування Windows за назвою, `kill <назва>` завершує програму, команди ваших модів. **Магазин модів** закріплено вгорі Пуску (або введіть `mods`): моди спільноти мовою модів WinRust (гарячі клавіші, пошукові команди, таймери, реакції на вікна / батарею / буфер обміну, віджети на панелі, текстові розширення; у пісочниці, з показом дозволів перед встановленням), із позначкою **✓ Перевірено модератором** після рев'ю та підпису ([створіть власний](mods/README.md)). Щоб приховати теки з результатів, додайте їх у `%APPDATA%\WinRust\search-exclude.txt`, по одному на рядок: `D:\Builds`, `W:` або `node_modules`. Щоб вимкнути індексацію диска, вимкніть його завдання `rs-search-<літера>` у Планувальнику завдань (адмін). Пошук усередині файлів: `text:фраза *.rs C:\тека`.
+Із topbar Win+R відкриває режим «Виконати»: історія, автодоповнення тек (Tab), Ctrl+Shift+Enter запускає від імені адміністратора. Win+S і Win+Q також відкривають пошук. Миттєві рядки над файлами: калькулятор (`2+2*2`, Enter копіює), системні інструменти та налаштування Windows за назвою, `kill <назва>` завершує програму, команди ваших модів. **Магазин модів** закріплено вгорі Пуску (або введіть `mods`): моди спільноти мовою модів WinRust (гарячі клавіші, пошукові команди, таймери, реакції на вікна / батарею / буфер обміну, віджети на панелі, текстові розширення; у пісочниці, з показом дозволів перед встановленням), із позначкою **✓ Перевірено модератором** після рев'ю та підпису ([створіть власний](../../mods/README.md)). Щоб приховати теки з результатів, додайте їх у `%APPDATA%\WinRust\search-exclude.txt`, по одному на рядок: `D:\Builds`, `W:` або `node_modules`. Щоб вимкнути індексацію диска, вимкніть його завдання `rs-search-<літера>` у Планувальнику завдань (адмін). Пошук усередині файлів: `text:фраза *.rs C:\тека`.
 
 **Що змінюється у Windows:** Вимикає службу Windows Search, блокує SearchHost.exe, приховує поле пошуку на панелі завдань
 
@@ -166,7 +168,7 @@
 
 Спливні сповіщення без Провідника; Пошук, Подання завдань і шестірню можна приховати; широке поле пошуку, розмір тексту, кнопка сенсорної клавіатури, календар, мікшер гучності, запис екрана Win+Shift+R та знімки Win+Shift+S.
 
-**Що змінюється у Windows:** Приховує стандартну панель завдань. Також встановлює **reshell** (гарячі клавіші `Win+Ctrl+1/2/3`, `Win+\``, `Win+1..9`, `Win+D`, `Win+I`, `Win+E`; повертає панель завдань, якщо topbar завершить роботу), **rs-du** і блок у профілі PowerShell. Якщо встановлено **rust-settings**, **Налаштування панелі** відкривають розділ **Topbar** у Параметрах WinRust (8 карток, попередній перегляд, редактор меню панелі, перемикачі годинника та значка звуку); інакше відкривається окреме вікно. Також встановлює [View Bar Spotify](plugins/view-bar-spotify/README.md) — віджет поточного треку на панелі (`viewbar` відкриває, `viewbar off` закриває).
+**Що змінюється у Windows:** Приховує стандартну панель завдань. Також встановлює **reshell** (гарячі клавіші `Win+Ctrl+1/2/3`, `Win+\``, `Win+1..9`, `Win+D`, `Win+I`, `Win+E`; повертає панель завдань, якщо topbar завершить роботу), **rs-du** і блок у профілі PowerShell. Якщо встановлено **rust-settings**, **Налаштування панелі** відкривають розділ **Topbar** у Параметрах WinRust (8 карток, попередній перегляд, редактор меню панелі, перемикачі годинника та значка звуку); інакше відкривається окреме вікно. Також встановлює [View Bar Spotify](../../plugins/view-bar-spotify/README.md) — віджет поточного треку на панелі (`viewbar` відкриває, `viewbar off` закриває).
 
 </details>
 
@@ -262,27 +264,27 @@
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="Звичайний"><br><b>Звичайний</b><br><sub>Синій Windows 11, панель унизу</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="Термінал"><br><b>Термінал</b><br><sub>Зелений на чорному, Consolas, прямі кути</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="Плавучий док"><br><b>Плавучий док</b><br><sub>Панель-пігулка по центру; розгорнуті вікна займають увесь екран, док ховається під них і повертається біля нижнього краю</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/normal.webp" alt="Звичайний"><br><b>Звичайний</b><br><sub>Синій Windows 11, панель унизу</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/terminal.webp" alt="Термінал"><br><b>Термінал</b><br><sub>Зелений на чорному, Consolas, прямі кути</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/dock.webp" alt="Плавучий док"><br><b>Плавучий док</b><br><sub>Панель-пігулка по центру; розгорнуті вікна займають увесь екран, док ховається під них і повертається біля нижнього краю</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="Тайлінг"><br><b>Тайлінг</b><br><sub>Тонка панель угорі, бурштиновий акцент; «Розкласти вікна плиткою» ставить відкриті вікна поруч</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="Біла дорога"><br><b>Біла дорога</b><br><sub>Світла слонова кістка із золотом: напівпрозорі low-poly трикутники із золотими гранями</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="Рубін"><br><b>Рубін</b><br><sub>Глибокий гранат із яскравим рубіновим акцентом і плавним глянцевим градієнтом</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/tiling.webp" alt="Тайлінг"><br><b>Тайлінг</b><br><sub>Тонка панель угорі, бурштиновий акцент; «Розкласти вікна плиткою» ставить відкриті вікна поруч</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/road.webp" alt="Біла дорога"><br><b>Біла дорога</b><br><sub>Світла слонова кістка із золотом: напівпрозорі low-poly трикутники із золотими гранями</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/ruby.webp" alt="Рубін"><br><b>Рубін</b><br><sub>Глибокий гранат із яскравим рубіновим акцентом і плавним глянцевим градієнтом</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Класичний сірий із темно-синім акцентом, прямі кути, Tahoma</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Скляний синій у стилі Aero з білим текстом</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 (світла)"><br><b>Windows 11 (світла)</b><br><sub>Світло-сірі тони Windows 11 із синім акцентом</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Класичний сірий із темно-синім акцентом, прямі кути, Tahoma</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Скляний синій у стилі Aero з білим текстом</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-light.webp" alt="Windows 11 (світла)"><br><b>Windows 11 (світла)</b><br><sub>Світло-сірі тони Windows 11 із синім акцентом</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 (темна)"><br><b>Windows 11 (темна)</b><br><sub>Темно-сірі тони Windows 11 із блакитним акцентом</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; від <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>Док і панелі Liquid Glass із рендерингом на GPU; ефект скла можна вимкнути</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="Сакура"><br><b>Сакура</b><br><sub>Блідо-рожевий із м'яким переходом від рожевого до бузкового</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-dark.webp" alt="Windows 11 (темна)"><br><b>Windows 11 (темна)</b><br><sub>Темно-сірі тони Windows 11 із блакитним акцентом</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; від <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>Док і панелі Liquid Glass із рендерингом на GPU; ефект скла можна вимкнути</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/sakura.webp" alt="Сакура"><br><b>Сакура</b><br><sub>Блідо-рожевий із м'яким переходом від рожевого до бузкового</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="Лагуна"><br><b>Лагуна</b><br><sub>Глибокий бірюзовий із переходом від зеленого до синього</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/lagoon.webp" alt="Лагуна"><br><b>Лагуна</b><br><sub>Глибокий бірюзовий із переходом від зеленого до синього</sub></td>
 </tr>
 </table>
 
@@ -290,7 +292,7 @@
 
 Разові вимірювання на одній машині (Windows 11 IoT Enterprise 10.0.26300, RTX 4060 Laptop, NTFS). Сприймайте як порядок величин, а не лабораторні еталони.
 
-<p align="center"><img src="docs/screenshots/benchmark.webp" alt="Графік бенчмарку WinRust: у 185 разів швидший пошук файлів, у 64 рази швидше пакування ZIP, у 8 разів менше пам'яті оболонки та в 7 разів швидші вікна тек за Windows" width="100%"></p>
+<p align="center"><img src="../screenshots/benchmark.webp" alt="Графік бенчмарку WinRust: у 185 разів швидший пошук файлів, у 64 рази швидше пакування ZIP, у 8 разів менше пам'яті оболонки та в 7 разів швидші вікна тек за Windows" width="100%"></p>
 
 | Що | Windows | WinRust | Різниця |
 |---|---:|---:|---:|
@@ -378,11 +380,11 @@ plugin-launcher autoupdate               (одноразова перевірк�
 
 ## Ліцензія
 
-Ліцензовано за однією з ліцензій: [MIT](LICENSE-MIT) або [Apache-2.0](LICENSE-APACHE) на ваш вибір.
+Ліцензовано за однією з ліцензій: [MIT](../../LICENSE-MIT) або [Apache-2.0](../../LICENSE-APACHE) на ваш вибір.
 
 ---
 
 <p align="center">
-  <img src="assets/logo.svg" alt="" width="42"><br>
+  <img src="logo.svg" alt="" width="42"><br>
   <sub>Створено на Rust · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">Повідомити про помилку</a> · Поставте зірку репозиторію, якщо WinRust вам допомагає</sub>
 </p>

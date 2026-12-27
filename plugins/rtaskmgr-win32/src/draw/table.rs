@@ -34,14 +34,18 @@ impl App {
             if sel || hov {
                 g.round(r.inset(g.px(3.0)), g.px(5.0), Some(if hov && winui::held(true) && fluent { th.sel.lerp(th.nav, 0.4) } else if sel { th.sel } else { th.hover }), None);
             }
-            if sel {
-                g.round(R::new(r.l + g.px(3.0), r.t + r.h() / 2 - g.px(8.0), r.l + g.px(6.0), r.t + r.h() / 2 + g.px(8.0)), g.px(2.0), Some(th.accent), None);
-            }
             let ir = R::new(r.l, r.t, r.l + g.px(NAV_W), r.b);
             g.glyph(ir, icon, if sel && !fluent { th.accent } else { th.text }, false);
             if ui.nav_open {
                 g.text(R::new(r.l + g.px(NAV_W), r.t, r.r - g.px(8.0), r.b), label, Font::Ui, th.text);
             }
+        }
+        if let Some((i, r)) = lay.nav_items.iter().enumerate().find(|(i, _)| NAV[*i].0 == ui.page) {
+            thread_local! { static MARK: std::cell::RefCell<winrust_common::drip::Drip> = const { std::cell::RefCell::new(winrust_common::drip::Drip::new()) }; }
+            let long = g.px(16.0) as f32;
+            let (a, b, moves) = MARK.with_borrow_mut(|m| m.at(i as isize, (r.t + r.h() / 2) as f32 - long / 2.0, long));
+            g.round(R::new(r.l + g.px(3.0), a.round() as i32, r.l + g.px(6.0), b.round() as i32), g.px(2.0), Some(th.accent), None);
+            if moves && let Some(h) = self.win.handle.hwnd() { unsafe { winrust_common::frames::next(h as _, crate::app::REPAINT_TIMER) }; }
         }
     }
 

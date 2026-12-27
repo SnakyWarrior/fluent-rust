@@ -1,0 +1,180 @@
+//! What stands in the notification centre and where: the rows, their way to their places, the scroll and the card that is dragged.
+use super::*;
+use winrust_common::dwrite::measure_text;
+
+const WRAP: u32 = DT_WORDBREAK | DT_NOPREFIX;
+/// Between the rows, and round the words in a card.
+const AIR: i32 = 4;
+pub(super) const PAD: i32 = 12;
+/// The first room above the title of a card.
+pub(super) const TOP: i32 = 10;
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub(super) enum Key { App(String), Note(u32) }
+
+/// The app a notification came from: what tells it from the others.
+pub(super) fn whose(n: &Note) -> &str { if n.aumid.is_empty() { &n.app } else { &n.aumid } }
+
+pub(super) struct Row {
+    pub(super) key: Key,
+    pub(super) note: usize,
+    pub(super) goal: i32,
+    pub(super) y: f32,
+    pub(super) h: i32,
+    pub(super) title: (String, i32), // its words, and how high they are
+    pub(super) text: (String, i32),
+    pub(super) more: bool, // there is more to read than shows
+}
+
+/// The row on its way to the right or back: how far it is, and whether it goes away.
+pub(super) struct Slide { pub(super) key: Key, pub(super) x: f32, pub(super) held: bool, pub(super) goes: bool }
+
+#[derive(Default)]
+pub(super) struct List {
+    pub(super) notes: Option<Vec<Note>>,
+    pub(super) rows: Vec<Row>,
+    pub(super) open: std::collections::HashSet<u32>,
+    pub(super) slide: Option<Slide>,
+    pub(super) scroll: f32,
+    pub(super) goal: f32,
+    pub(super) high: i32, // of the part that shows
+    pub(super) total: i32,
+    wide: i32,
+}
+
+/// The notifications under their apps, the app with the newest first.
+fn grouped(notes: &[Note]) -> Vec<(Key, usize)> {
+    let mut apps: Vec<&str> = vec![];
+    for n in notes { if !apps.contains(&whose(n)) { apps.push(whose(n)); } }
+    apps.into_iter().flat_map(|a| {
+        let own: Vec<usize> = (0..notes.len()).filter(|&i| whose(&notes[i]) == a).collect();
+        std::iter::once((Key::App(a.into()), own[0])).chain(own.into_iter().map(|i| (Key::Note(notes[i].id), i))).collect::<Vec<_>>()
+    }).collect()
+}
+
+/// `v` on its way to `to`: most of it in the first tenth of a second.
+fn near(v: f32, to: f32, dt: f32) -> f32 {
+    let next = if winrust_common::motion::enabled() { v + (to - v) * (1.0 - (-dt / 45.0).exp()) } else { to };
+    if (next - to).abs() < 0.5 { to } else { next }
+}
+
+impl List {
+    /// Takes new notifications; the answer is how high they all are.
+    pub(super) unsafe fn set(&mut self, c: &mut Surface, notes: Option<Vec<Note>>, wide: i32) -> i32 {
+        let was: std::collections::HashMap<Key, f32> = self.rows.drain(..).map(|r| (r.key, r.y)).collect();
+        let fresh = was.is_empty();
+        self.wide = wide;
+        let mut y = 0;
+        for (key, note) in grouped(notes.as_deref().unwrap_or_default()) {
+            let n = &notes.as_ref().unwrap()[note];
+            let mut row = Row { note, goal: y, y: 0.0, h: sc(32), title: Default::default(), text: Default::default(), more: false, key };
+            if let Key::Note(id) = row.key {
+                let open = self.open.contains(&id);
+                let room = wide - 2 * sc(PAD) - 2 * sc(PAD);
+                let mut part = |s: &str, weight: i32, lines: i32, room: i32| {
+                    let old = SelectObject(c.dc, c.font(ui_face(), sc(14), weight));
+                    let line = measure_text(c.dc, "Ag", 0, 0).1;
+                    let shown = if open { s.to_string() } else { crate::popups::cut(s, |s| measure_text(c.dc, s, room, WRAP).1 <= line * lines + 2) };
+                    let h = if shown.is_empty() { 0 } else { measure_text(c.dc, &shown, room, WRAP).1 };
+                    SelectObject(c.dc, old);
+                    (shown, h)
+                };
+                let (first, rest) = if n.title.is_empty() { (n.text.as_str(), "") } else { (n.title.as_str(), n.text.as_str()) };
+                row.title = part(first, 600, 1, room - sc(72)); // the time, or the buttons, are beside it
+                row.text = part(rest, 400, 3, room);
+                row.more = open || row.title.0 != first || row.text.0 != rest;
+                row.h = sc(2 * TOP) + row.title.1 + row.text.1;
+            }
+            // a new one is there at once, the others move over for it
+            row.y = was.get(&row.key).copied().unwrap_or(y as f32);
+            y += row.h + sc(AIR);
+            self.rows.push(row);
+        }
+        self.notes = notes;
+        self.total = y;
+        if self.slide.as_ref().is_some_and(|s| !self.rows.iter().any(|r| r.key == s.key)) { self.slide = None; }
+        if fresh { for r in &mut self.rows { r.y = r.goal as f32; } }
+        self.scroll_to(self.goal);
+        y
+    }
+
+    pub(super) fn furthest(&self) -> f32 { (self.total - self.high).max(0) as f32 }
+    pub(super) fn scroll_to(&mut self, y: f32) { self.goal = y.clamp(0.0, self.furthest()); }
+
+    /// How far to the right a row is now: the notifications go with their app.
+    pub(super) fn aside(&self, r: &Row) -> f32 {
+        let Some(s) = &self.slide else { return 0.0 };
+        let with = |n: &Note| matches!(&s.key, Key::App(a) if a == whose(n));
+        if s.key == r.key || self.notes.as_ref().is_some_and(|n| with(&n[r.note])) { s.x } else { 0.0 }
+    }
+
+    /// The card of a row in the window, before it is dragged.
+    pub(super) fn card(&self, r: &Row) -> RECT {
+        let top = sc(HEAD) + (r.y - self.scroll).round() as i32;
+        RECT { left: sc(PAD), top, right: self.wide - sc(PAD), bottom: top + r.h }
+    }
+
+    /// The thumb at the right edge, if there is more than shows.
+    pub(super) fn thumb(&self) -> Option<RECT> {
+        if self.furthest() <= 0.0 { return None; }
+        let long = (self.high * self.high / self.total).max(sc(24));
+        let top = sc(HEAD) + (self.scroll / self.furthest() * (self.high - long) as f32) as i32;
+        Some(RECT { left: self.wide - sc(9), top, right: self.wide - sc(3), bottom: top + long })
+    }
+
+    /// One frame of `dt` ms: whether something still moves, and what has gone out of the window.
+    pub(super) fn step(&mut self, dt: f32) -> (bool, Option<Key>) {
+        let mut moves = self.scroll != self.goal;
+        self.scroll = near(self.scroll, self.goal, dt);
+        for r in &mut self.rows {
+            moves |= r.y != r.goal as f32;
+            r.y = near(r.y, r.goal as f32, dt);
+        }
+        let mut sent = None;
+        if let Some(s) = self.slide.as_mut().filter(|s| !s.held) {
+            moves = true;
+            let far = self.wide as f32;
+            s.x = near(s.x, if s.goes { far } else { 0.0 }, dt);
+            if s.goes && s.x >= far * 0.96 { sent = Some(s.key.clone()); s.x = far; s.held = true; } else if !s.goes && s.x == 0.0 { self.slide = None; }
+        }
+        (moves, sent)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn note(id: u32, app: &str) -> Note { Note { id, app: app.into(), title: "t".into(), ..Default::default() } }
+
+    #[test]
+    fn notifications_stand_under_their_app_the_newest_first() {
+        let v = [note(9, "Mail"), note(8, "Chat"), note(7, "Mail")];
+        let keys: Vec<Key> = grouped(&v).into_iter().map(|k| k.0).collect();
+        assert_eq!(keys, [Key::App("Mail".into()), Key::Note(9), Key::Note(7), Key::App("Chat".into()), Key::Note(8)]);
+        assert!(grouped(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_long_list_scrolls_and_a_card_let_go_past_the_edge_is_sent_away() {
+        unsafe {
+            let mut c = Surface::default();
+            let dc = GetDC(null_mut());
+            c.resize(dc, 330, 1, false);
+            ReleaseDC(null_mut(), dc);
+            let mut l = List { high: 200, ..Default::default() };
+            let total = l.set(&mut c, Some((1..20).map(|i| note(i, "Mail")).collect()), 330);
+            assert!(total > 200 && l.thumb().is_some());
+            l.scroll_to(1e6);
+            assert_eq!(l.goal, (total - 200) as f32);
+            l.scroll_to(-5.0);
+            assert_eq!(l.goal, 0.0);
+            l.slide = Some(Slide { key: Key::Note(3), x: 100.0, held: false, goes: true });
+            let sent = (0..200).find_map(|_| l.step(16.0).1);
+            assert_eq!(sent, Some(Key::Note(3)));
+            l.slide = Some(Slide { key: Key::Note(4), x: 30.0, held: false, goes: false });
+            for _ in 0..200 { assert_eq!(l.step(16.0).1, None); }
+            assert!(l.slide.is_none(), "it went back to its place");
+        }
+    }
+}

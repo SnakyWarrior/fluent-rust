@@ -46,7 +46,7 @@ pub(crate) fn is_off() -> bool {
 }
 
 fn is_media(p: &Path) -> bool {
-    super::is_pic(p) || p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["mp4", "mkv", "avi", "mov", "wmv", "webm", "m4v", "mpg", "mpeg", "ts"].contains(&e.to_ascii_lowercase().as_str()))
+    super::is_pic(p) || crate::svg::is(p) || p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["mp4", "mkv", "avi", "mov", "wmv", "webm", "m4v", "mpg", "mpeg", "ts"].contains(&e.to_ascii_lowercase().as_str()))
 }
 
 /// Only a file that is really here: reading a cloud-only one would download it (#134).
@@ -127,7 +127,8 @@ unsafe fn ask(list: HWND) {
                 if !should_decode(asked, &LATEST) || !local_file(&path) {
                     continue;
                 }
-                if let Some(bmp) = super::sh::image(&path, SIZE) {
+                let drawing = crate::svg::is(&path).then(|| crate::svg::bitmap(&path, SIZE, true)).flatten().map(|b| b as isize);
+                if let Some(bmp) = drawing.or_else(|| super::sh::image(&path, SIZE)) {
                     if !should_decode(asked, &LATEST) || PostMessageW(to as HWND, WM_IMAGE, asked, bmp) == 0 {
                         DeleteObject(bmp as _);
                     }

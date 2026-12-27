@@ -1,6 +1,6 @@
-# WinRust: notes for coding agents
+# Fluent Rust: notes for coding agents
 
-`plugin-launcher.exe` installs and removes plugins that replace parts of Windows. User docs: `README.md`, plans: `ROADMAP.md`.
+`plugin-launcher.exe` installs and removes plugins that replace parts of Windows. User docs: `README.md`; WinRust's own documents (this project is based on it) are in `docs/winrust/`.
 
 ## Read first, by task
 
@@ -72,5 +72,5 @@ Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-tes
 - Keep logic that needs no Windows call in small pure modules with tests (see `plugins/topbar/src/pinmatch.rs`, `fit.rs`).
 - User-visible texts go through `t!` / `tf!` (12 languages, see `common/AGENTS.md`).
 - Configurable shortcuts go through `common::shortcuts` (see `docs/agents/shortcuts.md`), not hardcoded VK checks.
-- `README*.md` and `ROADMAP*.md` exist in several languages: change them together.
+- Leave the texts in `docs/winrust/` as their authors wrote them.
 - Rust 1.95 or later (edition 2024): the locked dependencies need it (`sysinfo`).

@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
+<p align="center"><img src="logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
 
@@ -31,7 +33,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.ja.md">日本語</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.zh.md">簡體中文</a> · <b>繁體中文（台灣）</b> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a></p>
 
-<p align="center"><img src="docs/screenshots/taskbar.webp" alt="正常主題下的 WinRust 桌面：藍橘色桌布上的 Rust Explorer 和設定，底部工作列顯示應用程式圖示、CPU 與記憶體" width="100%"></p>
+<p align="center"><img src="../screenshots/taskbar.webp" alt="正常主題下的 WinRust 桌面：藍橘色桌布上的 Rust Explorer 和設定，底部工作列顯示應用程式圖示、CPU 與記憶體" width="100%"></p>
 
 > [!WARNING]
 > **請先讀這裡。** WinRust 會關閉 Windows 搜尋、隱藏工作列，也可以停用檔案總管外殼。exe 沒有程式碼簽名，SmartScreen 會顯示警告。安裝程式會先嘗試建立還原點（僅在開啟「系統保護」時有效，且 24 小時內最多一個），建議先在備用電腦或虛擬機器中測試。
@@ -78,12 +80,12 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/explorer.webp" alt="正常主題下的 Rust Explorer，顯示標籤頁、快速存取、磁碟和 WinRustDemo 資料夾"><br><sub><b>Rust Explorer</b> · 標籤頁、快速存取和整潔的專案資料夾</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/task-manager.webp" alt="正常主題下的 WinRust 工作管理員效能頁面，顯示 CPU 圖表、記憶體、磁碟、乙太網和 GPU"><br><sub><b>工作管理員</b> · 效能頁面：CPU、記憶體、磁碟、乙太網和 GPU</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/explorer.webp" alt="正常主題下的 Rust Explorer，顯示標籤頁、快速存取、磁碟和 WinRustDemo 資料夾"><br><sub><b>Rust Explorer</b> · 標籤頁、快速存取和整潔的專案資料夾</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/task-manager.webp" alt="正常主題下的 WinRust 工作管理員效能頁面，顯示 CPU 圖表、記憶體、磁碟、乙太網和 GPU"><br><sub><b>工作管理員</b> · 效能頁面：CPU、記憶體、磁碟、乙太網和 GPU</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="WinRust 設定的顯示與系統總覽頁，包含側邊欄與顯示、聲音、電源和儲存、網路、Windows 更新與安全性卡片"><br><sub><b>設定</b> · 側邊欄與顯示和系統總覽</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="WinRust 設定的個人化頁面，顯示全部 13 種樣式的預覽"><br><sub><b>個人化</b> · 全部 13 種樣式、自訂顏色、語言</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/settings.webp" alt="WinRust 設定的顯示與系統總覽頁，包含側邊欄與顯示、聲音、電源和儲存、網路、Windows 更新與安全性卡片"><br><sub><b>設定</b> · 側邊欄與顯示和系統總覽</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/personalization.webp" alt="WinRust 設定的個人化頁面，顯示全部 13 種樣式的預覽"><br><sub><b>個人化</b> · 全部 13 種樣式、自訂顏色、語言</sub></td>
 </tr>
 </table>
 
@@ -143,7 +145,7 @@ Windows 搜尋是可選項：在精簡過的 Windows 上（例如已移除 Windo
 <summary><b>rust-search</b> · 覆蓋全部 NTFS 磁碟機的檔案搜尋，Alt+Space</summary>
 <br>
 
-配合 topbar 時 Win+R 開啟它的「執行」模式：歷史記錄、資料夾補全（Tab）、Ctrl+Shift+Enter 以系統管理員身分執行。Win+S 和 Win+Q 也能開啟搜尋。檔案結果上方有即時結果：計算機（`2+2*2`，Enter 複製）、按名稱開啟 Windows 工具和設定、`kill <名稱>` 結束程式、你的模組裡的命令。**模組商店**固定在開始功能表頂部（或輸入 `mods`）：用 WinRust 模組語言寫的社群模組（快速鍵、搜尋命令、計時器、對視窗／電池／剪貼簿事件的回應、工作列小工具、文字擴充功能；在沙盒中執行，安裝前顯示所需權限），經審核並簽署的標有 **✓ 已稽核**（[製作自己的模組](mods/README.md)）。要把資料夾排除在結果之外，請在 `%APPDATA%\WinRust\search-exclude.txt` 中每行填寫一項：`D:\Builds`（該資料夾及其內容）、`W:`（整個磁碟機）或 `node_modules`（任意位置的同名檔案或資料夾）；下次搜尋即生效。要停止索引某個磁碟機，請在工作排程器（管理員）中停用對應的 `rs-search-<磁碟機代號>` 任務：重新安裝和更新會保持其停用狀態。搜尋檔案內容：`text:phrase *.rs C:\folder`（可省略副檔名和資料夾；預設會搜尋使用者設定資料夾）。讀取純文字、PDF 和 Office 文件，優先處理最近修改的檔案。沒有背景索引：首次搜尋需要讀取檔案，可能耗時幾分鐘（防毒軟體會在開啟時逐個掃描），之後只需幾秒鐘。記錄的內容儲存在 `%LOCALAPPDATA%\rs-search\content.bin`（幾十萬個檔案約佔幾百 MB）。
+配合 topbar 時 Win+R 開啟它的「執行」模式：歷史記錄、資料夾補全（Tab）、Ctrl+Shift+Enter 以系統管理員身分執行。Win+S 和 Win+Q 也能開啟搜尋。檔案結果上方有即時結果：計算機（`2+2*2`，Enter 複製）、按名稱開啟 Windows 工具和設定、`kill <名稱>` 結束程式、你的模組裡的命令。**模組商店**固定在開始功能表頂部（或輸入 `mods`）：用 WinRust 模組語言寫的社群模組（快速鍵、搜尋命令、計時器、對視窗／電池／剪貼簿事件的回應、工作列小工具、文字擴充功能；在沙盒中執行，安裝前顯示所需權限），經審核並簽署的標有 **✓ 已稽核**（[製作自己的模組](../../mods/README.md)）。要把資料夾排除在結果之外，請在 `%APPDATA%\WinRust\search-exclude.txt` 中每行填寫一項：`D:\Builds`（該資料夾及其內容）、`W:`（整個磁碟機）或 `node_modules`（任意位置的同名檔案或資料夾）；下次搜尋即生效。要停止索引某個磁碟機，請在工作排程器（管理員）中停用對應的 `rs-search-<磁碟機代號>` 任務：重新安裝和更新會保持其停用狀態。搜尋檔案內容：`text:phrase *.rs C:\folder`（可省略副檔名和資料夾；預設會搜尋使用者設定資料夾）。讀取純文字、PDF 和 Office 文件，優先處理最近修改的檔案。沒有背景索引：首次搜尋需要讀取檔案，可能耗時幾分鐘（防毒軟體會在開啟時逐個掃描），之後只需幾秒鐘。記錄的內容儲存在 `%LOCALAPPDATA%\rs-search\content.bin`（幾十萬個檔案約佔幾百 MB）。
 
 **對 Windows 的變更：** 關閉 Windows 搜尋服務、攔截 SearchHost.exe、隱藏工作列搜尋框
 
@@ -163,7 +165,7 @@ Windows 搜尋是可選項：在精簡過的 Windows 上（例如已移除 Windo
 
 沒有檔案總管時也會顯示通知；可隱藏搜尋、任務檢視和齒輪按鈕，另有寬搜尋框、文字大小設定和觸控鍵盤按鈕。新選項：圖示置中；每個顯示器的工作列只顯示該螢幕上的視窗；多個視窗按一下即可顯示預覽；PrtSc 擷取畫面區域；可停用 Alt+Tab 的滑鼠停留選取功能及商店橫幅。按一下通知可檢視全文，網路清單中有 VPN 按鈕。v0.8.7 起：拖曳視窗時預覽貼齊位置；沒有 Explorer 時也能用 Win+方向鍵；從任務檢視按鈕切換虛擬桌面；應用程式的跳躍清單；將檔案拖到應用程式按鈕上即可用該應用程式開啟；快速設定中的 VPN 磁貼和音量混音程式；按一下靈動島日期開啟日曆；鎖定、睡眠或關機前先確認；可選的資源回收筒按鈕和 GPU 小工具；通知區域圖示大小和間距。Win+Shift+S 開啟工具列：以截圖或影片方式擷取區域、視窗或全螢幕；Win+Shift+R 開始和結束錄製（含電腦音訊的 MP4，可另外加入麥克風，儲存在 `Videos\Screen Recordings`）。
 
-**對 Windows 的變更：** 隱藏 Windows 系統工作列。同時安裝 **reshell**（快速鍵：Win+Ctrl+1/2/3 和 Win+` 切換桌面（Win+1..9 開啟工作列上的應用程式按鈕）、Win+D 顯示桌面、Win+I 開啟設定、Win+E 開啟檔案管理員；工作列停止回應時，它會協助重新顯示 Windows 工作列）、**rs-du**，以及 PowerShell 設定檔中的一段設定（`zoxide`、`grep`=rg、`ll`=eza、`cat`=bat；未安裝時不執行任何動作）。同時安裝 **rust-settings** 時，**工作列設定** 會開啟 WinRust 設定中的 **Topbar** 頁面（8 卡片配置、即時預覽、原生工作列選單編輯器，以及時鐘與音量圖示顯示開關）。未安裝 **rust-settings** 時，齒輪（或工作列右鍵選單中的**工作列設定**）會開啟獨立設定視窗，左側為分類：主題與色彩（樣式、工作列與 WinRust 視窗的自訂色彩、工作列不透明度）、已儲存的外觀（儲存並切換自訂外觀）、位置與大小（底部／頂部／左側／右側、自動隱藏，以及工作列、圖示和文字的大小）、工作列按鈕（置中或如 Windows 10 般靠左、將開始按鈕放在最左側、選擇要顯示的按鈕）、視窗與通知（貼齊、平鋪、多螢幕工作列、Alt+Tab）、語言和重設；變更會立即生效，也可以用鍵盤操作（方向鍵、Enter、Tab、Esc）。應用程式按鈕可拖曳調整順序。另外：開始功能表會依其中的資料夾將應用程式分組（已釘選的應用程式在上方，其餘仍會列出）；啟用寬搜尋框後可直接輸入，結果會在其上方開啟；內建 CPU 和記憶體小工具；每個外接顯示器的工作列可以顯示各自選定的通知區域圖示；拖曳視窗時按一下滑鼠中鍵可將視窗移到下一個顯示器。也會安裝 [View Bar Spotify](plugins/view-bar-spotify/README.md)，在工作列上顯示正在播放的歌曲（`viewbar` 開啟，`viewbar off` 關閉）。
+**對 Windows 的變更：** 隱藏 Windows 系統工作列。同時安裝 **reshell**（快速鍵：Win+Ctrl+1/2/3 和 Win+` 切換桌面（Win+1..9 開啟工作列上的應用程式按鈕）、Win+D 顯示桌面、Win+I 開啟設定、Win+E 開啟檔案管理員；工作列停止回應時，它會協助重新顯示 Windows 工作列）、**rs-du**，以及 PowerShell 設定檔中的一段設定（`zoxide`、`grep`=rg、`ll`=eza、`cat`=bat；未安裝時不執行任何動作）。同時安裝 **rust-settings** 時，**工作列設定** 會開啟 WinRust 設定中的 **Topbar** 頁面（8 卡片配置、即時預覽、原生工作列選單編輯器，以及時鐘與音量圖示顯示開關）。未安裝 **rust-settings** 時，齒輪（或工作列右鍵選單中的**工作列設定**）會開啟獨立設定視窗，左側為分類：主題與色彩（樣式、工作列與 WinRust 視窗的自訂色彩、工作列不透明度）、已儲存的外觀（儲存並切換自訂外觀）、位置與大小（底部／頂部／左側／右側、自動隱藏，以及工作列、圖示和文字的大小）、工作列按鈕（置中或如 Windows 10 般靠左、將開始按鈕放在最左側、選擇要顯示的按鈕）、視窗與通知（貼齊、平鋪、多螢幕工作列、Alt+Tab）、語言和重設；變更會立即生效，也可以用鍵盤操作（方向鍵、Enter、Tab、Esc）。應用程式按鈕可拖曳調整順序。另外：開始功能表會依其中的資料夾將應用程式分組（已釘選的應用程式在上方，其餘仍會列出）；啟用寬搜尋框後可直接輸入，結果會在其上方開啟；內建 CPU 和記憶體小工具；每個外接顯示器的工作列可以顯示各自選定的通知區域圖示；拖曳視窗時按一下滑鼠中鍵可將視窗移到下一個顯示器。也會安裝 [View Bar Spotify](../../plugins/view-bar-spotify/README.md)，在工作列上顯示正在播放的歌曲（`viewbar` 開啟，`viewbar off` 關閉）。
 
 </details>
 
@@ -263,27 +265,27 @@ Windows 搜尋是可選項：在精簡過的 Windows 上（例如已移除 Windo
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="正常"><br><b>正常</b><br><sub>Windows 11 藍色調，工作列位於底部</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="終端"><br><b>終端</b><br><sub>黑底綠字、Consolas 字型、直角邊框</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="浮動 Dock"><br><b>浮動 Dock</b><br><sub>置中的膠囊形浮動 Dock；最大化視窗會填滿整個螢幕；浮動 Dock 會移到視窗上方，再回到螢幕下緣</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/normal.webp" alt="正常"><br><b>正常</b><br><sub>Windows 11 藍色調，工作列位於底部</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/terminal.webp" alt="終端"><br><b>終端</b><br><sub>黑底綠字、Consolas 字型、直角邊框</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/dock.webp" alt="浮動 Dock"><br><b>浮動 Dock</b><br><sub>置中的膠囊形浮動 Dock；最大化視窗會填滿整個螢幕；浮動 Dock 會移到視窗上方，再回到螢幕下緣</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="平鋪"><br><b>平鋪</b><br><sub>頂部一條細欄，琥珀色點綴，圓角同「正常」；「平鋪視窗」把開啟的視窗並排放好</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="白色道路"><br><b>白色道路</b><br><sub>淺象牙色配金色：工作列、面板和 rust-settings 背後是淡淡的多邊形三角形，有些用金色勾邊</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="紅寶石"><br><b>紅寶石</b><br><sub>深石榴紅配明亮的紅寶石色點綴：平滑的上下漸變，帶一層柔和光澤，顯示在工作列和面板背後</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/tiling.webp" alt="平鋪"><br><b>平鋪</b><br><sub>頂部一條細欄，琥珀色點綴，圓角同「正常」；「平鋪視窗」把開啟的視窗並排放好</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/road.webp" alt="白色道路"><br><b>白色道路</b><br><sub>淺象牙色配金色：工作列、面板和 rust-settings 背後是淡淡的多邊形三角形，有些用金色勾邊</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/ruby.webp" alt="紅寶石"><br><b>紅寶石</b><br><sub>深石榴紅配明亮的紅寶石色點綴：平滑的上下漸變，帶一層柔和光澤，顯示在工作列和面板背後</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>經典灰色配藏青色點綴，直角，Tahoma。工作列和檔案總管帶 3D 斜面邊框</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>類 Aero 毛玻璃藍配白色文字</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 淺色"><br><b>Windows 11 淺色</b><br><sub>Windows 11 的淺灰配藍色強調色</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>經典灰色配藏青色點綴，直角，Tahoma。工作列和檔案總管帶 3D 斜面邊框</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>類 Aero 毛玻璃藍配白色文字</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-light.webp" alt="Windows 11 淺色"><br><b>Windows 11 淺色</b><br><sub>Windows 11 的淺灰配藍色強調色</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 深色"><br><b>Windows 11 深色</b><br><sub>Windows 11 的深灰配淺藍強調色</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>在 GPU 上渲染的 Liquid Glass Dock 與面板；玻璃效果可關閉</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="櫻花"><br><b>櫻花</b><br><sub>淡粉色，由粉紅到淡紫的柔和漸層</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-dark.webp" alt="Windows 11 深色"><br><b>Windows 11 深色</b><br><sub>Windows 11 的深灰配淺藍強調色</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>在 GPU 上渲染的 Liquid Glass Dock 與面板；玻璃效果可關閉</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/sakura.webp" alt="櫻花"><br><b>櫻花</b><br><sub>淡粉色，由粉紅到淡紫的柔和漸層</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="潟湖"><br><b>潟湖</b><br><sub>深青色，由綠到藍的漸層</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/lagoon.webp" alt="潟湖"><br><b>潟湖</b><br><sub>深青色，由綠到藍的漸層</sub></td>
 </tr>
 </table>
 
@@ -294,9 +296,9 @@ Windows 搜尋是可選項：在精簡過的 Windows 上（例如已移除 Windo
 
 所選外觀會儲存在 `%ProgramData%\WinRust\style.txt`。
 
-若要使用青綠色浮動 Dock，請將 [Mist Teal](assets/themes/mist-teal.txt) 中的兩行加入 `%ProgramData%\WinRust\themes.txt`（UTF-8），然後開啟**工作列設定 → 已儲存的外觀**並選擇 **Mist Teal Light** 或 **Mist Teal Dark**。
+若要使用青綠色浮動 Dock，請將 [Mist Teal](../../assets/themes/mist-teal.txt) 中的兩行加入 `%ProgramData%\WinRust\themes.txt`（UTF-8），然後開啟**工作列設定 → 已儲存的外觀**並選擇 **Mist Teal Light** 或 **Mist Teal Dark**。
 
-[Resource colors](assets/themes/resource-colors.txt) 另有十種外觀，加入方式相同：**Resource Blue**、**Purple**、**Green**、**Amber** 和 **Red**，各有 Light 與 Dark。電腦的每種資源各有一種顏色：CPU、記憶體、磁碟、網路和 GPU。它們會套用到工作列、檔案管理員、搜尋，以及記事本和小算盤等工具；工作管理員保留自己的顏色。若要製作自己的外觀，請複製一行並更改名稱和 `RRGGBB` 值。
+[Resource colors](../../assets/themes/resource-colors.txt) 另有十種外觀，加入方式相同：**Resource Blue**、**Purple**、**Green**、**Amber** 和 **Red**，各有 Light 與 Dark。電腦的每種資源各有一種顏色：CPU、記憶體、磁碟、網路和 GPU。它們會套用到工作列、檔案管理員、搜尋，以及記事本和小算盤等工具；工作管理員保留自己的顏色。若要製作自己的外觀，請複製一行並更改名稱和 `RRGGBB` 值。
 
 讓外觀跟隨 Windows：**工作列設定 → 已儲存的外觀 → 跟隨 Windows**，分別為淺色（**Light**）和深色（**Dark**）選擇一個已儲存的外觀。WinRust 跟隨 Windows 的**應用程式**模式；選擇**使用固定外觀**或直接切換主題會退出自動切換。
 
@@ -310,7 +312,7 @@ Windows 搜尋是可選項：在精簡過的 Windows 上（例如已移除 Windo
 
 在一部電腦上的單次測量（Windows 11 IoT Enterprise 10.0.26300、RTX 4060 Laptop、NTFS）。把它們視為量級估算，而不是實驗室資料。
 
-<p align="center"><img src="docs/screenshots/benchmark.zh.webp" alt="WinRust 基準測試圖表：檔案搜尋快 185×、ZIP 壓縮快 64×、外殼記憶體少 8×、資料夾視窗快 7×" width="100%"></p>
+<p align="center"><img src="../screenshots/benchmark.zh.webp" alt="WinRust 基準測試圖表：檔案搜尋快 185×、ZIP 壓縮快 64×、外殼記憶體少 8×、資料夾視窗快 7×" width="100%"></p>
 
 | 專案 | Windows | WinRust | 差距 |
 |---|---:|---:|---:|
@@ -469,7 +471,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 | `build-plugins.ps1` | 只建置外掛 → `payload\`（不重新建置安裝程式） |
 | `update-plugin.ps1 <plugin>` | 不重新建置安裝程式，直接重編譯並重新安裝某個已安裝的外掛（會透過 UAC 請求管理員） |
 | `user-mode.ps1`、`dev-update.ps1` | 開發者模式：從 `%LOCALAPPDATA%` 在檔案總管之上執行 topbar、rust-explorer、rs-shell 和 reshell，不用管理員就能替換它們 |
-| `check.ps1` | 三個專案的 clippy 和測試；給程式設計代理的說明見 [AGENTS.md](AGENTS.md) |
+| `check.ps1` | 三個專案的 clippy 和測試；給程式設計代理的說明見 [AGENTS.md](../../AGENTS.md) |
 | `bench.ps1` | 搜尋和工作管理員的基準測試 |
 | `publish.ps1`、`release.ps1` | 提交併推送；帶 `WinRust.exe` 的 GitHub 釋出 |
 
@@ -493,7 +495,7 @@ plugin-launcher autoupdate               (立刻檢查一次更新：WinRust-upd
 
 ### 原生桌面相容
 
-對於需要 Windows 檔案總管桌面的桌布引擎和桌面整理工具，覆蓋層提供可選的 [原生桌面模式](docs/native-desktop.md)。它會保留 WinRust 工作列和工具，同時由 Windows 管理桌面圖示與選單。
+對於需要 Windows 檔案總管桌面的桌布引擎和桌面整理工具，覆蓋層提供可選的 [原生桌面模式](../native-desktop.md)。它會保留 WinRust 工作列和工具，同時由 Windows 管理桌面圖示與選單。
 
 ### 新增外掛
 
@@ -504,15 +506,15 @@ plugin-launcher autoupdate               (立刻檢查一次更新：WinRust-upd
 
 ## WinRust Store
 
-WinRust 不會保留專案資料：每個專案都會附上自己的 `winrust.toml`、媒體檔案和下載項目；WinRust 只保留已核准專案的索引與檔案雜湊值。核准資料會綁定至特定 commit 和 SHA-256 雜湊（也包含圖片）。安裝僅套用到目前使用者，不需要系統管理員權限。完整規格請參閱 [`docs/store.md`](docs/store.md)，範例 manifest 請參閱 [`docs/examples/winrust.toml`](docs/examples/winrust.toml)。
+WinRust 不會保留專案資料：每個專案都會附上自己的 `winrust.toml`、媒體檔案和下載項目；WinRust 只保留已核准專案的索引與檔案雜湊值。核准資料會綁定至特定 commit 和 SHA-256 雜湊（也包含圖片）。安裝僅套用到目前使用者，不需要系統管理員權限。完整規格請參閱 [`docs/store.md`](../store.md)，範例 manifest 請參閱 [`docs/examples/winrust.toml`](../examples/winrust.toml)。
 
 ## 授權條款
 
-可任選其一：[MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE)。
+可任選其一：[MIT](../../LICENSE-MIT) 或 [Apache-2.0](../../LICENSE-APACHE)。
 
 ---
 
 <p align="center">
-  <img src="assets/logo.svg" alt="" width="42"><br>
+  <img src="logo.svg" alt="" width="42"><br>
   <sub>用 Rust 打造 · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">回報問題</a> · 如果 WinRust 對你有幫助，歡迎給我們一顆 Star</sub>
 </p>

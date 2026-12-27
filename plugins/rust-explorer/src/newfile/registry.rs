@@ -99,7 +99,7 @@ fn fallback_label(ext: &str) -> String {
 }
 
 /// `@dll,-id` resource strings (and `%VARS%`) as the text Windows shows; plain strings pass through.
-fn resolve_string(s: &str) -> String {
+pub(crate) fn resolve_string(s: &str) -> String {
     let s = expand_env(s.trim());
     if !s.starts_with('@') { return s; }
     let src = w(&s);

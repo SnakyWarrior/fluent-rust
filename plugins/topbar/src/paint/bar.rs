@@ -210,7 +210,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     if net_slot() > 0 { net_icon(dc, x + sc(SYS_WIFI) / 2, mid, status_sc(17), f_stat); }
     SelectObject(dc, f_stat);
     let xv = x + sc(net_slot());
-    if vol_slot() > 0 && !crate::status::themes::speaker(dc, xv + sc(SYS_VOL)/2, mid, status_sc(19).min(sc(SYS_VOL)), pal().text) {
+    if vol_slot() > 0 && !crate::status::themes::speaker(dc, xv + sc(SYS_VOL)/2, mid, status_sc(19).min(sc(SYS_VOL)), pal().text) && !super::speaker::draw(dc, cell(xv, sc(SYS_VOL)), status_sc(16), super::speaker::Place::Bar, VOL.get(), pal().text) {
         let (vol, muted) = VOL.get();
         let vg = if muted || vol == 0 { "\u{E74F}" } else if vol < 34 { "\u{E993}" } else if vol < 67 { "\u{E994}" } else { "\u{E995}" };
         text(dc, vg, cell(xv, sc(SYS_VOL)), if muted { BAD } else { pal().text }, DT_CENTER);

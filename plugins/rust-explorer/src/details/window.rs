@@ -72,6 +72,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                 if W_CUR.get() != dip { PENDING.set(Some(dip)); }
                 return 0;
             }
+            if !SEL_DRAG.get() && picture::moved(h, Some(y)) { return 0; }
             let mut cr: RECT = std::mem::zeroed();
             GetClientRect(h, &mut cr);
             if SEL_DRAG.get() {
@@ -94,6 +95,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
         }
         WM_MOUSELEAVE => {
             TEXT_HOT.set(false);
+            picture::moved(h, None);
             if HOVER.replace(false) | GRIP_HOT.replace(false) { InvalidateRect(h, ptr::null(), 0); }
             0
         }
@@ -108,6 +110,10 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                     SetCursor(LoadCursorW(ptr::null_mut(), IDC_SIZEWE));
                     return 1;
                 }
+                if !SEL_DRAG.get() && picture::on_grip(pt.y) {
+                    SetCursor(LoadCursorW(ptr::null_mut(), IDC_SIZENS));
+                    return 1;
+                }
                 if SEL_DRAG.get() || TEXT_HOT.get() {
                     SetCursor(LoadCursorW(ptr::null_mut(), IDC_IBEAM));
                     return 1;
@@ -115,7 +121,8 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             }
             DefWindowProcW(h, m, wp, lp)
         }
-        WM_LBUTTONDOWN => {
+        WM_LBUTTONDBLCLK if picture::usual(h, y) => 0,
+        WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {
             let mut cr: RECT = std::mem::zeroed();
             GetClientRect(h, &mut cr);
             if on_grip(&cr, x) {
@@ -128,6 +135,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                 SetCapture(h);
                 SetCursor(LoadCursorW(ptr::null_mut(), IDC_SIZEWE));
                 InvalidateRect(h, ptr::null(), 0);
+            } else if picture::press(h, y) {
             } else if inside(&btn_rect(cr), x, y) {
                 let info = snapshot();
                 if info.can_props {
@@ -150,6 +158,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             0
         }
         WM_LBUTTONUP => {
+            picture::release(h);
             if let Some((start_x, start_w)) = DRAG.take() {
                 ReleaseCapture();
                 finish_drag(h, start_x, start_w);
@@ -169,6 +178,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
         }
         // the capture went elsewhere (Alt+Tab, a popup): the drag ends at the last width
         WM_CAPTURECHANGED => {
+            picture::release(h);
             if let Some((start_x, start_w)) = DRAG.take() {
                 finish_drag(h, start_x, start_w);
             }

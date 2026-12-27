@@ -20,7 +20,7 @@ pub(super) struct Card {
 fn inside(r: &RECT, x: i32, y: i32) -> bool { x >= r.left && x < r.right && y >= r.top && y < r.bottom }
 
 /// `s` cut after a word so that `fits` says yes, with an ellipsis.
-fn cut(s: &str, fits: impl Fn(&str) -> bool) -> String {
+pub(crate) fn cut(s: &str, fits: impl Fn(&str) -> bool) -> String {
     if s.is_empty() || fits(s) { return s.to_string(); }
     let ends: Vec<usize> = s.char_indices().filter(|(_, c)| c.is_whitespace()).map(|c| c.0).collect();
     let n = ends.partition_point(|&e| fits(&format!("{}…", s[..e].trim_end())));

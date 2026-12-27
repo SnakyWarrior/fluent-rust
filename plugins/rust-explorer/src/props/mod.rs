@@ -1,13 +1,16 @@
 //! Properties of files, folders and drives as a Windows 11 window, in place of Windows' old sheet: name, facts, attributes,
-//! a shortcut's target and Windows' own list of details. Security, sharing and earlier versions stay with Windows' sheet,
-//! one click away. Each window has a thread of its own, so the folder window keeps working.
+//! a shortcut's target and Windows' own list of details. who may use it, sharing, earlier versions, and a drive's tools. Only changing the rights stays with Windows' sheet. Each window has a thread of its own, so the folder window keeps working.
 use crate::*;
+mod access;
 mod apply;
+mod disk;
 mod facts;
 mod link;
 mod pages;
+mod share;
 mod size;
 mod texts;
+mod versions;
 mod window;
 
 /// Whether `path` is an item of a disk that our window can describe.

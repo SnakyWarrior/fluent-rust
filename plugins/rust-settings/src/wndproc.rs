@@ -216,9 +216,9 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 if let Some((ssid, ..)) = APP.with_borrow_mut(|a| a.connecting.take()) {
                     APP.with_borrow_mut(|a| a.msg = Some(tf!("«{}» не ответила за 30 с", "\"{}\" did not answer in 30 s", ar: "لم يستجب \"{}\" خلال 30 ثانية", ja: "「{}」が 30 秒以内に応答しませんでした", pt: "\"{}\" não respondeu em 30 s", zh: "“{}”在 30 s 内未响应", es: "«{}» no respondió en 30 s", de: "„{}“ hat nicht innerhalb von 30 s geantwortet", fr: "« {} » n’a pas répondu en 30 s", tr: "\"{}\" 30 saniyede yanıt vermedi", tw: "「{}」在 30 秒內未回應", uk: "«{}» не відповіла за 30 с", pl: "„{}” nie odpowiada od 30 s", ssid)));
                     InvalidateRect(hwnd, null(), 0);
-                }
-                0
+                } 0
             }
+            WM_TIMER if wp == sidebar::MARK_TIMER => { sidebar::moved(hwnd); 0 }
             WM_TIMER if wp == 4 => {
                 if APP.with_borrow(|a| a.pick.as_ref().is_none_or(|pk| pk.t0.elapsed().as_millis() > 220)) {
                     KillTimer(hwnd, 4);

@@ -25,7 +25,7 @@ impl Note {
 }
 
 /// How many the panel shows.
-pub fn rows() -> usize { if crate::fluent() { 2 } else { 3 } }
+pub fn rows() -> usize { 3 }
 
 /// None: not read yet or Windows does not let us.
 pub static LIST: Mutex<Option<Vec<Note>>> = Mutex::new(None);
@@ -102,6 +102,7 @@ fn refresh_list(force: bool) {
 
 /// Timer ticks share a cache. Opening the calendar and user actions force a read.
 fn run(f: Option<Box<dyn FnOnce(&UserNotificationListener) + Send>>, force: bool) {
+    if crate::fly::PREVIEW.load(Relaxed) && SAMPLE.load(Relaxed) { return; }
     let Some(guard) = (if force { Some(BUSY.enter()) } else { BUSY.try_enter() }) else { return };
     crate::shared::spawn(move || {
         let _busy = guard;
@@ -111,6 +112,9 @@ fn run(f: Option<Box<dyn FnOnce(&UserNotificationListener) + Send>>, force: bool
         remember_list();
     });
 }
+
+/// Made-up notifications to look at (`topbar --preview notes`); Windows' own stay as they are.
+pub static SAMPLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn refresh() { run(None, false); }
 

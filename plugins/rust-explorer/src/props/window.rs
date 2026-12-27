@@ -25,7 +25,7 @@ unsafe fn commit(h: HWND, v: *mut Win) -> bool {
             c.deep = deep;
         }
         let old = SetCursor(LoadCursorW(ptr::null_mut(), IDC_WAIT));
-        let done = apply(&win.paths, &win.facts, &c);
+        let done = apply(h, &win.paths, &win.facts, &c);
         SetCursor(old);
         match done {
             Ok(paths) => {
@@ -43,6 +43,10 @@ unsafe fn commit(h: HWND, v: *mut Win) -> bool {
 fn window_name(paths: &[PathBuf]) -> String {
     let one = &paths[0];
     let name = one.file_name().map_or_else(|| one.display().to_string(), |n| n.to_string_lossy().into_owned());
+    if one.parent().is_none() {
+        let letter = one.display().to_string();
+        return facts::shown_name(one).unwrap_or(letter);
+    }
     if paths.len() > 1 { format!("{name}, …") } else { name }
 }
 
@@ -59,7 +63,7 @@ unsafe fn renew(h: HWND, v: *mut Win, read: bool) {
             v.facts = facts::read(&v.paths);
             SetWindowTextW(h, w(&texts::title(&window_name(&v.paths))).as_ptr());
         }
-        (v.pages, v.tabs, v.cards, v.values, v.list) = (vec![], vec![], vec![], vec![], ptr::null_mut());
+        (v.pages, v.tabs, v.versions) = (vec![], vec![], vec![]);
         v.build(h);
         InvalidateRect(h, ptr::null(), 0);
     }
@@ -79,13 +83,19 @@ unsafe fn command(h: HWND, v: *mut Win, id: i32, code: u32) {
             ID_CHANGE => {
                 openwith::pick_default(h, &win.paths[0]);
                 let app = facts::opens_with(&win.paths[0]).unwrap_or_default();
-                if let Some(&(_, c)) = win.values.iter().find(|x| x.0 == texts::opens_with_label()) { SetWindowTextW(c, w(&app).as_ptr()); }
+                if let Some(&(_, c)) = win.pages[0].1.values.iter().find(|x| x.0 == texts::opens_with_label()) { SetWindowTextW(c, w(&app).as_ptr()); }
             }
+            ID_CHECK => disk::check(h, &win.paths[0]),
+            ID_OPTIMIZE => disk::optimize(h, &win.paths[0]),
+            ID_CLEAN => winrust_common::settings::open("ms-settings:storagesense"),
+            ID_SHARE => { share::start(h, &win.paths[0]); renew(h, v, false); }
+            ID_UNSHARE => { share::stop(h, &win.paths[0]); renew(h, v, false); }
+            ID_VERSION => win.open_version(),
             _ if (ID_TABS..ID_TABS + (*v).tabs.len() as i32).contains(&id) => {
                 (*v).show((id - ID_TABS) as usize);
                 InvalidateRect(h, ptr::null(), 0);
             }
-            _ if code == EN_CHANGE || matches!(id, ID_READ | ID_HIDE | ID_FREE) => (*v).touched(h),
+            _ if code == EN_CHANGE || matches!(id, ID_READ | ID_HIDE | ID_FREE | ID_COMPRESS | ID_INDEX) => (*v).touched(h),
             _ => {}
         }
     }
@@ -102,7 +112,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                 let dc = BeginPaint(h, &mut ps);
                 let mut r = RECT::default();
                 GetClientRect(h, &mut r);
-                kit::buffered(dc, r, |dc| (*v).paint(dc, r));
+                kit::buffered(dc, r, |dc| (*v).paint(h, dc, r));
                 EndPaint(h, &ps);
             }
             WM_CTLCOLORSTATIC | WM_CTLCOLORBTN | WM_CTLCOLOREDIT => {
@@ -113,8 +123,8 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                 (at.x, at.y) = ((r.left + r.right) / 2, (r.top + r.bottom) / 2);
                 ScreenToClient(h, &mut at);
                 let (bg, card) = kit::grounds();
-                let under = if (&(*v).cards)[(*v).page].iter().any(|r| PtInRect(r, at) != 0) { card } else { bg };
-                let caption = msg == WM_CTLCOLORSTATIC && !(*v).values.iter().any(|x| x.1 == c);
+                let under = if (&(*v).pages)[(*v).page].1.cards.iter().any(|r| PtInRect(r, at) != 0) { card } else { bg };
+                let caption = msg == WM_CTLCOLORSTATIC && !(*v).pages.iter().any(|p| p.1.values.iter().any(|x| x.1 == c));
                 return kit::ctl_color(wp as HDC, if caption { mix(under, pal().text, 0.78) } else { pal().text }, if msg == WM_CTLCOLOREDIT { kit::field_fill(under) } else { under });
             }
             WM_COMMAND => command(h, v, (wp & 0xFFFF) as i32, (wp >> 16) as u32),
@@ -152,6 +162,7 @@ pub(super) fn run(paths: Vec<PathBuf>) {
         let at = winrust_common::place::centered(W, 560);
         let h = CreateWindowExW(WS_EX_CONTROLPARENT, class.as_ptr(), w(&texts::title(&window_name(&paths))).as_ptr(), WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, at.x, at.y, 10, 10, ptr::null_mut(), ptr::null_mut(), wc.hInstance, ptr::null());
         if h.is_null() { return; }
+        kit::caption::join(h);
         let s = kit::scale(h);
         let count = (facts.what != What::Drive).then(|| size::count(&paths));
         if let Some(c) = &count {
@@ -159,7 +170,7 @@ pub(super) fn run(paths: Vec<PathBuf>) {
             for _ in 0..10 { if c.now.lock().unwrap().done { break; } std::thread::sleep(std::time::Duration::from_millis(5)); }
         }
         let shown = count.as_ref().map(|c| *c.now.lock().unwrap()).unwrap_or_default();
-        let v: *mut Win = Box::into_raw(Box::new(Win { paths, facts, fonts: Fonts::new(s), s, page: 0, pages: vec![], tabs: vec![], cards: vec![], values: vec![], list: ptr::null_mut(), icon, count, shown, strip: 0, closed: false }));
+        let v: *mut Win = Box::into_raw(Box::new(Win { paths, facts, fonts: Fonts::new(s), s, page: 0, pages: vec![], tabs: vec![], versions: vec![], icon, count, shown, strip: 0, closed: false }));
         (*v).build(h);
         SetWindowLongPtrW(h, GWLP_USERDATA, v as isize);
         for size in [0, 1] { SendMessageW(h, WM_SETICON, size, icon as isize); }

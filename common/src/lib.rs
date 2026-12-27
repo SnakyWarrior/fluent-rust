@@ -21,6 +21,7 @@ pub mod bt;
 pub mod calm;
 pub mod crash;
 pub mod desktop;
+pub mod drip;
 pub mod deskicons;
 #[cfg(feature = "dwrite")]
 pub mod dwrite;

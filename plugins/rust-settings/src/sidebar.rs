@@ -4,8 +4,13 @@
 use super::*;
 
 mod header;
+mod mark;
+mod search;
 use header::header;
 pub(super) use header::header_at;
+pub(super) use mark::{MARK_TIMER, keep_moving, moved};
+use mark::{MARK, MOVES};
+use search::*;
 
 pub(super) const NAV_TOP: i32 = 138;
 pub(super) const NAV_H: i32 = 32;
@@ -51,25 +56,6 @@ fn line_text(e: &find::Hit, list: &[find::Hit], pages: &[Page]) -> String {
 fn search_pill(dpi: i32) -> RECT {
     let p = |v: i32| v * dpi / 96;
     RECT { left: p(16), top: p(SEARCH.0), right: p(SIDE - 16), bottom: p(SEARCH.1) }
-}
-
-fn search_placeholder_for(l: winrust_common::Lang) -> &'static str {
-    use winrust_common::Lang::*;
-    match l {
-        Ru => "Поиск настроек", En => "Search settings", Ja => "設定を検索", Pt => "Buscar configurações",
-        Zh => "搜索设置", Cs => "Hledat v nastavení", Es => "Buscar ajustes", De => "Einstellungen suchen",
-        Fr => "Rechercher", Tr => "Ayarlarda ara", ZhTw => "搜尋設定", Ko => "설정 검색", Uk => "Пошук налаштувань", Ar => "البحث في الإعدادات", Pl => "Szukaj ustawień",
-    }
-}
-
-fn search_placeholder_rect(dpi: i32) -> RECT {
-    let (sp, p) = (search_pill(dpi), |v: i32| v * dpi / 96);
-    RECT { left: sp.left + p(30), right: sp.right - p(52), ..sp }
-}
-
-fn search_hint_rect(dpi: i32) -> RECT {
-    let (sp, p) = (search_pill(dpi), |v: i32| v * dpi / 96);
-    RECT { left: sp.right - p(50), right: sp.right - p(10), ..sp }
 }
 
 /// The text field inside the pill.
@@ -215,7 +201,9 @@ pub(super) unsafe fn paint(mem: HDC, a: &App, t: &Theme, ch: i32, searching: boo
                 glass::fill_rounded_on(g, mini, t.accent, 0.1 + 0.14 * hot(Nav::Mini), rd(22));
             }
             glass::card(g, lg, t, rd(24));
-            if a.home {
+            if a.home && glass::winui::on(t) {
+                glass::winui::lit(g, lg, t);
+            } else if a.home {
                 glass::chosen(g, lg, t, rd(24));
             } else {
                 glass::fill_rounded_on(g, lg, t.fg, 0.05 * hot(Nav::Logo), rd(24));
@@ -248,7 +236,9 @@ pub(super) unsafe fn paint(mem: HDC, a: &App, t: &Theme, ch: i32, searching: boo
         IntersectClipRect(mem, 0, p(NAV_TOP - 4), p(SIDE), foot);
         glass::with_canvas(mem, |g| {
             for (i, e) in list.iter().enumerate().filter(|(i, _)| shown(&row(*i))) {
-                if current(e) {
+                if current(e) && glass::winui::on(t) {
+                    glass::winui::lit(g, row(i), t);
+                } else if current(e) {
                     glass::chosen(g, row(i), t, rd(16));
                 } else {
                     glass::fill_rounded_on(g, row(i), t.fg, 0.07 * hot(Nav::Item(i)), rd(16));
@@ -284,6 +274,15 @@ pub(super) unsafe fn paint(mem: HDC, a: &App, t: &Theme, ch: i32, searching: boo
         }
         ink.clip = whole;
         RestoreDC(mem, saved);
+        // the bar of the chosen page drips over to the next one, also from and to the title's row above the list
+        let now = if a.home { Some((-1, lg)) } else { list.iter().enumerate().find(|(_, e)| current(e)).map(|(i, e)| (e.page as isize, row(i))) };
+        let moves = now.filter(|_| glass::winui::on(t)).is_some_and(|(key, r)| {
+            let long = p(16) as f32;
+            let (top, bottom, moves) = MARK.with_borrow_mut(|m| m.at(key, ((r.top + r.bottom) / 2) as f32 - long / 2.0, long));
+            if bottom < foot as f32 { glass::with_canvas(mem, |g| glass::winui::mark(g, r.left, top, bottom, t)); }
+            moves
+        });
+        MOVES.set(moves);
     }
 }
 

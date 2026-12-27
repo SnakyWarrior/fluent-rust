@@ -63,8 +63,8 @@ plugins:
 i18n:
   - changed-files:
       - any-glob-to-any-file:
-          - 'README.*.md'
-          - 'ROADMAP.*.md'
+          - 'docs/winrust/README.*.md'
+          - 'docs/winrust/ROADMAP.*.md'
           - 'scripts/check-zh-tw.py'
 
 documentation:
@@ -72,6 +72,6 @@ documentation:
       - any-glob-to-any-file:
           - 'docs/**'
           - 'README.md'
-          - 'ROADMAP.md'
+          - 'docs/winrust/ROADMAP.md'
           - 'CONTRIBUTING.md'
           - 'SECURITY.md'

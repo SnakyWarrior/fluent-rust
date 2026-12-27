@@ -121,12 +121,14 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         }
         if nav_dirty && paint_sidebar(hwnd, dc, rc, ps.rcPaint) {
             EndPaint(hwnd, &ps);
+            sidebar::keep_moving(hwnd);
             return;
         }
         forget_frame();
         let (hz, pulse, copied) = present_ready(hwnd, dc, rc)
             .unwrap_or_else(|| render(hwnd, dc, rc, IsZoomed(hwnd) != 0, true));
         EndPaint(hwnd, &ps);
+        sidebar::keep_moving(hwnd);
         let moving = pulse || fx::FX.with_borrow(|f| f.moving());
         frame::set_animating(hwnd, hz, moving);
         if !moving {

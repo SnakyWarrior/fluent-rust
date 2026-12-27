@@ -60,14 +60,14 @@ pub(super) fn cal_metrics() -> CalMetrics {
         (m.clock_h, m.rem_y, m.note_y, m.total_h) = (DATE_H, m.rem_y + DATE_H, m.note_y + DATE_H, m.total_h + DATE_H);
     }
     if crate::fluent() && m.show_notifs {
-        (m.note_y, m.clock_h, m.rem_y) = (0, m.clock_h + NOTES_H, m.rem_y + NOTES_H); // Windows has them over the calendar
+        (m.show_notifs, m.total_h) = (false, m.total_h - NOTES_H); // Windows has them in a window over the calendar (`centre`)
     }
     m
 }
 
 pub(super) fn cal_clock_on() -> bool { cal_metrics().show_clock }
 pub(super) fn cal_reminders_on() -> bool { cal_metrics().show_rem }
-pub(super) fn cal_notifs_on() -> bool { cal_metrics().show_notifs }
+pub(super) fn cal_notifs_on() -> bool { cal_metrics().show_notifs || centre::on() }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ClockMode {

@@ -7,7 +7,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `actions/` | open, new, rename, paste (`pasted.rs`: select what came), properties and ZIP handling (`mod.rs`, submodules; `as_admin.rs` = a new item where only an administrator may write; `opening.rs` = what Enter and a double click open). |
 | `appchooser/` | the "Choose an app" window of "Open with…" (#667): search field, handlers + Start menu programs, "Browse…" last. |
 | `ask_delete.rs` | the question before files go to the Recycle Bin, switched by Windows' own setting (#1931). |
-| `batch_rename/` | Rename (F2, toolbar, menus): the name box on one item, a window for several (`mod.rs`, `dialog.rs`; pure: `layout.rs` where its parts are, `plan.rs` new names and conflicts, `steps.rs` order and swaps). |
+| `batch_rename/` | Rename (F2, toolbar, menus): the name box on one item, a window for several (`mod.rs`, `dialog.rs`; pure: `plan.rs` new names and conflicts, `steps.rs` order and swaps). |
 | `checksum.rs` | "SHA-256 checksum" of one file: progress, result and the comparison with the checksum on the clipboard, in one dialog of `winrust_common::ask` on its own thread. |
 | `clipcue.rs` | the cue on files waiting on the clipboard (#681): cut = dimmed icon, copy = outline. |
 | `desk/` | desktop icon layout, drag-and-drop and Wallpaper Engine host. |
@@ -15,7 +15,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `desk_icons.rs` | High-DPI desktop shell icon extraction (SHIL_LARGE / EXTRALARGE / JUMBO with GDI+ bicubic scaling) and translucent drag ghost bitmaps. |
 | `desk_metrics.rs` | Desktop icon metrics: the icon size, the grid cell and the label font, in DIP. |
 | `desktop/` | the desktop: icon options and its background menu. |
-| `details/` | the details pane on the right of the list (`mod.rs`, `snapshot.rs`, `layout.rs`, `paint.rs`, `window.rs`). |
+| `details/` | the details pane on the right of the list (`mod.rs`, `snapshot.rs`, `layout.rs`, `paint.rs`, `window.rs`; `picture.rs` = the grip that makes the picture higher). |
 | `edits.rs` | the subclassed edit boxes. |
 | `exact.rs` | std::fs for files whose name an ordinary path cannot say (`foo.`, `nul`): file jobs use it as `fs`; a row's file is `row_path`, never `dir.join(name)`. |
 | `explorer_pins.rs` | Windows Explorer's pinned Quick access folders, read from its `.automaticDestinations-ms` Jump List (`DestList` stream) so a first run can import them (#1109). |
@@ -33,7 +33,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `main_helpers.rs` | `namespace_target`, `bin_wanted`, `focus_is_text_input`, `toggle_fullscreen`. |
 | `main_tests.rs` | unit tests moved out of `main.rs`. |
 | `menu/` | WinRust menu drawing on top of native, keyboard-accessible popup menus. `motion.rs` = a menu opened from a command-bar button hangs centred under it and slides out and back; the bar's buttons still light up and show their tips meanwhile. `unfold.rs` = submenus open inside the menu (`style::expand`), `shell.rs` = the look of Shell menus, `pictures.rs` = the pictures of rows. |
-| `menus/` | the context menus and "open terminal here". `network.rs` = the command bar's "…" menu in Explorer's order and its network commands; `nav.rs` = the menus of the left pane, of every row and of its empty part (show This PC, Network). |
+| `menus/` | the context menus and "open terminal here". `network.rs` = the command bar's "…" menu in Explorer's order and its network commands; "Open with" lists the file's programs inside the menu (`openwith/list.rs`, filled when it opens; `openwith/packaged.rs` = Store apps' icons); `nav.rs` = the menus of the left pane, of every row and of its empty part (show This PC, Network). |
 | `navigate/` | going to folders, the address bar, tabs and drive names; `targets.rs` = names of the places and what is above each, `typed.rs` makes a full path of what is typed there (`..`, `Sub`, `shell:startup`). |
 | `newfile/` | "New" submenu: registry ShellNew file types with their icons, plus "Shortcut…" (`shortcut.rs`, #1888) and "New file type…". |
 | `openwith.rs` | "Open with…" (#667): Windows' picker when Explorer is the shell, else our own list of the file type's programs (`IAssocHandler`) and "Choose another app…". |
@@ -43,7 +43,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `power.rs` | The shut-down box behind Alt+F4 on the desktop (#189). |
 | `preview.rs` | A bigger picture next to the pointer while it rests on a picture or a video (#139). |
 | `progress/` | Windows 11 style file-operation progress dialog and `panel.rs`. |
-| `props/` | the Properties window (`mod.rs`, `window.rs`, `pages.rs`, `facts.rs`, `size.rs`, `link.rs`, `apply.rs`, `texts.rs`): General, Shortcut, Details. Security and sharing stay in Windows' sheet; what it cannot show falls back to that sheet. |
+| `props/` | the Properties window (`mod.rs`, `window.rs`, `pages.rs`, `facts.rs`, `size.rs`, `link.rs`, `apply.rs`, `texts.rs`), laid out by `winrust_common::kit::sheet`: General, Shortcut, Details, Tools (`disk.rs`), Sharing (`share.rs`), Security (`access.rs`, read only), Previous versions (`versions.rs`). Changing permissions stays in Windows' sheet; what it cannot show falls back to that sheet. |
 | `recycle/` | rust-explorer --bin: the Recycle Bin window (reads `$Recycle.Bin\<SID>\$I*`; `follow.rs`: the open window follows the bin). |
 | `rowicons.rs` | the icons of the file list: the general icon at once, a file's own read by background threads, the row drawn last first. |
 | `sh/` | Shell COM integration: file ops, portable/MTP, clipboard/thumbs, context menu, drag-and-drop (`mod.rs`, `portable.rs`, `fileop.rs`, `rename_sink.rs`, `clip.rs`, `later.rs` = pictures Windows is still making (OneDrive), `menu_util.rs`, `menu.rs`, `bg_menu.rs`, `drop_util.rs`, `drop.rs`, `tab_drop.rs`). |
@@ -57,6 +57,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `thumbq.rs` | which picture of a folder is made next: on-screen rows first, those more than a screenful away wait (pure, tested). |
 | `ui/` | window look and controls (`mod.rs`, `frame.rs`, `thumb_rename.rs`, `list_draw.rs`, `overlays.rs` = shortcut arrows and item check boxes (#2759), `groups.rs`, `columns.rs`, `column_drag.rs`, `fitted.rs` = the columns next to the names (off by default), `marquee.rs`, `list_proc.rs`, `list_bar.rs` = our scrollbar over the list's own, `tab_bar.rs`, `layout.rs`, `paint.rs`, `status.rs`, `tips.rs` = tips, above the buttons of the command bar, `chrome.rs`, `nav_pins.rs`, `drives.rs`, `nav_sections.rs` = the three folding sections of the left pane, `drive_tiles.rs`, `nav_layout.rs`, `nav_bar.rs` = the scrollbar of the left pane, `nav_paint.rs`, `nav_icons.rs` = the pane's coloured icons (off by default), `tests.rs`). `win11_quick.rs` = the folders used often and the places programs add to the left pane, read from Windows; `win11_tints.rs` = the accent part of each menu sign; `win11_side.rs` = the rows of the left pane, a drive's used space at the foot of its row. In the Windows 11 layout the spacing of rows is Windows' own "Compact view" (`UseCompactMode`). |
 | `undo/` | Ctrl+Z / Ctrl+Y undo and redo of file operations; `menu.rs` = their rows in the folder's menu. |
+| `svg.rs` | pictures of SVG files (`resvg`) for the views, the details pane, the hover preview and the desktop. |
 | `viewmode.rs` | the named views (extra large, large, medium, small icons, details) and their menu. |
 | `wall.rs` | desktop wallpaper painting. |
 | `wndproc.rs` | main window procedure (`proc`). |

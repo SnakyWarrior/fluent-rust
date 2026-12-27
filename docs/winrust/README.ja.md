@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
+<p align="center"><img src="logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
 
@@ -31,7 +33,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <b>日本語</b> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a></p>
 
-<p align="center"><img src="docs/screenshots/taskbar.webp" alt="ノーマル スタイルの WinRust デスクトップ。青とオレンジの壁紙の上に Rust Explorer と設定、下部のバーにアプリ アイコンと CPU、メモリを表示" width="100%"></p>
+<p align="center"><img src="../screenshots/taskbar.webp" alt="ノーマル スタイルの WinRust デスクトップ。青とオレンジの壁紙の上に Rust Explorer と設定、下部のバーにアプリ アイコンと CPU、メモリを表示" width="100%"></p>
 
 > [!WARNING]
 > **最初にお読みください。** WinRust は Windows 検索を無効にし、タスクバーを隠し、シェルとしてのエクスプローラーを無効にすることもできます。exe にはコード署名がないため、SmartScreen が警告を表示します。インストーラーは先に復元ポイントの作成を試みます (システムの保護が有効な場合のみ、24 時間に 1 回まで)。まず予備のマシンか VM で試してください。
@@ -78,12 +80,12 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/explorer.webp" alt="ノーマル スタイルの Rust Explorer。タブ、クイック アクセス、ドライブ、WinRustDemo フォルダーを表示"><br><sub><b>Rust Explorer</b> · タブ、クイック アクセス、整理されたプロジェクト フォルダー</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/task-manager.webp" alt="ノーマル スタイルの WinRust タスク マネージャーのパフォーマンス ページ。CPU グラフ、メモリ、ディスク、Ethernet、GPU を表示"><br><sub><b>タスク マネージャー</b> · CPU、メモリ、ディスク、Ethernet、GPU を表示するパフォーマンス ページ</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/explorer.webp" alt="ノーマル スタイルの Rust Explorer。タブ、クイック アクセス、ドライブ、WinRustDemo フォルダーを表示"><br><sub><b>Rust Explorer</b> · タブ、クイック アクセス、整理されたプロジェクト フォルダー</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/task-manager.webp" alt="ノーマル スタイルの WinRust タスク マネージャーのパフォーマンス ページ。CPU グラフ、メモリ、ディスク、Ethernet、GPU を表示"><br><sub><b>タスク マネージャー</b> · CPU、メモリ、ディスク、Ethernet、GPU を表示するパフォーマンス ページ</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="サイドバーとディスプレイ・システム概要カードを備えた WinRust 設定画面"><br><sub><b>設定</b> · サイドバーとディスプレイ・システム概要</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="全 13 スタイルのプレビューが並ぶ WinRust 設定の個人用設定ページ"><br><sub><b>個人用設定</b> · 13 のスタイル、好きな色、言語</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/settings.webp" alt="サイドバーとディスプレイ・システム概要カードを備えた WinRust 設定画面"><br><sub><b>設定</b> · サイドバーとディスプレイ・システム概要</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/personalization.webp" alt="全 13 スタイルのプレビューが並ぶ WinRust 設定の個人用設定ページ"><br><sub><b>個人用設定</b> · 13 のスタイル、好きな色、言語</sub></td>
 </tr>
 </table>
 
@@ -143,7 +145,7 @@ UAC が**別の管理者**のパスワードを求めた場合でも、ユーザ
 <summary><b>rust-search</b> · すべての NTFS ドライブを対象にしたファイル検索 (Alt+Space)</summary>
 <br>
 
-topbar があれば Win+R で実行モードが開きます: 履歴、フォルダー補完 (Tab)、Ctrl+Shift+Enter で管理者として実行。Win+S と Win+Q でも検索が開きます。ファイルの上に即答の行: 電卓 (`2+2*2`、Enter でコピー)、Windows のツールと設定を名前で、`kill <名前>` でプログラムを終了、MOD のコマンド。**MOD ストア** はスタートの一番上に固定されています (または `mods` と入力): WinRust MOD 言語で書かれたコミュニティ製の MOD (ホットキー、検索コマンド、タイマー、ウィンドウ / バッテリー / クリップボードへの反応、バーのウィジェット、テキスト展開。サンドボックスで動作し、権限はインストール前に表示)。確認・署名済みのものには **✓ モデレーター確認済み** が付きます ([自分で作る](mods/README.md))。結果から除外したいフォルダーは `%APPDATA%\WinRust\search-exclude.txt` に 1 行ずつ書きます (`D:\Builds`、ドライブ全体の `W:`、任意の場所の同名項目 `node_modules`)。次の検索から反映されます。ドライブのインデックス作成を止めるには、タスク スケジューラ (管理者) で `rs-search-<文字>` タスクを無効にします (再インストールや更新でも無効のまま保たれます)。ファイル内のテキスト検索: `text:phrase *.rs C:\folder` (拡張子とフォルダーは省略可、既定はユーザープロファイル)。プレーンテキスト、PDF、Office 文書を読み、最近変更したファイルから調べます。バックグラウンドのインデックス作成はありません。最初の検索はファイルを読むため数分かかることがあり (ウイルス対策が開くたびに検査します)、以降は数秒です。覚えた内容は `%LOCALAPPDATA%\rs-search\content.bin` に保存されます (数十万ファイルで数百 MB)。
+topbar があれば Win+R で実行モードが開きます: 履歴、フォルダー補完 (Tab)、Ctrl+Shift+Enter で管理者として実行。Win+S と Win+Q でも検索が開きます。ファイルの上に即答の行: 電卓 (`2+2*2`、Enter でコピー)、Windows のツールと設定を名前で、`kill <名前>` でプログラムを終了、MOD のコマンド。**MOD ストア** はスタートの一番上に固定されています (または `mods` と入力): WinRust MOD 言語で書かれたコミュニティ製の MOD (ホットキー、検索コマンド、タイマー、ウィンドウ / バッテリー / クリップボードへの反応、バーのウィジェット、テキスト展開。サンドボックスで動作し、権限はインストール前に表示)。確認・署名済みのものには **✓ モデレーター確認済み** が付きます ([自分で作る](../../mods/README.md))。結果から除外したいフォルダーは `%APPDATA%\WinRust\search-exclude.txt` に 1 行ずつ書きます (`D:\Builds`、ドライブ全体の `W:`、任意の場所の同名項目 `node_modules`)。次の検索から反映されます。ドライブのインデックス作成を止めるには、タスク スケジューラ (管理者) で `rs-search-<文字>` タスクを無効にします (再インストールや更新でも無効のまま保たれます)。ファイル内のテキスト検索: `text:phrase *.rs C:\folder` (拡張子とフォルダーは省略可、既定はユーザープロファイル)。プレーンテキスト、PDF、Office 文書を読み、最近変更したファイルから調べます。バックグラウンドのインデックス作成はありません。最初の検索はファイルを読むため数分かかることがあり (ウイルス対策が開くたびに検査します)、以降は数秒です。覚えた内容は `%LOCALAPPDATA%\rs-search\content.bin` に保存されます (数十万ファイルで数百 MB)。
 
 **Windows への変更:** Windows 検索サービスを無効にし、SearchHost.exe をブロックし、タスクバーの検索ボックスを隠します
 
@@ -163,7 +165,7 @@ topbar があれば Win+R で実行モードが開きます: 履歴、フォル�
 
 エクスプローラーなしでも通知がポップアップします。検索・タスク ビュー・歯車は非表示にでき、幅の広い検索ボックス、文字サイズ、タッチ キーボード ボタンもあります。新しいオプション: アプリを中央に配置、各モニターのバーにそのモニターのウィンドウだけを表示、複数ウィンドウはクリックでプレビュー、PrtSc で範囲を切り取り、Alt+Tab のホバー選択とストアのバナーをオフ。通知をクリックすると全文を表示し、ネットワーク一覧に VPN ボタンがあります。 v0.8.7 から: ウィンドウのドラッグ中にスナップ先を表示、Explorer なしでも Win+矢印、タスクビューボタンから仮想デスクトップ、アプリのジャンプリスト、アプリのボタンにドロップしたファイルをそのアプリで開く、クイック設定の VPN タイルと音量ミキサー、アイランドの日付からカレンダー、ロック・スリープ・シャットダウン前の確認、ごみ箱ボタンと GPU ウィジェット（任意）、トレイアイコンのサイズとアイコンの間隔。 Win+Shift+S でツールバーを表示: 範囲・ウィンドウ・全画面をスクリーンショットまたは動画で保存。Win+Shift+R で録画の開始と終了（PC の音声付き MP4、マイクも録音可能、保存先は `Videos\Screen Recordings`）。
 
-**Windows への変更:** 標準のタスクバーを隠します。**reshell** (ホットキー: Win+Ctrl+1/2/3 と Win+\` でデスクトップを切り替え (Win+1..9 はバーのアプリ ボタンを開く)、Win+D でデスクトップを表示、Win+I で設定、Win+E でファイル マネージャーを開く。バーが落ちた場合はタスクバーを復活させます)、**rs-du**、PowerShell プロファイル内のブロック (`zoxide`、`grep`=rg、`ll`=eza、`cat`=bat。存在しなければ何もしません) も一緒にインストールされます。**rust-settings** も入っている場合、**バーの設定** は WinRust 設定内の **Topbar** ページ (8 カード構成、ライブ プレビュー、バー メニュー編集、時計と音量アイコンの表示切り替え) を開きます。**rust-settings** がない場合、歯車 (またはバーの右クリック メニューの **バーの設定**) で左にセクションが並ぶ単体の設定ウィンドウが開きます: テーマと色 (スタイル、バーと WinRust ウィンドウの任意の色、バーの不透明度)、保存した外観 (自分の外観を保存して切り替え)、位置とサイズ (下/上/左/右の端、自動的に隠す、バー・アイコン・文字のサイズ)、バーのボタン (中央、または Windows 10 のように左端、スタートを左端の角に配置、表示するボタン)、ウィンドウと通知 (吸着、並べて表示、すべてのモニターにバー、Alt+Tab)、言語、リセット。変更はすぐに反映され、キーボード (矢印、Enter、Tab、Esc) でも操作できます。アプリのボタンはドラッグで並べ替えられます。さらに: スタートはスタート メニューのフォルダーごとにアプリをまとめます (ピン留めは上、ほかのアプリも一覧に残ります)。幅の広い検索欄を有効にすると、そこに直接入力でき、結果はその上に開きます。CPU とメモリのウィジェットを内蔵。追加モニターのバーごとに表示するトレイ アイコンを選べます。ウィンドウのドラッグ中に中クリックすると次のモニターへ移動します。再生中の曲をバーに表示するウィジェット [View Bar Spotify](plugins/view-bar-spotify/README.md) もインストールします（`viewbar` で開き、`viewbar off` で閉じます）。
+**Windows への変更:** 標準のタスクバーを隠します。**reshell** (ホットキー: Win+Ctrl+1/2/3 と Win+\` でデスクトップを切り替え (Win+1..9 はバーのアプリ ボタンを開く)、Win+D でデスクトップを表示、Win+I で設定、Win+E でファイル マネージャーを開く。バーが落ちた場合はタスクバーを復活させます)、**rs-du**、PowerShell プロファイル内のブロック (`zoxide`、`grep`=rg、`ll`=eza、`cat`=bat。存在しなければ何もしません) も一緒にインストールされます。**rust-settings** も入っている場合、**バーの設定** は WinRust 設定内の **Topbar** ページ (8 カード構成、ライブ プレビュー、バー メニュー編集、時計と音量アイコンの表示切り替え) を開きます。**rust-settings** がない場合、歯車 (またはバーの右クリック メニューの **バーの設定**) で左にセクションが並ぶ単体の設定ウィンドウが開きます: テーマと色 (スタイル、バーと WinRust ウィンドウの任意の色、バーの不透明度)、保存した外観 (自分の外観を保存して切り替え)、位置とサイズ (下/上/左/右の端、自動的に隠す、バー・アイコン・文字のサイズ)、バーのボタン (中央、または Windows 10 のように左端、スタートを左端の角に配置、表示するボタン)、ウィンドウと通知 (吸着、並べて表示、すべてのモニターにバー、Alt+Tab)、言語、リセット。変更はすぐに反映され、キーボード (矢印、Enter、Tab、Esc) でも操作できます。アプリのボタンはドラッグで並べ替えられます。さらに: スタートはスタート メニューのフォルダーごとにアプリをまとめます (ピン留めは上、ほかのアプリも一覧に残ります)。幅の広い検索欄を有効にすると、そこに直接入力でき、結果はその上に開きます。CPU とメモリのウィジェットを内蔵。追加モニターのバーごとに表示するトレイ アイコンを選べます。ウィンドウのドラッグ中に中クリックすると次のモニターへ移動します。再生中の曲をバーに表示するウィジェット [View Bar Spotify](../../plugins/view-bar-spotify/README.md) もインストールします（`viewbar` で開き、`viewbar off` で閉じます）。
 
 </details>
 
@@ -263,27 +265,27 @@ WinRust のデスクトップの空白部分を右クリックして **アイコ
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="ノーマル"><br><b>ノーマル</b><br><sub>Windows 11 の青、バーは下部</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="ターミナル"><br><b>ターミナル</b><br><sub>黒地に緑、Consolas、角は四角</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="フローティング ドック"><br><b>フローティング ドック</b><br><sub>中央の丸いバー。最大化したウィンドウは画面全体を使い、ドックはその上から退避して、下端に触れると戻ります</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/normal.webp" alt="ノーマル"><br><b>ノーマル</b><br><sub>Windows 11 の青、バーは下部</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/terminal.webp" alt="ターミナル"><br><b>ターミナル</b><br><sub>黒地に緑、Consolas、角は四角</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/dock.webp" alt="フローティング ドック"><br><b>フローティング ドック</b><br><sub>中央の丸いバー。最大化したウィンドウは画面全体を使い、ドックはその上から退避して、下端に触れると戻ります</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="タイリング"><br><b>タイリング</b><br><sub>上部の細いバー、琥珀色のアクセント、角はノーマルと同じく丸め。「ウィンドウを並べて表示」で開いているウィンドウを並べます</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="白い道"><br><b>白い道</b><br><sub>象牙色に金: バー、そのパネル、rust-settings の背後に、淡いローポリの三角形 (一部は金色の線)</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="ルビー"><br><b>ルビー</b><br><sub>深いガーネットに明るいルビーのアクセント: バーとそのパネルの背後に、上から下へのなめらかなグラデーションとやわらかな光沢</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/tiling.webp" alt="タイリング"><br><b>タイリング</b><br><sub>上部の細いバー、琥珀色のアクセント、角はノーマルと同じく丸め。「ウィンドウを並べて表示」で開いているウィンドウを並べます</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/road.webp" alt="白い道"><br><b>白い道</b><br><sub>象牙色に金: バー、そのパネル、rust-settings の背後に、淡いローポリの三角形 (一部は金色の線)</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/ruby.webp" alt="ルビー"><br><b>ルビー</b><br><sub>深いガーネットに明るいルビーのアクセント: バーとそのパネルの背後に、上から下へのなめらかなグラデーションとやわらかな光沢</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>クラシックなグレーに濃紺のアクセント、角は直角、Tahoma。バーとエクスプローラーは立体的な枠</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Aero 風のガラスのような青、白い文字</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 ライト"><br><b>Windows 11 ライト</b><br><sub>Windows 11 の明るいグレーに青のアクセント</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>クラシックなグレーに濃紺のアクセント、角は直角、Tahoma。バーとエクスプローラーは立体的な枠</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Aero 風のガラスのような青、白い文字</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-light.webp" alt="Windows 11 ライト"><br><b>Windows 11 ライト</b><br><sub>Windows 11 の明るいグレーに青のアクセント</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 ダーク"><br><b>Windows 11 ダーク</b><br><sub>Windows 11 の暗いグレーに水色のアクセント</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>GPU で描画する Liquid Glass ドックとパネル。ガラス効果はオフにできます</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="さくら"><br><b>さくら</b><br><sub>ピンクから薄紫へ移る淡いグラデーション</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-dark.webp" alt="Windows 11 ダーク"><br><b>Windows 11 ダーク</b><br><sub>Windows 11 の暗いグレーに水色のアクセント</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>GPU で描画する Liquid Glass ドックとパネル。ガラス効果はオフにできます</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/sakura.webp" alt="さくら"><br><b>さくら</b><br><sub>ピンクから薄紫へ移る淡いグラデーション</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="ラグーン"><br><b>ラグーン</b><br><sub>緑から青へ移る深い青緑のグラデーション</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/lagoon.webp" alt="ラグーン"><br><b>ラグーン</b><br><sub>緑から青へ移る深い青緑のグラデーション</sub></td>
 </tr>
 </table>
 
@@ -294,9 +296,9 @@ WinRust のデスクトップの空白部分を右クリックして **アイコ
 
 選択内容は `%ProgramData%\WinRust\style.txt` に保存されます。
 
-ティール色のフローティングドックは、[Mist Teal](assets/themes/mist-teal.txt) の 2 行を `%ProgramData%\WinRust\themes.txt` (UTF-8) に追記し、**バーの設定 → 保存した外観** から **Mist Teal Light** または **Mist Teal Dark** を選びます。
+ティール色のフローティングドックは、[Mist Teal](../../assets/themes/mist-teal.txt) の 2 行を `%ProgramData%\WinRust\themes.txt` (UTF-8) に追記し、**バーの設定 → 保存した外観** から **Mist Teal Light** または **Mist Teal Dark** を選びます。
 
-[Resource colors](assets/themes/resource-colors.txt) には、同じ方法で追加できる外観がさらに 10 個あります。**Resource Blue**、**Purple**、**Green**、**Amber**、**Red** の各色に Light と Dark があり、CPU、メモリ、ディスク、ネットワーク、GPU に 1 色ずつ対応します。色が変わるのはバー、ファイル マネージャー、検索と、メモ帳や電卓などのツールです。タスク マネージャーは独自の色のままです。自分の外観を作るには、1 行をコピーして名前と `RRGGBB` の値を変えます。
+[Resource colors](../../assets/themes/resource-colors.txt) には、同じ方法で追加できる外観がさらに 10 個あります。**Resource Blue**、**Purple**、**Green**、**Amber**、**Red** の各色に Light と Dark があり、CPU、メモリ、ディスク、ネットワーク、GPU に 1 色ずつ対応します。色が変わるのはバー、ファイル マネージャー、検索と、メモ帳や電卓などのツールです。タスク マネージャーは独自の色のままです。自分の外観を作るには、1 行をコピーして名前と `RRGGBB` の値を変えます。
 
 外観を Windows に合わせるには、**バーの設定 → 保存した外観 → Windows に合わせる** で **Light** と **Dark** の外観を選びます。WinRust は Windows の**アプリ** モードに従います。固定の外観に戻すかテーマを直接選ぶと自動切り替えは解除されます。
 
@@ -310,7 +312,7 @@ WinRust のデスクトップの空白部分を右クリックして **アイコ
 
 1 台のマシン (Windows 11 IoT Enterprise 10.0.26300、RTX 4060 Laptop、NTFS) での単発の測定です。実験室の数値ではなく、桁の目安として見てください。
 
-<p align="center"><img src="docs/screenshots/benchmark.ja.webp" alt="WinRust のベンチマーク グラフ: ファイル検索 185×、ZIP 圧縮 64×、シェル メモリ 8 分の 1、フォルダー ウィンドウ 7× 高速" width="100%"></p>
+<p align="center"><img src="../screenshots/benchmark.ja.webp" alt="WinRust のベンチマーク グラフ: ファイル検索 185×、ZIP 圧縮 64×、シェル メモリ 8 分の 1、フォルダー ウィンドウ 7× 高速" width="100%"></p>
 
 | 項目 | Windows | WinRust | 差 |
 |---|---:|---:|---:|
@@ -469,7 +471,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 | `build-plugins.ps1` | プラグインのみ → `payload\` (インストーラーは再ビルドしない) |
 | `update-plugin.ps1 <plugin>` | インストーラーを再ビルドせずに、インストール済みのプラグイン 1 つを再ビルドして再インストール (UAC で管理者権限を要求) |
 | `user-mode.ps1`、`dev-update.ps1` | 開発者モード: topbar、rust-explorer、rs-shell、reshell を Explorer の上で `%LOCALAPPDATA%` から実行し、管理者権限なしで入れ替え |
-| `check.ps1` | 3 つのプロジェクトの clippy とテスト。コーディング エージェント向けのメモは [AGENTS.md](AGENTS.md) |
+| `check.ps1` | 3 つのプロジェクトの clippy とテスト。コーディング エージェント向けのメモは [AGENTS.md](../../AGENTS.md) |
 | `bench.ps1` | 検索とタスク マネージャーのベンチマーク |
 | `publish.ps1`、`release.ps1` | コミットと push。`WinRust.exe` 付きの GitHub リリース |
 
@@ -493,7 +495,7 @@ plugin-launcher autoupdate               (今すぐ 1 回の更新確認: WinRus
 
 ### ネイティブ デスクトップとの互換性
 
-Windows エクスプローラーのデスクトップを必要とする壁紙エンジンやデスクトップ整理ツール向けに、オプトインの [ネイティブ デスクトップ モード](docs/native-desktop.md) があります。WinRust のタスクバーとツールはそのままに、デスクトップのアイコンとメニューは Windows が管理します。
+Windows エクスプローラーのデスクトップを必要とする壁紙エンジンやデスクトップ整理ツール向けに、オプトインの [ネイティブ デスクトップ モード](../native-desktop.md) があります。WinRust のタスクバーとツールはそのままに、デスクトップのアイコンとメニューは Windows が管理します。
 
 ### プラグインの追加
 
@@ -504,11 +506,11 @@ Windows エクスプローラーのデスクトップを必要とする壁紙エ
 
 ## ライセンス
 
-[MIT](LICENSE-MIT) または [Apache-2.0](LICENSE-APACHE) のいずれかを選択できます。
+[MIT](../../LICENSE-MIT) または [Apache-2.0](../../LICENSE-APACHE) のいずれかを選択できます。
 
 ---
 
 <p align="center">
-  <img src="assets/logo.svg" alt="" width="42"><br>
+  <img src="logo.svg" alt="" width="42"><br>
   <sub>Rust 製 · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">バグを報告</a> · WinRust が役に立ったらスターを</sub>
 </p>

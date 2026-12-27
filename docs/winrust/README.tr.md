@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
+<p align="center"><img src="logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
 
@@ -31,7 +33,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.ja.md">日本語</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <b>Türkçe</b> · <a href="README.de.md">Deutsch</a></p>
 
-<p align="center"><img src="docs/screenshots/taskbar.webp" alt="Normal stilinde WinRust masaüstü. Mavi ve turuncu duvar kâğıdının üzerinde Rust Explorer ve Ayarlar, altta uygulama simgelerini, işlemciyi ve belleği gösteren çubuk" width="100%"></p>
+<p align="center"><img src="../screenshots/taskbar.webp" alt="Normal stilinde WinRust masaüstü. Mavi ve turuncu duvar kâğıdının üzerinde Rust Explorer ve Ayarlar, altta uygulama simgelerini, işlemciyi ve belleği gösteren çubuk" width="100%"></p>
 
 > [!WARNING]
 > **Başlamadan önce okuyun.** WinRust, Windows Search hizmetini devre dışı bırakır, görev çubuğunu gizler ve Explorer’ın Windows kabuğu olarak çalışmasını durdurabilir. Çalıştırılabilir dosyada kod imzası bulunmadığından SmartScreen uyarı verir. Kurulum programı önce bir geri yükleme noktası oluşturmaya çalışır. Windows bunu yalnızca Sistem Koruması açıksa ve 24 saatte en fazla bir kez yapar. Bu nedenle WinRust’ı önce yedek bir bilgisayarda veya sanal makinede deneyin.
@@ -39,7 +41,7 @@
 > Yalnızca [GitHub sürümlerinden](https://github.com/HuhDept/WinRust/releases) indirin. `winrust.com` bize ait değil.
 
 > [!IMPORTANT]
-> **Yapay zekâ eğitimi hakkında.** Anthropic’in WinRust’ı veya ürettiğimiz herhangi bir içeriği model eğitiminde kullanmasına izin vermiyoruz. Bu kapsamda kod, belgeler, sorun kayıtları, çekme istekleri ve yorumlar da yer alır. [Açıklamanın tamamını okuyun](ANTHROPIC-AI-TRAINING-REFUSAL.md).
+> **Yapay zekâ eğitimi hakkında.** Anthropic’in WinRust’ı veya ürettiğimiz herhangi bir içeriği model eğitiminde kullanmasına izin vermiyoruz. Bu kapsamda kod, belgeler, sorun kayıtları, çekme istekleri ve yorumlar da yer alır. [Açıklamanın tamamını okuyun](../../ANTHROPIC-AI-TRAINING-REFUSAL.md).
 
 <details>
 <summary><b>İçindekiler</b></summary>
@@ -76,12 +78,12 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/explorer.webp" alt="Rust Explorer — Sekmeler, Hızlı Erişim, sürücüler ve WinRustDemo proje klasörü"><br><sub><b>Rust Explorer</b> · Sekmeler, Hızlı Erişim, sürücüler ve WinRustDemo proje klasörü</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/task-manager.webp" alt="Görev Yöneticisi — Performans sayfasında işlemci grafiği, bellek, diskler, Ethernet ve GPU"><br><sub><b>Görev Yöneticisi</b> · Performans sayfasında işlemci grafiği, bellek, diskler, Ethernet ve GPU</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/explorer.webp" alt="Rust Explorer — Sekmeler, Hızlı Erişim, sürücüler ve WinRustDemo proje klasörü"><br><sub><b>Rust Explorer</b> · Sekmeler, Hızlı Erişim, sürücüler ve WinRustDemo proje klasörü</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/task-manager.webp" alt="Görev Yöneticisi — Performans sayfasında işlemci grafiği, bellek, diskler, Ethernet ve GPU"><br><sub><b>Görev Yöneticisi</b> · Performans sayfasında işlemci grafiği, bellek, diskler, Ethernet ve GPU</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="WinRust Ayarları — kenar çubuğu ve Ekran ve Sistem genel görünümü"><br><sub><b>Ayarlar</b> · Ekran, ses, güç, depolama ve ağ seçenekleri</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="WinRust Ayarları’nın 13 stilin önizlemelerini gösteren Kişiselleştirme sayfası"><br><sub><b>Kişiselleştirme</b> · 13 stilin tamamı, kendi renkleriniz ve dil seçimi</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/settings.webp" alt="WinRust Ayarları — kenar çubuğu ve Ekran ve Sistem genel görünümü"><br><sub><b>Ayarlar</b> · Ekran, ses, güç, depolama ve ağ seçenekleri</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/personalization.webp" alt="WinRust Ayarları’nın 13 stilin önizlemelerini gösteren Kişiselleştirme sayfası"><br><sub><b>Kişiselleştirme</b> · 13 stilin tamamı, kendi renkleriniz ve dil seçimi</sub></td>
 </tr>
 </table>
 
@@ -147,7 +149,7 @@ Alt+Boşluk ile tüm NTFS sürücülerinde dosya arayın. topbar kuruluysa Win+R
 
 Dosya sonuçlarının üzerinde hesap makinesi (`2+2*2` yazın, Enter ile sonucu kopyalayın), ada göre Windows araçları ve ayarları, program sonlandırma (`kill <name>`) ve mod komutları görünür.
 
-**Mod mağazası** Başlat’ın üst kısmına sabitlenmiştir. `mods` yazarak da açabilirsiniz. Topluluğun WinRust mod dilinde hazırladığı modlar kısayollar, arama komutları, zamanlayıcılar, pencere, pil veya pano değişikliklerine verilen tepkiler, çubuk araçları ve metin kısaltmalarını genişletme işlevleri sunar. Modlar yalıtılmış ortamda çalışır. İzinler kurulumdan önce gösterilir. İncelenip imzalanan modlar **✓ Moderatör tarafından kontrol edildi** etiketi taşır. [Kendi modunuzu oluşturun](mods/README.md).
+**Mod mağazası** Başlat’ın üst kısmına sabitlenmiştir. `mods` yazarak da açabilirsiniz. Topluluğun WinRust mod dilinde hazırladığı modlar kısayollar, arama komutları, zamanlayıcılar, pencere, pil veya pano değişikliklerine verilen tepkiler, çubuk araçları ve metin kısaltmalarını genişletme işlevleri sunar. Modlar yalıtılmış ortamda çalışır. İzinler kurulumdan önce gösterilir. İncelenip imzalanan modlar **✓ Moderatör tarafından kontrol edildi** etiketi taşır. [Kendi modunuzu oluşturun](../../mods/README.md).
 
 - Sonuçlardan çıkarmak istediğiniz konumları `%APPDATA%\WinRust\search-exclude.txt` dosyasına satır başına bir tane yazın. `D:\Builds` klasörü ve içeriğini, `W:` tüm sürücüyü, `node_modules` ise her konumda bu adı taşıyan dosya ve klasörleri dışlar. Değişiklik bir sonraki aramada geçerlidir.
 - Bir sürücünün dizine eklenmesini durdurmak için Görev Zamanlayıcı’yı yönetici olarak açıp `rs-search-<letter>` görevini devre dışı bırakın. Güncelleme ve yeniden kurulum bu tercihi korur.
@@ -201,7 +203,7 @@ Windows 11 tarzı çubukta pencereler, saat, ses düzeyi ve menüler bulunur. Ex
 
 Değişiklikler hemen uygulanır. Ok tuşları, Enter, Tab ve Esc kullanılabilir. Uygulama düğmelerini sürükleyerek sıralayabilirsiniz. Başlat, uygulamaları Başlat menüsündeki klasörlerine göre gruplar. Sabitlenenler üstte, diğerleri listede kalır. Geniş arama alanına doğrudan yazabilirsiniz. Sonuçlar alanın üzerinde açılır. İşlemci ve bellek göstergeleri yerleşiktir. Her ek monitörün çubuğunda kendi bildirim simgeleri gösterilebilir. Bir pencereyi sürüklerken farenin orta tuşuna basarsanız pencere sonraki monitöre taşınır.
 
-Ayrıca çubukta çalan parçayı gösteren [View Bar Spotify](plugins/view-bar-spotify/README.md) aracını da kurar (`viewbar` açar, `viewbar off` kapatır).
+Ayrıca çubukta çalan parçayı gösteren [View Bar Spotify](../../plugins/view-bar-spotify/README.md) aracını da kurar (`viewbar` açar, `viewbar off` kapatır).
 
 ### rust-explorer
 
@@ -278,27 +280,27 @@ Kaldırma işlemi değişikliklerden önce kaydedilen ayarları geri yükler. `p
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>Windows 11 mavisi ve ekranın altında görev çubuğu</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>Siyah üzerine yeşil yazı, Consolas yazı tipi ve köşeli hatlar</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="Floating dock"><br><b>Floating dock</b><br><sub>Ortada, uçları yuvarlatılmış bir çubuk. Pencereler büyütüldüğünde tüm ekranı kaplar. Çubuk kayarak gizlenir ve imleci alt kenara getirdiğinizde geri gelir.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>Windows 11 mavisi ve ekranın altında görev çubuğu</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>Siyah üzerine yeşil yazı, Consolas yazı tipi ve köşeli hatlar</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/dock.webp" alt="Floating dock"><br><b>Floating dock</b><br><sub>Ortada, uçları yuvarlatılmış bir çubuk. Pencereler büyütüldüğünde tüm ekranı kaplar. Çubuk kayarak gizlenir ve imleci alt kenara getirdiğinizde geri gelir.</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="Tiling"><br><b>Tiling</b><br><sub>Üstte ince çubuk, kehribar vurgular ve Normal stilindeki yuvarlatılmış köşeler. “Pencereleri döşe” açık pencereleri yan yana dizer.</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="White road"><br><b>White road</b><br><sub>Açık fildişi ve altın tonları. Çubuğun, panellerin ve rust-settings’in arka planında bazı kenarları altın çizgili, soluk üçgen desenleri bulunur.</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="Ruby"><br><b>Ruby</b><br><sub>Koyu lal ve parlak yakut tonları. Çubuk ve panellerin arkasında yukarıdan aşağıya hafif parlak, yumuşak bir renk geçişi vardır.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/tiling.webp" alt="Tiling"><br><b>Tiling</b><br><sub>Üstte ince çubuk, kehribar vurgular ve Normal stilindeki yuvarlatılmış köşeler. “Pencereleri döşe” açık pencereleri yan yana dizer.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/road.webp" alt="White road"><br><b>White road</b><br><sub>Açık fildişi ve altın tonları. Çubuğun, panellerin ve rust-settings’in arka planında bazı kenarları altın çizgili, soluk üçgen desenleri bulunur.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/ruby.webp" alt="Ruby"><br><b>Ruby</b><br><sub>Koyu lal ve parlak yakut tonları. Çubuk ve panellerin arkasında yukarıdan aşağıya hafif parlak, yumuşak bir renk geçişi vardır.</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Klasik gri, lacivert vurgular, köşeli hatlar ve Tahoma yazı tipi. Çubuk ve Gezgin’de üç boyutlu kabartma kenarlar.</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Aero benzeri cam efektli mavi ve beyaz yazı</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 Light"><br><b>Windows 11 Light</b><br><sub>Windows 11’in açık gri tonları ve mavi vurgular</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Klasik gri, lacivert vurgular, köşeli hatlar ve Tahoma yazı tipi. Çubuk ve Gezgin’de üç boyutlu kabartma kenarlar.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Aero benzeri cam efektli mavi ve beyaz yazı</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-light.webp" alt="Windows 11 Light"><br><b>Windows 11 Light</b><br><sub>Windows 11’in açık gri tonları ve mavi vurgular</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 Dark"><br><b>Windows 11 Dark</b><br><sub>Windows 11’in koyu gri tonları ve açık mavi vurgular</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA, <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>GPU ile çizilen Liquid Glass efektli çubuk ve paneller. Cam efekti kapatılabilir.</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="Sakura"><br><b>Sakura</b><br><sub>Pembeden lilaya yumuşak geçişli soluk pembe</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-dark.webp" alt="Windows 11 Dark"><br><b>Windows 11 Dark</b><br><sub>Windows 11’in koyu gri tonları ve açık mavi vurgular</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA, <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>GPU ile çizilen Liquid Glass efektli çubuk ve paneller. Cam efekti kapatılabilir.</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/sakura.webp" alt="Sakura"><br><b>Sakura</b><br><sub>Pembeden lilaya yumuşak geçişli soluk pembe</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="Lagün"><br><b>Lagün</b><br><sub>Yeşilden maviye geçişli koyu turkuaz</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/lagoon.webp" alt="Lagün"><br><b>Lagün</b><br><sub>Yeşilden maviye geçişli koyu turkuaz</sub></td>
 </tr>
 </table>
 
@@ -313,9 +315,9 @@ Görünümün Windows ile birlikte değişmesi için **Kayıtlı görünümler �
 
 Stil seçimi `%ProgramData%\WinRust\style.txt` dosyasına kaydedilir.
 
-Turkuaz tonlarında yüzen bir çubuk için [Mist Teal](assets/themes/mist-teal.txt) dosyasındaki iki satırı UTF-8 biçimindeki `%ProgramData%\WinRust\themes.txt` dosyasının sonuna ekleyin. **Çubuk ayarları → Kayıtlı görünümler** bölümünden **Mist Teal Light** veya **Mist Teal Dark** seçin.
+Turkuaz tonlarında yüzen bir çubuk için [Mist Teal](../../assets/themes/mist-teal.txt) dosyasındaki iki satırı UTF-8 biçimindeki `%ProgramData%\WinRust\themes.txt` dosyasının sonuna ekleyin. **Çubuk ayarları → Kayıtlı görünümler** bölümünden **Mist Teal Light** veya **Mist Teal Dark** seçin.
 
-[Resource colors](assets/themes/resource-colors.txt) aynı şekilde eklenen on görünüm daha sunar: **Resource Blue**, **Purple**, **Green**, **Amber** ve **Red**, her biri Light ve Dark olarak. Bilgisayarın her kaynağı için bir renk vardır: işlemci, bellek, disk, ağ ve GPU. Çubuğu, dosya yöneticisini, aramayı ve Not Defteri ile Hesap Makinesi gibi araçları renklendirirler; Görev Yöneticisi kendi renklerini korur. Kendi görünümünüz için bir satırı kopyalayıp adını ve `RRGGBB` değerlerini değiştirin.
+[Resource colors](../../assets/themes/resource-colors.txt) aynı şekilde eklenen on görünüm daha sunar: **Resource Blue**, **Purple**, **Green**, **Amber** ve **Red**, her biri Light ve Dark olarak. Bilgisayarın her kaynağı için bir renk vardır: işlemci, bellek, disk, ağ ve GPU. Çubuğu, dosya yöneticisini, aramayı ve Not Defteri ile Hesap Makinesi gibi araçları renklendirirler; Görev Yöneticisi kendi renklerini korur. Kendi görünümünüz için bir satırı kopyalayıp adını ve `RRGGBB` değerlerini değiştirin.
 
 Alt+Tab ve görev çubuğu pencere önizlemelerinin kenarlarını yarı saydam yapmak için çubuk ayarlarının saydamlık bölümünde **Saydam önizleme arka planı** seçeneğini açın. Pencere kartları, başlıklar ve canlı küçük resimler opak kalır. Bu seçenek varsayılan olarak kapalıdır ve **Çubuk opaklığı** ayarından bağımsızdır.
 
@@ -325,7 +327,7 @@ Alt+Tab ve görev çubuğu pencere önizlemelerinin kenarlarını yarı saydam y
 
 Ölçümler tek bir bilgisayarda (Windows 11 IoT Enterprise 10.0.26300, RTX 4060 Laptop, NTFS) yapıldı. Sonuçlar performans farkının yaklaşık büyüklüğünü gösterir. Kontrollü laboratuvar ölçümleri değildir.
 
-![Projenin karşılaştırma grafiği. Dosya aramada 185 kat, ZIP oluşturmada 64 kat, klasör açmada 7 kat hız ve yaklaşık sekizde bir kabuk belleği kullanımı.](docs/screenshots/benchmark.webp)
+![Projenin karşılaştırma grafiği. Dosya aramada 185 kat, ZIP oluşturmada 64 kat, klasör açmada 7 kat hız ve yaklaşık sekizde bir kabuk belleği kullanımı.](../screenshots/benchmark.webp)
 
 | Ölçüm | Windows | WinRust | Fark |
 |---|---:|---:|---:|
@@ -493,7 +495,7 @@ Tüm eklentileri içeren `target\release\plugin-launcher.exe` oluşturulur. Test
 | `build-plugins.ps1` | Yalnızca eklentileri derleyip `payload\` dizinine yerleştirir. Kurulum programını yeniden derlemez. |
 | `update-plugin.ps1 <plugin>` | Kurulum programını yeniden derlemeden kurulu bir eklentiyi derleyip yeniden kurar. UAC üzerinden yönetici yetkisi ister. |
 | `user-mode.ps1`, `dev-update.ps1` | Geliştirici modunda topbar, rust-explorer, rs-shell ve reshell’i Explorer açıkken `%LOCALAPPDATA%` üzerinden çalıştırır. Yönetici yetkisi olmadan değiştirmenizi sağlar. |
-| `check.ps1` | Üç projenin de Clippy denetimlerini ve testlerini çalıştırır. Kodlama ajanlarına yönelik notlar [AGENTS.md](AGENTS.md) dosyasındadır. |
+| `check.ps1` | Üç projenin de Clippy denetimlerini ve testlerini çalıştırır. Kodlama ajanlarına yönelik notlar [AGENTS.md](../../AGENTS.md) dosyasındadır. |
 | `bench.ps1` | Arama ve Görev Yöneticisi performansını ölçer. |
 | `publish.ps1`, `release.ps1` | Değişiklikleri kaydedip uzak depoya gönderir ve `WinRust.exe` içeren GitHub sürümünü yayımlar. |
 
@@ -526,7 +528,7 @@ Aynı komutta verilen eklentiler tablo sırasıyla kurulur (önce topbar, sonra 
 
 ### Windows masaüstüyle uyumluluk
 
-Windows Gezgini’nin masaüstüne ihtiyaç duyan duvar kâğıdı uygulamaları ve masaüstü düzenleyicileri için [Windows masaüstü modu](docs/native-desktop.md) isteğe bağlı olarak açılabilir. WinRust görev çubuğu ve araçları çalışmaya devam ederken masaüstü simgelerini ve menülerini Windows yönetir.
+Windows Gezgini’nin masaüstüne ihtiyaç duyan duvar kâğıdı uygulamaları ve masaüstü düzenleyicileri için [Windows masaüstü modu](../native-desktop.md) isteğe bağlı olarak açılabilir. WinRust görev çubuğu ve araçları çalışmaya devam ederken masaüstü simgelerini ve menülerini Windows yönetir.
 
 ### Eklenti ekleme
 
@@ -537,11 +539,11 @@ Windows Gezgini’nin masaüstüne ihtiyaç duyan duvar kâğıdı uygulamaları
 
 ## WinRust Mağazası
 
-WinRust proje verilerini saklamaz. Her proje kendi `winrust.toml` dosyasını, medya içeriklerini ve indirilebilir dosyalarını sağlar. WinRust yalnızca onaylanmış projelerin dizinini ve dosya özetlerini tutar. Onaylar belirli bir Git kaydına (commit) ve görselleri de kapsayan SHA-256 özetine bağlanır. Kurulum her zaman kullanıcı hesabı düzeyinde, yönetici yetkisi olmadan yapılır. [Teknik belirtime](docs/store.md) ve [örnek bildirim dosyasına](docs/examples/winrust.toml) bakabilirsiniz.
+WinRust proje verilerini saklamaz. Her proje kendi `winrust.toml` dosyasını, medya içeriklerini ve indirilebilir dosyalarını sağlar. WinRust yalnızca onaylanmış projelerin dizinini ve dosya özetlerini tutar. Onaylar belirli bir Git kaydına (commit) ve görselleri de kapsayan SHA-256 özetine bağlanır. Kurulum her zaman kullanıcı hesabı düzeyinde, yönetici yetkisi olmadan yapılır. [Teknik belirtime](../store.md) ve [örnek bildirim dosyasına](../examples/winrust.toml) bakabilirsiniz.
 
 ## Lisans
 
-Seçiminize göre [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisansı geçerlidir.
+Seçiminize göre [MIT](../../LICENSE-MIT) veya [Apache-2.0](../../LICENSE-APACHE) lisansı geçerlidir.
 
 ---
 

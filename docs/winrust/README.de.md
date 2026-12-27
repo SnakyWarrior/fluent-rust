@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
+<p align="center"><img src="logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
 
@@ -31,7 +33,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.ja.md">日本語</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a> · <b>Deutsch</b></p>
 
-<p align="center"><img src="docs/screenshots/taskbar.webp" alt="WinRust-Desktop im Stil Normal: Rust Explorer und Einstellungen über einer blau-orangen Tapete, unten die Leiste mit App-Symbolen, CPU und Speicher" width="100%"></p>
+<p align="center"><img src="../screenshots/taskbar.webp" alt="WinRust-Desktop im Stil Normal: Rust Explorer und Einstellungen über einer blau-orangen Tapete, unten die Leiste mit App-Symbolen, CPU und Speicher" width="100%"></p>
 
 > [!WARNING]
 > **Bitte zuerst lesen.** WinRust schaltet die Windows-Suche ab, blendet die Taskleiste aus und kann den Explorer als Shell abschalten. Die exe ist nicht code-signiert, daher warnt SmartScreen. Das Installationsprogramm versucht zuerst, einen Wiederherstellungspunkt anzulegen (Windows legt ihn nur bei aktivem Systemschutz an, höchstens einmal in 24 Stunden) – probieren Sie WinRust daher zuerst auf einem Ersatzrechner oder in einer VM.
@@ -39,7 +41,7 @@
 > Laden Sie WinRust nur von [GitHub Releases](https://github.com/HuhDept/WinRust/releases) herunter; `winrust.com` gehört nicht zu uns.
 
 > [!IMPORTANT]
-> **Hinweis zum KI-Training.** Wir erlauben Anthropic nicht, WinRust oder irgendetwas von uns zu trainieren. Das umfasst Code, Dokumentation, Issues, Pull Requests und Kommentare. Den vollständigen Text finden Sie in [ANTHROPIC-AI-TRAINING-REFUSAL.md](ANTHROPIC-AI-TRAINING-REFUSAL.md).
+> **Hinweis zum KI-Training.** Wir erlauben Anthropic nicht, WinRust oder irgendetwas von uns zu trainieren. Das umfasst Code, Dokumentation, Issues, Pull Requests und Kommentare. Den vollständigen Text finden Sie in [ANTHROPIC-AI-TRAINING-REFUSAL.md](../../ANTHROPIC-AI-TRAINING-REFUSAL.md).
 
 <details>
 <summary><b>Inhaltsverzeichnis</b></summary>
@@ -82,12 +84,12 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/explorer.webp" alt="Rust Explorer im Design Normal mit Tabs, Schnellzugriff, Laufwerken und dem Ordner WinRustDemo"><br><sub><b>Rust Explorer</b> · Tabs, Schnellzugriff und ein aufgeräumter Projektordner</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/task-manager.webp" alt="WinRust Task-Manager, Seite Leistung, mit CPU-Diagramm, Speicher, Laufwerken, Ethernet und GPU im Design Normal"><br><sub><b>Task-Manager</b> · Seite Leistung mit CPU, Speicher, Laufwerken, Ethernet und GPU</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/explorer.webp" alt="Rust Explorer im Design Normal mit Tabs, Schnellzugriff, Laufwerken und dem Ordner WinRustDemo"><br><sub><b>Rust Explorer</b> · Tabs, Schnellzugriff und ein aufgeräumter Projektordner</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/task-manager.webp" alt="WinRust Task-Manager, Seite Leistung, mit CPU-Diagramm, Speicher, Laufwerken, Ethernet und GPU im Design Normal"><br><sub><b>Task-Manager</b> · Seite Leistung mit CPU, Speicher, Laufwerken, Ethernet und GPU</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="WinRust Einstellungen, Übersicht Anzeige &amp; System, mit Seitenleiste und Karten für Anzeige, Sound, Energie &amp; Speicher, Netzwerk, Windows Update und Sicherheit"><br><sub><b>Einstellungen</b> · Seitenleiste und Übersicht Anzeige &amp; System</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="Die Seite Personalisierung der WinRust Einstellungen mit Vorschauen aller 13 Stile"><br><sub><b>Personalisierung</b> · Alle 13 Stile, eigene Farben, die Sprache</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/settings.webp" alt="WinRust Einstellungen, Übersicht Anzeige &amp; System, mit Seitenleiste und Karten für Anzeige, Sound, Energie &amp; Speicher, Netzwerk, Windows Update und Sicherheit"><br><sub><b>Einstellungen</b> · Seitenleiste und Übersicht Anzeige &amp; System</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/personalization.webp" alt="Die Seite Personalisierung der WinRust Einstellungen mit Vorschauen aller 13 Stile"><br><sub><b>Personalisierung</b> · Alle 13 Stile, eigene Farben, die Sprache</sub></td>
 </tr>
 </table>
 
@@ -146,7 +148,7 @@ Beim Deinstallieren stellt `rust-explorer` die Startwerte der Dienste und die vo
 <summary><b>rust-search</b> · Dateisuche über alle NTFS-Laufwerke, Alt+Space</summary>
 <br>
 
-Mit topbar öffnet Win+R den Ausführen-Modus: Verlauf, Ordner-Vervollständigung (Tab), Strg+Umschalt+Enter führt als Administrator aus. Win+S und Win+Q öffnen ebenfalls die Suche. Sofortige Treffer über den Dateien: ein Rechner (`2+2*2`, Enter kopiert), Windows-Werkzeuge und Einstellungen nach Namen, `kill <name>` beendet ein Programm, die Befehle Ihrer Mods. Der **Mod-Store** ist oben im Startmenü angepinnt (oder tippen Sie `mods`): Community-Mods in der WinRust-Mod-Sprache (Hotkeys, Suchbefehle, Timer, Reaktionen auf Fenster / Akku / Zwischenablage, Widgets auf der Leiste, Textbausteine; sandboxed, mit Berechtigungen, die vor der Installation angezeigt werden), mit **✓ Von einem Moderator geprüft** markiert, wenn geprüft und signiert ([eigenen erstellen](mods/README.md)). Um Ordner aus den Ergebnissen herauszuhalten, tragen Sie sie in `%APPDATA%\WinRust\search-exclude.txt` ein, eine Zeile pro Eintrag: `D:\Builds` (dieser Ordner und alles darin), `W:` (das ganze Laufwerk) oder `node_modules` (Dateien oder Ordner mit diesem Namen an beliebiger Stelle); die nächste Suche verwendet die Datei. Um ein Laufwerk nicht zu indizieren, deaktivieren Sie seine Aufgabe `rs-search-<Buchstabe>` in der Aufgabenplanung (Admin): Neuinstallation und Updates lassen sie deaktiviert. Innerhalb von Dateien suchen Sie mit `text:begriff *.rs C:\ordner` (Endungen und Ordner sind optional; Standard: Ihr Benutzerprofil): liest reine Textdateien, PDF- und Office-Dokumente, zuletzt geänderte Dateien zuerst. Es gibt keine Hintergrund-Indizierung: Die erste Suche liest die Dateien und kann Minuten dauern (das Antivirenprogramm prüft jede beim Öffnen), spätere dauern Sekunden. Was sie gelernt hat, liegt in `%LOCALAPPDATA%\rs-search\content.bin` (ein paar hundert MB bei Hunderttausenden Dateien).
+Mit topbar öffnet Win+R den Ausführen-Modus: Verlauf, Ordner-Vervollständigung (Tab), Strg+Umschalt+Enter führt als Administrator aus. Win+S und Win+Q öffnen ebenfalls die Suche. Sofortige Treffer über den Dateien: ein Rechner (`2+2*2`, Enter kopiert), Windows-Werkzeuge und Einstellungen nach Namen, `kill <name>` beendet ein Programm, die Befehle Ihrer Mods. Der **Mod-Store** ist oben im Startmenü angepinnt (oder tippen Sie `mods`): Community-Mods in der WinRust-Mod-Sprache (Hotkeys, Suchbefehle, Timer, Reaktionen auf Fenster / Akku / Zwischenablage, Widgets auf der Leiste, Textbausteine; sandboxed, mit Berechtigungen, die vor der Installation angezeigt werden), mit **✓ Von einem Moderator geprüft** markiert, wenn geprüft und signiert ([eigenen erstellen](../../mods/README.md)). Um Ordner aus den Ergebnissen herauszuhalten, tragen Sie sie in `%APPDATA%\WinRust\search-exclude.txt` ein, eine Zeile pro Eintrag: `D:\Builds` (dieser Ordner und alles darin), `W:` (das ganze Laufwerk) oder `node_modules` (Dateien oder Ordner mit diesem Namen an beliebiger Stelle); die nächste Suche verwendet die Datei. Um ein Laufwerk nicht zu indizieren, deaktivieren Sie seine Aufgabe `rs-search-<Buchstabe>` in der Aufgabenplanung (Admin): Neuinstallation und Updates lassen sie deaktiviert. Innerhalb von Dateien suchen Sie mit `text:begriff *.rs C:\ordner` (Endungen und Ordner sind optional; Standard: Ihr Benutzerprofil): liest reine Textdateien, PDF- und Office-Dokumente, zuletzt geänderte Dateien zuerst. Es gibt keine Hintergrund-Indizierung: Die erste Suche liest die Dateien und kann Minuten dauern (das Antivirenprogramm prüft jede beim Öffnen), spätere dauern Sekunden. Was sie gelernt hat, liegt in `%LOCALAPPDATA%\rs-search\content.bin` (ein paar hundert MB bei Hunderttausenden Dateien).
 
 **Was es in Windows ändert:** Deaktiviert den Windows-Suchdienst, blockiert SearchHost.exe, blendet das Suchfeld der Taskleiste aus
 
@@ -166,7 +168,7 @@ Mit topbar öffnet Win+R den Ausführen-Modus: Verlauf, Ordner-Vervollständigun
 
 Pop-up-Benachrichtigungen ohne Explorer; Suche, Aufgabenansicht und Zahnrad lassen sich ausblenden; ein breites Suchfeld, Textgröße und eine Touch-Tastatur-Schaltfläche. Neue Optionen: die App-Reihe zentriert; jede Leiste zeigt nur die Fenster ihres Monitors; Vorschauen per Klick für mehrere Fenster; PrtSc nimmt einen Bereich auf; kein Alt+Tab-Hover und kein Store-Banner. Ein Klick auf eine Benachrichtigung zeigt ihren vollen Text, und die Netzwerkliste hat einen VPN-Knopf. Seit v0.8.7: Einrast-Vorschau beim Ziehen, Win+Pfeiltasten ohne Explorer, virtuelle Desktops über die Aufgabenansicht-Schaltfläche, Sprunglisten von Apps, auf eine App-Schaltfläche gezogene Dateien öffnen sich darin, VPN-Kachel und Lautstärkemixer in den Schnelleinstellungen, ein Kalender unter dem Datum der Dynamic Island, eine Rückfrage vor Sperren, Energie sparen oder Herunterfahren, optionale Papierkorb-Schaltfläche und GPU-Widget, Symbolgröße und Symbolabstand im Infobereich. Win+Umschalt+S öffnet eine Werkzeugleiste: Bereich, Fenster oder ganzer Bildschirm, als Screenshot oder Video aufnehmen; Win+Umschalt+R startet und beendet eine Aufnahme (MP4 mit dem Ton des Rechners und, falls eingeschaltet, dem Mikrofon, in `Videos\Screen Recordings`).
 
-**Was es in Windows ändert:** Blendet die Standard-Taskleiste aus. Installiert außerdem **reshell** (Hotkeys: Win+Strg+1/2/3 und Win+\` wechseln Desktops (Win+1..9 öffnen die App-Schaltflächen der Leiste), Win+D zeigt den Desktop, Win+I öffnet die Einstellungen, Win+E den Dateimanager; bringt die Taskleiste zurück, falls die Leiste abstürzt), **rs-du** und einen Block im PowerShell-Profil (`zoxide`, `grep`=rg, `ll`=eza, `cat`=bat; tut nichts, wenn sie fehlen). Wenn **rust-settings** ebenfalls installiert ist, öffnet **Leisteneinstellungen** die Seite **Topbar** in den WinRust Einstellungen (Karten-Layout, Live-Vorschauen, nativer Leistenmenü-Editor und Schalter für die Sichtbarkeit von Uhr und Sound-Symbol). Ohne **rust-settings** öffnet das Zahnrad (oder **Leisteneinstellungen** im Rechtsklickmenü der Leiste) das eigenständige Einstellungsfenster mit Abschnitten links: Design und Farben (der Stil, beliebige Farbe der Leiste und der WinRust-Fenster, Deckkraft der Leiste), Gespeicherte Designs (eigene Designs speichern und zwischen ihnen wechseln), Position und Größe (untere / obere / linke / rechte Kante, automatisches Ausblenden, Größe von Leiste, Symbolen und Text), Schaltflächen auf der Leiste (zentriert oder links wie in Windows 10, Start in der äußersten linken Ecke, welche Schaltflächen erscheinen), Fenster und Benachrichtigungen (Einrasten, Kacheln, eine Leiste auf jedem Monitor, Alt+Tab), Sprache und Zurücksetzen; Änderungen wirken sofort, die Tastatur funktioniert ebenfalls (Pfeile, Enter, Tab, Esc). App-Schaltflächen lassen sich per Ziehen umsortieren. Außerdem: Start gruppiert Apps nach ihrem Startmenü-Ordner (angeheftete Apps bleiben oben, der Rest bleibt gelistet); mit dem breiten Suchfeld tippen Sie direkt hinein und die Ergebnisse öffnen sich darüber; eingebaute CPU- und Speicher-Widgets; die Leiste jedes zusätzlichen Monitors kann ihre eigenen Infobereich-Symbole zeigen; ein Mittelklick beim Ziehen eines Fensters schickt es auf den nächsten Monitor. Installiert außerdem [View Bar Spotify](plugins/view-bar-spotify/README.md), ein Now-Playing-Widget auf der Leiste (`viewbar` öffnet es, `viewbar off` schließt es).
+**Was es in Windows ändert:** Blendet die Standard-Taskleiste aus. Installiert außerdem **reshell** (Hotkeys: Win+Strg+1/2/3 und Win+\` wechseln Desktops (Win+1..9 öffnen die App-Schaltflächen der Leiste), Win+D zeigt den Desktop, Win+I öffnet die Einstellungen, Win+E den Dateimanager; bringt die Taskleiste zurück, falls die Leiste abstürzt), **rs-du** und einen Block im PowerShell-Profil (`zoxide`, `grep`=rg, `ll`=eza, `cat`=bat; tut nichts, wenn sie fehlen). Wenn **rust-settings** ebenfalls installiert ist, öffnet **Leisteneinstellungen** die Seite **Topbar** in den WinRust Einstellungen (Karten-Layout, Live-Vorschauen, nativer Leistenmenü-Editor und Schalter für die Sichtbarkeit von Uhr und Sound-Symbol). Ohne **rust-settings** öffnet das Zahnrad (oder **Leisteneinstellungen** im Rechtsklickmenü der Leiste) das eigenständige Einstellungsfenster mit Abschnitten links: Design und Farben (der Stil, beliebige Farbe der Leiste und der WinRust-Fenster, Deckkraft der Leiste), Gespeicherte Designs (eigene Designs speichern und zwischen ihnen wechseln), Position und Größe (untere / obere / linke / rechte Kante, automatisches Ausblenden, Größe von Leiste, Symbolen und Text), Schaltflächen auf der Leiste (zentriert oder links wie in Windows 10, Start in der äußersten linken Ecke, welche Schaltflächen erscheinen), Fenster und Benachrichtigungen (Einrasten, Kacheln, eine Leiste auf jedem Monitor, Alt+Tab), Sprache und Zurücksetzen; Änderungen wirken sofort, die Tastatur funktioniert ebenfalls (Pfeile, Enter, Tab, Esc). App-Schaltflächen lassen sich per Ziehen umsortieren. Außerdem: Start gruppiert Apps nach ihrem Startmenü-Ordner (angeheftete Apps bleiben oben, der Rest bleibt gelistet); mit dem breiten Suchfeld tippen Sie direkt hinein und die Ergebnisse öffnen sich darüber; eingebaute CPU- und Speicher-Widgets; die Leiste jedes zusätzlichen Monitors kann ihre eigenen Infobereich-Symbole zeigen; ein Mittelklick beim Ziehen eines Fensters schickt es auf den nächsten Monitor. Installiert außerdem [View Bar Spotify](../../plugins/view-bar-spotify/README.md), ein Now-Playing-Widget auf der Leiste (`viewbar` öffnet es, `viewbar off` schließt es).
 
 </details>
 
@@ -264,27 +266,27 @@ Das Zahnrad am linken Ende der Leiste öffnet die **Leisteneinstellungen**; ein 
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>Windows-11-Blau, die Leiste unten</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>Grün auf Schwarz, Consolas, eckige Ecken</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="Schwebendes Dock"><br><b>Schwebendes Dock</b><br><sub>Eine pillenförmige Leiste in der Mitte; maximierte Fenster bekommen den ganzen Bildschirm, das Dock gleitet darüber weg und kommt an der unteren Kante zurück</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>Windows-11-Blau, die Leiste unten</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>Grün auf Schwarz, Consolas, eckige Ecken</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/dock.webp" alt="Schwebendes Dock"><br><b>Schwebendes Dock</b><br><sub>Eine pillenförmige Leiste in der Mitte; maximierte Fenster bekommen den ganzen Bildschirm, das Dock gleitet darüber weg und kommt an der unteren Kante zurück</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="Kachelung"><br><b>Kachelung</b><br><sub>Eine dünne Leiste oben, bernsteinfarbener Akzent, rund wie Normal; „Die Fenster kacheln“ legt die offenen Fenster nebeneinander</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="Weiße Straße"><br><b>Weiße Straße</b><br><sub>Helles Elfenbein mit Gold: blasse Low-Poly-Dreiecke, einige in Gold nachgezogen, hinter der Leiste, ihren Panels und rust-settings</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="Rubin"><br><b>Rubin</b><br><sub>Tiefes Granatrot mit leuchtendem Rubin-Akzent: ein weicher Verlauf von oben nach unten mit sanftem Glanz hinter der Leiste und ihren Panels</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/tiling.webp" alt="Kachelung"><br><b>Kachelung</b><br><sub>Eine dünne Leiste oben, bernsteinfarbener Akzent, rund wie Normal; „Die Fenster kacheln“ legt die offenen Fenster nebeneinander</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/road.webp" alt="Weiße Straße"><br><b>Weiße Straße</b><br><sub>Helles Elfenbein mit Gold: blasse Low-Poly-Dreiecke, einige in Gold nachgezogen, hinter der Leiste, ihren Panels und rust-settings</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/ruby.webp" alt="Rubin"><br><b>Rubin</b><br><sub>Tiefes Granatrot mit leuchtendem Rubin-Akzent: ein weicher Verlauf von oben nach unten mit sanftem Glanz hinter der Leiste und ihren Panels</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Klassisches Grau mit Marineblau-Akzent, eckige Ecken, Tahoma. 3D-Fasen an der Leiste und im Explorer</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Aero-artiges Glasblau mit weißem Text</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 Hell"><br><b>Windows 11 Hell</b><br><sub>Die hellen Grautöne von Windows 11 mit blauem Akzent</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Klassisches Grau mit Marineblau-Akzent, eckige Ecken, Tahoma. 3D-Fasen an der Leiste und im Explorer</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Aero-artiges Glasblau mit weißem Text</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-light.webp" alt="Windows 11 Hell"><br><b>Windows 11 Hell</b><br><sub>Die hellen Grautöne von Windows 11 mit blauem Akzent</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 Dunkel"><br><b>Windows 11 Dunkel</b><br><sub>Die dunklen Grautöne von Windows 11 mit hellblauem Akzent</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; von <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>Liquid-Glass-Dock und -Panels, auf der GPU gerendert; das Glas lässt sich abschalten</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="Sakura"><br><b>Sakura</b><br><sub>Blasses Rosa mit weichem Verlauf von Rosa zu Flieder</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-dark.webp" alt="Windows 11 Dunkel"><br><b>Windows 11 Dunkel</b><br><sub>Die dunklen Grautöne von Windows 11 mit hellblauem Akzent</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; von <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>Liquid-Glass-Dock und -Panels, auf der GPU gerendert; das Glas lässt sich abschalten</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/sakura.webp" alt="Sakura"><br><b>Sakura</b><br><sub>Blasses Rosa mit weichem Verlauf von Rosa zu Flieder</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="Lagune"><br><b>Lagune</b><br><sub>Tiefes Petrol mit Verlauf von Grün zu Blau</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/lagoon.webp" alt="Lagune"><br><b>Lagune</b><br><sub>Tiefes Petrol mit Verlauf von Grün zu Blau</sub></td>
 </tr>
 </table>
 
@@ -299,7 +301,7 @@ Die optionale `%ProgramData%\WinRust\windows-looks.txt` enthält `light=<Name de
 
 Die Wahl wird in `%ProgramData%\WinRust\style.txt` gespeichert.
 
-Für ein petrolfarbenes schwebendes Dock hängen Sie die zwei Zeilen aus [Mist Teal](assets/themes/mist-teal.txt) an `%ProgramData%\WinRust\themes.txt` an (eine UTF-8-Textdatei). Öffnen Sie **Leisteneinstellungen → Gespeicherte Designs** und wählen Sie **Mist Teal Light** oder **Mist Teal Dark**.
+Für ein petrolfarbenes schwebendes Dock hängen Sie die zwei Zeilen aus [Mist Teal](../../assets/themes/mist-teal.txt) an `%ProgramData%\WinRust\themes.txt` an (eine UTF-8-Textdatei). Öffnen Sie **Leisteneinstellungen → Gespeicherte Designs** und wählen Sie **Mist Teal Light** oder **Mist Teal Dark**.
 
 Schalten Sie **Transparenter Vorschau-Hintergrund** in den Leisteneinstellungen (Abschnitt Transparenz) ein, damit die Ränder der Alt+Tab- und Taskleisten-Fenstervorschauen durchscheinend werden. Fensterkarten, Titel und Live-Vorschaubilder bleiben deckend. Diese Option ist standardmäßig aus und unabhängig von der **Deckkraft der Leiste**.
 
@@ -309,7 +311,7 @@ Schalten Sie **Transparenter Vorschau-Hintergrund** in den Leisteneinstellungen 
 
 Einmalige Messungen auf einem Rechner (Windows 11 IoT Enterprise 10.0.26300, RTX 4060 Laptop, NTFS). Betrachten Sie sie als Größenordnungen, nicht als Laborwerte.
 
-<p align="center"><img src="docs/screenshots/benchmark.webp" alt="WinRust-Benchmark-Diagramm: 185× schnellere Dateisuche, 64× schnelleres ZIP-Packen, 8× weniger Shell-Speicher und 7× schnellere Ordnerfenster als Windows" width="100%"></p>
+<p align="center"><img src="../screenshots/benchmark.webp" alt="WinRust-Benchmark-Diagramm: 185× schnellere Dateisuche, 64× schnelleres ZIP-Packen, 8× weniger Shell-Speicher und 7× schnellere Ordnerfenster als Windows" width="100%"></p>
 
 | Was | Windows | WinRust | Unterschied |
 |---|---:|---:|---:|
@@ -472,7 +474,7 @@ Ergebnis: `target\release\plugin-launcher.exe`, mit allen Plugins darin. Schlie�
 | `build-plugins.ps1` | nur Plugins → `payload\` (kein Neubau des Installationsprogramms) |
 | `update-plugin.ps1 <plugin>` | ein installiertes Plugin neu bauen und installieren, ohne das Installationsprogramm neu zu bauen (fragt per UAC nach Admin) |
 | `user-mode.ps1`, `dev-update.ps1` | Entwicklermodus: topbar, rust-explorer, rs-shell und reshell aus `%LOCALAPPDATA%` über dem Explorer laufen lassen, sie ohne Admin tauschen |
-| `check.ps1` | Clippy und Tests aller drei Projekte; Hinweise für Coding-Agenten stehen in [AGENTS.md](AGENTS.md) |
+| `check.ps1` | Clippy und Tests aller drei Projekte; Hinweise für Coding-Agenten stehen in [AGENTS.md](../../AGENTS.md) |
 | `bench.ps1` | der Such- und Task-Manager-Benchmark |
 | `publish.ps1`, `release.ps1` | committen und pushen; GitHub-Release mit `WinRust.exe` |
 
@@ -498,7 +500,7 @@ Mehrere Plugins in einem Befehl werden in der Reihenfolge der Tabelle installier
 ### Kompatibilität mit dem nativen Desktop
 
 Für Wallpaper-Engines und Desktop-Organizer, die den Desktop von Windows Explorer brauchen,
-unterstützt das Overlay einen optionalen [nativen Desktop-Modus](docs/native-desktop.md).
+unterstützt das Overlay einen optionalen [nativen Desktop-Modus](../native-desktop.md).
 Er behält die WinRust-Taskleiste und -Werkzeuge bei, während Windows Desktop-Symbole und -Menüs besitzt.
 
 ### Ein Plugin hinzufügen
@@ -514,11 +516,11 @@ WinRust hält keine Projektdaten vor: Jedes Projekt bringt seine eigene `winrust
 
 ## Lizenz
 
-Lizenziert unter [MIT](LICENSE-MIT) oder [Apache-2.0](LICENSE-APACHE) nach Ihrer Wahl.
+Lizenziert unter [MIT](../../LICENSE-MIT) oder [Apache-2.0](../../LICENSE-APACHE) nach Ihrer Wahl.
 
 ---
 
 <p align="center">
-  <img src="assets/logo.svg" alt="" width="42"><br>
+  <img src="logo.svg" alt="" width="42"><br>
   <sub>Mit Rust gebaut · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">Bug melden</a> · Gib dem Repo einen Stern, wenn WinRust dir hilft</sub>
 </p>

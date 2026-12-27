@@ -1,7 +1,7 @@
 //! Buttons, check boxes, switches and command links on BUTTON windows.
 use super::{RING, child, dip, fill, ground, line, scale, wide};
-use crate::{frames, motion, style::{self, mix, pal, winui}};
-use std::time::Instant;
+use crate::{drip::Drip, frames, motion, style::{self, mix, pal, winui}};
+use std::{cell::RefCell, collections::HashMap, time::Instant};
 use windows_sys::Win32::{
     Foundation::*,
     Graphics::Gdi::*,
@@ -23,6 +23,8 @@ pub enum Kind {
 }
 
 struct State { kind: Kind, on: bool, over: bool, level: f32, at: f32, last: Instant }
+
+thread_local! { static MARKS: RefCell<HashMap<isize, (HWND, Drip)>> = RefCell::new(HashMap::new()); } // of each row of tabs, by its window: the current one
 
 const ID: usize = 0x4B17;
 const TIMER: usize = 0x4B17;
@@ -52,8 +54,28 @@ pub fn button(parent: HWND, kind: Kind, text: &str, id: i32, font: HFONT) -> HWN
 /// Turns a plain button into the accent one and back.
 pub fn set_kind(h: HWND, kind: Kind) { unsafe { SendMessageW(h, SET_KIND, kind as usize, 0) }; }
 
-/// Marks a Tab as the current one, or not.
-pub fn set_current(h: HWND, on: bool) { unsafe { SendMessageW(h, SET_KIND, 2 + on as usize, 0) }; }
+/// Marks a Tab as the current one, or not. The line under it drips over from the one before.
+pub fn set_current(h: HWND, on: bool) {
+    unsafe {
+        if on { MARKS.with_borrow_mut(|m| m.entry(GetParent(h) as isize).or_insert((h, Drip::new())).0 = h); }
+        SendMessageW(h, SET_KIND, 2 + on as usize, 0);
+    }
+}
+
+/// Both ends of the line under a row of tabs, in the coordinates of the tab `h`, and whether it moves.
+fn mark(h: HWND, long: i32) -> Option<(f32, f32, bool)> {
+    MARKS.with_borrow_mut(|m| unsafe {
+        let (tab, drip) = m.get_mut(&(GetParent(h) as isize))?;
+        let (mut own, mut cur) = (RECT::default(), RECT::default());
+        GetWindowRect(h, &mut own);
+        if GetWindowRect(*tab, &mut cur) == 0 { return None; }
+        let mut zero = POINT::default();
+        ClientToScreen(GetParent(h), &mut zero);
+        let (a, b, moves) = drip.at(*tab as isize, ((cur.left + cur.right - long) / 2 - zero.x) as f32, long as f32);
+        let by = (zero.x - own.left) as f32;
+        Some((a + by, b + by, moves))
+    })
+}
 
 /// Without a slide: for the state a window opens with.
 pub fn set_checked(h: HWND, on: bool) {
@@ -101,7 +123,14 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usi
                         (*s).on = wp == 3;
                         (*s).last = Instant::now();
                         frames::next(h, TIMER);
+                        // the line may pass under any of the others
+                        let mut next = if wp == 3 { GetWindow(h, GW_HWNDFIRST) } else { std::ptr::null_mut() };
+                        while !next.is_null() {
+                            if next != h { SendMessageW(next, SET_KIND, 4, 0); } // GetWindowSubclass is missing from the old comctl32, which some of our programs load
+                            next = GetWindow(next, GW_HWNDNEXT);
+                        }
                     }
+                    4 => frames::next(h, TIMER),
                     _ => (*s).at = checked(h) as u8 as f32,
                 }
                 InvalidateRect(h, std::ptr::null(), 0);
@@ -125,10 +154,12 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usi
                 (*s).level = toward((*s).level, over, passed, style::FASTER);
                 (*s).at = toward((*s).at, on, passed, style::FAST);
                 redraw(h, &*s);
-                if (*s).level != over || (*s).at != on { frames::next(h, TIMER); }
+                let drips = (*s).kind == Kind::Tab && mark(h, dip(scale(h), 16)).is_some_and(|m| m.2);
+                if (*s).level != over || (*s).at != on || drips { frames::next(h, TIMER); }
                 return 0;
             }
             WM_NCDESTROY => {
+                MARKS.with_borrow_mut(|m| m.retain(|_, v| v.0 != h));
                 RemoveWindowSubclass(h, Some(proc), ID);
                 drop(Box::from_raw(s));
             }
@@ -213,9 +244,10 @@ unsafe fn draw(h: HWND, dc: HDC, r: RECT, k: f32, bg: u32, s: &State) {
             let lit = if held { 0.04 } else { 0.06 * s.level };
             if lit > 0.0 { unsafe { winui::round(dc, inner, mix(bg, p.text, lit), d) }; }
             line(dc, font, &text, inner, if s.on { ink } else { mix(bg, ink, 0.78) }, DT_CENTER | keys);
-            let (wide, mid) = ((dip(k, 16) as f32 * style::fast_out_slow_in(s.at)) as i32, (inner.left + inner.right) / 2);
-            let foot = RECT { left: mid - wide / 2, right: mid - wide / 2 + wide, top: inner.bottom - dip(k, 3), bottom: inner.bottom };
-            if wide > 2 { unsafe { winui::round(dc, foot, p.accent, dip(k, 3)) }; }
+            if let Some((a, b, _)) = mark(h, dip(k, 16)).filter(|m| m.0 < r.right as f32 && m.1 > r.left as f32) {
+                let foot = RECT { left: a.round() as i32, right: b.round() as i32, top: inner.bottom - dip(k, 3), bottom: inner.bottom };
+                unsafe { winui::round(dc, foot, p.accent, dip(k, 3)) };
+            }
         }
         Kind::Check => {
             let (side, mid) = (dip(k, 20), (inner.top + inner.bottom) / 2);

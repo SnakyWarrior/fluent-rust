@@ -2,6 +2,7 @@
 //! opens the notification centre. "Do not disturb" there keeps the record and shows nothing.
 //! Only its own notifications: reading other apps' toasts needs a Store package identity.
 mod centre;
+mod drag;
 mod history;
 mod toast;
 

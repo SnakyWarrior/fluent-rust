@@ -191,6 +191,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             }
             WM_DRAWITEM | WM_MEASUREITEM if menu::message(h, m, lp) => 1,
             WM_INITMENUPOPUP => {
+                openwith::list::opening(wp as HMENU);
                 let result = sh::menu_msg(m, wp, lp);
                 sh::strip_system_zip(windows::Win32::UI::WindowsAndMessaging::HMENU(wp as _));
                 if menu::themed_shell_active() { menu::init_shell_popup(wp as HMENU); }
@@ -268,6 +269,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                 DefWindowProcW(h, m, wp, lp)
             }
             winrust_common::touch::WM_GESTURE if !desk() => events::on_gesture(h, m, wp, lp),
+            WM_MOUSEMOVE | 0x02A3 if !desk() => { ui::status_hover(h, m, lp); DefWindowProcW(h, m, wp, lp) } // 0x02A3 = WM_MOUSELEAVE
             // a left press in the list margins starts the drag in the list, like a drag inside the list
             WM_LBUTTONDOWN if !desk() => {
                 if ui::status_press(h, lp) || ui::forward_margin_press(h, wp, lp) { 0 } else { DefWindowProcW(h, m, wp, lp) }
@@ -283,6 +285,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             WM_CLIPBOARDUPDATE => { PostMessageW(h, wm::WM_CLIPCUE, 0, 0); 0 }
             wm::WM_CLIPCUE => { clipcue::refresh(); 0 }
             desk::SPAWN_WORKERW if desk() => { desk::spawn_workerw(h); 0 }
+            WM_TIMER if wp == ui::STATUS_FRAME => { ui::status_dirty(h); 0 }
             WM_TIMER => events::on_timer(h, wp).unwrap_or_else(|| DefWindowProcW(h, m, wp, lp)),
             // Alt+F4 on the desktop or its icon list (Windows passes it up to us) ends up here. Like Explorer's desktop it
             // offers to shut down; DefWindowProcW would destroy the desktop, wallpaper and icons included (#189)

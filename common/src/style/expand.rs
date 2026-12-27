@@ -268,6 +268,8 @@ unsafe fn steer(menu: HMENU, msg: &MSG) -> bool {
     unsafe {
         match msg.message {
             WM_MOUSEMOVE => { set(under(menu, msg.pt).and_then(|(id, cell)| cell.map(|c| (id, c)))); }
+            // two quick clicks: Windows takes the second for a choice made and closes the menu; here the button's way up counts
+            WM_LBUTTONDBLCLK | WM_RBUTTONDBLCLK => return under(menu, msg.pt).is_some_and(|(id, _)| unfolded(id).is_some() || line(id).is_some()),
             WM_LBUTTONUP | WM_RBUTTONUP => {
                 let Some((id, cell)) = under(menu, msg.pt) else { return false };
                 if unfolded(id).is_some() { toggle(id); return true; }

@@ -21,7 +21,7 @@ use crate::wm::WM_PREVIEW;
 
 const W_DIP: i32 = 300; // default pane width
 const MIN_W_DIP: i32 = 220; // narrowest the pane gets before the window is too narrow to show it
-const MAX_W_DIP: i32 = 480; // widest a drag can make it (same as the navigation pane)
+const MAX_W_DIP: i32 = 900; // widest a drag can make it: room for a large picture
 const LIST_MIN_DIP: i32 = 220; // the file list keeps at least this much width
 const GRIP_DIP: i32 = 6; // left-edge drag zone in DIP
 const BTN_W_DIP: i32 = 120; // the Properties button keeps this width whatever the pane width is
@@ -81,7 +81,7 @@ fn drop_bitmap(bmp: isize) { if bmp != 0 { unsafe { DeleteObject(bmp as HGDIOBJ)
 
 /// Pictures and .ico files show their own image in the pane instead of their type icon.
 fn is_picture(p: &Path) -> bool {
-    is_pic(p) || p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ico"))
+    is_pic(p) || crate::svg::is(p) || p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ico"))
 }
 
 /// Width and height of the largest image in an ICO header; an entry stores 0 for 256.
@@ -137,6 +137,7 @@ fn picture_dims(path: &Path) -> Option<(u32, u32)> {
     if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ico")) {
         if let Some(d) = ico_file_dims(path) { return Some(d); }
     }
+    if crate::svg::is(path) { return crate::svg::dims(path); }
     wic_dims(path)
 }
 
@@ -269,6 +270,7 @@ pub(super) fn refresh() {
 
 mod layout;
 mod paint;
+mod picture;
 mod snapshot;
 mod window;
 pub(super) use window::proc;

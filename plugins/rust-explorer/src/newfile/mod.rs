@@ -201,6 +201,7 @@ mod registry;
 mod shortcut; // "Shortcut…": the dialog for a new .lnk (#1888)
 pub(super) use dialog::add_type_dialog;
 pub(super) use registry::{add_type, normalize_ext};
+pub(crate) use registry::resolve_string;
 use registry::{scan_registry, template_path};
 #[cfg(test)]
 use registry::{expand_env, parse_action};

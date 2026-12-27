@@ -37,7 +37,8 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/cal_wheel.rs` | the wheel over the month: the month before or after. |
 | `fly/calendar.rs` | the month grid and reminders. |
 | `fly/rem_rows.rs` | which reminders of the picked day are in view, and the wheel over them. |
-| `fly/notes.rs` | the notification cards of the calendar panel; drawn by `fly/draw/pages/notes.rs`. |
+| `fly/notes.rs` | the notification rows of the calendar panel in the other styles. |
+| `fly/centre.rs` + `fly/centre/` | the notification centre of the Windows 11 styles, a window of its own over the calendar: `list.rs` = rows by app, scroll and the dragged card, `mouse.rs`, `paint.rs`. Look at it with `topbar --preview notes` (made-up ones). |
 | `fly/draw.rs` | drawing the flyouts. |
 | `fly/hover.rs` | which rows of Start a moving pointer repaints. |
 | `fly/menus.rs` | context menus and the output device list. |
@@ -72,11 +73,11 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `mac/system.rs` | macOS dock welcome page, user avatar, DIB helper, and update-aware power actions. |
 | `notif.rs` | The notifications under the calendar (#126): Windows keeps them, UserNotificationListener reads and dismisses `notif/when.rs` = the age shown on a card, `notif/stamp.rs` = what tells a new list from the old one. |
 | `options.rs` | the settings files and use counters. |
-| `paint/` | drawing the bar (`mod.rs`, `bar.rs`, `icons.rs`, `logo.rs`, `side_clock.rs`, `surface.rs`, `vertical.rs`, `paint_tests.rs`). |
+| `paint/` | drawing the bar (`mod.rs`, `bar.rs`, `icons.rs`, `logo.rs`, `side_clock.rs`, `speaker.rs` = the volume sign whose waves move, `surface.rs`, `vertical.rs`, `paint_tests.rs`). |
 | `pinmatch.rs` | Which pin a window belongs to: the rule that puts a window on a pinned button, kept apart from the Win32 code |
 | `pins.rs` | pinned apps: load, pin, unpin, drop a file on the bar. |
 | `placement/` | the work area and how windows fit around the bar. |
-| `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`bright_osd.rs`, `desk_osd.rs`, `fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`). `toast.rs` and `toast_draw.rs` = a new notification, as Windows 11 slides it in. |
+| `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`bright_osd.rs`, `desk_osd.rs`, `fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`). `toast.rs`, `toast/drag.rs` and `toast_draw.rs` = a new notification, as Windows 11 slides it in; it can be dragged away. |
 | `power.rs` | the power button, its menus and the keys in front of the pins. |
 | `preview_material.rs` | Per-pixel background for the two window preview popups. A normal DWM window, rather than a layered window, kee |
 | `progress.rs` | an app's progress on its button (ITaskbarList3), drawn over the icon's lower edge. |

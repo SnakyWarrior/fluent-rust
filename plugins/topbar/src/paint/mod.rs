@@ -11,6 +11,7 @@ mod icons;
 mod logo;
 mod scope;
 mod side_clock;
+pub(crate) mod speaker;
 mod strip;
 mod surface;
 mod vertical;

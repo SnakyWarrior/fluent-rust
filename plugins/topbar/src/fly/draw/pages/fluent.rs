@@ -239,7 +239,7 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         hover(Act::Mute, rc);
         SelectObject(dc, f_glyph);
         let glyph = match shown { _ if muted => "\u{E74F}", 0 => "\u{E992}", 1..34 => "\u{E993}", 34..67 => "\u{E994}", _ => "\u{E995}" };
-        text(dc, glyph, rc, pal().text, DT_CENTER);
+        if !crate::paint::speaker::draw(dc, rc, sc(16), crate::paint::speaker::Place::Quick, (shown, muted), pal().text) { text(dc, glyph, rc, pal().text, DT_CENTER); }
     }
     if let Some(rc) = find(Act::VolSlide) { slider(dc, Kind::Quick, rc, shown as f32 / 100.0, over == Some(Act::VolSlide)); }
     if let Some(rc) = find(Act::Outputs) {

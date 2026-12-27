@@ -12,7 +12,8 @@ use windows::{
 };
 use windows_sys::Win32::Graphics::Gdi::{BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, SelectObject};
 
-const MENU_OTHER: i32 = 0x7000; // "Choose another app…"; the handlers are 1, 2, 3…
+pub(crate) mod list;
+mod packaged;
 
 /// What the list shows: the indexes of `found` ((name, exe) of each handler) in the order of the menu. Handlers without a name are
 /// left out; the same name, or the same program under two names, comes once. By name, not by how Windows happened to list them.
@@ -49,6 +50,7 @@ pub(super) fn fix_alpha(px: &mut [u32]) {
 /// The icon at `loc` (path and index) as a small 32-bit bitmap for a menu item; null when there is none. The caller deletes it.
 pub(super) unsafe fn icon_bitmap(file: &str, index: i32) -> HBITMAP {
     use windows_sys::Win32::UI::{Shell::ExtractIconExW, WindowsAndMessaging::DestroyIcon};
+    if file.to_ascii_lowercase().ends_with(".png") { return packaged::bitmap(file); }
     let (mut large, mut small) = (ptr::null_mut(), ptr::null_mut());
     if ExtractIconExW(w(file).as_ptr(), index, &mut large, &mut small, 1) == 0 { return ptr::null_mut(); }
     let icon = if small.is_null() { large } else { small };
@@ -111,7 +113,10 @@ pub(super) unsafe fn enum_handlers(file: &Path, filter: ASSOC_FILTER) -> Vec<(Ap
         let name = h.GetUIName().map(|p| take(p)).unwrap_or_default();
         let exe = h.GetName().map(|p| take(p)).unwrap_or_default();
         let (mut loc, mut index) = (PWSTR::null(), 0i32);
-        let icon = match h.GetIconLocation(&mut loc, &mut index) { Ok(()) if !loc.is_null() => icon_file(&take(loc)).map(|f| (f.to_string(), index)), _ => None };
+        let icon = match h.GetIconLocation(&mut loc, &mut index) { Ok(()) if !loc.is_null() => {
+            let loc = take(loc);
+            icon_file(&loc).map(|f| (f.to_string(), index)).or_else(|| packaged::picture(&loc).map(|f| (f, 0)))
+        } _ => None };
         all.push((App { name, exe, icon, program: false }, h));
     }
     all
@@ -126,8 +131,23 @@ unsafe fn handlers(file: &Path) -> Vec<(String, Option<(String, i32)>, IAssocHan
 pub(super) unsafe fn find_handler(file: &Path, app: &App) -> Option<IAssocHandler> {
     [ASSOC_FILTER_RECOMMENDED, ASSOC_FILTER_NONE].into_iter().find_map(|f| enum_handlers(file, f).into_iter().find(|(a, _)| a.name == app.name && a.exe.eq_ignore_ascii_case(&app.exe)).map(|(_, h)| h))
 }
+/// Opens the file as the class of files `handler` stands for. `IAssocHandler::Invoke` fails for some Store apps, and for the others Windows
+/// may ask once more with what to open the file. False: it did not start.
+unsafe fn as_class(handler: &IAssocHandler, file: &Path) -> bool {
+    use windows::{Win32::UI::Shell::IObjectWithProgID, core::Interface};
+    let Ok(class) = handler.cast::<IObjectWithProgID>().and_then(|h| h.GetProgID()).map(|p| take(p)) else { return false };
+    let (class, name, dir) = (w(&class), w(&file.to_string_lossy()), file.parent().map(|d| w(&d.to_string_lossy())));
+    let mut run: SHELLEXECUTEINFOW = std::mem::zeroed();
+    run.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+    run.fMask = SEE_MASK_CLASSNAME | SEE_MASK_FLAG_NO_UI;
+    (run.lpClass, run.lpFile, run.nShow) = (class.as_ptr(), name.as_ptr(), SW_SHOWNORMAL);
+    run.lpDirectory = dir.as_ref().map_or(ptr::null(), |d| d.as_ptr());
+    class.len() > 1 && ShellExecuteExW(&mut run) != 0
+}
+
 /// Runs `handler` on the file, as Explorer does for an entry of its "Open with" list.
 pub(super) unsafe fn run_handler(handler: &IAssocHandler, file: &Path) -> windows::core::Result<()> {
+    if as_class(handler, file) { return Ok(()); }
     let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(file.as_os_str()), None)?;
     let data: IDataObject = item.BindToHandler(None, &BHID_DataObject)?;
     handler.Invoke(&data)
@@ -180,33 +200,22 @@ pub(super) fn cant_start(h: HWND, what: &str) {
     warn(h, &tf!("Не удалось запустить {}", "Couldn't start {}", ar: "تعذر بدء {}", ja: "{} を起動できませんでした", pt: "Não foi possível iniciar {}", zh: "无法启动 {}", es: "No se pudo iniciar {}", tw: "無法啟動 {}", uk: "Не вдалося запустити {}", fr: "Impossible de démarrer {}", de: "{} konnte nicht gestartet werden", tr: "{} başlatılamadı", pl: "Nie udało się uruchomić {}", what));
 }
 
-/// "Open with…" for one file. Windows' picker first (it works when Explorer is the shell); without Explorer our own list at the pointer.
-pub(super) fn open_with(h: HWND, file: &Path) {
+/// Windows' own picker: it works when Explorer is the shell. False: it did not come.
+unsafe fn windows_picker(h: HWND, file: &Path) -> bool {
     let before = sh::top_windows();
-    let r = unsafe { ShellExecuteW(h, w("openas").as_ptr(), w(&file.to_string_lossy()).as_ptr(), ptr::null(), ptr::null(), SW_SHOWNORMAL) } as usize;
-    if r > 32 {
-        sh::keep_on_screen(before);
-        return;
-    }
+    let r = ShellExecuteW(h, w("openas").as_ptr(), w(&file.to_string_lossy()).as_ptr(), ptr::null(), ptr::null(), SW_SHOWNORMAL) as usize;
+    if r > 32 { sh::keep_on_screen(before); }
+    r > 32
+}
+
+/// "Open with…" for one file. Windows' picker first; without Explorer our own list at the pointer.
+pub(super) fn open_with(h: HWND, file: &Path) {
     unsafe {
-        let found = handlers(file);
+        if windows_picker(h, file) { return; }
         let m = CreatePopupMenu();
-        let mut bitmaps: Vec<HBITMAP> = vec![];
-        for (i, (name, icon, _)) in found.iter().enumerate() {
-            let bitmap = icon.as_ref().map_or(ptr::null_mut(), |(f, index)| icon_bitmap(f, *index));
-            if bitmap.is_null() { menu::item(m, i + 1, "\u{E7AC}", name, false); } else { menu::item_icon(m, i + 1, name, bitmap); bitmaps.push(bitmap); }
-        }
-        if !found.is_empty() { menu::sep(m); }
-        menu::item(m, MENU_OTHER as usize, "\u{E712}", t!("Выбрать другое приложение на этом компьютере…", "Choose another app on this PC…", ar: "اختيار تطبيق آخر على هذا الكمبيوتر…", ja: "この PC で別のアプリを選択…", pt: "Escolher outro aplicativo neste PC…", zh: "在这台电脑上选择其他应用…", es: "Elegir otra aplicación en este equipo…", de: "Andere App auf diesem PC auswählen …", fr: "Choisir une autre application sur ce PC…", tr: "Bu bilgisayarda başka bir uygulama seç…", tw: "在此電腦上選擇其他應用程式…", uk: "Обрати іншу програму на цьому комп'ютері…", pl: "Wybierz inną aplikację na tym komputerze…"), false);
+        let list = list::List::fill(m, file);
         let id = menu::track_at(h, m, None);
-        for b in bitmaps { DeleteObject(b as _); }
-        match id {
-            MENU_OTHER => appchooser::choose(h, file),
-            i if i >= 1 && (i as usize) <= found.len() => {
-                if let Err(e) = run_handler(&found[i as usize - 1].2, file) { warn(h, &e.message()); }
-            }
-            _ => {}
-        }
+        list.run(h, id as u32, file, false);
     }
 }
 

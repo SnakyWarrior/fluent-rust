@@ -48,7 +48,7 @@ pub(crate) fn clear_seek_cache() {
 
 /// Whether the volume is spinning: Some(true) HDD, Some(false) SSD, None when the probe could not tell
 /// (not a drive letter, or the device query was refused).
-fn seek_probe(p: &Path) -> Option<bool> {
+pub(crate) fn seek_probe(p: &Path) -> Option<bool> {
     use windows_sys::Win32::System::{IO::DeviceIoControl, Ioctl::*};
     let slot = drive_slot(p)?;
     match SEEK_CACHE[slot].load(Relaxed) {

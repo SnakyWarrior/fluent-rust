@@ -3,7 +3,7 @@ use super::{link::Link, texts::*, *};
 use windows_sys::Win32::{
     Globalization::*,
     Storage::FileSystem::*,
-    UI::Shell::{ASSOCF_INIT_IGNOREUNKNOWN, ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_TYPENAME, SHGetFileInfoW, StrFormatByteSizeW},
+    UI::Shell::{ASSOCF_INIT_IGNOREUNKNOWN, ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW, SHFILEINFOW, SHGFI_DISPLAYNAME, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_TYPENAME, SHGetFileInfoW, StrFormatByteSizeW},
     UI::WindowsAndMessaging::HICON,
 };
 
@@ -20,6 +20,8 @@ pub(super) struct Facts {
     pub(super) blocked: bool,
     pub(super) used: Option<(u64, u64)>, // of a drive: used, all
     pub(super) link: Option<Link>,
+    /// Of a drive: new files are compressed (None: its file system cannot), their contents are searched.
+    pub(super) drive_marks: Option<(Option<bool>, bool)>,
 }
 
 fn text(b: &[u16]) -> String { String::from_utf16_lossy(&b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())]) }
@@ -39,7 +41,7 @@ fn grouped(n: u64, sep: &str) -> String {
 }
 
 /// Date and time as Windows' long format writes them.
-fn when(ft: u64) -> String {
+pub(super) fn when(ft: u64) -> String {
     use windows_sys::Win32::{Foundation::{FILETIME, SYSTEMTIME}, System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime}};
     if ft == 0 { return String::new(); }
     let f = FILETIME { dwLowDateTime: ft as u32, dwHighDateTime: (ft >> 32) as u32 };
@@ -58,6 +60,13 @@ fn shell_info(path: &Path) -> (String, HICON) {
     let mut i: SHFILEINFOW = unsafe { std::mem::zeroed() };
     unsafe { SHGetFileInfoW(w(&path.to_string_lossy()).as_ptr(), 0, &mut i, size_of::<SHFILEINFOW>() as u32, SHGFI_TYPENAME | SHGFI_ICON | SHGFI_LARGEICON) };
     (text(&i.szTypeName), i.hIcon)
+}
+
+/// What Windows calls a drive: "Local Disk (C:)".
+pub(super) fn shown_name(path: &Path) -> Option<String> {
+    let mut i: SHFILEINFOW = unsafe { std::mem::zeroed() };
+    unsafe { SHGetFileInfoW(w(&path.to_string_lossy()).as_ptr(), 0, &mut i, size_of::<SHFILEINFOW>() as u32, SHGFI_DISPLAYNAME) };
+    Some(text(&i.szDisplayName)).filter(|s| !s.is_empty())
 }
 
 /// The item's icon; the caller destroys it.
@@ -95,16 +104,20 @@ fn same<T: PartialEq>(mut v: impl Iterator<Item = T>) -> Option<T> {
 fn volume(root: &Path) -> Facts {
     let r = w(&root.to_string_lossy());
     let (mut name, mut fs_name, mut free, mut all) = ([0u16; 64], [0u16; 64], 0u64, 0u64);
+    let mut able = 0;
     let drive = unsafe {
-        GetVolumeInformationW(r.as_ptr(), name.as_mut_ptr(), 64, ptr::null_mut(), ptr::null_mut(), ptr::null_mut(), fs_name.as_mut_ptr(), 64);
+        GetVolumeInformationW(r.as_ptr(), name.as_mut_ptr(), 64, ptr::null_mut(), ptr::null_mut(), &mut able, fs_name.as_mut_ptr(), 64);
         GetDiskFreeSpaceExW(r.as_ptr(), ptr::null_mut(), &mut all, &mut free);
         kind(root)
     };
     let used = all.saturating_sub(free);
+    let marks = fs::metadata(root).map_or(0, |m| m.file_attributes());
+    let can = able & 0x10 != 0; // FILE_FILE_COMPRESSION
     Facts {
         what: What::Drive, name: text(&name),
         cards: vec![vec![(kind_label(), drive), (file_system(), text(&fs_name))], vec![(used_label(), size_line(used)), (free_label(), size_line(free)), (capacity(), size_line(all))]],
         flags: [None; 2], blocked: false, used: (all > 0).then_some((used, all)), link: None,
+        drive_marks: Some((can.then_some(marks & FILE_ATTRIBUTE_COMPRESSED != 0), marks & FILE_ATTRIBUTE_NOT_CONTENT_INDEXED == 0)),
     }
 }
 
@@ -119,7 +132,7 @@ pub(super) fn read(paths: &[PathBuf]) -> Facts {
         let types = same(paths.iter().map(|p| kind(p))).unwrap_or_else(|| mixed().into());
         return Facts {
             what: What::Many, name: String::new(), cards: vec![vec![(kind_label(), types), (location(), place), (size_label(), String::new()), (on_disk(), String::new()), (contains(), String::new())]],
-            flags, blocked: paths.iter().any(|p| is_blocked(p)), used: None, link: None,
+            flags, blocked: paths.iter().any(|p| is_blocked(p)), used: None, link: None, drive_marks: None,
         };
     }
     let m = fs::symlink_metadata(one).ok();
@@ -133,7 +146,7 @@ pub(super) fn read(paths: &[PathBuf]) -> Facts {
     if !folder { dates.extend([(modified(), when(times[1])), (accessed(), when(times[2]))]); }
     Facts {
         what: if folder { What::Folder } else { What::File }, name: one.file_name().unwrap_or_default().to_string_lossy().into_owned(),
-        cards: vec![first, dates], flags, blocked: is_blocked(one), used: None, link: link::read(one),
+        cards: vec![first, dates], flags, blocked: is_blocked(one), used: None, link: link::read(one), drive_marks: None,
     }
 }
 

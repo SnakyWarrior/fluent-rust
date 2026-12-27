@@ -1,3 +1,5 @@
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
 # WinRust: Roadmap
 
 (Русская версия: [ROADMAP.ru.md](ROADMAP.ru.md) · Version française : [ROADMAP.fr.md](ROADMAP.fr.md))

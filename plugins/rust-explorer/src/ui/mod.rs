@@ -73,7 +73,7 @@ pub use layout::{clear_remote_tab_drag, place_edit, remote_tab_drag, tab_at};
 pub(crate) use layout::*;
 pub use paint::{gdiplus_start};
 pub(crate) use paint::*;
-pub(crate) use status::margin_dirty;
+pub(crate) use status::{STATUS_FRAME, margin_dirty};
 pub use status::{paint_status, status_dirty};
 pub use tips::{dismiss_tip};
 pub(crate) use tips::*;

@@ -139,11 +139,10 @@ pub(super) fn draw_tree(d: *mut NMTVCUSTOMDRAW) -> Option<LRESULT> {
     unsafe { GetClassNameW(h, name.as_mut_ptr(), 16) };
     if !style::style().is_win11() || !from_w(&name).eq_ignore_ascii_case("SysTreeView32") { return None; }
     match c.nmcd.dwDrawStage {
-        CDDS_PREPAINT => return Some(CDRF_NOTIFYITEMDRAW as LRESULT),
-        // the control has filled the row by now
-        CDDS_ITEMPOSTPAINT if send(h, TVM_GETNEXTITEM, TVGN_CARET as usize, 0) as usize == c.nmcd.dwItemSpec => {
-            let (r, mid) = (c.nmcd.rc, (c.nmcd.rc.top + c.nmcd.rc.bottom) / 2);
-            unsafe { winui::round(c.nmcd.hdc, RECT { left: r.left, right: r.left + px(3), top: mid - px(8), bottom: mid + px(8) }, pal().accent, px(3)) };
+        CDDS_PREPAINT => return Some((CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT) as LRESULT),
+        // the control has filled the rows by now
+        CDDS_POSTPAINT => {
+            super::mark::tree_mark(h, c.nmcd.hdc);
             return Some(CDRF_DODEFAULT as LRESULT);
         }
         CDDS_ITEMPREPAINT => {}
@@ -154,7 +153,7 @@ pub(super) fn draw_tree(d: *mut NMTVCUSTOMDRAW) -> Option<LRESULT> {
     let ground = if chosen || hot { crate::anim::mix(p.bg, p.text, if chosen && !hot { 0.09 } else { 0.06 }) } else { p.bg };
     c.nmcd.uItemState &= !(CDIS_SELECTED | CDIS_HOT | CDIS_FOCUS);
     (c.clrText, c.clrTextBk) = (p.text, ground);
-    Some(CDRF_NOTIFYPOSTPAINT as LRESULT)
+    Some(CDRF_DODEFAULT as LRESULT)
 }
 
 /// The push buttons as WinUI draws them; those of the tab strip lie on Mica.

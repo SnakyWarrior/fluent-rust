@@ -12,10 +12,14 @@ pub(crate) unsafe fn margin_dirty(list: HWND) {
     InvalidateRect(parent, &rc(r.left - list_margin(), r.top, r.left, r.bottom), 0);
 }
 
+/// The main window's timer for the next frame of the view buttons.
+pub(crate) const STATUS_FRAME: usize = 0x5AF;
+
 /// Item / selection counts and the sort order, along the bottom edge.
 pub unsafe fn paint_status(h: HWND) {
     let mut ps: PAINTSTRUCT = std::mem::zeroed();
     let dc = BeginPaint(h, &mut ps);
+    BUSY.set(false);
     let mut cr: RECT = std::mem::zeroed();
     GetClientRect(h, &mut cr);
     // The window paints the left margin. The list and its header paint the right one, before the scrollbar.
@@ -102,6 +106,7 @@ pub unsafe fn paint_status(h: HWND) {
         DeleteObject(f);
     }
     EndPaint(h, &ps);
+    if BUSY.get() { winrust_common::frames::next(h, STATUS_FRAME); } // a view button is lighting up
 }
 
 pub unsafe fn status_dirty(h: HWND) {

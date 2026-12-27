@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
+> **This is WinRust's own text**, kept as its authors wrote it. Its downloads, releases, issues and Discord are WinRust's. The front page of Fluent Rust is [here](../../README.md).
+
+<p align="center"><img src="logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>
 
@@ -31,7 +33,7 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.ja.md">日本語</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <b>简体中文</b> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a></p>
 
-<p align="center"><img src="docs/screenshots/taskbar.webp" alt="正常主题下的 WinRust 桌面：蓝橙色壁纸上的 Rust Explorer 和设置，底部任务栏显示应用图标、CPU 与内存" width="100%"></p>
+<p align="center"><img src="../screenshots/taskbar.webp" alt="正常主题下的 WinRust 桌面：蓝橙色壁纸上的 Rust Explorer 和设置，底部任务栏显示应用图标、CPU 与内存" width="100%"></p>
 
 > [!WARNING]
 > **请先读这里。** WinRust 会关闭 Windows 搜索、隐藏任务栏，还可以把资源管理器当作外壳关掉。exe 没有代码签名，SmartScreen 会报警。安装程序会先尝试创建还原点（仅在开启“系统保护”时有效，且 24 小时内最多一个），所以仍建议先在一台备用机器或虚拟机里试。
@@ -78,12 +80,12 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/explorer.webp" alt="正常主题下的 Rust Explorer，显示标签页、快速访问、磁盘和 WinRustDemo 文件夹"><br><sub><b>Rust Explorer</b> · 标签页、快速访问和整洁的项目文件夹</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/task-manager.webp" alt="正常主题下的 WinRust 任务管理器性能页面，显示 CPU 图表、内存、磁盘、以太网和 GPU"><br><sub><b>任务管理器</b> · 性能页面：CPU、内存、磁盘、以太网和 GPU</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/explorer.webp" alt="正常主题下的 Rust Explorer，显示标签页、快速访问、磁盘和 WinRustDemo 文件夹"><br><sub><b>Rust Explorer</b> · 标签页、快速访问和整洁的项目文件夹</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/task-manager.webp" alt="正常主题下的 WinRust 任务管理器性能页面，显示 CPU 图表、内存、磁盘、以太网和 GPU"><br><sub><b>任务管理器</b> · 性能页面：CPU、内存、磁盘、以太网和 GPU</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="WinRust 设置的显示与系统总览页，包含侧边栏以及显示、声音、电源和存储、网络、Windows 更新和安全卡片"><br><sub><b>设置</b> · 侧边栏与显示和系统总览</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="WinRust 设置的个性化页面，显示全部 13 种样式的预览"><br><sub><b>个性化</b> · 全部 13 种样式、自定义颜色、语言</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/settings.webp" alt="WinRust 设置的显示与系统总览页，包含侧边栏以及显示、声音、电源和存储、网络、Windows 更新和安全卡片"><br><sub><b>设置</b> · 侧边栏与显示和系统总览</sub></td>
+<td width="50%" valign="top"><img src="../screenshots/personalization.webp" alt="WinRust 设置的个性化页面，显示全部 13 种样式的预览"><br><sub><b>个性化</b> · 全部 13 种样式、自定义颜色、语言</sub></td>
 </tr>
 </table>
 
@@ -143,7 +145,7 @@ Windows 搜索是可选项：在精简过的 Windows 上（例如去掉 Windows 
 <summary><b>rust-search</b> · 覆盖全部 NTFS 驱动器的文件搜索，Alt+Space</summary>
 <br>
 
-配合 topbar 时 Win+R 打开它的「运行」模式：历史记录、文件夹补全（Tab）、Ctrl+Shift+Enter 以管理员身份运行。Win+S 和 Win+Q 也能打开搜索。文件结果上方有即时结果：计算器（`2+2*2`，Enter 复制）、按名称打开 Windows 工具和设置、`kill <名称>` 结束程序、你的模组里的命令。**模组商店**固定在开始菜单顶部（或输入 `mods`）：用 WinRust 模组语言写的社区模组（快捷键、搜索命令、定时器、对窗口 / 电池 / 剪贴板的响应、任务栏小组件、文本扩展；在沙盒中运行，安装前显示所需权限），经审核并签名的标有 **✓ 已审核**（[制作自己的模组](mods/README.md)）。要把文件夹排除在结果之外，请在 `%APPDATA%\WinRust\search-exclude.txt` 中每行填写一项：`D:\Builds`（该文件夹及其内容）、`W:`（整个驱动器）或 `node_modules`（任意位置的同名文件或文件夹）；下次搜索即生效。要停止索引某个驱动器，请在任务计划程序（管理员）中禁用对应的 `rs-search-<盘符>` 任务：重装和更新会保持其禁用状态。搜索文件内容：`text:phrase *.rs C:\folder`（扩展名和文件夹可省略，默认搜索用户配置文件夹）。读取纯文本、PDF 和 Office 文档，优先处理最近修改的文件。没有后台索引：首次搜索需要读取文件，可能耗时几分钟（杀毒软件会在打开时逐个扫描），之后只需几秒。记录的内容保存在 `%LOCALAPPDATA%\rs-search\content.bin`（几十万个文件约占几百 MB）。
+配合 topbar 时 Win+R 打开它的「运行」模式：历史记录、文件夹补全（Tab）、Ctrl+Shift+Enter 以管理员身份运行。Win+S 和 Win+Q 也能打开搜索。文件结果上方有即时结果：计算器（`2+2*2`，Enter 复制）、按名称打开 Windows 工具和设置、`kill <名称>` 结束程序、你的模组里的命令。**模组商店**固定在开始菜单顶部（或输入 `mods`）：用 WinRust 模组语言写的社区模组（快捷键、搜索命令、定时器、对窗口 / 电池 / 剪贴板的响应、任务栏小组件、文本扩展；在沙盒中运行，安装前显示所需权限），经审核并签名的标有 **✓ 已审核**（[制作自己的模组](../../mods/README.md)）。要把文件夹排除在结果之外，请在 `%APPDATA%\WinRust\search-exclude.txt` 中每行填写一项：`D:\Builds`（该文件夹及其内容）、`W:`（整个驱动器）或 `node_modules`（任意位置的同名文件或文件夹）；下次搜索即生效。要停止索引某个驱动器，请在任务计划程序（管理员）中禁用对应的 `rs-search-<盘符>` 任务：重装和更新会保持其禁用状态。搜索文件内容：`text:phrase *.rs C:\folder`（扩展名和文件夹可省略，默认搜索用户配置文件夹）。读取纯文本、PDF 和 Office 文档，优先处理最近修改的文件。没有后台索引：首次搜索需要读取文件，可能耗时几分钟（杀毒软件会在打开时逐个扫描），之后只需几秒。记录的内容保存在 `%LOCALAPPDATA%\rs-search\content.bin`（几十万个文件约占几百 MB）。
 
 **对 Windows 的改动：** 关闭 Windows 搜索服务、拦截 SearchHost.exe、隐藏任务栏搜索框
 
@@ -163,7 +165,7 @@ Windows 搜索是可选项：在精简过的 Windows 上（例如去掉 Windows 
 
 没有资源管理器时也会弹出通知；可以隐藏搜索、任务视图和齿轮按钮；还有宽搜索框、文字大小设置和触摸键盘按钮。新选项：图标居中；每个显示器的任务栏只显示本屏窗口；多窗口点击显示预览；PrtSc 截取区域；可关闭 Alt+Tab 悬停选择和商店横幅。点击通知可查看全文，网络列表中有 VPN 按钮。 v0.8.7 起：拖动窗口时预览贴靠位置；没有 Explorer 时也能用 Win+方向键；从任务视图按钮使用虚拟桌面；应用的跳转列表；拖到应用按钮上的文件用该应用打开；快速设置中的 VPN 磁贴和音量合成器；点击灵动岛日期打开日历；锁定、睡眠或关机前先确认；可选的回收站按钮和 GPU 小组件；托盘图标大小和图标间距。 Win+Shift+S 打开工具栏：以截图或视频方式截取区域、窗口或全屏；Win+Shift+R 开始和结束录制（带电脑声音的 MP4，可另外加入麦克风，保存在 `Videos\Screen Recordings`）。
 
-**对 Windows 的改动：** 隐藏系统任务栏。同时装 **reshell**（快捷键：Win+Ctrl+1/2/3 和 Win+\` 切换桌面（Win+1..9 打开栏上的应用按钮）、Win+D 显示桌面、Win+I 打开设置、Win+E 打开文件管理器；栏挂了它会把任务栏找回来）、**rs-du**，以及 PowerShell 配置文件里的一段（`zoxide`、`grep`=rg、`ll`=eza、`cat`=bat；没装就什么都不做）。同时安装了 **rust-settings** 时，**任务栏设置** 会打开 WinRust 设置中的 **Topbar** 页面（8 卡片布局、实时预览、原生栏菜单编辑器以及时钟和音量图标显示开关）。未安装 **rust-settings** 时，齿轮（或任务栏右键菜单里的**任务栏设置**）打开独立设置窗口，左侧是分区：主题与颜色（样式、栏和 WinRust 窗口的任何颜色、栏的不透明度）、已保存的外观（保存自己的一套外观并在其间切换）、位置与大小（底部 / 顶部 / 左侧 / 右侧、自动隐藏、栏、图标和文字的大小）、任务栏按钮（居中或像 Windows 10 那样靠左、开始按钮放在最左角、显示哪些按钮）、窗口与通知（吸附、平铺、每个显示器都有任务栏、Alt+Tab）、语言和重置；更改立即生效，也可以用键盘操作（方向键、Enter、Tab、Esc）。应用按钮可拖动调整顺序。另外：开始菜单按其中的文件夹对应用分组（固定的应用在上方，其余应用仍然列出）；启用宽搜索框后可直接在框中输入，结果在其上方打开；内置 CPU 和内存小组件；每个附加显示器的任务栏可以显示各自选定的托盘图标；拖动窗口时点击中键可将其移到下一个显示器。还会安装 [View Bar Spotify](plugins/view-bar-spotify/README.md)，在任务栏上显示正在播放的歌曲（`viewbar` 打开，`viewbar off` 关闭）。
+**对 Windows 的改动：** 隐藏系统任务栏。同时装 **reshell**（快捷键：Win+Ctrl+1/2/3 和 Win+\` 切换桌面（Win+1..9 打开栏上的应用按钮）、Win+D 显示桌面、Win+I 打开设置、Win+E 打开文件管理器；栏挂了它会把任务栏找回来）、**rs-du**，以及 PowerShell 配置文件里的一段（`zoxide`、`grep`=rg、`ll`=eza、`cat`=bat；没装就什么都不做）。同时安装了 **rust-settings** 时，**任务栏设置** 会打开 WinRust 设置中的 **Topbar** 页面（8 卡片布局、实时预览、原生栏菜单编辑器以及时钟和音量图标显示开关）。未安装 **rust-settings** 时，齿轮（或任务栏右键菜单里的**任务栏设置**）打开独立设置窗口，左侧是分区：主题与颜色（样式、栏和 WinRust 窗口的任何颜色、栏的不透明度）、已保存的外观（保存自己的一套外观并在其间切换）、位置与大小（底部 / 顶部 / 左侧 / 右侧、自动隐藏、栏、图标和文字的大小）、任务栏按钮（居中或像 Windows 10 那样靠左、开始按钮放在最左角、显示哪些按钮）、窗口与通知（吸附、平铺、每个显示器都有任务栏、Alt+Tab）、语言和重置；更改立即生效，也可以用键盘操作（方向键、Enter、Tab、Esc）。应用按钮可拖动调整顺序。另外：开始菜单按其中的文件夹对应用分组（固定的应用在上方，其余应用仍然列出）；启用宽搜索框后可直接在框中输入，结果在其上方打开；内置 CPU 和内存小组件；每个附加显示器的任务栏可以显示各自选定的托盘图标；拖动窗口时点击中键可将其移到下一个显示器。还会安装 [View Bar Spotify](../../plugins/view-bar-spotify/README.md)，在任务栏上显示正在播放的歌曲（`viewbar` 打开，`viewbar off` 关闭）。
 
 </details>
 
@@ -261,27 +263,27 @@ Windows 搜索是可选项：在精简过的 Windows 上（例如去掉 Windows 
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="正常"><br><b>正常</b><br><sub>Windows 11 蓝，栏在底部</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="终端"><br><b>终端</b><br><sub>黑底绿字，Consolas，直角</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="悬浮停靠"><br><b>悬浮停靠</b><br><sub>居中的胶囊形浮动栏；最大化的窗口占满整屏，浮动栏滑到它们上面再回到下边缘</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/normal.webp" alt="正常"><br><b>正常</b><br><sub>Windows 11 蓝，栏在底部</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/terminal.webp" alt="终端"><br><b>终端</b><br><sub>黑底绿字，Consolas，直角</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/dock.webp" alt="悬浮停靠"><br><b>悬浮停靠</b><br><sub>居中的胶囊形浮动栏；最大化的窗口占满整屏，浮动栏滑到它们上面再回到下边缘</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="平铺"><br><b>平铺</b><br><sub>顶部一条细栏，琥珀色点缀，圆角同「正常」；「平铺窗口」把打开的窗口并排放好</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="白色道路"><br><b>白色道路</b><br><sub>浅象牙色配金色：栏、面板和 rust-settings 背后是淡淡的多边形三角形，有些用金色勾边</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="红宝石"><br><b>红宝石</b><br><sub>深石榴红配明亮的红宝石色点缀：平滑的上下渐变，带一层柔和光泽，出现在栏和面板背后</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/tiling.webp" alt="平铺"><br><b>平铺</b><br><sub>顶部一条细栏，琥珀色点缀，圆角同「正常」；「平铺窗口」把打开的窗口并排放好</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/road.webp" alt="白色道路"><br><b>白色道路</b><br><sub>浅象牙色配金色：栏、面板和 rust-settings 背后是淡淡的多边形三角形，有些用金色勾边</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/ruby.webp" alt="红宝石"><br><b>红宝石</b><br><sub>深石榴红配明亮的红宝石色点缀：平滑的上下渐变，带一层柔和光泽，出现在栏和面板背后</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>经典灰色配藏青色点缀，直角，Tahoma。任务栏和资源管理器带 3D 斜面边框</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>类 Aero 毛玻璃蓝配白色文字</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 浅色"><br><b>Windows 11 浅色</b><br><sub>Windows 11 的浅灰配蓝色强调色</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>经典灰色配藏青色点缀，直角，Tahoma。任务栏和资源管理器带 3D 斜面边框</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>类 Aero 毛玻璃蓝配白色文字</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-light.webp" alt="Windows 11 浅色"><br><b>Windows 11 浅色</b><br><sub>Windows 11 的浅灰配蓝色强调色</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 深色"><br><b>Windows 11 深色</b><br><sub>Windows 11 的深灰配浅蓝强调色</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>在 GPU 上渲染的 Liquid Glass 停靠栏与面板；玻璃效果可关闭</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="樱花"><br><b>樱花</b><br><sub>淡粉色，由粉到淡紫的柔和渐变</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/win11-dark.webp" alt="Windows 11 深色"><br><b>Windows 11 深色</b><br><sub>Windows 11 的深灰配浅蓝强调色</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>在 GPU 上渲染的 Liquid Glass 停靠栏与面板；玻璃效果可关闭</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/sakura.webp" alt="樱花"><br><b>樱花</b><br><sub>淡粉色，由粉到淡紫的柔和渐变</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="泻湖"><br><b>泻湖</b><br><sub>深青色，由绿到蓝的渐变</sub></td>
+<td width="33%" valign="top"><img src="../screenshots/styles/lagoon.webp" alt="泻湖"><br><b>泻湖</b><br><sub>深青色，由绿到蓝的渐变</sub></td>
 </tr>
 </table>
 
@@ -292,9 +294,9 @@ Windows 搜索是可选项：在精简过的 Windows 上（例如去掉 Windows 
 
 选择保存在 `%ProgramData%\WinRust\style.txt`。
 
-想要青色浮动停靠栏：把 [Mist Teal](assets/themes/mist-teal.txt) 中的两行追加到 `%ProgramData%\WinRust\themes.txt`（UTF-8），然后打开**任务栏设置 → 已保存的外观**并选择 **Mist Teal Light** 或 **Mist Teal Dark**。
+想要青色浮动停靠栏：把 [Mist Teal](../../assets/themes/mist-teal.txt) 中的两行追加到 `%ProgramData%\WinRust\themes.txt`（UTF-8），然后打开**任务栏设置 → 已保存的外观**并选择 **Mist Teal Light** 或 **Mist Teal Dark**。
 
-[Resource colors](assets/themes/resource-colors.txt) 另有十种外观，添加方式相同：**Resource Blue**、**Purple**、**Green**、**Amber** 和 **Red**，各有 Light 和 Dark。电脑的每种资源各有一种颜色：CPU、内存、磁盘、网络和 GPU。它们会应用到任务栏、文件管理器、搜索，以及记事本和计算器等工具；任务管理器保留自己的颜色。要制作自己的外观，请复制一行并更改名称和 `RRGGBB` 值。
+[Resource colors](../../assets/themes/resource-colors.txt) 另有十种外观，添加方式相同：**Resource Blue**、**Purple**、**Green**、**Amber** 和 **Red**，各有 Light 和 Dark。电脑的每种资源各有一种颜色：CPU、内存、磁盘、网络和 GPU。它们会应用到任务栏、文件管理器、搜索，以及记事本和计算器等工具；任务管理器保留自己的颜色。要制作自己的外观，请复制一行并更改名称和 `RRGGBB` 值。
 
 让外观跟随 Windows：**任务栏设置 → 已保存的外观 → 跟随 Windows**，分别为浅色（**Light**）和深色（**Dark**）选择一个已保存的外观。WinRust 跟随 Windows 的**应用**模式；选择**使用固定外观**或直接切换主题会退出自动切换。
 
@@ -308,7 +310,7 @@ Windows 搜索是可选项：在精简过的 Windows 上（例如去掉 Windows 
 
 在一台机器上的一次性测量（Windows 11 IoT Enterprise 10.0.26300、RTX 4060 Laptop、NTFS）。把它们看作数量级，而不是实验室数据。
 
-<p align="center"><img src="docs/screenshots/benchmark.zh.webp" alt="WinRust 基准测试图表：文件搜索快 185×、ZIP 压缩快 64×、外壳内存少 8×、文件夹窗口快 7×" width="100%"></p>
+<p align="center"><img src="../screenshots/benchmark.zh.webp" alt="WinRust 基准测试图表：文件搜索快 185×、ZIP 压缩快 64×、外壳内存少 8×、文件夹窗口快 7×" width="100%"></p>
 
 | 项目 | Windows | WinRust | 差距 |
 |---|---:|---:|---:|
@@ -454,7 +456,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 | `build-plugins.ps1` | 只构建插件 → `payload\`（不重建安装程序） |
 | `update-plugin.ps1 <plugin>` | 不重建安装程序，直接重编译并重装某个已安装的插件（会通过 UAC 请求管理员） |
 | `user-mode.ps1`、`dev-update.ps1` | 开发者模式：从 `%LOCALAPPDATA%` 在资源管理器之上运行 topbar、rust-explorer、rs-shell 和 reshell，不用管理员就能替换它们 |
-| `check.ps1` | 三个项目的 clippy 和测试；给编程代理的说明见 [AGENTS.md](AGENTS.md) |
+| `check.ps1` | 三个项目的 clippy 和测试；给编程代理的说明见 [AGENTS.md](../../AGENTS.md) |
 | `bench.ps1` | 搜索和任务管理器的基准测试 |
 | `publish.ps1`、`release.ps1` | 提交并推送；带 `WinRust.exe` 的 GitHub 发布 |
 
@@ -478,7 +480,7 @@ plugin-launcher autoupdate               (立刻检查一次更新：WinRust-upd
 
 ### 原生桌面兼容
 
-对于需要 Windows 资源管理器桌面的壁纸引擎和桌面整理工具，覆盖层提供可选的 [原生桌面模式](docs/native-desktop.md)。它会保留 WinRust 任务栏和工具，同时由 Windows 管理桌面图标与菜单。
+对于需要 Windows 资源管理器桌面的壁纸引擎和桌面整理工具，覆盖层提供可选的 [原生桌面模式](../native-desktop.md)。它会保留 WinRust 任务栏和工具，同时由 Windows 管理桌面图标与菜单。
 
 ### 添加一个插件
 
@@ -489,11 +491,11 @@ plugin-launcher autoupdate               (立刻检查一次更新：WinRust-upd
 
 ## 许可证
 
-可任选其一：[MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE)。
+可任选其一：[MIT](../../LICENSE-MIT) 或 [Apache-2.0](../../LICENSE-APACHE)。
 
 ---
 
 <p align="center">
-  <img src="assets/logo.svg" alt="" width="42"><br>
+  <img src="logo.svg" alt="" width="42"><br>
   <sub>用 Rust 打造 · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">反馈问题</a> · 如果 WinRust 对你有帮助，欢迎点个 Star</sub>
 </p>

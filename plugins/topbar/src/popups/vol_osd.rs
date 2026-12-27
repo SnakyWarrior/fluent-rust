@@ -6,6 +6,8 @@ use super::*;
 pub(crate) const TIP_EX_STYLE: u32 = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
 /// `SetWindowPos` flags for raising the OSD pill above borderless fullscreen windows without taking focus.
 pub(super) const OSD_SWP_FLAGS: u32 = SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER;
+/// The pill's timer for the next frame of the speaker.
+pub(super) const OSD_FRAME: usize = 0x05D;
 /// Logical size of the bottom-center volume/brightness OSD pill.
 pub(super) const OSD_W: i32 = 232;
 pub(super) const OSD_H: i32 = 52;
@@ -204,6 +206,7 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
         OsdKind::Desktop => return desk_osd::paint_desktop_osd_content(dc, w, h),
     };
     let layout = vol_osd_layout(w, h, display_scale());
+    let busy = BUSY.replace(false); // the bar's own
     SetBkMode(dc, TRANSPARENT as i32);
 
     let f_glyph = CreateFontW(
@@ -211,7 +214,8 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
         wide(winrust_common::style::icon_face()).as_ptr(),
     );
     let of = SelectObject(dc, f_glyph);
-    text(dc, glyph, layout.icon, fg, DT_CENTER);
+    let own = matches!(kind, OsdKind::Volume) && crate::paint::speaker::draw(dc, layout.icon, sc(18), crate::paint::speaker::Place::Osd, (level, muted), fg);
+    if !own { text(dc, glyph, layout.icon, fg, DT_CENTER); }
     SelectObject(dc, of);
     DeleteObject(f_glyph);
 
@@ -232,6 +236,7 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
     text(dc, &label, layout.label, fg, DT_RIGHT);
     SelectObject(dc, of);
     DeleteObject(f_label);
+    if BUSY.replace(busy) { winrust_common::frames::next(TIPWND.get(), OSD_FRAME); }
 }
 
 pub(super) unsafe fn paint_vol_osd(hwnd: HWND, wdc: HDC, r: RECT, kind: OsdKind) {

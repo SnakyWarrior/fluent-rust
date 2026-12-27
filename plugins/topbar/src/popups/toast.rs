@@ -5,6 +5,9 @@ use super::*;
 use super::toast_draw::{Card, Hit};
 use std::collections::VecDeque;
 
+mod drag;
+use drag::{Press, aside, dimmed, drag, drop, on_screen};
+
 /// An icon of ours.
 #[derive(Default)]
 pub(crate) struct Icon(pub(crate) isize);
@@ -31,13 +34,14 @@ impl From<notif::Note> for Pop {
 }
 
 #[derive(Clone, Copy, PartialEq, Default)]
-enum Phase { #[default] Gone, In, Up, Out }
+enum Phase { #[default] Gone, In, Up, Back, Out }
 
 const FRAME: usize = 1;
 const LIFE: usize = 2;
 const MOST: usize = 20;
 const IN_MS: f32 = 300.0;
 const OUT_MS: f32 = winrust_common::style::FAST;
+const THROWN_MS: f32 = 167.0;
 // what a tray icon is told about its notification
 const SHOWN: u32 = 0x402;
 const TAKEN_BACK: u32 = 0x403;
@@ -52,6 +56,9 @@ thread_local! {
     static AT: Cell<(i32, i32, i32)> = const { Cell::new((0, 0, 0)) }; // its place, and how far to the right it slides from
     static END: Cell<u64> = const { Cell::new(0) };
     static OVER: Cell<Option<Hit>> = const { Cell::new(None) };
+    /// The button is down on it: where on the screen, when and where it last moved, how fast, whether it is dragged.
+    static PRESS: Cell<Option<Press>> = const { Cell::new(None) };
+    static ASIDE: Cell<f32> = const { Cell::new(0.0) }; // how far to the right it was dragged
     static CANVAS: RefCell<crate::surface::Surface> = RefCell::default();
 }
 
@@ -121,6 +128,8 @@ unsafe fn next() {
         SHOWS.set(Some((pop, card)));
     });
     OVER.set(None);
+    PRESS.set(None);
+    ASIDE.set(0.0);
     let mut secs = 5u32;
     SystemParametersInfoW(SPI_GETMESSAGEDURATION, 0, (&raw mut secs).cast(), 0);
     END.set(now_ms() + u64::from(secs.clamp(5, 300)) * 1000);
@@ -156,12 +165,22 @@ unsafe fn step(hw: HWND) {
     let t = |ms: f32| if winrust_common::motion::enabled() { (now_ms().saturating_sub(since) as f32 / ms).min(1.0) } else { 1.0 };
     let (shown, done) = match phase {
         Phase::In => { let t = t(IN_MS); (winrust_common::style::fast_out_slow_in(t), t >= 1.0) }
-        Phase::Out => { let t = t(OUT_MS); (1.0 - t, t >= 1.0) }
+        Phase::Out => { let t = t(if ASIDE.get() > 0.0 { THROWN_MS } else { OUT_MS }); (1.0 - t, t >= 1.0) }
+        Phase::Back => {
+            let t = t(THROWN_MS);
+            aside(hw, ASIDE.get() * (1.0 - winrust_common::style::fast_out_slow_in(t)));
+            if t < 1.0 { return winrust_common::frames::next(hw, FRAME); }
+            ASIDE.set(0.0);
+            return PHASE.set((Phase::Up, now_ms()));
+        }
         _ => return,
     };
     let (x, y, far) = AT.get();
-    SetWindowPos(hw, null_mut(), x + ((1.0 - shown) * far as f32) as i32, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-    SetLayeredWindowAttributes(hw, 0, crate::paint::atmosphere::fade(shown), LWA_ALPHA);
+    // from where it was let go, if it was dragged
+    let from = ASIDE.get();
+    let off = from + (1.0 - shown) * (far as f32 - from).max(0.0);
+    SetWindowPos(hw, null_mut(), x + off as i32, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    SetLayeredWindowAttributes(hw, 0, crate::paint::atmosphere::fade(shown * dimmed(from)), LWA_ALPHA);
     if !done { return winrust_common::frames::next(hw, FRAME); }
     if phase == Phase::In { return PHASE.set((Phase::Up, now_ms())); }
     PHASE.set((Phase::Gone, 0));
@@ -209,19 +228,32 @@ unsafe fn message(hw: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         WM_TIMER if wp == FRAME => { KillTimer(hw, FRAME); step(hw) }
         WM_TIMER if wp == LIFE => match PHASE.get().0 {
             Phase::Gone => { KillTimer(hw, LIFE); next() }
-            Phase::Up if OVER.get().is_some() => END.set(END.get().max(now_ms() + 2000)), // it stays while it is looked at
+            Phase::Up if OVER.get().is_some() || PRESS.get().is_some() => END.set(END.get().max(now_ms() + 2000)), // it stays while it is looked at
             Phase::Up if now_ms() >= END.get() => leave(TIMED_OUT),
             _ => {}
         },
         WM_MOUSEMOVE => {
             use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
+            if let Some(p) = PRESS.get().filter(|_| PHASE.get().0 == Phase::Up) { drag(hw, p, lp); return 0; }
             let over = at().or(Some(Hit::Card));
             if OVER.replace(over) != over { InvalidateRect(hw, null(), 0); }
             TrackMouseEvent(&mut TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: hw, dwHoverTime: 0 });
         }
         0x02A3 => { OVER.set(None); InvalidateRect(hw, null(), 0); } // WM_MOUSELEAVE
-        WM_LBUTTONDOWN => { InvalidateRect(hw, null(), 0); }
-        WM_LBUTTONUP if matches!(PHASE.get().0, Phase::In | Phase::Up) => match at() {
+        WM_LBUTTONDOWN => {
+            let p = on_screen(hw, lp);
+            PRESS.set(Some(Press { from: p.x, last: (p.x, now_ms()), speed: 0.0, drags: false }));
+            windows_sys::Win32::UI::Input::KeyboardAndMouse::SetCapture(hw);
+            InvalidateRect(hw, null(), 0);
+        }
+        WM_CAPTURECHANGED => if let Some(p) = PRESS.take().filter(|p| p.drags && PHASE.get().0 == Phase::Up) { drop(hw, Press { speed: 0.0, ..p }) },
+        WM_LBUTTONUP if PRESS.get().is_some_and(|p| p.drags) => {
+            let p = PRESS.take();
+            windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture();
+            if let Some(p) = p { drop(hw, p); }
+        }
+        WM_LBUTTONUP if PRESS.take().is_none() => {}
+        WM_LBUTTONUP if { windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture(); matches!(PHASE.get().0, Phase::In | Phase::Up) } => match at() {
             Some(Hit::Close) => {
                 let id = SHOWS.with_borrow(|s| s.as_ref().map_or(0, |s| s.0.note.id));
                 if id != 0 { notif::dismiss(id); }

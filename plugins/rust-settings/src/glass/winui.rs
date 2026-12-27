@@ -35,9 +35,16 @@ pub(super) unsafe fn field(g: *mut GpGraphics, r: RECT, t: &Theme, lit: f32) {
 pub(super) unsafe fn chosen(g: *mut GpGraphics, r: RECT, t: &Theme) {
     let (mid, half) = ((r.top + r.bottom) / 2, p(8.0));
     unsafe {
-        fill_rounded_on(g, r, t.fg, 0.06, p(8.0));
-        fill_rounded_on(g, RECT { left: r.left, top: mid - half, right: r.left + p(3.0), bottom: mid + half }, t.accent, 1.0, p(3.0));
+        lit(g, r, t);
+        mark(g, r.left, (mid - half) as f32, (mid + half) as f32, t);
     }
+}
+
+/// The chosen page without its bar, for a list whose bar moves.
+pub(crate) unsafe fn lit(g: *mut GpGraphics, r: RECT, t: &Theme) { unsafe { fill_rounded_on(g, r, t.fg, 0.06, p(8.0)) }; }
+
+pub(crate) unsafe fn mark(g: *mut GpGraphics, x: i32, top: f32, bottom: f32, t: &Theme) {
+    unsafe { fill_rounded_on(g, RECT { left: x, top: top.round() as i32, right: x + p(3.0), bottom: bottom.round() as i32 }, t.accent, 1.0, p(3.0)) };
 }
 
 pub(super) unsafe fn slider(g: *mut GpGraphics, (l, r): (i32, i32), cy: i32, v: Option<f32>, t: &Theme) {

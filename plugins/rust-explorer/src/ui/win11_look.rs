@@ -189,13 +189,50 @@ fn view_buttons(strip: RECT) -> [RECT; 2] {
 pub(super) unsafe fn paint_view_buttons(dc: HDC, strip: RECT) {
     let thumbs = ST.with(|s| s.try_borrow().is_ok_and(|s| s.thumbs));
     let [details, icons] = view_buttons(strip);
-    let on = if thumbs { icons } else { details };
-    fill(dc, on, mix(pal().bg, pal().text, 0.18), sc(8));
-    lines(dc, details, 14, 5, pal().text);
-    let (x, y) = ((icons.left + icons.right) / 2, (icons.top + icons.bottom) / 2);
-    fill(dc, rc(x - sc(7), y - sc(6), x + sc(7), y + sc(6)), pal().text, 0);
-    fill(dc, rc(x - sc(6), y - sc(5), x + sc(6), y + sc(5)), if thumbs { mix(pal().bg, pal().text, 0.18) } else { pal().bg }, 0);
-    fill(dc, rc(x - sc(5), y - sc(4), x + sc(5), y + sc(2)), pal().text, 0);
+    for (i, r) in [details, icons].into_iter().enumerate() {
+        let hot = hv(5900 + i as i32, VIEW_HOT.get() == i as i32);
+        let tone = if (i == 1) == thumbs { 0.14 + 0.05 * hot } else { 0.09 * hot };
+        if tone > 0.001 { fill(dc, r, mix(pal().bg, pal().text, tone), sc(8)); }
+        view_sign(dc, r, i == 1, mix(pal().bg, pal().text, tone));
+    }
+}
+
+/// The sign of a view button in the middle of `r`, with round corners and round line ends as Windows' own: four lines, or a picture in its frame.
+unsafe fn view_sign(dc: HDC, r: RECT, picture: bool, under: u32) {
+    use windows_sys::Win32::Graphics::GdiPlus::*;
+    let (mut g, mut pen): (*mut GpGraphics, *mut GpPen) = (ptr::null_mut(), ptr::null_mut());
+    if GdipCreateFromHDC(dc, &mut g) != 0 { return; }
+    let c = pal().text;
+    let argb = 0xFF00_0000 | (c & 0xFF) << 16 | c & 0xFF00 | c >> 16 & 0xFF;
+    let s = SCALE.get();
+    let (x, y) = ((r.left + r.right) as f32 / 2.0, (r.top + r.bottom) as f32 / 2.0);
+    GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+    GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
+    GdipCreatePen1(argb, 1.2 * s, UnitPixel, &mut pen);
+    GdipSetPenLineCap197819(pen, LineCapRound, LineCapRound, DashCapRound);
+    if !picture { for i in 0..4 { let at = y + (i as f32 * 3.0 - 4.5) * s; GdipDrawLine(g, pen, x - 6.0 * s, at, x + 6.0 * s, at); } }
+    GdipDeletePen(pen);
+    GdipDeleteGraphics(g);
+    if !picture { return; }
+    let (x, y) = ((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+    fill(dc, rc(x - sc(7), y - sc(6), x + sc(7), y + sc(6)), c, sc(6));
+    fill(dc, rc(x - sc(6), y - sc(5), x + sc(6), y + sc(5)), under, sc(4));
+    fill(dc, rc(x - sc(4), y - sc(3), x + sc(4), y + sc(1)), c, sc(2));
+}
+
+thread_local! { static VIEW_HOT: std::cell::Cell<i32> = const { std::cell::Cell::new(-1) }; } // the view button under the pointer, -1: none
+
+/// The pointer moved over the window (`m` = WM_MOUSEMOVE) or left it: the view button under it is lit.
+pub(crate) unsafe fn status_hover(h: HWND, m: u32, lp: LPARAM) {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
+    if !win11::enabled() { return; }
+    let mut cr = RECT::default();
+    GetClientRect(h, &mut cr);
+    let strip = rc(0, cr.bottom - sc(STATUS_H), cr.right, cr.bottom);
+    let at = if m == WM_MOUSEMOVE { view_buttons(strip).iter().position(|r| inside(r, lp as i16 as i32, (lp >> 16) as i16 as i32)) } else { None };
+    if VIEW_HOT.replace(at.map_or(-1, |i| i as i32)) == at.map_or(-1, |i| i as i32) { return; }
+    if at.is_some() { TrackMouseEvent(&mut TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 }); }
+    status_dirty(h);
 }
 
 /// A press on the window at `lp`: true if it was on a view button, which then switched the view.

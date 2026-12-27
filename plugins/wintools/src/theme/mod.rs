@@ -236,6 +236,7 @@ unsafe extern "system" fn post_restyle(h: HWND, _: LPARAM) -> i32 {
 }
 
 mod dress;
+mod mark;
 mod paint;
 use dress::style_child;
 use paint::{draw_button, draw_menu, measure_menu};
@@ -272,6 +273,7 @@ unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
                 draw_menu(h, &*(lp as *const DRAWITEMSTRUCT));
                 return 1;
             }
+            WM_TIMER if wp == mark::MARK_TIMER => { mark::marks_moved(h); return 0; }
             WM_NOTIFY if (*(lp as *const NMHDR)).code == NM_CUSTOMDRAW => {
                 if let Some(r) = draw_button(&*(lp as *const NMCUSTOMDRAW)).or_else(|| paint::draw_tree(lp as *mut NMTVCUSTOMDRAW)) {
                     return r;

@@ -1,4 +1,6 @@
-# Contributors
+# The people behind WinRust
+
+Fluent Rust is based on WinRust. This is the list its authors keep of everyone who helped build it.
 
 WinRust is stronger because of the time, ideas, code, testing, and feedback shared by its community. We are sincerely grateful to every contributor recognized below for helping improve the project and make it useful to others. The current `main` history credits 139 contributors through commits. The list also recognizes the original creator of Oxid, [@bloodyhill](https://github.com/bloodyhill), and project maintainers [@Lemxy](https://github.com/Lemxy) and [@ValkyrieOS](https://github.com/ValkyrieOS). Pull request numbers are shown where they could be matched to the contribution history.
 

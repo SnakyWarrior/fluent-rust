@@ -261,7 +261,7 @@ use delete::{recycle_with};
 #[cfg(test)]
 use under::Under;
 pub use volume::{copy};
-pub(crate) use volume::{clear_seek_cache, seek_penalty, long_path};
+pub(crate) use volume::{clear_seek_cache, seek_penalty, seek_probe, long_path};
 #[cfg(test)]
 use volume::{BIG, SEEK_CACHE, copy_file, copy_product, drive_slot};
 pub use walk::{free_name, can_fast_copy, clashes, is_folder_link, writable, same_volume};
