@@ -11,7 +11,7 @@ pub(super) unsafe fn walls_row(mem: HDC, a: &App, t: &Theme, ink: &mut Ink, r: R
         let p = |v: i32| v * a.dpi / 96;
         let rd = |v: i32| p(v);
         // a line of pictures drawn whole in each of its two rows, clipped to it
-        let top = r.top - p(ROW_H * half as i32);
+        let top = r.top - p(SLOT_H * half as i32);
         let sv = SaveDC(mem);
         IntersectClipRect(mem, r.left, r.top, r.right, r.bottom);
         let whole = ink.clip;
@@ -32,7 +32,7 @@ pub(super) unsafe fn walls_row(mem: HDC, a: &App, t: &Theme, ink: &mut Ink, r: R
                 shape(mem, bin, if armed { winrust_common::style::BAD } else { rgb(32, 32, 32) }, rd(8));
                 ink.icon(13.0, "\u{E74D}", bin, rgb(255, 255, 255), DT_CENTER);
             }
-            let under = RECT { left: view.left, top: view.bottom + p(3), right: view.right, bottom: top + p(ROW_H * 2) };
+            let under = RECT { left: view.left, top: view.bottom + p(3), right: view.right, bottom: top + p(SLOT_H * 2) };
             let again = t!("Нажмите ещё раз", "Click again", ja: "もう一度クリック", pt: "Clique de novo", zh: "再次点击", cs: "Klikněte znovu", es: "Haz clic de nuevo", de: "Erneut klicken", fr: "Cliquez à nouveau", tr: "Tekrar tıkla", tw: "再按一下", ko: "다시 클릭", uk: "Натисніть ще раз", pl: "Kliknij ponownie");
             let (title, color) = if armed { (again, winrust_common::style::BAD) } else { (v.title.as_str(), if chosen { t.fg } else { t.dim }) };
             ink.body(12.0, title, under, color, DT_CENTER);

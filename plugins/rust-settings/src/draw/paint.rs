@@ -16,7 +16,7 @@ pub(super) fn forget_frame() { STILL.set(None); }
 
 fn can_reuse(a: &App) -> bool {
     if a.pick.is_some() || a.drag.is_some() || a.arr.is_some() || a.thumb.is_some()
-        || a.pending != 0 || a.prompt.is_some() || a.edit != 0 || a.msg.is_some() || a.connecting.is_some() {
+        || a.pending != 0 || a.prompt.is_some() || a.edit != 0 || a.msg.is_some() || a.connecting.is_some() || !a.nav_query.is_empty() {
         return false;
     }
     // The clock and island previews read the current time while painting.
@@ -59,7 +59,7 @@ unsafe fn paint_sidebar(hwnd: HWND, dc: HDC, rc: RECT, update: RECT) -> bool {
             let searching = !GetDlgItem(hwnd, sidebar::NAV_SEARCH).is_null();
             APP.with_borrow(|a| {
                 let mut ink = Ink::new(update, 1.0);
-                sidebar::paint(mem, a, &t, rc.bottom, searching, &mut ink);
+                sidebar::paint(mem, a, &t, rc.right, rc.bottom, searching, &mut ink);
                 ink.flush(mem, update, a);
             });
         }
@@ -67,38 +67,6 @@ unsafe fn paint_sidebar(hwnd: HWND, dc: HDC, rc: RECT, update: RECT) -> bool {
         SelectObject(mem, old);
         DeleteDC(mem);
         copied
-    }
-}
-
-thread_local! {
-    static READY: std::cell::Cell<Option<(i32,i32,u32)>> = const { std::cell::Cell::new(None) };
-}
-
-/// Complete the first frame before the live window switches out of the compact view.
-pub(crate) unsafe fn prepare_large(hwnd: HWND, rc: RECT, zoomed: bool) {
-    unsafe {
-        READY.set(None);
-        let dc = GetDC(hwnd);
-        if dc.is_null() { return; }
-        if rc.right > 0 && rc.bottom > 0 {
-            let (hz, _, complete) = render(hwnd, dc, rc, zoomed, false);
-            if complete { READY.set(Some((rc.right, rc.bottom, hz))); }
-        }
-        ReleaseDC(hwnd, dc);
-    }
-}
-
-unsafe fn present_ready(hwnd: HWND, dc: HDC, rc: RECT) -> Option<(u32, bool, bool)> {
-    let (cw, ch, hz) = READY.take().filter(|&(w, h, _)| (w, h) == (rc.right, rc.bottom))?;
-    let (bmp, _, _) = SURFACE.get().filter(|&(b, w, h)| !b.is_null() && (w, h) == (cw, ch))?;
-    unsafe {
-        let mem = CreateCompatibleDC(dc);
-        if mem.is_null() { return None; }
-        let old = SelectObject(mem, bmp);
-        let copied = !old.is_null() && winrust_common::style::show_on_mica(hwnd, dc, mem, rc, theme().bg, None);
-        if !old.is_null() { SelectObject(mem, old); }
-        DeleteDC(mem);
-        copied.then_some((hz, false, true))
     }
 }
 
@@ -114,7 +82,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         let (cw, ch) = (rc.right, rc.bottom);
         if cw <= 0 || ch <= 0 || IsIconic(hwnd) != 0 {
             forget_frame();
-            READY.set(None);
             EndPaint(hwnd, &ps);
             frame::set_animating(hwnd, 60, false);
             return;
@@ -125,11 +92,10 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
             return;
         }
         forget_frame();
-        let (hz, pulse, copied) = present_ready(hwnd, dc, rc)
-            .unwrap_or_else(|| render(hwnd, dc, rc, IsZoomed(hwnd) != 0, true));
+        let (hz, copied) = render(hwnd, dc, rc, IsZoomed(hwnd) != 0);
         EndPaint(hwnd, &ps);
         sidebar::keep_moving(hwnd);
-        let moving = pulse || fx::FX.with_borrow(|f| f.moving());
+        let moving = fx::FX.with_borrow(|f| f.moving());
         frame::set_animating(hwnd, hz, moving);
         if !moving {
             fx::FX.with_borrow_mut(|f| f.idle());
@@ -140,9 +106,10 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     }
 }
 
-unsafe fn render(hwnd: HWND, dc: HDC, rc: RECT, zoomed: bool, present: bool) -> (u32, bool, bool) {
+unsafe fn render(hwnd: HWND, dc: HDC, rc: RECT, zoomed: bool) -> (u32, bool) {
     unsafe {
         forget_frame();
+        winrust_common::style::keep_none();
         refresh_fonts();
         let (cw, ch) = (rc.right, rc.bottom);
         let mem = CreateCompatibleDC(dc);
@@ -160,8 +127,8 @@ unsafe fn render(hwnd: HWND, dc: HDC, rc: RECT, zoomed: bool, present: bool) -> 
         let old = if mem.is_null() || bmp.is_null() { null_mut() } else { SelectObject(mem, bmp) };
         if old.is_null() {
             if !mem.is_null() { DeleteDC(mem); }
-            if present { shape(dc, rc, theme().bg, 0); }
-            return (60, false, false);
+            shape(dc, rc, theme().bg, 0);
+            return (60, false);
         }
         let t = theme();
         let hz = frame::display_refresh_hz(hwnd);
@@ -195,7 +162,7 @@ unsafe fn render(hwnd: HWND, dc: HDC, rc: RECT, zoomed: bool, present: bool) -> 
             glass::fade(mem, view, 1.0 - come);
             (ink.clip, ink.alpha) = (rc, 1.0);
             paint_header(mem, a, &t, cw, app_search, &mut ink);
-            sidebar::paint(mem, a, &t, ch, searching, &mut ink);
+            sidebar::paint(mem, a, &t, cw, ch, searching, &mut ink);
             if let Some(r) = chrome::thumb_rect(a, cw, ch) {
                 let k = if a.thumb.is_some() { 0.5 } else { 0.25 };
                 glass::with_canvas(mem, |g| glass::fill_rounded_on(g, r, t.fg, k, if t.square { 0 } else { r.right - r.left }));
@@ -204,29 +171,35 @@ unsafe fn render(hwnd: HWND, dc: HDC, rc: RECT, zoomed: bool, present: bool) -> 
             ink.flush(mem, rc, a);
             paint_bar(mem, a, &t, cw, ch);
             paint_pick(mem, a, &t, cw, ch);
+            sidebar::paint_hits(mem, a, &t, cw);
         });
-        let pulse = mini::flash(mem, rc);
-        let copied = !present || winrust_common::style::show_on_mica(hwnd, dc, mem, rc, t.bg, None);
+        let copied = winrust_common::style::show_on_mica(hwnd, dc, mem, rc, t.bg, None);
         SelectObject(mem, old);
         DeleteDC(mem);
-        (hz, pulse, copied)
+        (hz, copied)
     }
 }
 
-/// The strip above the page: its title and, under it, what the page is about (the names of its sections).
+thread_local! {
+    /// Where the page before the title's own one is named, for the pointer.
+    static CRUMB: Cell<RECT> = const { Cell::new(RECT { left: 0, top: 0, right: 0, bottom: 0 }) };
+}
+
+/// Whether (x, y) is on the name of the page above this one.
+pub(crate) fn crumb_at(x: i32, y: i32) -> bool {
+    let r = CRUMB.get();
+    x >= r.left && x < r.right && y >= r.top && y < r.bottom
+}
+
+/// The strip above the page: its group and its own name.
 unsafe fn paint_header(mem: HDC, a: &App, t: &Theme, cw: i32, app_search: bool, ink: &mut Ink) {
     let p = |v: i32| v * a.dpi / 96;
     let rd = |v: i32| if t.square { 0 } else { p(v) };
-    let (mut l, r) = col(cw, a.dpi);
+    let (l, r) = col(cw, a.dpi);
     let mut right = r;
+    CRUMB.set(RECT::default());
     let Some(pg) = a.pages.get(a.page) else { return };
     unsafe {
-        if show_back(a) {
-            let (b, lit) = (back_rect(cw, a.dpi), fx::FX.with_borrow_mut(|f| f.back()));
-            glass::with_canvas(mem, |g| glass::field(g, b, t, rd(36), lit));
-            ink.icon(13.0, "\u{E72B}", b, t.fg, DT_CENTER);
-            l = b.right + p(12);
-        }
         if !a.home && a.page == APPS_PAGE && app_search {
             let (box_r, ed) = search_rect(cw, a.dpi);
             right = box_r.left - p(12);
@@ -236,31 +209,31 @@ unsafe fn paint_header(mem: HDC, a: &App, t: &Theme, cw: i32, app_search: bool, 
             });
             ink.icon(14.0, "\u{E721}", RECT { right: ed.left, ..box_r }, t.dim, DT_CENTER);
         }
-        let (name, sub) = if a.home {
-            (overview::title().to_string(), overview::subtitle())
-        } else if a.page == SECURITY_PAGE && security::is_home() {
-            (pg.title.clone(), security::subtitle().to_string())
-        } else if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
-            (pg.title.clone(), topbar_opts::subtitle().to_string())
+        let (above, name) = if a.home {
+            (None, groups::home().to_string())
+        } else if in_subview(a) {
+            (Some(&pg.title), if a.page == SECURITY_PAGE { security::page_title() } else { topbar_opts::page_title() })
         } else {
-            let name = match a.page {
-                SECURITY_PAGE => security::page_title(),
-                TOPBAR_PAGE => topbar_opts::page_title(),
-                _ => pg.title.clone(),
-            };
-            let heads: Vec<&str> = pg.rows.iter().filter_map(|r| if let Row::Header(s) = r { Some(s.as_str()) } else { None }).filter(|s| *s != pg.title && *s != name).collect();
-            (name, heads.join(" • "))
+            (groups::parent(a.page).and_then(|i| a.pages.get(i)).map(|p| &p.title), pg.title.clone())
         };
+        let line = RECT { left: l, top: p(54), right, bottom: p(96) };
+        let mut at = line;
+        if let Some(above) = above {
+            let w = text_width(mem, a.fonts[1], above).min((right - l) / 2);
+            let crumb = RECT { right: l + w, ..line };
+            CRUMB.set(crumb);
+            ink.bold(28.0, above, RECT { right: crumb.right + p(2), ..crumb }, if a.on_crumb { t.fg } else { t.dim }, DT_LEFT);
+            ink.icon(14.0, "\u{E76C}", RECT { left: crumb.right, top: line.top + p(3), right: crumb.right + p(40), ..line }, t.dim, DT_CENTER);
+            at.left = crumb.right + p(40);
+        }
         if t.themed && winrust_common::style::atmos::config().scenery && (a.home || a.page != APPS_PAGE) {
             let title_width = text_width(mem, a.fonts[1], &name);
-            if let Some(art) = landscape(cw, a.dpi, l, right, title_width) {
+            if let Some(art) = landscape(cw, a.dpi, at.left, right, title_width) {
                 winrust_common::style::atmos::scene(mem, art.left, art.top, art.right - art.left, art.bottom - art.top);
-                right = right.min(art.left - p(12));
+                at.right = right.min(art.left - p(12));
             }
         }
-        // the title ends before the caption buttons, the line under it runs below them
-        ink.bold(25.0, &name, RECT { left: l, top: p(18), right: right.min(chrome::title_right(cw, a.dpi)), bottom: p(56) }, t.fg, DT_LEFT);
-        ink.body(13.5, &sub, RECT { left: l, top: p(56), right, bottom: p(78) }, t.dim, DT_LEFT);
+        ink.bold(28.0, &name, at, t.fg, DT_LEFT);
     }
 }
 
@@ -283,7 +256,7 @@ mod tests {
     #[test]
     fn art_reaches_the_client_edge_without_stretching_or_covering_the_caption() {
         for dpi in [96, 110, 120, 144, 168, 192, 240] {
-            for cw in [680, 800, 1024, 1153, 1400, 1920, 3440].map(|w| w * dpi / 96) {
+            for cw in [800, 900, 1024, 1153, 1400, 1920, 3440].map(|w| w * dpi / 96) {
                 let (l, r) = col(cw, dpi);
                 let title = 220 * dpi / 96;
                 let art = landscape(cw, dpi, l, r, title).unwrap();
@@ -299,15 +272,14 @@ mod tests {
     }
 
     #[test]
-    fn narrow_header_keeps_the_back_button_and_translated_title_first() {
+    fn a_narrow_header_keeps_the_translated_title_first() {
         for dpi in [96, 120, 144, 192, 240] {
             let p = |v: i32| v * dpi / 96;
-            let cw = p(680);
+            let cw = p(800);
             let (l, r) = col(cw, dpi);
             let limit = r - l - p(16) - p(120);
             assert!(landscape(cw, dpi, l, r, limit).is_some());
             assert!(landscape(cw, dpi, l, r, limit + 1).is_none());
-            assert!(landscape(cw, dpi, back_rect(cw, dpi).right + p(12), r, p(220)).is_none());
         }
     }
 

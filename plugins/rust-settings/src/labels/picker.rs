@@ -6,7 +6,7 @@ use crate::*;
 /// Rows whose value is picked from a list (the others act on a click). Screen modes need a second screen.
 pub(crate) fn listed(op: Op) -> bool {
     if let Op::Appearance(setting) = op { return setting.listed(); }
-    matches!(op, Op::Res | Op::Hz | Op::Orient | Op::Scale | Op::Monitor | Op::Plan | Op::PowerMode | Op::Screen | Op::Sleep | Op::Lid { .. } | Op::SaverAt | Op::OutDev | Op::InDev | Op::AppOut(_) | Op::Night | Op::UiLang | Op::Look(_) | Op::BarOpt(_) | Op::PictureScreen | Op::PictureFit | Op::LiveScreen | Op::DnsAdapter | Op::DnsPreset)
+    matches!(op, Op::List(_) | Op::Res | Op::Hz | Op::Orient | Op::Scale | Op::Monitor | Op::Plan | Op::PowerMode | Op::Screen | Op::Sleep | Op::Lid { .. } | Op::SaverAt | Op::OutDev | Op::InDev | Op::AppOut(_) | Op::Night | Op::UiLang | Op::Look(_) | Op::BarOpt(_) | Op::PictureScreen | Op::PictureFit | Op::LiveScreen | Op::DnsAdapter | Op::DnsPreset)
         || (matches!(op, Op::Topology) && display::connected() > 1)
 }
 
@@ -14,6 +14,7 @@ pub(crate) fn listed(op: Op) -> bool {
 pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
     let list = match op {
         Op::UiLang => (LANGS.iter().map(|l| l.name().to_string()).collect(), LANGS.iter().position(|l| *l == lang!())),
+        Op::List(c) => ((c.items)(), (c.cur)()),
         Op::Look(id) => look::choices(id),
         Op::Appearance(setting) => return setting.choices(),
         Op::BarOpt(id) => topbar_opts::choices(id),
@@ -62,6 +63,11 @@ pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
 /// Applies entry `i` of `choices(op)`. Display modes are temporary until confirmed (the 15 s countdown in the bottom bar).
 pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
     if let Op::Appearance(setting) = op { return setting.apply(Some(i)); }
+    if let Op::List(c) = op {
+        if (c.cur)() != Some(i) { (c.set)(i); }
+        unsafe { refresh_page(hwnd) };
+        return;
+    }
     let confirm = || unsafe {
         APP.with_borrow_mut(|a| a.pending = CONFIRM_SECS);
         SetTimer(hwnd, 1, 1000, None);
@@ -109,11 +115,11 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
                     unsafe { refresh_page(hwnd) };
                     note(if written {
                         t!(
-                            "Язык изменён во всех программах Fluent Rust.",
-                            "Language changed in every Fluent Rust program.", ar: "تغيّرت اللغة في جميع برامج Fluent Rust.",
-                            ja: "すべての Fluent Rust プログラムの言語を変更しました。",
-                            pt: "Idioma alterado em todos os programas da Fluent Rust.",
-                            zh: "所有 Fluent Rust 程序的语言都已切换。", es: "Idioma cambiado en todos los programas de Fluent Rust.", de: "Die Sprache wurde in allen Fluent Rust-Programmen geändert.", fr: "La langue a été changée dans tous les programmes Fluent Rust.", tr: "Dil bütün Fluent Rust programlarında değiştirildi.", tw: "所有 Fluent Rust 程式的語言均已切換。", ko: "모든 Fluent Rust 프로그램의 언어가 변경되었습니다.", uk: "Мову змінено в усіх програмах Fluent Rust.", pl: "Zmieniono język we wszystkich programach Fluent Rust."
+                            "Язык изменён во всех программах Fluent.",
+                            "Language changed in every Fluent program.", ar: "تغيّرت اللغة في جميع برامج Fluent.",
+                            ja: "すべての Fluent プログラムの言語を変更しました。",
+                            pt: "Idioma alterado em todos os programas da Fluent.",
+                            zh: "所有 Fluent 程序的语言都已切换。", es: "Idioma cambiado en todos los programas de Fluent.", de: "Die Sprache wurde in allen Fluent-Programmen geändert.", fr: "La langue a été changée dans tous les programmes Fluent.", tr: "Dil bütün Fluent programlarında değiştirildi.", tw: "所有 Fluent 程式的語言均已切換。", ko: "모든 Fluent 프로그램의 언어가 변경되었습니다.", uk: "Мову змінено в усіх програмах Fluent.", pl: "Zmieniono język we wszystkich programach Fluent."
                         )
                     } else {
                         t!(

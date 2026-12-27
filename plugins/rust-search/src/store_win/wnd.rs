@@ -32,7 +32,7 @@ pub unsafe fn open(main: HWND) {
     GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTOPRIMARY), &mut mi);
     let wa = mi.rcWork;
     let (w, h) = (((SW as f32 * scale) as i32).min(wa.right - wa.left), ((SH as f32 * scale) as i32).min(wa.bottom - wa.top));
-    let title = wide(t!("Магазин модов Fluent Rust", "Fluent Rust mod store", ar: "متجر إضافات Fluent Rust", ja: "Fluent Rust MOD ストア", pt: "Loja de mods da Fluent Rust", zh: "Fluent Rust 模组商店", es: "Tienda de mods de Fluent Rust", de: "Fluent Rust Mod-Store", fr: "Boutique de mods Fluent Rust", tr: "Fluent Rust mod mağazası", tw: "Fluent Rust 模組商店", uk: "Магазин модів Fluent Rust", pl: "Sklep z modami Fluent Rust"));
+    let title = wide(t!("Магазин модов Fluent", "Fluent mod store", ar: "متجر إضافات Fluent", ja: "Fluent MOD ストア", pt: "Loja de mods da Fluent", zh: "Fluent 模组商店", es: "Tienda de mods de Fluent", de: "Fluent Mod-Store", fr: "Boutique de mods Fluent", tr: "Fluent mod mağazası", tw: "Fluent 模組商店", uk: "Магазин модів Fluent", pl: "Sklep z modami Fluent"));
     let hw = CreateWindowExW(WS_EX_APPWINDOW, cls.as_ptr(), title.as_ptr(), WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU, wa.left + (wa.right - wa.left - w) / 2, wa.top + (wa.bottom - wa.top - h) / 2, w, h, null_mut(), null_mut(), GetModuleHandleW(null()), null());
     if hw.is_null() {
         return;
@@ -213,7 +213,7 @@ unsafe fn click(h: HWND, hit: Option<Hit>) {
         Some(Hit::Issue) => {
             let version = winrust_common::install::installed_version().unwrap_or_else(|| "unknown".to_string());
             let body = winrust_common::store::issue_tool_body("Bug", "", &version, winrust_common::windows_build(), None);
-            let title = t!("Проблема из магазина модов Fluent Rust", "Issue from Fluent Rust store", ar: "مشكلة من متجر Fluent Rust", ja: "Fluent Rust MOD ストアからの報告", pt: "Problema da loja de mods da Fluent Rust", zh: "来自 Fluent Rust 模组商店的问题", cs: "Problém z obchodu s mody Fluent Rust", es: "Problema de la tienda de mods de Fluent Rust", de: "Problem aus dem Fluent Rust Mod-Store", fr: "Problème depuis la boutique de mods Fluent Rust", tr: "Fluent Rust mod mağazasından sorun", tw: "來自 Fluent Rust 模組商店的問題", ko: "Fluent Rust 모드 스토어에서 보낸 문제", uk: "Проблема з магазину модів Fluent Rust", pl: "Zgłoszenie ze sklepu Fluent Rust");
+            let title = t!("Проблема из магазина модов Fluent", "Issue from Fluent store", ar: "مشكلة من متجر Fluent", ja: "Fluent MOD ストアからの報告", pt: "Problema da loja de mods da Fluent", zh: "来自 Fluent 模组商店的问题", cs: "Problém z obchodu s mody Fluent", es: "Problema de la tienda de mods de Fluent", de: "Problem aus dem Fluent Mod-Store", fr: "Problème depuis la boutique de mods Fluent", tr: "Fluent mod mağazasından sorun", tw: "來自 Fluent 模組商店的問題", ko: "Fluent 모드 스토어에서 보낸 문제", uk: "Проблема з магазину модів Fluent", pl: "Zgłoszenie ze sklepu Fluent");
             let url = winrust_common::store::issue_url("HuhDept/WinRust", title, &body);
             let _ = winrust_common::store::open_in_browser(&url);
         }

@@ -54,7 +54,7 @@ pub(super) fn paint_centre(h: HWND, dc: HDC, r: RECT) {
         let mid = (px(HEAD) + r.bottom) / 2;
         draw::glyph(dc, "\u{EA8F}", RECT { top: mid - px(90), bottom: mid - px(20), ..r }, mix(p.dim, p.bg, 0.3), 32);
         draw::text(dc, t!("Уведомлений нет", "No notifications", ar: "لا توجد إشعارات", tw: "沒有通知", uk: "Сповіщень немає", es: "Sin notificaciones", fr: "Aucune notification", de: "Keine Benachrichtigungen", tr: "Bildirim yok", pl: "Brak powiadomień"), RECT { top: mid - px(10), bottom: mid + px(18), ..r }, p.text, &Font::new("Segoe UI", 13, 600), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        let sub = t!("Здесь появятся уведомления Fluent Rust", "Fluent Rust notifications will appear here", ar: "ستظهر إشعارات Fluent Rust هنا", tw: "Fluent Rust 通知將會顯示在這裡", uk: "Тут з'являться сповіщення Fluent Rust", es: "Las notificaciones de Fluent Rust aparecerán aquí", fr: "Les notifications de Fluent Rust s’afficheront ici", de: "Fluent Rust-Benachrichtigungen erscheinen hier", tr: "Fluent Rust bildirimleri burada görünecek", pl: "Tu pojawią się powiadomienia Fluent Rust");
+        let sub = t!("Здесь появятся уведомления Fluent", "Fluent notifications will appear here", ar: "ستظهر إشعارات Fluent هنا", tw: "Fluent 通知將會顯示在這裡", uk: "Тут з'являться сповіщення Fluent", es: "Las notificaciones de Fluent aparecerán aquí", fr: "Les notifications de Fluent s’afficheront ici", de: "Fluent-Benachrichtigungen erscheinen hier", tr: "Fluent bildirimleri burada görünecek", pl: "Tu pojawią się powiadomienia Fluent");
         draw::text(dc, sub, RECT { top: mid + px(20), bottom: mid + px(44), ..r }, p.dim, &ui, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     }
 }

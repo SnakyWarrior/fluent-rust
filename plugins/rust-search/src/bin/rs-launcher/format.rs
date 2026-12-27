@@ -1,5 +1,5 @@
 pub(crate) fn launcher_title() -> &'static str {
-    winrust_common::t!("Поиск Fluent Rust", "Fluent Rust Search", ar: "بحث Fluent Rust", zh: "Fluent Rust 搜索", tw: "Fluent Rust 搜尋", ja: "Fluent Rust 検索", pt: "Pesquisa Fluent Rust", cs: "Vyhledávání Fluent Rust", es: "Búsqueda de Fluent Rust", de: "Fluent Rust-Suche", fr: "Recherche Fluent Rust", tr: "Fluent Rust Arama", ko: "Fluent Rust 검색", uk: "Пошук Fluent Rust", pl: "Wyszukiwanie Fluent Rust")
+    winrust_common::t!("Поиск Fluent", "Fluent Search", ar: "بحث Fluent", zh: "Fluent 搜索", tw: "Fluent 搜尋", ja: "Fluent 検索", pt: "Pesquisa Fluent", cs: "Vyhledávání Fluent", es: "Búsqueda de Fluent", de: "Fluent-Suche", fr: "Recherche Fluent", tr: "Fluent Arama", ko: "Fluent 검색", uk: "Пошук Fluent", pl: "Wyszukiwanie Fluent")
 }
 
 pub(crate) fn size_text(b: u64) -> String {

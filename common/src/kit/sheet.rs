@@ -120,9 +120,9 @@ fn lines(at: Place, mut y: i32, rows: Vec<Row>, made: &mut Page) -> i32 {
     let p = |v: i32| dip(at.scale, v);
     let (h, body, right) = (at.window, at.fonts.body, p(at.wide - PAD));
     for r in rows {
-        let l = child(h, "STATIC", r.caption, SS_CENTERIMAGE | SS_ENDELLIPSIS, -1, body);
+        let l = super::printed(child(h, "STATIC", r.caption, SS_CENTERIMAGE | SS_ENDELLIPSIS, -1, body));
         place(l, p(PAD + 14), y, p(VALUE - PAD - 18), p(ROW));
-        let v = child(h, "EDIT", &r.value, (ES_READONLY | ES_AUTOHSCROLL) as u32, -1, body);
+        let v = super::printed(child(h, "EDIT", &r.value, (ES_READONLY | ES_AUTOHSCROLL) as u32, -1, body));
         let mut end = right - p(10);
         if let Some((id, text)) = r.action {
             let wide = (measure(body, text, p(400)).0 + p(28)).max(p(98));

@@ -9,10 +9,7 @@ pub(super) struct Fx {
     frame: Option<Instant>,
     /// When the view on screen appeared (None until its first paint, so a slow start does not eat the animation).
     shown: Option<Instant>,
-    ready: bool, // a pre-rendered window should already show its entire page
     row: (Option<usize>, f32),
-    back: f32,
-    pub back_hover: bool,
     switches: HashMap<usize, f32>,
     scroll: f32,
     jump: bool, // the next frame shows the scroll position at once, see `jump`
@@ -63,10 +60,9 @@ impl Fx {
     /// A new view appears.
     pub(super) fn enter(&mut self) {
         self.shown = None;
-        self.ready = false;
         self.row = (None, 0.0);
         self.switches.clear();
-        (self.scroll, self.back_hover, self.preview_init) = (0.0, false, 0);
+        (self.scroll, self.preview_init) = (0.0, 0);
     }
     /// Smoothly animates a preview float (`0..14`); initializes to `target` on first frame and stops requesting frames once settled.
     pub(super) fn preview(&mut self, slot: usize, target: f32, speed: f32) -> f32 {
@@ -77,10 +73,9 @@ impl Fx {
         self.previews[slot] = next;
         next
     }
-    pub(super) fn ready(&mut self) { self.ready = true; }
     /// How far the view has come in, 0..1 (linear).
     pub(super) fn appear(&mut self) -> f32 {
-        if self.still || self.ready {
+        if self.still {
             return 1.0;
         }
         let t = self.shown.map_or(0.0, |s| s.elapsed().as_secs_f32() / 0.22);
@@ -93,10 +88,6 @@ impl Fx {
         }
         self.row.1 = self.step(self.row.1, i.is_some() as u8 as f32, 18.0);
         self.row.1
-    }
-    pub(super) fn back(&mut self) -> f32 {
-        self.back = self.step(self.back, self.back_hover as u8 as f32, 16.0);
-        self.back
     }
     /// Where the knob of switch `i` is, 0 (off) .. 1 (on).
     pub(super) fn knob(&mut self, i: usize, on: bool) -> f32 {

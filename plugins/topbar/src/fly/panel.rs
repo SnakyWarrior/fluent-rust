@@ -36,7 +36,7 @@ pub(super) fn close_with(glass: bool, motion_enabled: bool) {
     let h = detach_active();
     let fade = should_fade_out(glass, motion_enabled);
     unsafe {
-        centre::leave(fade);
+        centre::leave(fade); phone::leave(fade);
         if h.is_null() { return if !fade { kill_ghost() }; }
         if let Some(bar) = crate::second::bars().into_iter().map(|(b, _)| b).find(|&b| MonitorFromWindow(b, MONITOR_DEFAULTTONEAREST) == MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST)) {
             crate::second::keep_bar_awake(bar);
@@ -68,7 +68,7 @@ pub(super) fn should_fade_out(glass: bool, motion_enabled: bool) -> bool { !glas
 
 /// Detaches the current flyout for seamless replacement without destroying it yet, keeping foreground ownership on this thread.
 pub(super) fn detach_for_replace() -> HWND {
-    unsafe { centre::leave(false) };
+    unsafe { centre::leave(false); phone::leave(false) };
     let h = detach_active();
     MPICK.take(); MCLOSE.take(); MHEAD_ACT.take();
     unsafe {

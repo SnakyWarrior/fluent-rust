@@ -13,9 +13,9 @@ fn acts(row: &Row) -> bool {
     match row {
         Row::Hint(inner, _) => acts(inner),
         Row::Cycle(_, _, op) => !matches!(op, Op::Nop),
-        Row::Toggle { .. } | Row::Slider(..) | Row::Item(..) | Row::Adapter(..) | Row::Switch(..) | Row::Wifi(..) | Row::Menu(_) | Row::Optional(..) => true,
+        Row::Toggle { .. } | Row::Slider(..) | Row::Item(..) | Row::Adapter(..) | Row::Switch(..) | Row::Wifi(..) | Row::Menu(_) | Row::Optional(..) | Row::Check(..) => true,
         Row::Detail(d) => matches!(d, menu::Detail::File { .. }),
-        Row::Info(..) | Row::Progress(..) | Row::Arrange(_) | Row::Header(_) | Row::State(..) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => false,
+        Row::Info(..) | Row::Progress(..) | Row::Accents(_) | Row::Arrange(_) | Row::Header(_) | Row::State(..) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => false,
     }
 }
 
@@ -89,8 +89,6 @@ pub(super) unsafe fn press(hwnd: HWND, k: VIRTUAL_KEY) -> bool {
             (a.hover, a.keyed) = (Some(i), Some(i));
             let part = a.home.then(|| overview::parts(rc.right, a.dpi, a.scroll * a.dpi / 96).get(i).copied()).flatten();
             let dial = match (part, a.pages.get(a.page).and_then(|p| p.rows.get(i))) {
-                (Some((overview::Part::Bright, _)), _) => Some(Dial::Bright),
-                (Some((overview::Part::Vol, _)), _) => Some(Dial::Sound(audio::Src::Out)),
                 (None, Some(Row::Slider(_, d, ..))) => Some(*d),
                 _ => None,
             };
@@ -105,7 +103,7 @@ pub(super) unsafe fn press(hwnd: HWND, k: VIRTUAL_KEY) -> bool {
                     stale();
                 }
             }
-            (VK_RETURN | VK_SPACE, None, Some((part, r))) => overview::press(hwnd, i, part, r, x),
+            (VK_RETURN | VK_SPACE, None, Some((part, r))) => overview::press(hwnd, i, part, r),
             (VK_RETURN | VK_SPACE, None, None) => _ = on_lbuttondown(hwnd, (y << 16 | x & 0xFFFF) as isize),
             _ => {}
         }
@@ -130,7 +128,7 @@ mod tests {
     fn the_page_scrolls_only_as_far_as_the_row_needs() {
         assert_eq!(reveal(0, 200, 250, 600), 0); // on screen
         assert_eq!(reveal(0, 700, 750, 600), 162); // below
-        assert_eq!(reveal(300, 200, 250, 600), 88); // above, under the title
+        assert_eq!(reveal(300, 200, 250, 600), 84); // above, under the title
         assert_eq!(reveal(300, 106, 150, 600), 0);
     }
 }

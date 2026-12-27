@@ -85,6 +85,24 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
             goto(hwnd, p);
             return;
         }
+        Cmd::Windows(uri) => winrust_common::settings::open_native(uri),
+        Cmd::PhoneLink(uri) => {
+            if !winrust_common::phone::open(uri) {
+                say(t!("Приложение «Связь с телефоном» не установлено", "Phone Link is not installed", tw: "未安裝手機連結").into());
+            }
+        }
+        Cmd::ClearClipboard => {
+            say(if knobs::clear_clipboard() { t!("Буфер обмена очищен", "Clipboard cleared", tw: "已清除剪貼簿") } else { t!("Буфер обмена занят другой программой", "Another program is using the clipboard", tw: "剪貼簿正由其他程式使用") }.into());
+        }
+        Cmd::Rename => winrust_common::settings::open_native("ms-settings:about"),
+        Cmd::Theme(i) => if !themes::apply(i) { say(t!("Не удалось применить тему", "Could not apply the theme", tw: "無法套用佈景主題").into()) },
+        Cmd::Accent(c) => if !themes::set_accent(c) { say(t!("Не удалось изменить цвет", "Could not change the color", tw: "無法變更色彩").into()) },
+        Cmd::Consent(what, on) => if !groups::set_consent(what, on) { say(t!("Windows не разрешила изменить это здесь", "Windows did not allow changing this here", tw: "Windows 不允許在此變更").into()) },
+        Cmd::Startup(scope, ref name, on) => {
+            if !groups::set_startup(scope, name, on) {
+                say(t!("Эта программа запускается для всех пользователей: измените её в Диспетчере задач от имени администратора", "This one starts for every user: change it in Task Manager as administrator", tw: "此程式會為所有使用者啟動：請以系統管理員身分在工作管理員中變更").into());
+            }
+        }
         Cmd::BarAction(id) => {
             if id == 6 && !once_more(label) { return; }
             if id == 1 {
@@ -172,11 +190,12 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     Cmd::DefaultApps(app, _) => default_apps::open(hwnd, &app),
                     Cmd::OpenShortcuts(tool) => {
                         if !winrust_common::shortcuts::open_tool(tool) {
-                            if winrust_common::shortcuts::open_file_in_notepad() {
-                                say(t!("rust-shortcuts не установлен — файл shortcuts.txt открыт в Блокноте.", "rust-shortcuts is not installed — opened shortcuts.txt in Notepad.", ar: "rust-shortcuts غير مثبت — فُتح shortcuts.txt في المفكرة.", ja: "rust-shortcuts が未導入のため、shortcuts.txt をメモ帳で開きました。", pt: "rust-shortcuts não está instalado — shortcuts.txt aberto no Bloco de Notas.", zh: "未安装 rust-shortcuts，已用记事本打开 shortcuts.txt。", es: "rust-shortcuts no está instalado; se abrió shortcuts.txt en el Bloc de notas.", tw: "尚未安裝 rust-shortcuts，已用記事本開啟 shortcuts.txt。", uk: "rust-shortcuts не встановлено — файл shortcuts.txt відкрито в Блокноті.", fr: "rust-shortcuts n’est pas installé — shortcuts.txt a été ouvert dans le Bloc-notes.", de: "rust-shortcuts ist nicht installiert — shortcuts.txt wurde im Editor geöffnet.", tr: "rust-shortcuts yüklü değil — shortcuts.txt Not Defteri'nde açıldı.", pl: "rust-shortcuts nie jest zainstalowany — otwarto shortcuts.txt w Notatniku.").into());
+                            // the window for them is still to come: they are lines of a text file
+                            say(if winrust_common::shortcuts::open_file_in_notepad() {
+                                t!("Сочетания клавиш открыты в Блокноте: измените строку и сохраните файл", "The shortcuts are open in Notepad: change a line and save the file", tw: "快速鍵已在記事本中開啟：請變更某一行並儲存檔案").into()
                             } else {
-                                say(t!("Установите rust-shortcuts через установщик Fluent Rust.", "Install rust-shortcuts from the Fluent Rust setup.", ar: "ثبّت rust-shortcuts من إعداد Fluent Rust.", ja: "Fluent Rust セットアップから rust-shortcuts をインストールしてください。", pt: "Instale o rust-shortcuts pelo instalador da Fluent Rust.", zh: "请先通过 Fluent Rust 安装程序安装 rust-shortcuts。", es: "Instala rust-shortcuts desde el instalador de Fluent Rust.", tw: "請透過 Fluent Rust 安裝程式安裝 rust-shortcuts。", uk: "Установіть rust-shortcuts через інсталятор Fluent Rust.", fr: "Installez rust-shortcuts depuis le programme d’installation de Fluent Rust.", de: "Installieren Sie rust-shortcuts über das Fluent Rust-Setup.", tr: "rust-shortcuts'ı Fluent Rust kurulumundan yükle.", pl: "Zainstaluj rust-shortcuts z instalatora Fluent Rust.").into());
-                            }
+                                t!("Не удалось открыть файл сочетаний клавиш", "Could not open the file with the shortcuts", tw: "無法開啟快速鍵檔案").into()
+                            });
                         }
                     }
                     Cmd::EmptyBin => {

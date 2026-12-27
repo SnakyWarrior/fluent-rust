@@ -8,28 +8,25 @@ use windows_sys::Win32::{
     NetworkManagement::WiFi::wlan_notification_acm_connection_complete,
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
-thread_local! {
-    static PAUSED_POLL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
+thread_local! { static PAUSED_POLL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
 pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
         match msg {
             WM_DISPLAYCHANGE | WM_DEVICECHANGE | WM_SETTINGCHANGE => frame::forget_rate(),
-            WM_SIZE if !mini::active() && wp as u32 == SIZE_MINIMIZED => {
+            WM_SIZE if wp as u32 == SIZE_MINIMIZED => {
                 // There may be no final paint to stop the animation thread.
                 // Leave the display rollback countdown and operation timeouts alone.
                 frame::set_animating(hwnd, 60, false);
                 KillTimer(hwnd, 2);
                 PAUSED_POLL.set(true);
             }
-            WM_SIZE if !mini::active() && PAUSED_POLL.replace(false) => {
+            WM_SIZE if PAUSED_POLL.replace(false) => {
                 // Refresh once after restore. The handler restores its 4 s interval.
                 SetTimer(hwnd, 2, 50, None);
             }
             _ => {}
         }
-        if let Some(r) = mini::message(hwnd, msg, wp, lp) { return r; }
         if let Some(r) = chrome::message(hwnd, msg, wp, lp) {
             return r;
         }
@@ -76,13 +73,16 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 winrust_common::fg::take_foreground(hwnd);
                 0
             }
+            chrome::REOPEN => {
+                if (1..=PAGE_KEYS.len()).contains(&wp) { goto(hwnd, wp - 1); }
+                0
+            }
             overview::WM_SNAP => {
-                overview::take(APP.with_borrow(|a| a.drag.is_some()));
+                overview::take();
                 InvalidateRect(hwnd, null(), 0);
                 0
             }
             WM_DISPLAYCHANGE => {
-                overview::read_display();
                 InvalidateRect(hwnd, null(), 0);
                 0
             }
@@ -97,6 +97,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                     let (field, e) = if ed != 0 { (ed as HWND, bar(rc.right, rc.bottom, dpi).1) } else { (search, search_rect(rc.right, dpi).1) };
                     MoveWindow(field, e.left, e.top, e.right - e.left, e.bottom - e.top, 1);
                 }
+                sidebar::place_search(hwnd);
                 InvalidateRect(hwnd, null(), 0); // a changed theme repaints in it
                 0
             }
@@ -111,7 +112,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                     EN_CHANGE => {
                         let text = edit_text(lp);
                         if APP.with_borrow(|a| a.nav_query.is_empty()) { topbar_opts::refresh_index(); }
-                        APP.with_borrow_mut(|a| (a.nav_query, a.nav_scroll, a.nav_hover) = (text, 0, None));
+                        APP.with_borrow_mut(|a| (a.nav_query, a.nav_hover) = (text, None));
                         InvalidateRect(hwnd, null(), 0);
                     }
                     // left empty: the hint comes back (posted, the field is still in use here)
@@ -246,9 +247,8 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             }
             WM_MOUSEMOVE => on_mousemove(hwnd, lp),
             WM_MOUSELEAVE => {
-                let back = fx::FX.with_borrow_mut(|f| std::mem::take(&mut f.back_hover));
-                let (cleared, nav) = APP.with_borrow_mut(|a| (a.hover.take().is_some(), a.nav_hover.take().is_some()));
-                if cleared || back {
+                let (cleared, nav) = APP.with_borrow_mut(|a| (a.hover.take().is_some() | std::mem::take(&mut a.on_crumb), a.nav_hover.take().is_some()));
+                if cleared {
                     InvalidateRect(hwnd, null(), 0);
                 } else if nav {
                     let mut rc = RECT::default();

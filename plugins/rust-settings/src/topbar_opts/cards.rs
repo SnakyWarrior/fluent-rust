@@ -90,10 +90,6 @@ fn card_meta(v: TopbarView) -> (&'static str, u32, String, String) {
     }
 }
 
-pub(crate) fn subtitle() -> &'static str {
-    t!("Настройте панель задач, остров, кнопки, снимки и часы.", "Configure the taskbar, Dynamic Island, buttons, screenshots and clock.", ar: "تكوين شريط المهام، وDynamic Island، والأزرار، ولقطات الشاشة، والساعة.", zh: "配置任务栏、灵动岛、按钮、截图与时钟。", tw: "設定工作列、動態島、按鈕、螢幕擷取與時鐘。", es: "Configura la barra, Isla dinámica, botones, capturas y reloj.", ja: "タスクバー・アイランド・ボタン・スクリーンショット・時計を設定します。", pt: "Configure a barra, Ilha dinâmica, botões, capturas e relógio.", uk: "Налаштуйте панель, острів, кнопки, знімки й годинник.", fr: "Réglez la barre des tâches, la Dynamic Island, les boutons, les captures d’écran et l’horloge.", de: "Taskleiste, Dynamic Island, Schaltflächen, Bildschirmfotos und Uhr einrichten.", tr: "Görev çubuğunu, Dynamic Island'ı, düğmeleri, ekran görüntülerini ve saati ayarla.", pl: "Skonfiguruj pasek zadań, Dynamiczną wyspę, przyciski, zrzuty ekranu i zegar.")
-}
-
 pub(crate) fn page_title() -> String {
     match VIEW.get() {
         TopbarView::Home => String::new(),

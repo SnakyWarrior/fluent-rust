@@ -31,13 +31,6 @@ pub(super) fn shown_cards() -> Rc<Vec<CardInfo>> {
     c
 }
 
-/// No card asks for attention (old entries of the history aside); None until Defender has answered.
-pub(crate) fn all_good() -> Option<bool> {
-    let list = cards();
-    def_snapshot()?;
-    Some(!list.iter().any(|c| c.badge == Badge::Warn && c.target != CardTarget::View(SecView::History)))
-}
-
 pub(super) fn cards() -> Vec<CardInfo> {
     if def_snapshot().is_none() {
         read_defender();

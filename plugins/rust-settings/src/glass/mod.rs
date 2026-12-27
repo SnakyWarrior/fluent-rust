@@ -7,7 +7,7 @@ use winrust_common::style::{self, Style};
 
 mod back;
 pub(crate) mod winui;
-pub(super) use back::{aurora_enabled, backdrop, dib, fade, reload_aurora, set_aurora_enabled, solid_base_color, use_aurora, write_backdrop_pixels};
+pub(super) use back::{aurora_enabled, backdrop, dib, fade, reload_aurora, set_aurora_enabled, solid_base_color, use_aurora};
 
 const WHITE: u32 = 0xFF_FFFF;
 
@@ -83,6 +83,26 @@ pub(super) unsafe fn fill_rounded_on(g: *mut GpGraphics, r: RECT, color: u32, a:
         }
         GdipDeleteBrush(br as *mut GpBrush);
     }
+}
+
+/// The bitmap `bmp` in `r` with smooth corners of diameter `d`. False: nothing was drawn.
+pub(super) unsafe fn picture_on(dc: HDC, r: RECT, bmp: HBITMAP, d: i32) -> bool {
+    let mut done = false;
+    unsafe {
+        let (mut img, mut br) = (null_mut(), null_mut());
+        if GdipCreateBitmapFromHBITMAP(bmp, null_mut(), &mut img) != Ok { return false; }
+        if GdipCreateTexture(img as _, WrapModeTileFlipXY, &mut br) == Ok {
+            GdipTranslateTextureTransform(br, r.left as f32, r.top as f32, MatrixOrderAppend);
+            with_canvas(dc, |g| {
+                let path = rounded(r.left as f32, r.top as f32, (r.right - r.left) as f32, (r.bottom - r.top) as f32, d as f32);
+                done = GdipFillPath(g, br as *mut GpBrush, path) == Ok;
+                GdipDeletePath(path);
+            });
+            GdipDeleteBrush(br as *mut GpBrush);
+        }
+        GdipDisposeImage(img as _);
+    }
+    done
 }
 
 /// A rounded rect with a left-to-right (`across`) or top-to-bottom gradient of two ARGB colours.
@@ -170,21 +190,6 @@ pub(super) unsafe fn chosen(g: *mut GpGraphics, r: RECT, t: &Theme, d: i32) {
         }
         gradient(g, r, argb(mix(t.accent, WHITE, 0.5), 0.26), argb(t.accent, 0.20), d, false);
         outline(g, r, glow, 0.85, 1.3, d);
-    }
-}
-
-/// Only the edge of a selection. The glass behind the list stays transparent.
-pub(super) unsafe fn menu_edge(g:*mut GpGraphics, r:RECT, t:&Theme, d:i32, dpi:i32) {
-    if !t.glass || t.square { return; }
-    let glow = if t.light { t.accent } else { mix(t.accent, WHITE, 0.35) };
-    let scale = dpi as f32 / 96.;
-    unsafe {
-        for (k,a) in [(3,0.055),(2,0.09),(1,0.17)] {
-            let k = (k as f32 * scale).round() as i32;
-            let ring = RECT { left:r.left-k,top:r.top-k,right:r.right+k,bottom:r.bottom+k };
-            outline(g,ring,glow,a,1.5*scale,d+2*k);
-        }
-        outline(g,r,glow,if t.light {0.50} else {0.70},scale.max(1.25),d);
     }
 }
 

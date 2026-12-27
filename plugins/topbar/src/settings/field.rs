@@ -92,7 +92,7 @@ fn rename_look(k: usize, s: &str) -> Result<(), String> {
 
 fn import_code(s: &str) -> Result<(), String> {
     let Some(mut th) = i18n::style::Theme::from_share_code(s) else {
-        return Err(t!("Это не код вида Fluent Rust", "This is not a Fluent Rust look code", ar: "هذا ليس رمز مظهر Fluent Rust", ja: "Fluent Rust の外観コードではありません", pt: "Este não é um código de aparência do Fluent Rust", zh: "这不是 Fluent Rust 外观代码", es: "Este no es un código de aspecto de Fluent Rust", tw: "這不是 Fluent Rust 外觀代碼", uk: "Це не код вигляду Fluent Rust", fr: "Ce n’est pas un code d’apparence Fluent Rust", de: "Das ist kein Fluent Rust-Designcode", tr: "Bu bir Fluent Rust görünüm kodu değil", pl: "To nie jest kod wyglądu Fluent Rust").to_string());
+        return Err(t!("Это не код вида Fluent", "This is not a Fluent look code", ar: "هذا ليس رمز مظهر Fluent", ja: "Fluent の外観コードではありません", pt: "Este não é um código de aparência do Fluent", zh: "这不是 Fluent 外观代码", es: "Este no es un código de aspecto de Fluent", tw: "這不是 Fluent 外觀代碼", uk: "Це не код вигляду Fluent", fr: "Ce n’est pas un code d’apparence Fluent", de: "Das ist kein Fluent-Designcode", tr: "Bu bir Fluent görünüm kodu değil", pl: "To nie jest kod wyglądu Fluent").to_string());
     };
     let mut list = i18n::style::themes();
     let name = clean_name(&th.name);

@@ -148,6 +148,20 @@ unsafe fn draw_bitmap(dc: HDC, b: *mut GpBitmap, x: f32, y: f32, s: f32, dark: f
 /// Draws `ic` at (x, y) `s` px wide, smoothly scaled; `dark` 0..1 dims it (pressed). Falls back to DrawIconEx.
 pub(crate) unsafe fn draw_icon(dc: HDC, ic: HICON, x: f32, y: f32, s: f32, dark: f32) {
     let b = bitmap_of(ic);
+    if crate::material::on() && !b.is_null() {
+        BMPS.with_borrow(|m| if let Some((_, px)) = m.get(&(ic as isize)) {
+            let mut w = 0;
+            windows_sys::Win32::Graphics::GdiPlus::GdipGetImageWidth(b as *mut GpImage, &mut w);
+            let (w, h) = (w as usize, px.len() / 4 / (w as usize).max(1));
+            let part = |v: f32, n: usize| ((v * n as f32) as usize).min(n.saturating_sub(1));
+            i18n::style::keep_icon(dc, [x.round() as i32, y.round() as i32, s.round() as i32], |u, v| {
+                // the mean of what the scaling lays under one pixel
+                let q = 0.25 / s.max(1.0);
+                let at = |a: f32, b: f32| px.get((part(v + b, h) * w + part(u + a, w)) * 4 + 3).copied().unwrap_or(0) as u32;
+                ((at(-q, -q) + at(q, -q) + at(-q, q) + at(q, q)) / 4) as u8
+            });
+        });
+    }
     if !b.is_null() && draw_bitmap(dc, b, x, y, s, dark) {
         return;
     }

@@ -109,6 +109,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 crate::days::refresh();
             }
             Kind::Start => {
+                phone::ask();
                 pinned_load(); // the search card (rs-launcher) can add to this list from another process
                 close_pin_group(null_mut(), false);
                 cancel_pin_drag(false);
@@ -219,6 +220,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         ShowWindow(hw, if activate { SW_SHOW } else { SW_SHOWNOACTIVATE });
         if FH.get() != hw || IsWindow(hw) == 0 { return; }
         if k == Kind::Cal { hover_calendar(hw); centre::show(); }
+        if k == Kind::Start { phone::show(); }
         crate::liquid::note("open: shown");
         if let Some(job) = catalog {
             job.join().unwrap();

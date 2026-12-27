@@ -93,7 +93,7 @@ pub(crate) use chrome::proc;
 pub use winrust_common::style::{pal, ui_face};
 // sunk surfaces: darker than the window on the dark styles, white on the light one
 // a background the user picked is used as is: darkened, a white one turned grey (#355)
-pub(crate) fn own_bg() -> bool { winrust_common::style::custom_colors().is_some_and(|c| c[0] != u32::MAX) }
+pub(crate) fn own_bg() -> bool { winrust_common::style::custom_ground().is_some() }
 pub fn listbg() -> u32 { if own_bg() { pal().bg } else if winrust_common::style::style().light() { winrust_common::style::card() } else { mix(pal().bg, 0, 0.22) } }
 pub fn pill() -> u32 {
     if win11::enabled() && !winrust_common::style::style().light() { return mix(band(), pal().text, 0.057); } // a box on the band, a step lighter

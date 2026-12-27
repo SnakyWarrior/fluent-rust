@@ -77,7 +77,7 @@ fn chip_rect(k: usize, inner_right: i32, r: RECT, dpi: i32) -> RECT {
 pub(crate) fn click_row(x: i32, right: i32, dpi: i32, cat_idx: u8, is_first: bool) -> bool {
     let Some(&item) = bm::CATALOG.get(cat_idx as usize) else { return false };
     let p = |v: i32| v * dpi / 96;
-    let r = RECT { left: 0, top: 0, right: 0, bottom: p(ROW_H) };
+    let r = RECT { left: 0, top: 0, right: 0, bottom: p(SLOT_H) };
     let Some(act) = (0..4).find(|&k| { let cr = chip_rect(k, right - p(18), r, dpi); x >= cr.left && x < cr.right }) else { return false };
     if act == 2 && is_first { return false; }
     let mut entries = order();

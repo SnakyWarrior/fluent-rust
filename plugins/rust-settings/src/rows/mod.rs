@@ -12,15 +12,15 @@ mod system;
 mod winrust_apply;
 mod winrust_updates;
 
-pub(super) use layout::{max_scroll, reveal_open_menu, row_at, row_height, row_top, row_tops};
+pub(super) use layout::{max_scroll, reveal_open_menu, row_at, row_height, row_top, row_tops, joined};
 
 pub(super) use devices::{
-    bars, bt_rows, display_rows, network_rows, power_rows, sound_rows, toggle_row, wifi_offline,
+    bars, bt_rows, display_rows, network_rows, power_rows, sound_rows, storage_rows, toggle_row, wifi_offline,
 };
-pub(super) use pages::{drive_used_text, page_visible, page_visible_with, pages, pages_for, topbar_installed};
+pub(super) use pages::{page_visible, page_visible_with, pages, pages_for, topbar_installed};
 #[cfg(test)]
 pub(super) use system::apps_rows;
-pub(super) use system::{dynamic, filter_apps, menu_rows, shortcuts_rows, wu_rows, wu_status};
+pub(super) use system::{dynamic, filter_apps, menu_rows, shortcuts_rows, wu_rows};
 pub(super) use winrust_apply::{run_winrust, run_winrust_apply, run_winrust_restart};
 pub(super) use winrust_updates::{
     check_winrust_unelevated, maybe_auto_check_winrust, set_winrust_autoupdate,
@@ -40,7 +40,7 @@ mod tests {
         let asked = std::cell::RefCell::new(vec![]);
         pages::pages_for(|page| { asked.borrow_mut().push(page); false });
         let asked = asked.into_inner();
-        assert!(asked.is_sorted_by(|a, b| a < b) && asked.last() == Some(&ABOUT_PAGE), "{asked:?}");
+        assert!(asked.is_sorted_by(|a, b| a < b) && asked.last() == Some(&(PAGES - 1)), "{asked:?}");
     }
 
     #[test]

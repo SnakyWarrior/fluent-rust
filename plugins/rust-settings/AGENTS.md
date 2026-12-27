@@ -11,8 +11,10 @@ documented Win32 or WinRT calls only: no `reg.exe`, no shell, no strings run as 
 |---|---|
 | `main.rs`, `types.rs`, `state.rs`, `wndproc.rs`, `events.rs` | entry point and CLI helpers; shared UI/command types; `App` state and constants; main window procedure and its longer arms |
 | `rows/` (`mod`, `app_meta`, `devices`, `system`, `pages`, `winrust_updates`, `winrust_apply`) | row builders for every page and WinRust updater status/apply rows |
-| `overview/` (`mod`, `layout`, `state`, `paint`) | the first view: cards with the most used controls, on live data read in a thread |
-| `sidebar.rs`, `chrome.rs` | the sidebar with its search and badges; the window's own caption buttons and scroll thumb |
+| `groups/` (`mod`, `names`, `personal`, `system`, `apps`, `privacy`, `hubs`) | the groups of Windows 11's Settings: which page is in which, the pages that only lead on, and the rows of the pages Windows has and WinRust had not |
+| `knobs.rs`, `themes.rs`, `glyphs.rs` | settings that are one Windows parameter (drop-downs, switches); Windows' themes and accent colours; the icon of a row |
+| `overview/` (`mod`, `layout`, `state`, `paint`) | Home: the PC, its network and last update check, settings used often, Windows' themes; what is slow to read comes from a thread |
+| `sidebar.rs`, `chrome.rs` | the account, the groups and the search in the title bar; the window's own caption buttons and scroll thumb |
 | `glass/` (`mod`, `back`), `fx.rs`, `frame.rs` | cards, sliders and switches, the backdrop behind them; animations and their pacing |
 | `draw/` (`mod`, `paint`, `ink`, `rows`, `values`, `popups`, `cache`, `video`) | colours (`theme`) and shapes, one frame, its texts, page rows, their cached values, bottom bar and open list, GDI caches |
 | `bright.rs` | brightness of the selected display (its own panel, or DDC/CI for a monitor on a cable) |

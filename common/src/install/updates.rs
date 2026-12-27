@@ -256,17 +256,17 @@ pub fn check_latest_unelevated(installed_ver: &str) -> Result<Option<String>, St
     };
     let Some(cur) = parse_ver(installed_ver.trim()) else {
         return Err(t!(
-            "Версия установленного Fluent Rust не найдена.",
-            "Installed Fluent Rust version not found.", ar: "لم يتم العثور على إصدار Fluent Rust المثبت.",
-            ja: "インストール済み Fluent Rust のバージョンが見つかりません。",
-            pt: "Versão instalada do Fluent Rust não encontrada.",
-            zh: "未找到已安装的 Fluent Rust 版本。",
-            es: "No se encontró la versión instalada de Fluent Rust.",
-            de: "Installierte Fluent Rust-Version nicht gefunden.",
-            fr: "Version installée de Fluent Rust introuvable.",
-            tr: "Kurulu Fluent Rust sürümü bulunamadı.",
-            tw: "找不到已安裝的 Fluent Rust 版本。",
-            ko: "설치된 Fluent Rust 버전을 찾을 수 없습니다.", uk: "Версію встановленого Fluent Rust не знайдено.", pl: "Nie znaleziono zainstalowanej wersji Fluent Rust."
+            "Версия установленного Fluent не найдена.",
+            "Installed Fluent version not found.", ar: "لم يتم العثور على إصدار Fluent المثبت.",
+            ja: "インストール済み Fluent のバージョンが見つかりません。",
+            pt: "Versão instalada do Fluent não encontrada.",
+            zh: "未找到已安装的 Fluent 版本。",
+            es: "No se encontró la versión instalada de Fluent.",
+            de: "Installierte Fluent-Version nicht gefunden.",
+            fr: "Version installée de Fluent introuvable.",
+            tr: "Kurulu Fluent sürümü bulunamadı.",
+            tw: "找不到已安裝的 Fluent 版本。",
+            ko: "설치된 Fluent 버전을 찾을 수 없습니다.", uk: "Версію встановленого Fluent не знайдено.", pl: "Nie znaleziono zainstalowanej wersji Fluent."
         ).into());
     };
     let new_v = parse_ver(&latest).ok_or_else(|| format!("Invalid version: {latest}"))?;

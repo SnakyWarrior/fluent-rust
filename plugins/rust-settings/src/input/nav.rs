@@ -68,6 +68,8 @@ pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
             DestroyWindow(search);
         }
         APP.with_borrow_mut(|a| {
+            let from = if a.home { None } else { Some(a.page) };
+            if from != Some(i) && a.trail.last() != Some(&from) { a.trail.push(from); }
             (a.pick, a.armed, a.found) = (None, None, None);
             (a.page, a.scroll, a.hover, a.home) = (i, 0, None, false);
             a.app_query.clear();
@@ -87,7 +89,7 @@ pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
         fx::FX.with_borrow_mut(|f| f.enter());
         match i {
             APPS_PAGE => {
-                if !mini::active() { open_app_search(hwnd); }
+                open_app_search(hwnd);
                 ext::read_programs(ping);
             }
             0 => bright::refresh(ping),
@@ -98,7 +100,7 @@ pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
             BT_PAGE => bt::refresh(ping),
             WALL_PAGE => wall::lock::refresh(ping),
             WINRUST_UPDATE_PAGE => maybe_auto_check_winrust(),
-            2 => {
+            STORAGE_PAGE => {
                 ext::measure_temp(ping);
                 ext::measure_bin(ping);
             }
@@ -144,13 +146,25 @@ pub(crate) unsafe fn close_subview(hwnd: HWND) -> bool {
     closed
 }
 
-/// Back to the overview (or from a Security / Topbar sub-page to its cards).
-pub(crate) unsafe fn go_home(hwnd: HWND) {
+/// The back arrow: from a card to its page, else to what was shown before, else to the overview.
+pub(crate) unsafe fn go_back(hwnd: HWND) {
     unsafe {
         if close_subview(hwnd) {
             return;
         }
-        if mini::back() { mini::restore_mini(hwnd); return; }
+        let Some(before) = APP.with_borrow_mut(|a| if a.home && a.trail.is_empty() { None } else { Some(a.trail.pop().flatten()) }) else { return };
+        let left = APP.with_borrow(|a| a.trail.clone());
+        match before {
+            Some(page) => goto(hwnd, page),
+            None => go_home(hwnd),
+        }
+        APP.with_borrow_mut(|a| a.trail = left); // going back is no step forward
+    }
+}
+
+/// Opens the overview.
+pub(crate) unsafe fn go_home(hwnd: HWND) {
+    unsafe {
         close_prompt(hwnd);
         let search = GetDlgItem(hwnd, APP_SEARCH);
         if !search.is_null() {
@@ -158,11 +172,11 @@ pub(crate) unsafe fn go_home(hwnd: HWND) {
             DestroyWindow(search);
         }
         APP.with_borrow_mut(|a| {
+            if !a.home { a.trail.push(Some(a.page)); }
             (a.pick, a.armed) = (None, None);
             (a.scroll, a.hover, a.home) = (0, None, true);
             a.app_query.clear();
         });
-        overview::read_display();
         overview::refresh();
         bright::refresh(ping);
         fx::FX.with_borrow_mut(|f| f.enter());
@@ -191,7 +205,7 @@ pub(crate) unsafe fn clamp_scroll(hwnd: HWND, by: i32) {
         GetClientRect(hwnd, &mut rc);
         APP.with_borrow_mut(|a| {
             a.scroll = (a.scroll + by).clamp(0, view_max(a, rc.right, rc.bottom));
-            a.nav_scroll = a.nav_scroll.clamp(0, sidebar::max_scroll(sidebar::entries(&a.pages, &a.nav_query).len(), rc.bottom * 96 / a.dpi.max(1)));
+            a.nav_scroll = a.nav_scroll.clamp(0, sidebar::max_scroll(rc.bottom * 96 / a.dpi.max(1)));
         });
     }
 }

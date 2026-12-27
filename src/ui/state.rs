@@ -56,7 +56,7 @@ pub(crate) static RESULTS: Mutex<Vec<(usize, bool, Option<String>)>> = Mutex::ne
 
 /// Installable components, in install order (topbar comes before rust-explorer, which needs it).
 pub(crate) fn ready() -> impl Iterator<Item = usize> {
-    (0..PLUGINS.len()).filter(|&i| PLUGINS[i].actions.is_some() && PLUGINS[i].bulk)
+    (0..PLUGINS.len()).filter(|&i| PLUGINS[i].actions.is_some() && PLUGINS[i].bulk && (offered(PLUGINS[i].name) || INSTALLED[i].load(Relaxed)))
 }
 
 /// On request only (command line `install debloat` or its box here), never part of "install everything".

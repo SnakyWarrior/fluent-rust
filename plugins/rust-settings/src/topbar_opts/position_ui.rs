@@ -89,7 +89,7 @@ fn power_pill_rect(i: usize, inner_right: i32, r: RECT, dpi: i32) -> RECT {
 
 pub(crate) fn click_power_order(x: i32, left: i32, right: i32, dpi: i32) {
     let p = |v: i32| v * dpi / 96;
-    let r = RECT { left: 0, top: 0, right: 0, bottom: p(ROW_H) };
+    let r = RECT { left: 0, top: 0, right: 0, bottom: p(SLOT_H) };
     if let Some(slot) = (0..3).find(|&i| { let pr = power_pill_rect(i, right - p(18), r, dpi); x >= pr.left && x < pr.right }) {
         let next = shift_power_order(super::read_opt("topbar-power-order.txt"), slot);
         super::write_opt("topbar-power-order.txt", next, 0);

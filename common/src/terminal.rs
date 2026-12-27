@@ -114,25 +114,25 @@ fn scheme(p: &Pal) -> String {
     )
 }
 
-/// The right half of assets/logo.svg (the Rust gear with its R) rasterized into half blocks; the left half is two squares.
-const GEAR: [&str; 17] = [
-    "█▄██▄▄█",
-    "██████████",
-    "    ▀▀███████",
-    "        ▀████▄▄",
-    "▄█████▄   ▀████",
-    "████████▄  ▀████▀",
-    "   ██████   ▀███▄",
-    "▄▄▄█████▀    ███▀",
-    "███████      ████",
-    "  ██████    ████▄",
-    "   ██████▄▄█████▀",
-    "   ▀████████████▄",
-    "     ▀▀▀▀▀█████",
-    "        ▄████▀▀",
-    "    ▄▄███████",
-    "██████████",
-    "█▀██▀▀█",
+/// assets/logo.svg in blocks: B is its blue tile, W and O the white and the orange parts of its F.
+const LOGO: [&str; 17] = [
+    "   BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB   ",
+    " BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB ",
+    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBWWWWWWWWWWWBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBWWWWWWWWWWWBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBWWWWWWWWWWWBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBBBBBBBBBBBBBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBOOOOOOOOBBBBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBOOOOOOOOBBBBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBOOOOOOOOBBBBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBBBBBBBBBBBBBBBBBBBBB",
+    "BBBBBBBBBWWWWWBBBBBBBBBBBBBBBBBBBBBB",
+    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    " BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB ",
+    "   BBBBBBBBBBBBBBBBBBBBBBBBBBBBBB   ",
 ];
 
 fn color(c: u32) -> String {
@@ -142,11 +142,23 @@ fn color(c: u32) -> String {
 
 /// Logo rows beside `info` rows (label, value); an empty value makes the label a title.
 fn layout(info: &[(String, String)], p: &Pal) -> String {
-    let blue = color(style::rgb(0, 120, 212));
     let mut out = String::from("\r\n");
-    for (i, gear) in GEAR.iter().enumerate() {
-        let square = if i == 8 { " " } else { "█" }.repeat(16);
-        out += &format!("  {blue}{square} {}{gear:<19}", color(p.text));
+    for (i, row) in LOGO.iter().enumerate() {
+        out += "  ";
+        let mut last = ' ';
+        for c in row.chars() {
+            if c != last {
+                last = c;
+                match c {
+                    'B' => out += &color(style::rgb(26, 134, 224)),
+                    'W' => out += &color(style::rgb(255, 255, 255)),
+                    'O' => out += &color(style::rgb(240, 130, 75)),
+                    _ => {}
+                }
+            }
+            out.push(if c == ' ' { ' ' } else { '█' });
+        }
+        out += "  ";
         match i.checked_sub(3).and_then(|n| info.get(n)) { // the text is centred beside the logo
             Some((label, value)) if value.is_empty() => out += &format!("\x1b[1m{}{label}\x1b[0m", color(p.accent)),
             Some((label, value)) => out += &format!("\x1b[1m{}{label}\x1b[0m: {value}", color(p.accent)),
@@ -229,8 +241,8 @@ mod tests {
     #[test]
     fn every_logo_row_is_printed_with_its_text() {
         let out = layout(&[("me@pc".into(), String::new()), ("OS".into(), "Windows".into())], &style::PALS[0]);
-        assert_eq!(out.matches("\r\n").count(), GEAR.len() + 2);
+        assert_eq!(out.matches("\r\n").count(), LOGO.len() + 2);
         assert!(out.contains("me@pc") && out.contains("OS\x1b[0m: Windows"));
-        assert!(GEAR.iter().all(|r| r.chars().count() <= 19));
+        assert!(LOGO.iter().all(|r| r.chars().count() == 36));
     }
 }

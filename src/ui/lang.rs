@@ -173,11 +173,11 @@ pub(crate) fn lang_changed(hwnd: HWND, written: bool) {
     let (text, ok) = if written {
         (
             t!(
-                "Язык изменён во всех программах Fluent Rust.",
-                "Language changed in every Fluent Rust program.", ar: "تغيّرت اللغة في جميع برامج Fluent Rust.",
-                ja: "すべての Fluent Rust プログラムの言語を変更しました。",
-                pt: "Idioma alterado em todos os programas da Fluent Rust.",
-                zh: "所有 Fluent Rust 程序的语言都已切换。", es: "Idioma cambiado en todos los programas de Fluent Rust.", de: "Die Sprache wurde in allen Fluent Rust-Programmen geändert.", fr: "La langue a été changée dans tous les programmes Fluent Rust.", tr: "Dil bütün Fluent Rust programlarında değiştirildi.", tw: "所有 Fluent Rust 程式的語言均已切換。", ko: "모든 Fluent Rust 프로그램의 언어가 변경되었습니다.", uk: "Мову змінено в усіх програмах Fluent Rust.", pl: "Zmieniono język we wszystkich programach Fluent Rust."
+                "Язык изменён во всех программах Fluent.",
+                "Language changed in every Fluent program.", ar: "تغيّرت اللغة في جميع برامج Fluent.",
+                ja: "すべての Fluent プログラムの言語を変更しました。",
+                pt: "Idioma alterado em todos os programas da Fluent.",
+                zh: "所有 Fluent 程序的语言都已切换。", es: "Idioma cambiado en todos los programas de Fluent.", de: "Die Sprache wurde in allen Fluent-Programmen geändert.", fr: "La langue a été changée dans tous les programmes Fluent.", tr: "Dil bütün Fluent programlarında değiştirildi.", tw: "所有 Fluent 程式的語言均已切換。", ko: "모든 Fluent 프로그램의 언어가 변경되었습니다.", uk: "Мову змінено в усіх програмах Fluent.", pl: "Zmieniono język we wszystkich programach Fluent."
             ),
             true,
         )

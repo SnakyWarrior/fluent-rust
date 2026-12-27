@@ -82,19 +82,19 @@ pub(crate) fn render_cpu_meter_bgra(size: usize, percent: f32) -> Vec<u8> {
 pub(crate) fn tray_tooltip(cpu_pct: f32) -> String {
     let pct = rounded_percent(cpu_pct);
     tf!(
-        "Диспетчер задач (Rust) — ЦП: {}%",
-        "Task Manager (Rust) — CPU: {}%",
-        ja: "タスク マネージャー (Rust) — CPU: {}%",
-        pt: "Gerenciador de Tarefas (Rust) — CPU: {}%",
-        zh: "任务管理器（Rust）— CPU：{}%",
-        cs: "Správce úloh (Rust) — CPU: {}%",
-        es: "Administrador de tareas (Rust) — CPU: {}%",
-        de: "Task-Manager (Rust) — CPU: {}%",
-        fr: "Gestionnaire des tâches (Rust) — Processeur : {} %",
-        tr: "Görev Yöneticisi (Rust) — CPU: %{}",
-        tw: "工作管理員（Rust）— CPU：{}%",
-        ko: "작업 관리자 (Rust) — CPU: {}%",
-        uk: "Диспетчер завдань (Rust) — ЦП: {}%", pl: "Menedżer zadań (Rust) — procesor: {}%",
+        "Диспетчер задач (Fluent) — ЦП: {}%",
+        "Fluent Task Manager — CPU: {}%",
+        ja: "タスク マネージャー (Fluent) — CPU: {}%",
+        pt: "Gerenciador de Tarefas (Fluent) — CPU: {}%",
+        zh: "任务管理器（Fluent）— CPU：{}%",
+        cs: "Správce úloh (Fluent) — CPU: {}%",
+        es: "Administrador de tareas (Fluent) — CPU: {}%",
+        de: "Task-Manager (Fluent) — CPU: {}%",
+        fr: "Gestionnaire des tâches (Fluent) — Processeur : {} %",
+        tr: "Görev Yöneticisi (Fluent) — CPU: %{}",
+        tw: "工作管理員（Fluent）— CPU：{}%",
+        ko: "작업 관리자 (Fluent) — CPU: {}%",
+        uk: "Диспетчер завдань (Fluent) — ЦП: {}%", pl: "Menedżer zadań (Fluent) — procesor: {}%",
         pct
     )
 }
@@ -297,12 +297,12 @@ mod tests {
 
     #[test]
     fn tray_tooltip_formats_and_clamps() {
-        assert_eq!(tray_tooltip(0.0), "Диспетчер задач (Rust) — ЦП: 0%");
-        assert_eq!(tray_tooltip(42.6), "Диспетчер задач (Rust) — ЦП: 43%");
-        assert_eq!(tray_tooltip(100.0), "Диспетчер задач (Rust) — ЦП: 100%");
-        assert_eq!(tray_tooltip(f32::NAN), "Диспетчер задач (Rust) — ЦП: 0%");
-        assert_eq!(tray_tooltip(-5.0), "Диспетчер задач (Rust) — ЦП: 0%");
-        assert_eq!(tray_tooltip(150.0), "Диспетчер задач (Rust) — ЦП: 100%");
+        assert_eq!(tray_tooltip(0.0), "Диспетчер задач (Fluent) — ЦП: 0%");
+        assert_eq!(tray_tooltip(42.6), "Диспетчер задач (Fluent) — ЦП: 43%");
+        assert_eq!(tray_tooltip(100.0), "Диспетчер задач (Fluent) — ЦП: 100%");
+        assert_eq!(tray_tooltip(f32::NAN), "Диспетчер задач (Fluent) — ЦП: 0%");
+        assert_eq!(tray_tooltip(-5.0), "Диспетчер задач (Fluent) — ЦП: 0%");
+        assert_eq!(tray_tooltip(150.0), "Диспетчер задач (Fluent) — ЦП: 100%");
     }
 
     #[test]

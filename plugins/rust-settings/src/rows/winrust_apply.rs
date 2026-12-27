@@ -66,7 +66,7 @@ pub(crate) fn run_winrust_apply(version: String) {
         *g = Some(WrCheck {
             busy: true,
             is_error: false,
-            prog_label: Some(tf!("Обновление Fluent Rust до {version}…", "Updating Fluent Rust to {version}…", ar: "جارٍ تحديث Fluent Rust إلى {version}…", ja: "Fluent Rust を {version} に更新中…", pt: "Atualizando o Fluent Rust para {version}…", zh: "正在将 Fluent Rust 更新到 {version}…", es: "Actualizando Fluent Rust a {version}…", de: "Fluent Rust wird auf {version} aktualisiert…", fr: "Mise à jour de Fluent Rust vers {version}…", tr: "Fluent Rust {version} sürümüne güncelleniyor…", tw: "正在將 Fluent Rust 更新至 {version}…", ko: "Fluent Rust를 {version}(으)로 업데이트 중…", uk: "Оновлення Fluent Rust до {version}…", pl: "Aktualizowanie Fluent Rust do {version}…")),
+            prog_label: Some(tf!("Обновление Fluent до {version}…", "Updating Fluent to {version}…", ar: "جارٍ تحديث Fluent إلى {version}…", ja: "Fluent を {version} に更新中…", pt: "Atualizando o Fluent para {version}…", zh: "正在将 Fluent 更新到 {version}…", es: "Actualizando Fluent a {version}…", de: "Fluent wird auf {version} aktualisiert…", fr: "Mise à jour de Fluent vers {version}…", tr: "Fluent {version} sürümüne güncelleniyor…", tw: "正在將 Fluent 更新至 {version}…", ko: "Fluent를 {version}(으)로 업데이트 중…", uk: "Оновлення Fluent до {version}…", pl: "Aktualizowanie Fluent do {version}…")),
             prog_pct: 5,
             latest: Some(version.clone()),
             note: tf!("Обновление до {version}…", "Updating to {version}…", ar: "جارٍ التحديث إلى {version}…", ja: "{version} に更新中…", pt: "Atualizando para {version}…", zh: "正在更新到 {version}…", es: "Actualizando a {version}…", de: "Wird auf {version} aktualisiert…", fr: "Mise à jour vers {version}…", tr: "{version} sürümüne güncelleniyor…", tw: "正在更新至 {version}…", ko: "{version}(으)로 업데이트 중…", uk: "Оновлення до {version}…", pl: "Aktualizowanie do {version}…"),
@@ -89,7 +89,7 @@ pub(crate) fn run_winrust_apply(version: String) {
             }
             if let Some(c) = g.as_mut() {
                 c.prog_pct = pct;
-                c.prog_label = Some(tf!("Обновление Fluent Rust до {v_anim}…", "Updating Fluent Rust to {v_anim}…", ar: "جارٍ تحديث Fluent Rust إلى {v_anim}…", ja: "Fluent Rust を {v_anim} に更新中…", pt: "Atualizando o Fluent Rust para {v_anim}…", zh: "正在将 Fluent Rust 更新到 {v_anim}…", es: "Actualizando Fluent Rust a {v_anim}…", de: "Fluent Rust wird auf {v_anim} aktualisiert…", fr: "Mise à jour de Fluent Rust vers {v_anim}…", tr: "Fluent Rust {v_anim} sürümüne güncelleniyor…", tw: "正在將 Fluent Rust 更新至 {v_anim}…", ko: "Fluent Rust를 {v_anim}(으)로 업데이트 중…", uk: "Оновлення Fluent Rust до {v_anim}…", pl: "Aktualizowanie Fluent Rust do {v_anim}…"));
+                c.prog_label = Some(tf!("Обновление Fluent до {v_anim}…", "Updating Fluent to {v_anim}…", ar: "جارٍ تحديث Fluent إلى {v_anim}…", ja: "Fluent を {v_anim} に更新中…", pt: "Atualizando o Fluent para {v_anim}…", zh: "正在将 Fluent 更新到 {v_anim}…", es: "Actualizando Fluent a {v_anim}…", de: "Fluent wird auf {v_anim} aktualisiert…", fr: "Mise à jour de Fluent vers {v_anim}…", tr: "Fluent {v_anim} sürümüne güncelleniyor…", tw: "正在將 Fluent 更新至 {v_anim}…", ko: "Fluent를 {v_anim}(으)로 업데이트 중…", uk: "Оновлення Fluent до {v_anim}…", pl: "Aktualizowanie Fluent do {v_anim}…"));
             }
             drop(g);
             ping();
@@ -133,17 +133,17 @@ pub(crate) fn run_winrust_apply(version: String) {
             winrust_common::install::friendly_update_error(&log_note)
         } else if used_legacy && !winrust_common::install::autoupdate_enabled() {
             t!(
-                "Включите автообновление, чтобы обновиться с этой старой версии Fluent Rust.",
-                "Enable Auto-update to apply this update from the older installed Fluent Rust release.", ar: "فعّل التحديث التلقائي لتطبيق هذا التحديث من إصدار Fluent Rust المثبّت الأقدم.",
-                ja: "旧バージョンの Fluent Rust から更新するには自動更新を有効にしてください。",
+                "Включите автообновление, чтобы обновиться с этой старой версии Fluent.",
+                "Enable Auto-update to apply this update from the older installed Fluent release.", ar: "فعّل التحديث التلقائي لتطبيق هذا التحديث من إصدار Fluent المثبّت الأقدم.",
+                ja: "旧バージョンの Fluent から更新するには自動更新を有効にしてください。",
                 pt: "Ative a atualização automática para atualizar a partir desta versão antiga.",
-                zh: "请启用自动更新以从此旧版 Fluent Rust 完成更新。",
-                es: "Activa la actualización automática para actualizar desde esta versión anterior de Fluent Rust.",
-                de: "Aktivieren Sie Auto-Update, um von dieser älteren Fluent Rust-Version zu aktualisieren.",
-                fr: "Activez la mise à jour automatique pour mettre à jour depuis cette ancienne version de Fluent Rust.",
-                tr: "Bu eski Fluent Rust sürümünden güncellemek için Otomatik güncellemeyi etkinleştirin.",
-                tw: "請啟用自動更新以從此舊版 Fluent Rust 完成更新。",
-                ko: "이전 Fluent Rust 버전에서 업데이트하려면 자동 업데이트를 켜세요.", uk: "Увімкніть автооновлення, щоб оновитися з цієї старішої версії Fluent Rust.", pl: "Włącz automatyczne aktualizacje, aby zainstalować tę aktualizację ze starszego wydania Fluent Rust."
+                zh: "请启用自动更新以从此旧版 Fluent 完成更新。",
+                es: "Activa la actualización automática para actualizar desde esta versión anterior de Fluent.",
+                de: "Aktivieren Sie Auto-Update, um von dieser älteren Fluent-Version zu aktualisieren.",
+                fr: "Activez la mise à jour automatique pour mettre à jour depuis cette ancienne version de Fluent.",
+                tr: "Bu eski Fluent sürümünden güncellemek için Otomatik güncellemeyi etkinleştirin.",
+                tw: "請啟用自動更新以從此舊版 Fluent 完成更新。",
+                ko: "이전 Fluent 버전에서 업데이트하려면 자동 업데이트를 켜세요.", uk: "Увімкніть автооновлення, щоб оновитися з цієї старішої версії Fluent.", pl: "Włącz automatyczne aktualizacje, aby zainstalować tę aktualizację ze starszego wydania Fluent."
             ).into()
         } else {
             t!("Ошибка обновления. Попробуйте снова позже.", "Update failed. Please try again later.", ar: "فشل التحديث. حاول مرة أخرى لاحقًا.", ja: "更新に失敗しました。しばらくしてから再試行してください。", pt: "Falha na atualização. Tente novamente mais tarde.", zh: "更新失败，请稍后重试。", es: "Error al actualizar. Inténtalo más tarde.", de: "Update fehlgeschlagen. Bitte später erneut versuchen.", fr: "Échec de la mise à jour. Réessayez plus tard.", tr: "Güncelleme başarısız. Lütfen daha sonra tekrar deneyin.", tw: "更新失敗，請稍後再試。", ko: "업데이트에 실패했습니다. 잠시 후 다시 시도하세요.", uk: "Помилка оновлення. Спробуйте пізніше.", pl: "Aktualizacja nie powiodła się. Spróbuj ponownie później.").into()
@@ -277,13 +277,13 @@ pub(crate) fn run_winrust(args: &'static str) {
     std::thread::spawn(move || {
         let code = run_elevated_hidden(&exe, args);
         let notice = match code {
-            Err(_) => Some(t!("Команда не запущена или отменена.", "The command was canceled or could not start.", ar: "أُلغي الأمر أو تعذّر بدؤه.", tw: "已取消操作或無法啟動 Fluent Rust。", uk: "Команду не запущено або скасовано.", es: "El comando se canceló o no pudo iniciarse.", fr: "La commande a été annulée ou n’a pas pu démarrer.", de: "Der Befehl wurde abgebrochen oder konnte nicht gestartet werden.", tr: "Komut iptal edildi veya başlatılamadı.", pl: "Polecenie anulowano lub nie udało się go uruchomić.")),
+            Err(_) => Some(t!("Команда не запущена или отменена.", "The command was canceled or could not start.", ar: "أُلغي الأمر أو تعذّر بدؤه.", tw: "已取消操作或無法啟動 Fluent。", uk: "Команду не запущено або скасовано.", es: "El comando se canceló o no pudo iniciarse.", fr: "La commande a été annulée ou n’a pas pu démarrer.", de: "Der Befehl wurde abgebrochen oder konnte nicht gestartet werden.", tr: "Komut iptal edildi veya başlatılamadı.", pl: "Polecenie anulowano lub nie udało się go uruchomić.")),
             Ok(0) => None,
-            Ok(_) if toggle => Some(t!("Не удалось изменить все параметры обновления. Проверьте задачу Fluent Rust-update.", "The update preference or scheduled task could not be changed. Check Fluent Rust-update.", ar: "تعذّر تغيير تفضيل التحديث أو المهمة المجدولة. تحقق من Fluent Rust-update.", tw: "更新設定或排程工作未能變更，請檢查 Fluent Rust-update 排程。", uk: "Не вдалося змінити всі параметри оновлення. Перевірте завдання Fluent Rust-update.", es: "No se pudo cambiar la preferencia de actualización ni la tarea programada. Comprueba Fluent Rust-update.", fr: "Le réglage des mises à jour ou la tâche planifiée n’a pas pu être modifié. Vérifiez Fluent Rust-update.", de: "Die Update-Einstellung oder die geplante Aufgabe konnte nicht geändert werden. Prüfen Sie Fluent Rust-update.", tr: "Güncelleme tercihi veya zamanlanmış görev değiştirilemedi. Fluent Rust-update görevini denetle.", pl: "Nie udało się zmienić ustawienia aktualizacji lub zaplanowanego zadania. Sprawdź Fluent Rust-update.")),
+            Ok(_) if toggle => Some(t!("Не удалось изменить все параметры обновления. Проверьте задачу Fluent-update.", "The update preference or scheduled task could not be changed. Check Fluent-update.", ar: "تعذّر تغيير تفضيل التحديث أو المهمة المجدولة. تحقق من Fluent-update.", tw: "更新設定或排程工作未能變更，請檢查 Fluent-update 排程。", uk: "Не вдалося змінити всі параметри оновлення. Перевірте завдання Fluent-update.", es: "No se pudo cambiar la preferencia de actualización ni la tarea programada. Comprueba Fluent-update.", fr: "Le réglage des mises à jour ou la tâche planifiée n’a pas pu être modifié. Vérifiez Fluent-update.", de: "Die Update-Einstellung oder die geplante Aufgabe konnte nicht geändert werden. Prüfen Sie Fluent-update.", tr: "Güncelleme tercihi veya zamanlanmış görev değiştirilemedi. Fluent-update görevini denetle.", pl: "Nie udało się zmienić ustawienia aktualizacji lub zaplanowanego zadania. Sprawdź Fluent-update.")),
             Ok(_) => None,
         };
         if let Some(msg) = notice {
-            unsafe { winrust_common::ask::MessageBoxW(std::ptr::null_mut(), wide(msg).as_ptr(), wide("Fluent Rust").as_ptr(), MB_ICONWARNING) };
+            unsafe { winrust_common::ask::MessageBoxW(std::ptr::null_mut(), wide(msg).as_ptr(), wide("Fluent").as_ptr(), MB_ICONWARNING) };
         }
         ping();
     });

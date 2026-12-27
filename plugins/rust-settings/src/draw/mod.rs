@@ -58,7 +58,7 @@ pub(super) fn theme() -> Theme {
             fg: p.text, dim: p.dim, off: mix(p.bg, p.text, 0.24), square: s.square(), glass: false, light: false,
         };
     }
-    theme_for(st::pal(), s, st::custom_colors().map(|c| c[0]), glass::aurora_enabled(), st::card())
+    theme_for(st::pal(), s, st::custom_ground(), glass::aurora_enabled(), st::card())
 }
 
 /// Fills `r`; `d` is the corner diameter (0 = square corners). Rounded shapes go through GDI+ for smooth edges;
@@ -83,13 +83,14 @@ pub(super) unsafe fn text(dc: HDC, font: isize, s: &str, r: RECT, color: u32, fl
     }
 }
 
-/// Draws a row label, optionally stacked with a muted subtitle inside `ROW_H`.
+/// A row's label, with the muted line `hint` under it when there is one, centred in the row.
 pub(super) fn row_label(ink: &mut Ink, label: &str, hint: Option<&str>, r: RECT, lr: RECT, fg: u32, dim: u32, p: &dyn Fn(i32) -> i32) {
     if let Some(h) = hint.filter(|s| !s.is_empty()) {
-        ink.body(14.5, label, RECT { top: r.top + p(7), bottom: r.top + p(29), ..lr }, fg, DT_LEFT);
-        ink.body(12.0, h, RECT { top: r.top + p(27), bottom: r.bottom - p(7), ..lr }, dim, DT_LEFT);
+        let mid = (r.top + r.bottom) / 2;
+        ink.body(14.0, label, RECT { top: mid - p(20), bottom: mid, ..lr }, fg, DT_LEFT);
+        ink.body(12.0, h, RECT { top: mid, bottom: mid + p(18), ..lr }, dim, DT_LEFT);
     } else {
-        ink.body(14.5, label, lr, fg, DT_LEFT);
+        ink.body(14.0, label, lr, fg, DT_LEFT);
     }
 }
 
@@ -114,22 +115,19 @@ pub(super) fn col(cw: i32, dpi: i32) -> (i32, i32) {
     (l, l + w)
 }
 
-/// Return to the compact list or the parent of a nested page.
-pub(super) fn show_back(a: &App) -> bool {
-    !a.home && (mini::back() || (a.page == SECURITY_PAGE && !security::is_home()) || (a.page == TOPBAR_PAGE && !topbar_opts::is_home()))
+/// Whether the page is a card opened from the page it belongs to.
+pub(super) fn in_subview(a: &App) -> bool {
+    !a.home && (a.page == SECURITY_PAGE && !security::is_home() || a.page == TOPBAR_PAGE && !topbar_opts::is_home())
 }
 
-pub(super) fn back_rect(cw: i32, dpi: i32) -> RECT {
-    let p = |v: i32| v * dpi / 96;
-    let l = col(cw, dpi).0;
-    RECT { left: l - p(4), top: p(30), right: l + p(32), bottom: p(66) }
-}
+/// Whether the back arrow leads anywhere.
+pub(super) fn show_back(a: &App) -> bool { !a.trail.is_empty() || !a.home }
 
 /// Left and right end of a row's slider for a client width `cw`.
 pub(super) fn track(cw: i32, dpi: i32) -> (i32, i32) {
     let p = |v: i32| v * dpi / 96;
     let (l, r) = col(cw, dpi);
-    (r - p(24) - p(240).min((r - l) / 2), r - p(24))
+    (r - p(28) - p(240).min((r - l) / 2), r - p(28))
 }
 
 /// The volume (0..=1) a click or drag at `x` means.
@@ -155,7 +153,7 @@ pub(super) fn arr_box(a: &App, cw: i32) -> Option<RECT> {
     let i = rows.iter().position(|r| matches!(r, Row::Arrange(0)))?;
     let (cl, cr) = col(cw, a.dpi);
     let top = p(ROWS_TOP + row_top(rows, i) - a.scroll);
-    Some(RECT { left: cl + p(16), top: top + p(10), right: cr - p(16), bottom: top + p(ROW_H * 4) - p(10) })
+    Some(RECT { left: cl + p(16), top: top + p(10), right: cr - p(16), bottom: top + p(SLOT_H * 4) - p(10) })
 }
 
 fn window_alpha(themed: bool, transparency: u8) -> u8 {
@@ -172,13 +170,10 @@ pub(super) fn frame_color(t:&Theme) -> u32 {
 pub(super) unsafe fn frame(hwnd: HWND) {
     use windows_sys::Win32::Graphics::Dwm::*;
     let t = theme();
-    let compact = mini::active();
     let set = |attr: i32, v: u32| unsafe { DwmSetWindowAttribute(hwnd,attr as u32,&v as *const u32 as _,4) };
     set(DWMWA_USE_IMMERSIVE_DARK_MODE,!t.light as u32);
-    // DWM draws its own smaller corners outside our shaped popup. Only the
-    // normal window should have a non-client border and compositor rounding.
-    set(DWMWA_BORDER_COLOR,if compact { DWMWA_COLOR_NONE } else { if t.themed { t.sep } else { frame_color(&t) } });
-    let corner = if compact || t.square { DWMWCP_DONOTROUND } else { DWMWCP_ROUND };
+    set(DWMWA_BORDER_COLOR,if t.themed { t.sep } else { frame_color(&t) });
+    let corner = if t.square { DWMWCP_DONOTROUND } else { DWMWCP_ROUND };
     set(DWMWA_WINDOW_CORNER_PREFERENCE,corner as u32);
     // The Settings window starts opaque. Remove layering again when the preset is disabled.
     let alpha = window_alpha(t.themed, winrust_common::style::atmos::config().transparency);
@@ -208,7 +203,7 @@ pub(super) fn refresh_fonts() {
         }
         let font = |h: f32, w: i32, face: &str| unsafe { CreateFontW(-((h * a.dpi as f32 / 96.0).round() as i32), 0, 0, 0, w, 0, 0, 0, 1, 0, 0, 5, 0, wide(face).as_ptr()) as isize };
         let icons = winrust_common::style::icon_face();
-        let new = [font(14.5, 400, face), font(25.0, 600, face), font(16.0, 400, icons), font(12.0, 400, face), font(14.5, 600, face), font(13.0, 400, icons), font(10.0, 400, icons)];
+        let new = [font(14.0, 400, face), font(28.0, 600, face), font(16.0, 400, icons), font(12.0, 400, face), font(14.0, 600, face), font(13.0, 400, icons), font(10.0, 400, icons)];
         for f in a.fonts.into_iter().filter(|&f| f != 0) {
             unsafe { DeleteObject(f as _) };
         }
@@ -239,12 +234,12 @@ mod rows;
 mod values;
 mod video;
 
-pub(super) use cache::clear_caches;
+pub(super) use cache::{clear_caches, picture as thumb};
 #[cfg(test)]
 pub(super) use cache::scaled_wallpaper;
 pub(super) use ink::Ink;
 pub(super) use menu_ui::{menu_row, paint_detail, paint_item};
-pub(super) use paint::{invalidate_sidebar, paint, prepare_large};
+pub(super) use paint::{crumb_at, invalidate_sidebar, paint};
 pub(super) use values::stale;
 
 #[cfg(test)]

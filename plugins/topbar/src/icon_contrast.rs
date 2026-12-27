@@ -1,7 +1,7 @@
 use super::*;
 
 // Keep original handles owned by the app and tray caches. Only the temporary variants are ours.
-struct Variant(HICON);
+struct Variant(HICON, Vec<u8>); // and how solid each of its pixels is, for `keep_icon`
 impl Drop for Variant {
     fn drop(&mut self) {
         if !self.0.is_null() { unsafe { DestroyIcon(self.0); } }
@@ -9,7 +9,7 @@ impl Drop for Variant {
 }
 
 thread_local! {
-    static ICONS: RefCell<HashMap<(usize, i32, u32, u32, bool), Variant>> = RefCell::new(HashMap::new());
+    static ICONS: RefCell<HashMap<(usize, i32, u32, u32, bool, bool), Variant>> = RefCell::new(HashMap::new());
 }
 
 fn is_colored(p: u32) -> bool {
@@ -66,9 +66,9 @@ fn adapt(pixels: &mut [u32], bg: u32, text: u32, allow_badge: bool) -> bool {
 
 unsafe fn variant(icon: HICON, size: i32, bg: u32, text: u32, allow_badge: bool) -> Variant {
     let dc = CreateCompatibleDC(null_mut());
-    if dc.is_null() { return Variant(null_mut()); }
+    if dc.is_null() { return Variant(null_mut(), Vec::new()); }
     let (bmp, bits) = back_buffer(dc, size, size, true);
-    let mut result = null_mut();
+    let (mut result, mut solid) = (null_mut(), Vec::new());
     if !bits.is_null() {
         let n = (size * size) as usize;
         bits.write_bytes(0, n);
@@ -77,7 +77,10 @@ unsafe fn variant(icon: HICON, size: i32, bg: u32, text: u32, allow_badge: bool)
         let ok = crate::mac::draw_icon_temp(dc, icon, 0.0, 0.0, size as f32);
         GdiFlush();
         SelectObject(dc, old);
-        if ok && adapt(std::slice::from_raw_parts_mut(bits, n), bg, text, allow_badge) {
+        let px = std::slice::from_raw_parts_mut(bits, n);
+        let changed = ok && opt(Opt::NoIconContrast) == 0 && adapt(px, bg, text, allow_badge);
+        solid = px.iter().map(|p| (p >> 24) as u8).collect();
+        if changed {
             let zeros = vec![0u16; ((size + 15) / 16 * size) as usize];
             let mask = CreateBitmap(size, size, 1, 1, zeros.as_ptr().cast());
             if !mask.is_null() {
@@ -89,7 +92,7 @@ unsafe fn variant(icon: HICON, size: i32, bg: u32, text: u32, allow_badge: bool)
     }
     if !bmp.is_null() { DeleteObject(bmp); }
     DeleteDC(dc);
-    Variant(result)
+    Variant(result, solid)
 }
 
 /// Drops every cached contrast variant: tray icons are replaced and their handles reused, so an old bitmap keyed by a
@@ -101,7 +104,8 @@ pub(super) fn clear_cache() {
 
 unsafe fn draw_impl(dc: HDC, x: i32, y: i32, icon: HICON, size: i32, allow_badge: bool) {
     if icon.is_null() || size <= 0 { return; }
-    if opt(Opt::NoIconContrast) != 0 {
+    let plain = opt(Opt::NoIconContrast) != 0;
+    if plain && !crate::material::on() {
         if !crate::mac::draw_icon_temp(dc, icon, x as f32, y as f32, size as f32) {
             DrawIconEx(dc, x, y, icon, size, size, 0, null_mut(), DI_NORMAL);
         }
@@ -109,10 +113,18 @@ unsafe fn draw_impl(dc: HDC, x: i32, y: i32, icon: HICON, size: i32, allow_badge
     }
     let p = pal();
     let alt = ICONS.with_borrow_mut(|cache| {
-        let key = (icon as usize, size, p.bg, p.text, allow_badge);
+        let key = (icon as usize, size, p.bg, p.text, allow_badge, plain);
         if cache.len() >= 512 && !cache.contains_key(&key) { cache.clear(); }
-        cache.entry(key).or_insert_with(|| variant(icon, size, p.bg, p.text, allow_badge)).0
+        let v = cache.entry(key).or_insert_with(|| variant(icon, size, p.bg, p.text, allow_badge));
+        if crate::material::on() {
+            // the dark parts of an icon are not the bar's ground: they stay when that is taken out (see `material`)
+            let at = |v: f32| (v * size as f32) as usize;
+            i18n::style::keep_icon(dc, [x, y, size], |a, b| v.1.get(at(b) * size as usize + at(a)).copied().unwrap_or(0));
+        }
+        v.0
     });
+    // on glass what is drawn is what was measured, scaled the same way
+    if alt.is_null() && crate::material::on() && crate::mac::draw_tray_icon(dc, icon, x as f32, y as f32, size as f32) { return; }
     DrawIconEx(dc, x, y, if alt.is_null() { icon } else { alt }, size, size, 0, null_mut(), DI_NORMAL);
 }
 

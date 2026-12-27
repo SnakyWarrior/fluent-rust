@@ -219,6 +219,7 @@ pub(super) unsafe fn settle(k: Kind, x: i32, y: i32, w: i32, h: i32) {
     }
     InvalidateRect(hw, null(), 0);
     if k == Kind::Cal { centre::follow(); }
+    if k == Kind::Start && !phone::follow() { phone::leave(false); }
 }
 
 /// Moves the just opened menu next to another monitor's bar and centres it on screen x `cx` (in that monitor's real

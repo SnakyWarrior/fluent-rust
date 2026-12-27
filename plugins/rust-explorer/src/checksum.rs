@@ -105,7 +105,7 @@ fn run(path: PathBuf) -> Result<(), String> {
         Err(e) => { warn(h, &e.message()); true } // the box stays
         Ok(_) => false,
     });
-    let ask = Ask { title: "Fluent Rust Explorer".into(), page, foreground: true, tick: Some(Box::new(|| dialog.tick())), click: Some(Box::new(copy)), ..Ask::default() };
+    let ask = Ask { title: "Fluent Explorer".into(), page, foreground: true, tick: Some(Box::new(|| dialog.tick())), click: Some(Box::new(copy)), ..Ask::default() };
     let shown = ask::show(ask).ok_or_else(|| io::Error::last_os_error().to_string());
     // closed before the end: stop after this piece, and do not wait for a slow drive or a cloud download to give it
     dialog.job.cancel.store(true, Relaxed);

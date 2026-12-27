@@ -2,6 +2,14 @@
 
 pub(crate) const RUST_EXPLORER: &str = "rust-explorer";
 
+/// Parts that do not have the Windows 11 look yet: this release does not carry them, so they are neither offered nor installed.
+/// One an earlier release installed is still listed, to be removed.
+const NOT_FLUENT_YET: [&str; 3] = ["wiztree", "photoview", "rust-shortcuts"];
+
+pub(crate) fn offered(name: &str) -> bool {
+    !NOT_FLUENT_YET.contains(&name)
+}
+
 pub(crate) fn selected_by_default(name: &str, installed: bool) -> bool {
     name != RUST_EXPLORER || installed
 }
@@ -80,7 +88,7 @@ pub(crate) fn update_action(name: &str, updatable: bool, yes: bool) -> UpdateAct
 
 /// The tools that replace nothing in Windows: the window installs them without questions.
 pub(crate) fn replaces_nothing(name: &str) -> bool {
-    matches!(name, "wiztree" | "photoview" | "rust-settings")
+    name == "rust-settings"
 }
 
 /// What the window has picked when it opens: what is installed, and on a system without WinRust the tools that replace nothing.
@@ -145,7 +153,7 @@ mod tests {
 
     #[test]
     fn window_starts_as_the_system_is_and_a_fresh_one_with_harmless_tools() {
-        for name in ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "debloat", "purge", "future-plugin"] {
+        for name in ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "debloat", "purge", "wiztree", "photoview", "future-plugin"] {
             assert!(!preselected(name, false, true), "{name}");
             assert!(preselected(name, true, false), "{name}");
         }

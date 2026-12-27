@@ -272,7 +272,7 @@ fn elevated() -> bool {
 }
 
 /// The shell's own "open" association: the last resort, and the normal way for `.msc` / `.bat`.
-fn shell_execute(target: &str) -> bool {
+pub(crate) fn shell_execute(target: &str) -> bool {
     shell_execute_args(target, "")
 }
 

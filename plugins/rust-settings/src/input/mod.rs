@@ -24,8 +24,11 @@ pub(super) fn row_at_scrolled(a: &App, cw: i32, x: i32, y: i32) -> Option<usize>
 pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
     APP.with_borrow(|a| {
         let p = |v: i32| (v as f64 * (a.dpi as f64 / 96.0)) as i32;
+        if let Some(n) = sidebar::at(a, x, y, cw) {
+            return Some(Act::Nav(n));
+        }
         if x < p(SIDE) {
-            return sidebar::at(a, x, y, ch).map(Act::Nav);
+            return None;
         }
         if chrome::on_track(a, cw, x, y) && view_max(a, cw, ch) > 0 {
             return Some(Act::Track(y));
@@ -33,11 +36,8 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
         if a.home {
             return overview::at(a, cw, x, y).map(|(i, part, r)| Act::Part(i, part, r));
         }
-        if show_back(a) {
-            let b = back_rect(cw, a.dpi);
-            if x >= b.left && x < b.right && y >= b.top && y < b.bottom {
-                return Some(Act::Home);
-            }
+        if draw::crumb_at(x, y) {
+            return Some(Act::Parent(groups::parent(a.page).unwrap_or(a.page)));
         }
         if a.page == SECURITY_PAGE && security::is_home() {
             return security::card_at(cw, a.dpi, a.scroll, x, y).map(Act::SecCard);
@@ -54,7 +54,8 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
         match row {
             Row::Cycle(_, _, op) if listed(*op) => {
                 let ((left, right), top) = (col(cw, a.dpi), p(ROWS_TOP + row_top(rows, idx)) - p(a.scroll));
-                Some(Act::Pick(*op, idx, RECT { left, top, right: right - p(12), bottom: top + p(row_height(row)) - p(8) }))
+                let mid = top + p(row_height(row)) / 2;
+                Some(Act::Pick(*op, idx, RECT { left, top: mid - p(16), right: right - p(16), bottom: mid + p(16) }))
             }
             Row::Cycle(_, _, op) => Some(Act::Do(*op)),
             Row::Slider(_, src, ..) => {
@@ -86,6 +87,11 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             Row::Optional(id, ..) => Some(Act::Cmd(Cmd::PickUpdate(id.clone()))),
             Row::Adapter(ad, _) => Some(Act::Adapter(ad.name.clone())),
             Row::Switch(_, _, op) => Some(Act::Do(*op)),
+            Row::Check(_, _, _, cmd) => Some(Act::Cmd(cmd.clone())),
+            Row::Accents(k) => {
+                let ((left, right), top) = (col(cw, a.dpi), p(ROWS_TOP + row_top(rows, idx)) - p(a.scroll));
+                themes::accent_at(RECT { left, top, right, bottom: top + p(SLOT_H) }, *k, x, y).map(|c| Act::Cmd(Cmd::Accent(Some(c))))
+            }
             Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) => None,
         }
     })
@@ -112,7 +118,7 @@ pub(super) unsafe fn finish_confirm(hwnd: HWND, keep: bool) {
 /// The rows that act on a click (the others open a list, see `choose`).
 pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
     match op {
-        Op::MiniButton => mini::toggle_button(),
+        Op::Act(f, _) => f(),
         Op::Gallery => look::gallery(None),
         // Outside Normal the theme picker is unavailable. Lead straight to the matching style.
         Op::Appearance(look::Appearance::Theme) => look::gallery(Some(true)),
@@ -213,7 +219,7 @@ mod nav;
 
 pub(super) use commands::{run_cmd, sync_ui_font_row};
 pub(super) use nav::{
-    clamp_scroll, close_subview, go_home, fill, goto, net_arrived, refresh_page, start_drag, view_max,
+    clamp_scroll, close_subview, go_back, go_home, fill, goto, net_arrived, refresh_page, start_drag, view_max,
 };
 
 #[cfg(test)]

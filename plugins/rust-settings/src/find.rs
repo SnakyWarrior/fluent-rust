@@ -7,13 +7,13 @@ use super::*;
 /// What a row is called; None for the pictures (they are found by the header above them).
 pub(super) fn label(row: &Row) -> Option<&str> {
     match row {
-        Row::Toggle { label, .. } | Row::Info(label, _) | Row::Progress(label, _) | Row::Cycle(label, ..) | Row::Slider(label, ..) | Row::Item(label, ..) | Row::Switch(label, ..) | Row::State(label, ..) | Row::Header(label) => Some(label),
+        Row::Toggle { label, .. } | Row::Info(label, _) | Row::Progress(label, _) | Row::Cycle(label, ..) | Row::Slider(label, ..) | Row::Item(label, ..) | Row::Switch(label, ..) | Row::Check(label, ..) | Row::State(label, ..) | Row::Header(label) => Some(label),
         Row::Adapter(ad, _) => Some(&ad.name),
         Row::Wifi(n, _) => Some(&n.ssid),
         Row::Menu(e) => Some(&e.name),
         Row::Optional(_, title, _) => Some(title),
         Row::Hint(inner, _) => label(inner),
-        Row::Detail(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => None,
+        Row::Detail(_) | Row::Accents(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => None,
     }
 }
 

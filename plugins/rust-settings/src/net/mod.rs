@@ -33,6 +33,7 @@ pub struct Adapter {
     pub traffic: (u64, u64), // bytes received, sent since the adapter came up
     pub dhcp: bool,
     pub internet: Option<bool>, // None: Windows does not say
+    pub network: String,        // what Windows calls the network it is on, "Network 2"
 }
 
 pub fn speed_text(bits_per_sec: u64) -> Option<String> {
@@ -142,7 +143,7 @@ fn hardware(a: &IP_ADAPTER_ADDRESSES_LH) -> Option<(u64, u64)> {
 }
 
 /// Internet per adapter GUID, as the Network List Manager (the source of Windows' own tray icon) reports it.
-fn internet() -> Vec<(windows::core::GUID, bool)> {
+fn internet() -> Vec<(windows::core::GUID, bool, String)> {
     use windows::Win32::{Networking::NetworkListManager::*, System::Com::*};
     let mut out = vec![];
     unsafe {
@@ -156,7 +157,8 @@ fn internet() -> Vec<(windows::core::GUID, bool)> {
             }
             let Some(c) = one[0].take() else { break };
             if let (Ok(id), Ok(cn)) = (c.GetAdapterId(), c.GetConnectivity()) {
-                out.push((id, cn.0 & (NLM_CONNECTIVITY_IPV4_INTERNET.0 | NLM_CONNECTIVITY_IPV6_INTERNET.0) != 0));
+                let name = c.GetNetwork().and_then(|n| n.GetName()).map(|s| s.to_string()).unwrap_or_default();
+                out.push((id, cn.0 & (NLM_CONNECTIVITY_IPV4_INTERNET.0 | NLM_CONNECTIVITY_IPV6_INTERNET.0) != 0, name));
             }
         }
     }
@@ -225,7 +227,8 @@ pub fn adapters() -> Vec<Adapter> {
                     mac,
                     traffic,
                     dhcp: unsafe { a.Anonymous2.Flags } & IP_ADAPTER_DHCP_ENABLED != 0,
-                    internet: id.and_then(|id| net.iter().find(|(g, _)| *g == id).map(|&(_, on)| on)),
+                    internet: id.and_then(|id| net.iter().find(|n| n.0 == id).map(|n| n.1)),
+                    network: id.and_then(|id| net.iter().find(|n| n.0 == id).map(|n| n.2.clone())).unwrap_or_default(),
                 }
             })
             .collect();
@@ -242,7 +245,7 @@ mod tests {
     fn eth(up: bool, ip: [u8; 4], internet: Option<bool>) -> Adapter {
         Adapter {
             name: "Ethernet".into(), desc: String::new(), guid: "{00000000-0000-0000-0000-000000000001}".into(),
-            if_index: 1, ipv6_if_index: 1, wifi: false, up, speed: 1_000_000_000,
+            if_index: 1, ipv6_if_index: 1, wifi: false, up, speed: 1_000_000_000, network: String::new(),
             ipv4: vec![(Ipv4Addr::from(ip), 24)], ipv6: vec![], gateway: vec![], dns: vec![], static_dns: vec![],
             mac: String::new(), traffic: (0, 0), dhcp: true, internet,
         }

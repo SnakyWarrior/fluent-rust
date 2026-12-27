@@ -281,7 +281,7 @@ mod tests {
     fn mk_adapter(name: &str, guid: &str, up: bool, internet: Option<bool>, dns: &[&str], static_dns: &[&str]) -> Adapter {
         Adapter {
             name: name.into(), desc: String::new(), guid: guid.into(), if_index: 7, ipv6_if_index: 7,
-            wifi: name == "Wi-Fi", up, speed: 1_000_000_000, ipv4: vec![], ipv6: vec![], gateway: vec![],
+            wifi: name == "Wi-Fi", up, speed: 1_000_000_000, network: String::new(), ipv4: vec![], ipv6: vec![], gateway: vec![],
             dns: dns.iter().map(|s| (*s).into()).collect(),
             static_dns: static_dns.iter().map(|s| IpAddr::from_str(s).unwrap()).collect(),
             mac: String::new(), traffic: (0, 0), dhcp: true, internet,

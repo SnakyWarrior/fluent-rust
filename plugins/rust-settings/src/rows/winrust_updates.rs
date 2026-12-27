@@ -134,7 +134,7 @@ pub(crate) fn winrust_update_rows() -> Vec<Row> {
     };
 
     let mut rows = vec![
-        head("Fluent Rust"),
+        head("Fluent"),
         Row::Info(t!("Установленная версия", "Installed version", ar: "الإصدار المثبّت", ja: "インストール済みバージョン", pt: "Versão instalada", zh: "已安装版本", es: "Versión instalada", de: "Installierte Version", fr: "Version installée", tr: "Kurulu sürüm", tw: "已安裝版本", ko: "설치된 버전", uk: "Встановлена версія", pl: "Zainstalowana wersja").into(), winrust_version()),
         Row::Info(t!("Состояние", "Status", ar: "الحالة", ja: "状態", pt: "Status", zh: "状态", es: "Estado", de: "Status", fr: "État", tr: "Durum", tw: "狀態", ko: "상태", uk: "Стан", pl: "Stan").into(), status),
     ];
@@ -153,7 +153,7 @@ pub(crate) fn winrust_update_rows() -> Vec<Row> {
     ));
     if !st.busy {
         rows.push(Row::Item(
-            t!("Проверить обновления Fluent Rust", "Check for Fluent Rust updates", ar: "التحقق من تحديثات Fluent Rust", ja: "Fluent Rust の更新を確認", pt: "Procurar atualizações do Fluent Rust", zh: "检查 Fluent Rust 更新", es: "Buscar actualizaciones de Fluent Rust", de: "Nach Fluent Rust-Updates suchen", fr: "Rechercher des mises à jour de Fluent Rust", tr: "Fluent Rust güncellemelerini denetle", tw: "檢查 Fluent Rust 更新", ko: "Fluent Rust 업데이트 확인", uk: "Перевірити оновлення Fluent Rust", pl: "Sprawdź aktualizacje Fluent Rust").into(),
+            t!("Проверить обновления Fluent", "Check for Fluent updates", ar: "التحقق من تحديثات Fluent", ja: "Fluent の更新を確認", pt: "Procurar atualizações do Fluent", zh: "检查 Fluent 更新", es: "Buscar actualizaciones de Fluent", de: "Nach Fluent-Updates suchen", fr: "Rechercher des mises à jour de Fluent", tr: "Fluent güncellemelerini denetle", tw: "檢查 Fluent 更新", ko: "Fluent 업데이트 확인", uk: "Перевірити оновлення Fluent", pl: "Sprawdź aktualizacje Fluent").into(),
             String::new(),
             Cmd::WinRustUpdate,
         ));

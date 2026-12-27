@@ -59,6 +59,7 @@ pub fn pal() -> &'static Pal {
     if let Some(t) = super::atmos::current() { return &t.pal; }
     let base = if style() == Style::Mac && mac_light() { &MAC_LIGHT } else { &PALS[ALL.iter().position(|&s| s == style()).unwrap_or(0)] };
     let mut o = custom_colors().unwrap_or([u32::MAX; 7]);
+    if o[0] != u32::MAX && custom_ground().is_none() { o = [u32::MAX, u32::MAX, u32::MAX, u32::MAX, o[4], u32::MAX, u32::MAX]; }
     if style().is_win11() && o[4] == u32::MAX { // Windows' own accent, until the user picks one here
         o[4] = super::windows_accent(style().light()).unwrap_or(u32::MAX);
     }
@@ -74,6 +75,14 @@ pub fn pal() -> &'static Pal {
     v.push((key, o, p));
     p
 }
+
+/// The ground the user picked. One for the dark Windows 11 look is none for the light one, nor the other way round.
+pub fn custom_ground() -> Option<u32> {
+    custom_colors().map(|c| c[0]).filter(|&c| c != u32::MAX && (!style().is_win11() || bright(c) == style().light()))
+}
+
+/// Whether dark text is what reads on `c`.
+fn bright(c: u32) -> bool { (c & 255) * 299 + (c >> 8 & 255) * 587 + (c >> 16 & 255) * 114 >= 128_000 }
 
 /// The style's palette with the user's colours on top. Lines, hover and pressed colours that were not set follow the
 /// background and text colours, so changing just the background still gives a consistent bar.

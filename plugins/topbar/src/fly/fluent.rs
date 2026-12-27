@@ -17,7 +17,9 @@ pub(super) fn letter_h() -> i32 { if crate::start_fluent() { 36 } else { LETTER_
 pub(super) fn pin_cap() -> usize {
     if crate::start_fluent() && opt(Opt::StartPinsAll) == 0 { PINS_SHUT } else { usize::MAX }
 }
-pub(super) fn start_search_rect(w: i32) -> RECT { r(32, 24, w - 32, 56) }
+pub(super) fn start_search_rect(w: i32) -> RECT { r(32, 24, w - if phone::there() { 76 } else { 32 }, 56) }
+/// The button that brings the phone beside Start.
+pub(super) fn phone_rect(w: i32) -> RECT { r(w - 68, 22, w - 32, 58) }
 
 /// The button at the right end of a section's header.
 pub(super) fn header_button(w: i32, y: i32, act: Act) -> StartNode {

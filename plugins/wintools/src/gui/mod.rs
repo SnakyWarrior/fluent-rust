@@ -44,7 +44,7 @@ pub fn set_text(h: HWND, s: &str) {
 }
 
 pub fn msg_box(owner: HWND, s: &str, flags: u32) -> i32 {
-    unsafe { winrust_common::ask::MessageBoxW(owner, w(s).as_ptr(), w("Fluent Rust").as_ptr(), flags) }
+    unsafe { winrust_common::ask::MessageBoxW(owner, w(s).as_ptr(), w("Fluent").as_ptr(), flags) }
 }
 
 pub fn info(owner: HWND, s: &str) {

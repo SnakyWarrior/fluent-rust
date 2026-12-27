@@ -44,6 +44,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/menus.rs` | context menus and the output device list. |
 | `fly/menu_keys.rs` | the arrows, Home, End and Enter in a menu. |
 | `fly/panel_keys.rs` | the keyboard in the quick settings, Wi-Fi and Bluetooth panels. |
+| `fly/phone.rs` + `fly/phone/` | the phone beside Start in the Windows 11 styles, a window of its own: `card.rs` = what Phone Link writes for Windows' Start (`StartMenuCompanion.json`), `place.rs` = where its parts stand, `paint.rs`. Clicks go to Phone Link; the switch in Settings is Windows' own. |
 | `fly/seek.rs` | the centred Search panel of the Windows 11 styles: Start's window in another mode, with tabs for apps, files and folders; drawn by `fly/draw/pages/seek.rs`. |
 | `fly/radio/` | Wi-Fi networks, the radio and brightness. |
 | `fly/start/` | Start: the app list, groups, search scoring and pins (`mod.rs`, `catalog.rs`, `favorites.rs`, `filter.rs`, `layout.rs`, `loader.rs`, `pins_io.rs`, `start_tests.rs`). `files.rs` = files and folders for the Search panel, asked on a worker: Rust Search when installed, else the Windows index. |

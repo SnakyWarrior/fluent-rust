@@ -213,6 +213,15 @@ pub(crate) fn power_rows() -> Vec<Row> {
             Row::Cycle(t!("Действие при закрытии крышки (от батареи)", "Lid close action (on battery)", ar: "إجراء إغلاق الغطاء (على البطارية)", ja: "カバーを閉じたときの動作（バッテリー使用時）", pt: "Ação ao fechar a tampa (na bateria)", cs: "Akce při zavření víka (na baterii)", es: "Acción al cerrar la tapa (con batería)", de: "Aktion beim Zuklappen (Akkubetrieb)", tr: "Kapak kapatma eylemi (pilde)", tw: "闔上蓋子時的動作（使用電池）", ko: "덮개를 닫을 때 수행할 작업(배터리 사용)", zh: "合上盖子时的操作（使用电池）", fr: "Action à la fermeture du capot (sur batterie)", uk: "Дія під час закриття кришки (від батареї)", pl: "Działanie po zamknięciu pokrywy (bateria)").into(), || power::lid_text(true), Op::Lid { battery: true, actions }),
             Row::Cycle(t!("Действие при закрытии крышки (от сети)", "Lid close action (plugged in)", ar: "إجراء إغلاق الغطاء (عند التوصيل بالكهرباء)", ja: "カバーを閉じたときの動作（電源接続時）", pt: "Ação ao fechar a tampa (na tomada)", cs: "Akce při zavření víka (při napájení ze sítě)", es: "Acción al cerrar la tapa (con corriente)", de: "Aktion beim Zuklappen (Netzbetrieb)", tr: "Kapak kapatma eylemi (prize takılı)", tw: "闔上蓋子時的動作（接通電源）", ko: "덮개를 닫을 때 수행할 작업(전원 연결)", zh: "合上盖子时的操作（接通电源）", fr: "Action à la fermeture du capot (sur secteur)", uk: "Дія під час закриття кришки (від мережі)", pl: "Działanie po zamknięciu pokrywy (zasilacz)").into(), || power::lid_text(false), Op::Lid { battery: false, actions }),
         ]),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+pub(crate) fn storage_rows() -> Vec<Row> {
+    let head = |s: &str| Row::Header(s.into());
+    [
         vec![
             head(t!("Хранилище", "Storage", ar: "التخزين", ja: "ストレージ", pt: "Armazenamento", zh: "存储", es: "Almacenamiento", de: "Speicher", fr: "Stockage", tr: "Depolama", tw: "儲存空間", uk: "Сховище", pl: "Pamięć masowa")),
             toggle_row(t!("Контроль памяти (автоочистка)", "Storage Sense (auto cleanup)", ar: "مستشعر التخزين (التنظيف التلقائي)", ja: "ストレージ センサー (自動クリーンアップ)", pt: "Sensor de Armazenamento (limpeza automática)", zh: "存储感知（自动清理）", es: "Sensor de almacenamiento (limpieza automática)", de: "Speicheroptimierung (automatische Bereinigung)", fr: "Storage Sense (nettoyage automatique)", tr: "Akıllı Depolama (otomatik temizlik)", tw: "儲存空間感知器（自動清理）", uk: "Контроль пам'яті (автоочищення)", pl: "Czujnik pamięci (automatyczne czyszczenie)"), STORAGE_SENSE, "01", 1, 0),
@@ -274,7 +283,7 @@ mod tests {
     fn adapter(wifi: bool, up: bool, internet: Option<bool>) -> net::Adapter {
         net::Adapter {
             name: "Net".into(), desc: String::new(), guid: "{00000000-0000-0000-0000-000000000001}".into(),
-            if_index: 1, ipv6_if_index: 1, wifi, up, speed: 0,
+            if_index: 1, ipv6_if_index: 1, wifi, up, speed: 0, network: String::new(),
             ipv4: vec![], ipv6: vec![], gateway: vec![], dns: vec![], static_dns: vec![],
             mac: String::new(), traffic: (0, 0), dhcp: true, internet,
         }

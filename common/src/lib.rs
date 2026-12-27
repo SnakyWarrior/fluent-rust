@@ -10,6 +10,8 @@ use std::path::PathBuf;
 mod i18n;
 #[cfg(feature = "audio")]
 pub mod audio;
+pub mod account;
+pub mod phone;
 pub mod apps;
 pub mod ask;
 pub mod assoc;

@@ -1,7 +1,7 @@
 //! Removing user-owned live wallpaper videos strictly inside `own_dir()`.
 
 use super::{RUN, RUN_NAME, engine, engine::engine_stop_if, is_video, own_dir};
-use crate::{App, ROW_H, ROWS_TOP, sys};
+use crate::{App, ROWS_TOP, sys};
 use std::path::{Path, PathBuf};
 use winrust_common::live_wallpaper::Live;
 
@@ -145,7 +145,7 @@ pub fn remove(path: &Path) -> Result<(), String> {
 pub(crate) fn remove_hit(a: &App, cw: i32, row: usize, c: usize, x: i32, y: i32) -> bool {
     let p = |v: i32| (v as f64 * (a.dpi as f64 / 96.0)) as i32;
     let (l, r) = crate::draw::col(cw, a.dpi);
-    let b = super::trash(super::tile(l, r, p(ROWS_TOP + ROW_H * row as i32) - p(a.scroll), c, a.dpi), a.dpi);
+    let b = super::trash(super::tile(l, r, p(ROWS_TOP + a.pages.get(a.page).map_or(0, |pg| crate::rows::row_top(&pg.rows, row))) - p(a.scroll), c, a.dpi), a.dpi);
     x >= b.left && x < b.right && y >= b.top && y < b.bottom
 }
 
@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn the_trash_button_is_the_corner_of_its_picture() {
-        let mut a = App { dpi: 96, ..App::default() };
+        let mut a = App { dpi: 96, pages: vec![crate::Page { title: String::new(), rows: (0..3).map(crate::Row::Preview).collect() }], ..App::default() };
         let (l, r) = crate::draw::col(940, 96);
         let second = l + (r - l) / super::super::PER_LINE as i32 * 2; // the right end of the second picture's column
         let hit = |a: &App, row, c, x, y| remove_hit(a, 940, row, c, x, y);
@@ -224,8 +224,8 @@ mod tests {
         assert!(!hit(&a, 0, 1, second - 60, ROWS_TOP + 20), "the picture itself is a play click");
         assert!(!hit(&a, 0, 1, second - 24, ROWS_TOP + 60), "below the button");
         assert!(!hit(&a, 0, 0, second - 24, ROWS_TOP + 20), "another picture");
-        assert!(hit(&a, 2, 1, second - 24, ROWS_TOP + ROW_H * 2 + 20));
-        a.scroll = ROW_H;
-        assert!(hit(&a, 2, 1, second - 24, ROWS_TOP + ROW_H + 20), "it scrolls with the page");
+        assert!(hit(&a, 2, 1, second - 24, ROWS_TOP + 124));
+        a.scroll = 52;
+        assert!(hit(&a, 2, 1, second - 24, ROWS_TOP + 72), "it scrolls with the page");
     }
 }

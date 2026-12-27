@@ -95,6 +95,8 @@ pub unsafe fn blit_clear(wdc: HDC, dc: HDC, r: RECT, ground: u32, tint: u8) -> b
             GdiFlush();
             let px = std::slice::from_raw_parts_mut(bits.cast::<u32>(), w as usize * h as usize);
             clear_ground(px, ground);
+            super::keep::each(px, r, |p| over_ground(p, ground, 255));
+            super::keep::icons(dc, px, r, |p, a| as_solid(p, ground, a));
             if tint > 0 { px.iter_mut().for_each(|p| *p = over_ground(*p, ground, tint)); }
             ok = BitBlt(wdc, r.left, r.top, w, h, mem, 0, 0, SRCCOPY) != 0;
             SelectObject(mem, old);
@@ -105,6 +107,13 @@ pub unsafe fn blit_clear(wdc: HDC, dc: HDC, r: RECT, ground: u32, tint: u8) -> b
     }
 }
 
+/// A pixel of an icon that is `a` solid: what `clear_ground` took for ground is a dark part of the icon.
+fn as_solid(p: u32, ground: u32, a: u8) -> u32 {
+    let more = (a as u32).saturating_sub(p >> 24);
+    let part = |c: u32, s: u32| ((p >> s & 255) + (c & 255) * more / 255).min((p >> 24) + more) << s;
+    ((p >> 24) + more) << 24 | part(ground, 16) | part(ground >> 8, 8) | part(ground >> 16, 0)
+}
+
 /// A clear pixel laid over `tint` of 255 of the ground.
 fn over_ground(p: u32, ground: u32, tint: u8) -> u32 {
     let through = tint as u32 * (255 - (p >> 24)) / 255;
@@ -113,13 +122,13 @@ fn over_ground(p: u32, ground: u32, tint: u8) -> u32 {
 }
 
 /// The colour laid over the blur under a window, and how much of it, of 255: the window's own ground with some of Windows'
-/// accent in it, thin enough to see what is behind (the Translucent Windows mod for Windhawk uses about as much).
+/// accent in it, enough that it neither drowns in a dark ground nor pales on a light one, and thin enough to see what is behind.
 pub fn glass_tint() -> (u32, u8) { glass_over(super::pal().bg) }
 
 /// The same over a ground of its own.
 pub(super) fn glass_over(bg: u32) -> (u32, u8) {
     let light = super::style().light();
-    (windows_accent(light).map_or(bg, |a| mix(bg, a, if light { 0.12 } else { 0.24 })), if light { 0xA0 } else { 0x78 })
+    (windows_accent(light).map_or(bg, |a| mix(bg, a, if light { 0.30 } else { 0.42 })), if light { 0xB0 } else { 0xAE })
 }
 
 /// Puts a window of the Windows 11 styles on glass (`strip` -1: all of it, else the top `strip` px and its caption) or takes it off, as Windows'
@@ -146,6 +155,23 @@ pub unsafe fn mica(hwnd: HWND, strip: i32, caption: Option<u32>) -> Option<u8> {
         }
     }
     on.then_some(0) // the tint is in the glass already
+}
+
+/// Whether the pixels of a window put on glass by `mica` need their alpha: without it Windows adds the backdrop to their colours.
+/// Not so for a light one on Windows' Mica, whose inside stays solid.
+///
+/// # Safety
+/// `hwnd` is a window of the calling process.
+pub unsafe fn lies_on_glass(hwnd: HWND) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetPropW;
+    let set = unsafe { GetPropW(hwnd, MICA.encode_utf16().chain([0]).collect::<Vec<u16>>().as_ptr()) } as isize;
+    set != 0 && !(set >> 32 >= 2 && super::style().light() && unsafe { !bare(hwnd) })
+}
+
+/// What a control painted by Windows itself, without alpha, fills with on glass to look like `c` over `ground`.
+pub fn glass_fill(c: u32, ground: u32) -> u32 {
+    let swap = |c: u32| (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255;
+    swap(lift(swap(c), [(ground >> 16 & 255) as i32, (ground >> 8 & 255) as i32, (ground & 255) as i32]) & 0xFF_FFFF)
 }
 
 /// The frame was set up anew (a new style): the next `mica` sees to it again.
@@ -211,6 +237,26 @@ fn lift(c: u32, g: [i32; 3]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_icons_pixel_keeps_its_own_alpha() {
+        // a dark edge, half solid, over a dark ground: half the backdrop shows, not nearly all of it
+        let (ground, icon) = (rgb(32, 32, 32), 20u32);
+        let c = icon / 2 + 16;
+        let mut px = [c << 16 | c << 8 | c];
+        clear_ground(&mut px, ground);
+        let p = as_solid(px[0], ground, 128);
+        assert_eq!(p >> 24, 128);
+        assert!((p & 255).abs_diff(icon / 2) <= 1, "{p:08X}");
+        assert_eq!(as_solid(0xFF20_3040, ground, 90), 0xFF20_3040);
+    }
+
+    #[test]
+    fn a_fill_without_alpha_shows_what_it_adds_to_the_ground() {
+        assert_eq!(glass_fill(rgb(32, 32, 32), rgb(32, 32, 32)), 0);
+        let c = glass_fill(rgb(43, 50, 60), rgb(32, 32, 32));
+        assert!(c & 255 < c >> 8 & 255 && c >> 8 & 255 < c >> 16 && c >> 16 <= 40, "{c:06X}");
+    }
 
     #[test]
     fn a_picture_looks_the_same_over_its_own_ground() {

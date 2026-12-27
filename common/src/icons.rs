@@ -38,7 +38,7 @@ pub fn set_variant(v: u8) {
 /// The resource of the blue folder in rust-explorer.exe.
 pub const BLUE_FOLDER: u16 = 90;
 
-/// Rust Explorer's picture on its windows, its pin and its Start entry (%ProgramData%\WinRust\explorer-icon.txt):
+/// Fluent Explorer's picture on its windows, its pin and its Start entry (%ProgramData%\WinRust\explorer-icon.txt):
 /// 0 WinRust's folder (as it comes), 1 the blue folder it had before, 2 Windows' own Explorer.
 pub fn explorer_look() -> u8 {
     crate::style::read_file("explorer-icon.txt").and_then(|s| s.trim().parse().ok()).filter(|&v| v <= 2).unwrap_or(0)
@@ -49,7 +49,7 @@ pub fn try_set_explorer_look(v: u8) -> std::io::Result<()> {
     crate::style::write_file("explorer-icon.txt", &v.min(2).to_string())
 }
 
-/// The file and icon index of Rust Explorer's picture (`exe`) when another than WinRust's is chosen; None for WinRust's.
+/// The file and icon index of Fluent Explorer's picture (`exe`) when another than WinRust's is chosen; None for WinRust's.
 pub fn explorer_source(exe: &str) -> Option<(String, i32)> {
     source_of(explorer_look(), exe)
 }
@@ -62,7 +62,7 @@ fn source_of(look: u8, exe: &str) -> Option<(String, i32)> {
     }
 }
 
-/// `apply(hwnd, 1)` for Rust Explorer's own windows, with the picture `explorer_look` chose.
+/// `apply(hwnd, 1)` for Fluent Explorer's own windows, with the picture `explorer_look` chose.
 pub fn apply_explorer(hwnd: HWND) {
     let exe = std::env::current_exe().unwrap_or_default().to_string_lossy().into_owned();
     let Some((file, index)) = explorer_source(&exe) else { return apply(hwnd, 1) };

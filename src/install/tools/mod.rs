@@ -116,7 +116,7 @@ pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
     let label = match name {
         "rust-settings" => "WinRust Settings",
         "rust-shortcuts" => "WinRust Shortcuts",
-        "rust-explorer-app" => "WinRust Explorer",
+        "rust-explorer-app" => "WinFluent Explorer",
         "wiztree" => "WinRust Disk",
         "photoview" => "Photo viewer",
         _ => return None,

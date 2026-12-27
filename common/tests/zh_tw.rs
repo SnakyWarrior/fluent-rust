@@ -35,7 +35,7 @@ fn isolated_switch() {
         assert_eq!(lang(), want);
         assert_eq!(Action::SearchOpen.label(), label);
         assert_eq!(Action::SearchOpen.id(), "search.open");
-        assert_eq!(tables::start_name("WinRust Notepad"), if want == Lang::ZhTw { "Fluent Rust 記事本" } else { "Fluent Rust Notepad" });
+        assert_eq!(tables::start_name("WinRust Notepad"), if want == Lang::ZhTw { "Fluent 記事本" } else { "Fluent Notepad" });
         assert_eq!(tables::start_name("My Notepad"), "My Notepad");
         if want == Lang::ZhTw {
             assert_eq!(tables::extra("Notepad", "Notepad"), "記事本");

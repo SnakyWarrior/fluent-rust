@@ -212,7 +212,7 @@ unsafe fn item_icon_at(f: &windows::Win32::UI::Shell::IShellItemImageFactory, px
     ic
 }
 
-/// Rust Explorer's picture (`exe`) when the user chose another than WinRust's (`icons::explorer_look`), else null.
+/// Fluent Explorer's picture (`exe`) when the user chose another than WinRust's (`icons::explorer_look`), else null.
 pub(crate) unsafe fn chosen_manager_icon(exe: &str) -> HICON {
     if !exe.to_lowercase().ends_with(r"\rust-explorer.exe") {
         return null_mut();

@@ -1,0 +1,70 @@
+//! Personalization: colours, themes, Start, and the look of Fluent Rust itself.
+
+use super::*;
+
+const PREVALENCE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
+pub(super) fn colors() -> Vec<Row> {
+    let mut rows = vec![knobs::hint(knobs::MODE.row(t!("Выберите режим", "Choose your mode", tw: "選擇您的模式")), t!("Цвета Windows и приложений", "Change the colors that appear in Windows and your apps", tw: "變更 Windows 與應用程式中顯示的色彩"))];
+    if (knobs::MODE.cur)() == Some(2) {
+        rows.extend([
+            knobs::SYSTEM_MODE.row(t!("Режим Windows", "Choose your default Windows mode", tw: "選擇您的預設 Windows 模式")),
+            knobs::APPS_MODE.row(t!("Режим приложений", "Choose your default app mode", tw: "選擇您的預設應用程式模式")),
+        ]);
+    }
+    rows.extend([
+        toggle_row(t!("Эффекты прозрачности", "Transparency effects", ar: "تأثيرات الشفافية", ja: "透明効果", pt: "Efeitos de transparência", zh: "透明效果", es: "Efectos de transparencia", de: "Transparenzeffekte", fr: "Effets de transparence", tr: "Saydamlık efektleri", tw: "透明效果", ko: "투명 효과", uk: "Ефекти прозорості", pl: "Efekty przezroczystości"), PERSONALIZE, "EnableTransparency", 1, 1),
+        head(t!("Цвет элементов", "Accent color", tw: "輔色")),
+        knobs::hint(knobs::switch(t!("Выбирать автоматически", "Choose automatically", tw: "自動選擇"), themes::automatic, themes::flip_automatic, "\u{E771}"),
+            t!("Windows берёт цвет из фона рабочего стола", "Windows takes it from your desktop background", tw: "Windows 會從桌面背景取色")),
+    ]);
+    rows.extend((0..themes::ACCENT_ROWS).map(Row::Accents));
+    rows.extend([
+        knobs::toggle(t!("Цвет элементов в «Пуске» и на панели задач", "Show accent color on Start and taskbar", tw: "在開始和工作列上顯示輔色"), "", PREVALENCE, "ColorPrevalence", 1, 0),
+        toggle_row(t!("Акцентный цвет на заголовках окон", "Accent color on title bars", ar: "لون التمييز على أشرطة العناوين", ja: "タイトル バーにアクセント カラーを表示", pt: "Cor de destaque nas barras de título", zh: "标题栏上的强调色", es: "Color de énfasis en las barras de título", de: "Akzentfarbe auf Titelleisten", fr: "Couleur d’accentuation des barres de titre", tr: "Başlık çubuklarında vurgu rengi", tw: "標題列上的輔色", uk: "Колір акценту на заголовках вікон", pl: "Kolor akcentu na paskach tytułu"), r"Software\Microsoft\Windows\DWM", "ColorPrevalence", 1, 0),
+    ]);
+    rows
+}
+
+pub(super) fn themes() -> Vec<Row> {
+    let shown = winrust_common::wallpaper::stamp().0;
+    let mut rows = vec![head(t!("Выберите тему", "Select a theme", tw: "選取佈景主題"))];
+    rows.extend(themes::list().iter().enumerate().map(|(i, x)| {
+        let now = if themes::current(x, shown.as_deref()) { t!("Используется", "In use", tw: "使用中") } else { "" };
+        Row::Item(x.name.clone(), now.into(), Cmd::Theme(i))
+    }));
+    deskicon_rows::append(&mut rows); // desktop icons controlled by Windows' desktop icon settings
+    rows
+}
+
+pub(super) fn start() -> Vec<Row> {
+    const ADVANCED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+    let mut rows = startmenu_rows::rows();
+    rows.extend([
+        head(t!("Рекомендуем", "Recommended", tw: "建議")),
+        knobs::toggle(t!("Недавно открытые файлы в «Пуске», списках переходов и Проводнике", "Show recently opened items in Start, jump lists and File Explorer", tw: "在開始、捷徑清單和檔案總管中顯示最近開啟的項目"), "", ADVANCED, "Start_TrackDocs", 1, 1),
+        knobs::toggle(t!("Телефон рядом с «Пуском»", "Show mobile device in Start", tw: "在開始中顯示行動裝置"), t!("Состояние, быстрые действия и уведомления из «Связи с телефоном»", "Its state, shortcuts and notifications, from Phone Link", tw: "來自手機連結的狀態、捷徑和通知"),
+            winrust_common::phone::COMPANION, "IsEnabled", 1, 1),
+        knobs::toggle(t!("Часто используемые приложения", "Show most used apps", tw: "顯示最常使用的應用程式"), "", ADVANCED, "Start_TrackProgs", 1, 1),
+        knobs::toggle(t!("Рекомендации и советы Windows", "Show recommendations for tips, shortcuts and new apps", tw: "顯示提示、捷徑和新應用程式的建議"),
+            t!("Меню «Пуск» Fluent их не показывает", "Fluent's Start never shows them", tw: "Fluent 的開始功能表不會顯示"), ADVANCED, "Start_IrisRecommendations", 1, 1),
+    ]);
+    rows
+}
+
+/// What only our own programs have: their style, colours, icons, font and language.
+pub(crate) fn look_rows() -> Vec<Row> {
+    let mut rows = look::appearance_rows();
+    rows.extend(look::colors::rows());
+    rows.extend(look::personal_rows());
+    if winrust_common::style::style().is_win11() { rows.retain(|r| !matches!(r, Row::Hint(inner, _) if matches!(**inner, Row::Switch(_, _, Op::Aurora)))); }
+    rows.extend([
+        head(t!("Окна", "Windows", ja: "ウィンドウ", pt: "Janelas", zh: "窗口", es: "Ventanas", de: "Fenster", fr: "Fenêtres", tr: "Pencereler", tw: "視窗", ko: "창", uk: "Вікна", pl: "Windows")),
+        topbar_opts::tiler::row(),
+        head(t!("Язык", "Language", ar: "اللغة", ja: "言語", pt: "Idioma", zh: "语言", es: "Idioma", de: "Sprache", fr: "Langue", tr: "Dil", tw: "語言", ko: "언어", uk: "Мова", pl: "Język")),
+        Row::Cycle(t!("Язык интерфейса", "Interface language", ar: "لغة الواجهة", ja: "表示言語", pt: "Idioma da interface", zh: "界面语言", es: "Idioma de la interfaz", de: "Sprache der Oberfläche", fr: "Langue de l’interface", tr: "Arayüz dili", tw: "介面語言", ko: "인터페이스 언어", uk: "Мова інтерфейсу", pl: "Język interfejsu").into(), lang_text, Op::UiLang),
+        Row::Item(t!("Шрифт интерфейса…", "UI font…", ar: "خط واجهة المستخدم…", ja: "UI フォント…", pt: "Fonte da interface…", zh: "界面字体…", es: "Fuente de la interfaz…", de: "UI-Schriftart …", fr: "Police de l’interface…", tr: "Arayüz yazı tipi…", tw: "介面字型…", ko: "UI 글꼴…", uk: "Шрифт інтерфейсу…", pl: "Czcionka interfejsu…").into(), winrust_common::style::ui_face().to_string(), Cmd::UiFont),
+        Row::Item(t!("Сбросить шрифт интерфейса", "Reset UI font", ar: "إعادة تعيين خط واجهة المستخدم", ja: "UI フォントをリセット", pt: "Redefinir fonte da interface", zh: "重置界面字体", es: "Restablecer fuente de la interfaz", de: "UI-Schriftart zurücksetzen", fr: "Réinitialiser la police de l’interface", tr: "Arayüz yazı tipini sıfırla", tw: "重設介面字型", ko: "UI 글꼴 재설정", uk: "Скинути шрифт інтерфейсу", pl: "Przywróć czcionkę interfejsu").into(), t!("По умолчанию", "Default", ar: "افتراضي", zh: "默认", es: "Predeterminado", tw: "預設", uk: "За замовчуванням", fr: "Par défaut", de: "Standard", tr: "Varsayılan", pl: "Domyślne").into(), Cmd::ResetUiFont),
+    ]);
+    rows
+}

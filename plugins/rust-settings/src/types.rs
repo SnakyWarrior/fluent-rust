@@ -36,6 +36,10 @@ pub(crate) enum Row {
     Optional(String, String, bool),
     /// One row of the style gallery; like `Arrange`, every row draws its part of a two-row line of cards.
     Styles(u8), Walls(Vec<live::Video>, u8), // Walls: a line of wallpaper thumbnails, in two rows like Styles
+    /// A switch with a line under its name; a click does `Cmd`.
+    Check(String, String, bool, Cmd),
+    /// One of the two rows of Windows' accent colours.
+    Accents(u8),
     /// The colour circles, over two rows.
     Swatches(u8),
     /// One of the four slots of the wallpaper's picture, drawn like `Arrange`.
@@ -50,6 +54,8 @@ pub(crate) enum Row {
 pub(crate) enum Dial {
     Sound(audio::Src),
     Bright,
+    /// The speed of the mouse pointer.
+    Mouse,
 }
 
 impl Dial {
@@ -57,15 +63,14 @@ impl Dial {
         match self {
             Dial::Sound(src) => audio::volume(src),
             Dial::Bright => bright::level(),
+            Dial::Mouse => crate::knobs::mouse_speed(),
         }
     }
     pub(crate) fn set(self, v: f32) {
         match self {
             Dial::Sound(src) => audio::set_volume(src, v),
             Dial::Bright => bright::set(v),
-        }
-        if self == Dial::Sound(audio::Src::Out) {
-            overview::set_volume(v);
+            Dial::Mouse => crate::knobs::set_mouse_speed(v),
         }
     }
 }
@@ -119,7 +124,7 @@ pub(crate) enum Op {
     HotName, // asks for the hotspot's network name
     HotPass, // asks for the hotspot's password
     UiLang, // the language of every WinRust program
-    MiniButton,
+    Act(fn(), &'static str), List(&'static crate::knobs::Choice), // a plain setting of Windows: what a click does, or what its list offers
     Look(u8), Aurora, Terminal, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
     Appearance(crate::look::Appearance),
     Gallery, // show or hide the standard WinRust styles below this row
@@ -128,10 +133,7 @@ pub(crate) enum Op {
     WinRustAutoUpdate, // turns WinRust's scheduled auto-update on/off
     WinRustNotifyOnly, // switch between silent auto-install and notify-before-install
     PictureScreen, PictureFit, LiveScreen, // which display "Choose a picture…", its fit mode, and the video rows act on
-    LiveVolume,
-    LiveSpeed,
-    LiveFit,
-    LivePause,
+    LiveVolume, LiveSpeed, LiveFit, LivePause,
     DeskColor, // a solid color as the desktop background
     WallpaperLink, // the picture behind the link on the clipboard
     FwDomain, FwPrivate, FwPublic, SmartScreen, Pua,
@@ -180,6 +182,16 @@ pub(crate) enum Cmd {
     RemoveVideo(String),
     ResetColors,
     OpenPage(usize),
+    /// A page only Windows' own Settings has.
+    Windows(&'static str),
+    ClearClipboard, Rename, Theme(usize),
+    /// A program that starts with Windows, and whether it should.
+    Startup(winrust_common::startup::Scope, String, bool),
+    /// Whether apps may use a thing of the PC (the camera, the location).
+    Consent(&'static str, bool),
+    /// Windows' accent colour; None: taken from the picture on the desktop.
+    Accent(Option<u32>),
+    PhoneLink(&'static str),
     BarAction(u8),
     UiFont,
     ResetUiFont,
@@ -267,7 +279,8 @@ pub(crate) enum Act {
     Menu(String, bool),
     /// Opens or closes the details of a right-click menu handler.
     MenuToggle(String),
-    Home,
+    /// The page the title names before this one.
+    Parent(usize),
     Nav(sidebar::Nav),
     Part(usize, overview::Part, RECT),
     Track(i32),

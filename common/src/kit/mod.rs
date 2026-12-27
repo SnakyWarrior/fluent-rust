@@ -1,7 +1,7 @@
 //! WinUI 3's look for ordinary child controls: real BUTTON, STATIC and EDIT windows, so the keyboard and screen readers
 //! work as with Windows' own, painted by us. For dialogs and small windows (`ask`, Properties); the big programs draw by hand.
 use crate::style::{self, mix, pal};
-use std::ptr::{null, null_mut};
+use std::{cell::Cell, ptr::{null, null_mut}};
 use windows_sys::Win32::{
     Foundation::*,
     Graphics::Gdi::*,
@@ -71,7 +71,7 @@ const SS_EDITCONTROL: u32 = 0x2000; // breaks a long path as DT_EDITCONTROL does
 const BREAKS: u32 = DT_WORDBREAK | DT_EDITCONTROL | DT_NOPREFIX | DT_EXPANDTABS;
 
 /// Text that wraps. Its window answers for screen readers.
-pub fn label(parent: HWND, text: &str, font: HFONT) -> HWND { child(parent, "STATIC", text, SS_NOPREFIX | SS_EDITCONTROL, -1, font) }
+pub fn label(parent: HWND, text: &str, font: HFONT) -> HWND { printed(child(parent, "STATIC", text, SS_NOPREFIX | SS_EDITCONTROL, -1, font)) }
 
 /// The size of `text` broken into lines of at most `width` px.
 pub fn measure(font: HFONT, text: &str, width: i32) -> (i32, i32) {
@@ -116,7 +116,7 @@ pub fn line(dc: HDC, font: HFONT, text: &str, mut r: RECT, c: u32, flags: u32) {
     }
 }
 
-/// Draws `r` of a window off screen, then shows it.
+/// Draws `r` of a window off screen, then shows it: solid colours stay solid on glass.
 pub fn buffered(dc: HDC, r: RECT, draw: impl FnOnce(HDC)) {
     unsafe {
         let mem = CreateCompatibleDC(dc);
@@ -126,7 +126,9 @@ pub fn buffered(dc: HDC, r: RECT, draw: impl FnOnce(HDC)) {
         } else {
             let old = SelectObject(mem, bmp);
             draw(mem);
-            BitBlt(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, mem, r.left, r.top, SRCCOPY);
+            let top = GetAncestor(WindowFromDC(dc), GA_ROOT); // none for a picture of the window
+            let clear = !top.is_null() && style::lies_on_glass(top) && style::blit_clear(dc, mem, r, pal().bg, 0);
+            if !clear { BitBlt(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, mem, r.left, r.top, SRCCOPY); }
             SelectObject(mem, old);
         }
         DeleteObject(bmp);
@@ -134,9 +136,44 @@ pub fn buffered(dc: HDC, r: RECT, draw: impl FnOnce(HDC)) {
     }
 }
 
+thread_local! { static ASKING: Cell<bool> = const { Cell::new(false) }; } // the ground is asked for by a control of ours
+
+/// A text painted by Windows, shown through `buffered`: no lighter box round it on glass. `h` itself.
+pub(super) fn printed(h: HWND) -> HWND {
+    use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
+    const ID: usize = 0x4B19;
+    unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
+        unsafe {
+            match msg {
+                WM_PAINT if style::lies_on_glass(GetAncestor(h, GA_ROOT)) => {
+                    let (mut ps, mut r) = (std::mem::zeroed::<PAINTSTRUCT>(), RECT::default());
+                    GetClientRect(h, &mut r);
+                    let dc = BeginPaint(h, &mut ps);
+                    let bg = ground(h, dc);
+                    buffered(dc, r, |mem| {
+                        fill(mem, r, bg);
+                        DefSubclassProc(h, WM_PRINTCLIENT, mem as usize, (PRF_CLIENT | PRF_ERASEBKGND) as isize);
+                    });
+                    EndPaint(h, &ps);
+                    return 0;
+                }
+                WM_NCDESTROY => { RemoveWindowSubclass(h, Some(proc), ID); }
+                _ => {}
+            }
+            DefSubclassProc(h, msg, wp, lp)
+        }
+    }
+    unsafe { SetWindowSubclass(h, Some(proc), ID, 0) };
+    h
+}
+
 /// The answer to WM_CTLCOLOR*: text of `ink` on `ground`.
-pub fn ctl_color(dc: HDC, ink: u32, ground: u32) -> LRESULT {
+pub fn ctl_color(dc: HDC, ink: u32, mut ground: u32) -> LRESULT {
     unsafe {
+        if !ASKING.get() {
+            let top = GetAncestor(WindowFromDC(dc), GA_ROOT);
+            if !top.is_null() && style::lies_on_glass(top) { ground = style::glass_fill(ground, pal().bg); }
+        }
         SetTextColor(dc, ink);
         SetBkColor(dc, ground);
         SetDCBrushColor(dc, ground);
@@ -147,7 +184,9 @@ pub fn ctl_color(dc: HDC, ink: u32, ground: u32) -> LRESULT {
 /// The colour a control lies on, as its parent answers it.
 fn ground(h: HWND, dc: HDC) -> u32 {
     unsafe {
+        ASKING.set(true);
         SendMessageW(GetParent(h), WM_CTLCOLORSTATIC, dc as usize, h as isize);
+        ASKING.set(false);
         GetBkColor(dc)
     }
 }

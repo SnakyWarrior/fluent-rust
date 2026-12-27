@@ -116,7 +116,7 @@ pub(crate) fn shortcuts_rows() -> Vec<Row> {
         tf!("Изменено: {}", "Modified: {}", ar: "تاريخ التعديل: {}", ja: "変更: {}", pt: "Alterados: {}", zh: "已修改：{}", es: "Modificados: {}", tw: "已修改：{}", uk: "Змінено: {}", fr: "Modifiés : {}", de: "Geändert: {}", tr: "Değiştirilen: {}", pl: "Zmienione: {}", custom)
     };
     let action_label = if installed {
-        t!("Открыть настройку клавиш…", "Open Fluent Rust Shortcuts…", ar: "فتح اختصارات Fluent Rust…", ja: "ショートカット設定を開く…", pt: "Abrir Atalhos da Fluent Rust…", zh: "打开快捷键设置工具…", es: "Abrir Atajos de Fluent Rust…", tw: "開啟 Fluent Rust 快速鍵…", uk: "Відкрити налаштування клавіш…", fr: "Ouvrir les raccourcis Fluent Rust…", de: "Fluent Rust-Tastenkürzel öffnen…", tr: "Fluent Rust Kısayolları'nı aç…", pl: "Otwórz Skróty Fluent Rust…")
+        t!("Открыть настройку клавиш…", "Open Fluent Shortcuts…", ar: "فتح اختصارات Fluent…", ja: "ショートカット設定を開く…", pt: "Abrir Atalhos da Fluent…", zh: "打开快捷键设置工具…", es: "Abrir Atajos de Fluent…", tw: "開啟 Fluent 快速鍵…", uk: "Відкрити налаштування клавіш…", fr: "Ouvrir les raccourcis Fluent…", de: "Fluent-Tastenkürzel öffnen…", tr: "Fluent Kısayolları'nı aç…", pl: "Otwórz Skróty Fluent…")
     } else {
         t!("Открыть shortcuts.txt в Блокноте…", "Edit shortcuts.txt in Notepad…", ar: "تحرير shortcuts.txt في Notepad…", ja: "メモ帳で shortcuts.txt を編集…", pt: "Editar shortcuts.txt no Bloco de Notas…", zh: "用记事本编辑 shortcuts.txt…", es: "Editar shortcuts.txt en el Bloc de notas…", tw: "以記事本編輯 shortcuts.txt…", uk: "Відкрити shortcuts.txt у Блокноті…", fr: "Modifier shortcuts.txt dans le Bloc-notes…", de: "shortcuts.txt im Editor bearbeiten…", tr: "shortcuts.txt dosyasını Not Defteri'nde düzenle…", pl: "Edytuj shortcuts.txt w Notatniku…")
     };
@@ -167,6 +167,7 @@ pub(crate) fn dynamic(page: usize, apps: &mut Option<Vec<ext::App>>) -> Option<V
         SECURITY_PAGE => Some(security::rows()),
         SHORTCUTS_PAGE => Some(shortcuts_rows()),
         WINRUST_UPDATE_PAGE => Some(winrust_update_rows()),
-        _ => None,
+        STORAGE_PAGE => Some(storage_rows()),
+        _ => groups::rows(page),
     }
 }

@@ -22,7 +22,20 @@ unsafe fn edged(g: *mut GpGraphics, r: RECT, color: u32, edge: (u32, f32)) {
     }
 }
 
+/// The line between two rows of one card: Windows' is a little darker than the card, which on glass is where the card is not.
+pub(crate) unsafe fn line(g: *mut GpGraphics, r: RECT, t: &Theme) {
+    let r = RECT { bottom: r.top + 1, ..r };
+    unsafe { if t.light || !on(t) { fill_rounded_on(g, r, t.fg, 0.07, 0) } else { fill_rounded_on(g, r, t.bg, 1.0, 0) } };
+}
+
 pub(super) unsafe fn card(g: *mut GpGraphics, r: RECT, t: &Theme) {
+    if t.light { // what is a little darker than the card would let the backdrop through
+        let mut c = RECT::default();
+        let (mut b, clipped) = (windows_sys::Win32::Graphics::GdiPlus::Rect { X: 0, Y: 0, Width: 0, Height: 0 }, r);
+        unsafe { GdipGetVisibleClipBoundsI(g, &mut b) };
+        unsafe { IntersectRect(&mut c, &clipped, &RECT { left: b.X, top: b.Y, right: b.X + b.Width, bottom: b.Y + b.Height }) };
+        winrust_common::style::keep_opaque(c, if c.top == r.top && c.bottom == r.bottom { p(8.0) } else { 0 });
+    }
     unsafe { edged(g, r, t.card, (0, if t.light { 0.058 } else { 0.10 })) };
 }
 

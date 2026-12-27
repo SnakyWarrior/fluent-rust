@@ -1,0 +1,103 @@
+//! The icon at the left of a row, as Windows has it: by the page it opens, or by the setting it holds.
+
+use super::*;
+use winrust_common::deskicons as icons;
+
+/// None: the row has no icon of its own (its text starts at the card's edge).
+pub(crate) fn glyph(row: &Row) -> Option<&'static str> {
+    Some(match row {
+        Row::Hint(inner, _) => return glyph(inner),
+        Row::Toggle { name, .. } => value(name)?,
+        Row::Switch(_, _, op) | Row::Cycle(_, _, op) => setting(op)?,
+        Row::Slider(_, dial, None) => match dial { Dial::Bright => "\u{E706}", Dial::Mouse => "\u{E962}", Dial::Sound(audio::Src::Out) => "\u{E767}", Dial::Sound(_) => "\u{E720}" },
+        Row::Item(_, _, cmd) | Row::Check(_, _, _, cmd) => command(cmd)?,
+        _ => return None,
+    })
+}
+
+pub(crate) fn page(i: usize) -> &'static str {
+    match i {
+        0 => "\u{E7F4}", 1 => "\u{E767}", 2 => "\u{E7E8}", NET_PAGE => "\u{E774}", BT_PAGE => "\u{E702}", APPS_PAGE => "\u{E71D}", DEFAULT_APPS_PAGE => "\u{ECAA}", WU_PAGE => "\u{E895}",
+        PERSONAL_PAGE => "\u{E771}", WALL_PAGE => "\u{E8B9}", TOPBAR_PAGE => "\u{E90E}", MENU_PAGE => "\u{E8FD}", SECURITY_PAGE => "\u{EA18}", SHORTCUTS_PAGE => "\u{EDA7}",
+        WINRUST_UPDATE_PAGE => "\u{E896}", ABOUT_PAGE => "\u{E946}", NOTIFY_PAGE => "\u{EA8F}", MULTITASK_PAGE => "\u{E7C4}", CLIPBOARD_PAGE => "\u{F0E3}", DEVELOPERS_PAGE => "\u{EC7A}",
+        PHONE_PAGE => "\u{E8EA}", MOUSE_PAGE => "\u{E962}", TYPING_PAGE => "\u{E765}", COLORS_PAGE => "\u{E790}", THEMES_PAGE => "\u{E7B8}", START_PAGE => "\u{E8FC}", STARTUP_PAGE => "\u{E7B5}",
+        STORAGE_PAGE => "\u{EDA2}", _ => "\u{E713}",
+    }
+}
+
+/// Windows' own pages by a word of their address.
+fn address(uri: &str) -> &'static str {
+    const BY: [(&str, &str); 41] = [
+        ("activation", "\u{E930}"), ("troubleshoot", "\u{E90F}"), ("recovery", "\u{E777}"), ("project", "\u{EBC6}"), ("remotedesktop", "\u{E8AF}"), ("printers", "\u{E749}"), ("camera", "\u{E722}"),
+        ("touchpad", "\u{EFA5}"), ("pen", "\u{EDC6}"), ("autoplay", "\u{E768}"), ("usb", "\u{E88E}"), ("fonts", "\u{E8D2}"), ("lighting", "\u{E781}"), ("maps", "\u{E826}"), ("optionalfeatures", "\u{E710}"),
+        ("appsforwebsites", "\u{E71B}"), ("videoplayback", "\u{E714}"), ("dateandtime", "\u{E823}"), ("regionlanguage", "\u{F2B7}"), ("easeofaccess-audio", "\u{E767}"), ("speech", "\u{E720}"), ("yourinfo", "\u{E77B}"),
+        ("signinoptions", "\u{E192}"), ("emailandaccounts", "\u{E715}"), ("family", "\u{E716}"), ("otherusers", "\u{E8FA}"), ("backup", "\u{E898}"), ("workplace", "\u{E821}"), ("findmydevice", "\u{E707}"),
+        ("feedback", "\u{E9D9}"), ("notifications", "\u{E71D}"), ("developers", "\u{EC7A}"), ("startupapps", "\u{E719}"), ("gaming", "\u{E722}"), ("mousepointer", "\u{E962}"), ("keyboard", "\u{E765}"),
+        ("mobile-devices", "\u{E8EA}"), ("easeofaccess-display", "\u{E8E9}"), ("magnifier", "\u{E71E}"), ("closedcaptioning", "\u{E7F0}"), ("highcontrast", "\u{E7A1}"),
+    ];
+    BY.iter().find(|(word, _)| uri.contains(word)).map_or(if uri.contains("narrator") { "\u{ED4D}" } else if uri.contains("colorfilter") { "\u{E790}" } else { "\u{E713}" }, |b| b.1)
+}
+
+fn command(cmd: &Cmd) -> Option<&'static str> {
+    Some(match cmd {
+        Cmd::OpenPage(p) => page(*p),
+        Cmd::Windows(uri) => address(uri),
+        Cmd::PhoneLink(_) => "\u{E8EA}",
+        Cmd::ClearClipboard | Cmd::EmptyBin => "\u{E74D}",
+        Cmd::CleanTemp => "\u{EA99}",
+        Cmd::Consent(what, _) => return groups::asked_glyph(what),
+        Cmd::Startup(..) => "\u{ECAA}",
+        Cmd::BtDevice(_) | Cmd::BtPair(_) => "\u{E702}",
+        Cmd::BtScan => "\u{E721}",
+        Cmd::BtFiles("-send") => "\u{E724}",
+        Cmd::BtFiles(_) => "\u{E896}",
+        Cmd::AppsSort => "\u{E8CB}",
+        Cmd::Check => "\u{E895}",
+        Cmd::Install | Cmd::InstallPicked => "\u{E896}",
+        Cmd::Wallpaper | Cmd::LockFromDesktop => "\u{E8B9}",
+        Cmd::LockWallpaper => "\u{E72E}",
+        Cmd::WallpaperSite(_) => "\u{E774}",
+        Cmd::AddVideo => "\u{E710}",
+        Cmd::UiFont => "\u{E8D2}",
+        Cmd::ResetUiFont | Cmd::ResetColors => "\u{E7A7}",
+        Cmd::ThemesPage => "\u{E771}",
+        Cmd::OpenShortcuts(None) => "\u{EDA7}",
+        Cmd::Vpn(_) => "\u{E705}",
+        Cmd::Portal => "\u{E8A7}",
+        _ => return None,
+    })
+}
+
+fn setting(op: &Op) -> Option<&'static str> {
+    Some(match op {
+        Op::Act(_, g) => g,
+        Op::List(c) => c.glyph,
+        Op::Res => "\u{E740}", Op::Hz => "\u{E916}", Op::Orient => "\u{E7AD}", Op::Scale => "\u{E8E9}", Op::Hdr => "\u{E793}", Op::Monitor | Op::Primary => "\u{E7F4}", Op::Topology => "\u{EBC6}",
+        Op::BarHere => "\u{E90E}", Op::Night | Op::NightSchedule => "\u{E708}", Op::Mute | Op::OutDev => "\u{E767}", Op::MicMute | Op::InDev => "\u{E720}",
+        Op::Screen => "\u{E7F4}", Op::Sleep => "\u{E708}", Op::Plan | Op::PowerMode => "\u{E945}", Op::SaverAt => "\u{E863}", Op::Lid { .. } => "\u{E7F8}",
+        Op::Radio | Op::Hidden => "\u{E701}", Op::Bt => "\u{E702}", Op::Air => "\u{E709}", Op::Hot | Op::HotName => "\u{E704}", Op::HotPass => "\u{E8D7}",
+        Op::Proxy | Op::Pac => "\u{E968}", Op::DnsAdapter | Op::DnsPreset | Op::DnsCustom => "\u{E774}", Op::UiLang => "\u{F2B7}", Op::Terminal => "\u{E756}", Op::Aurora | Op::Appearance(_) | Op::Gallery => "\u{E771}",
+        Op::StartList => "\u{E8FD}", Op::StartGroups => "\u{E8D2}", Op::PictureScreen => "\u{E7F4}", Op::PictureFit => "\u{E9A6}", Op::DeskColor => "\u{E790}", Op::WallpaperLink => "\u{E71B}",
+        Op::WinRustAutoUpdate | Op::WinRustNotifyOnly => "\u{E895}", Op::BarFlag(_) => "\u{E90E}",
+        _ => return None,
+    })
+}
+
+/// A switch by the name of its value in the registry.
+fn value(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "ToastEnabled" => "\u{EA8F}", "NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND" => "\u{E767}", "NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK" => "\u{E72E}",
+        "SnapAssist" | "EnableSnapAssistFlyout" | "EnableSnapBar" | "EnableTaskGroups" => "\u{E7C4}", "DisallowShaking" => "\u{E737}",
+        "EnableClipboardHistory" => "\u{F0E3}", "CloudClipboardAutomaticUpload" => "\u{E753}", "TaskbarEndTask" => "\u{E90E}",
+        "HideFileExt" => "\u{E8A5}", "Hidden" | "ShowSuperHidden" => "\u{E7B3}", "FullPath" => "\u{E8B7}",
+        "EnableTransparency" => "\u{E81E}", "ColorPrevalence" => "\u{E90E}", "DynamicScrollbars" => "\u{E8CB}",
+        "Start_TrackDocs" => "\u{E8A5}", "IsEnabled" => "\u{E8EA}", "Start_TrackProgs" => "\u{E71D}", "ShowSecondsInSystemClock" => "\u{E823}",
+        "UseNexusForGameBarEnabled" | "AutoGameModeEnabled" => "\u{E7FC}", "AppCaptureEnabled" | "HistoricalCaptureEnabled" => "\u{E714}",
+        "EnableHwkbTextPrediction" | "MultilingualEnabled" | "EnableHwkbAutocorrection2" => "\u{E8D2}", "PrintScreenKeyForSnippingEnabled" => "\u{E722}",
+        "HttpAcceptLanguageOptOut" => "\u{F2B7}", "Enabled" => "\u{E789}", "TailoredExperiencesWithDiagnosticDataEnabled" => "\u{E9D9}",
+        n if n.starts_with("SubscribedContent") || n == "ScoobeSystemSettingEnabled" || n == "Start_IrisRecommendations" => "\u{E82F}",
+        "01" => "\u{EA99}",
+        icons::THIS_PC => "\u{E7F4}", icons::RECYCLE_BIN => "\u{E74D}", icons::USERS_FILES => "\u{E77B}", icons::CONTROL_PANEL => "\u{E713}", icons::NETWORK => "\u{E774}",
+        _ => return None,
+    })
+}

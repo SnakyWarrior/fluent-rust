@@ -63,7 +63,7 @@ fn ask(h: HWND, source: &Path, target: &Path) -> Result<Option<(bool, bool)>, St
         heading: title.into(), text: info, links: labels.iter().zip(1..).map(|(s, i)| (FIRST_ID + i - 1, s.to_string())).collect(),
         buttons: vec![(IDCANCEL, button_text(IDCANCEL))], default: FIRST_ID, cancel: Some(IDCANCEL), check: Some(verify.into()), ..Page::default()
     };
-    let (id, all) = show(Ask { owner: HWND0(h), title: "Fluent Rust Explorer".into(), page, ..Ask::default() }).ok_or_else(|| std::io::Error::last_os_error().to_string())?;
+    let (id, all) = show(Ask { owner: HWND0(h), title: "Fluent Explorer".into(), page, ..Ask::default() }).ok_or_else(|| std::io::Error::last_os_error().to_string())?;
     Ok(match id - FIRST_ID { 0 => Some((false, all)), 1 => Some((true, all)), _ => None })
 }
 

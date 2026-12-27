@@ -94,7 +94,7 @@ pub(super) fn paint_card(dc: HDC, r: RECT, c: &Card) {
         draw::fill(dc, &RECT { bottom: r.top + 1, ..r }, p.line);
     }
     draw::icon(dc, px(16), px(14), px(16));
-    draw::text(dc, "Fluent Rust", RECT { left: px(40), top: px(6), right: px(300), bottom: px(38) }, p.text, &sf, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    draw::text(dc, "Fluent", RECT { left: px(40), top: px(6), right: px(300), bottom: px(38) }, p.text, &sf, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     let held = unsafe { GetKeyState(VK_LBUTTON as i32) } < 0;
     if c.hot == Hot::Close {
         draw::round(dc, &c.geo.close, px(8), anim::mix(back, p.text, if held { 0.05 } else { 0.08 }), None);

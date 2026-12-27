@@ -2,7 +2,6 @@
 
 use crate::{display, ext, sidebar, types::*};
 use std::cell::RefCell;
-use winrust_common::style::rgb;
 
 pub(crate) const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 pub(crate) const STORAGE_SENSE: &str = r"Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy";
@@ -20,6 +19,9 @@ pub(crate) struct App {
     pub(crate) page: usize,
     pub(crate) filled: Vec<usize>, // the pages read after the start, see FILL_TIMER
     pub(crate) home: bool, // the overview is on screen instead of `page`
+    pub(crate) trail: Vec<Option<usize>>, // the pages before this one, for the back arrow; None: the overview
+    pub(crate) on_crumb: bool, // the pointer is on the name of the page above this one
+    pub(crate) hits_top: usize, // the first line shown of what the search found
     pub(crate) dpi: i32,
     pub(crate) fonts: [isize; 7], // see refresh_fonts
     pub(crate) mono: bool,        // the fonts are the monospace ones of the terminal/tiling styles
@@ -49,7 +51,9 @@ pub(crate) struct App {
 thread_local! { pub(crate) static APP: RefCell<App> = RefCell::new(App::default()) }
 
 /// Words that select each page, in the order of `pages()`.
-pub(crate) const PAGE_KEYS: [&[&str]; 16] = [&["display"], &["sound"], &["power", "battery", "storage"], &["network", "wifi", "ethernet", "dns"], &["bluetooth", "airplane"], &["apps"], &["defaultapps", "default"], &["update"], &["personal", "color", "theme"], &["wallpaper", "lockscreen"], &["topbar", "taskbar", "barsettings"], &["contextmenu", "rightclick"], &["security", "defender"], &["shortcut", "hotkey", "keyboard"], &["winrust", "updater"], &["about"]];
+pub(crate) const PAGE_KEYS: [&[&str]; PAGES] = [&["display"], &["sound"], &["power", "battery", "powersleep", "batterysaver"], &["network", "wifi", "ethernet", "dns"], &["bluetooth", "airplane", "connecteddevices"], &["apps", "appsfeatures"], &["defaultapps", "default"], &["update"], &["look", "style"], &["wallpaper", "lockscreen"], &["topbar", "taskbar", "barsettings"], &["contextmenu", "rightclick"], &["security", "defender"], &["shortcut", "hotkey", "keyboard"], &["winrust", "updater"], &["about"],
+    &["system", "systemhub"], &["devices"], &["personalize", "personalization"], &["programs", "appshub"], &["accounts", "yourinfo"], &["time", "dateandtime", "region"], &["gaming"], &["accessibility", "easeofaccess"], &["privacy"],
+    &["notifications"], &["multitasking"], &["clipboard"], &["developers"], &["phone", "mobile-devices"], &["mouse", "mousetouchpad"], &["typing", "devicestyping"], &["colors", "darkmode"], &["themes"], &["start"], &["startup"], &["storage", "storagesense"]];
 
 pub(crate) const NET_PAGE: usize = 3;
 pub(crate) const BT_PAGE: usize = 4;
@@ -64,6 +68,29 @@ pub(crate) const SECURITY_PAGE: usize = 12;
 pub(crate) const SHORTCUTS_PAGE: usize = 13;
 pub(crate) const WINRUST_UPDATE_PAGE: usize = 14;
 pub(crate) const ABOUT_PAGE: usize = 15;
+// the groups' own pages: lists of the pages in them, or settings of Windows' (groups/)
+pub(crate) const SYSTEM_PAGE: usize = 16;
+pub(crate) const DEVICES_PAGE: usize = 17;
+pub(crate) const PERSONALIZE_PAGE: usize = 18;
+pub(crate) const PROGRAMS_PAGE: usize = 19;
+pub(crate) const ACCOUNTS_PAGE: usize = 20;
+pub(crate) const TIME_PAGE: usize = 21;
+pub(crate) const GAMING_PAGE: usize = 22;
+pub(crate) const ACCESS_PAGE: usize = 23;
+pub(crate) const PRIVACY_PAGE: usize = 24;
+pub(crate) const NOTIFY_PAGE: usize = 25;
+pub(crate) const MULTITASK_PAGE: usize = 26;
+pub(crate) const CLIPBOARD_PAGE: usize = 27;
+pub(crate) const DEVELOPERS_PAGE: usize = 28;
+pub(crate) const PHONE_PAGE: usize = 29;
+pub(crate) const MOUSE_PAGE: usize = 30;
+pub(crate) const TYPING_PAGE: usize = 31;
+pub(crate) const COLORS_PAGE: usize = 32;
+pub(crate) const THEMES_PAGE: usize = 33;
+pub(crate) const START_PAGE: usize = 34;
+pub(crate) const STARTUP_PAGE: usize = 35;
+pub(crate) const STORAGE_PAGE: usize = 36;
+pub(crate) const PAGES: usize = 37;
 
 thread_local! { pub(crate) static EXPANDED: RefCell<Option<String>> = const { RefCell::new(None) } } // the adapter whose details show
 thread_local! { pub(crate) static RADIO: std::cell::Cell<Option<(bool, bool)>> = const { std::cell::Cell::new(None) } }
@@ -80,34 +107,18 @@ impl AppOrder {
 
 pub(crate) static APP_ORDER: std::sync::Mutex<AppOrder> = std::sync::Mutex::new(AppOrder::Name);
 
-/// Icon and tile colour of each page, in the order of `pages()` (the coloured squares of macOS' System Settings).
-pub(crate) const ICONS: [(&str, u32); 16] = [
-    ("\u{E7F4}", rgb(10, 132, 255)),
-    ("\u{E767}", rgb(255, 55, 95)),
-    ("\u{E7E8}", rgb(48, 209, 88)),
-    ("\u{E774}", rgb(50, 173, 230)),
-    ("\u{E702}", rgb(0, 122, 255)),
-    ("\u{E71D}", rgb(255, 159, 10)),
-    ("\u{E8FB}", rgb(88, 86, 214)),
-    ("\u{E895}", rgb(52, 199, 89)),
-    ("\u{E771}", rgb(191, 90, 242)),
-    ("\u{E91B}", rgb(255, 100, 130)),
-    ("\u{E8A9}", rgb(88, 86, 214)),
-    ("\u{E8FD}", rgb(255, 159, 10)),
-    ("\u{E83D}", rgb(48, 176, 199)),
-    ("\u{E765}", rgb(50, 173, 230)),
-    ("\u{E896}", rgb(118, 185, 0)),
-    ("\u{E946}", rgb(142, 142, 147)),
-];
-
-pub(crate) const ROW_H: i32 = 52;
+pub(crate) const ROW_H: i32 = 68; // a setting in its own card
+pub(crate) const GAP: i32 = 4; // between two cards
+pub(crate) const SLOT_H: i32 = 52; // a part of a picture, a line of a list in one card
+pub(crate) const INFO_H: i32 = 44; // a line that only tells
 pub(crate) const DETAIL_H: i32 = 34; // an expanded detail line of the Right-click menu page
 pub(crate) const DETAIL_INDENT: i32 = 26; // its extra left indent
-pub(crate) const HEAD_GAP: i32 = 14; // the space between two cards, inside the height of a header row
-pub(crate) const HEAD: i32 = 100; // the strip above the page: title and caption buttons
-pub(crate) const ROWS_TOP: i32 = 106;
-pub(crate) const COL_MAX: i32 = 860;
-pub(crate) const SIDE: i32 = 264; // the sidebar
+pub(crate) const HEAD_H: i32 = 48; // a section title
+pub(crate) const BAR_H: i32 = 48; // the title bar: the back arrow, the search, the caption buttons
+pub(crate) const HEAD: i32 = 104; // the title bar and the page's title under it
+pub(crate) const ROWS_TOP: i32 = 112;
+pub(crate) const COL_MAX: i32 = 1000;
+pub(crate) const SIDE: i32 = 304; // the sidebar
 
 pub(crate) const FILL_TIMER: usize = 6;
 pub(crate) const MSG_TIMER: usize = 5;

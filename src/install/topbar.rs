@@ -66,40 +66,29 @@ pub(crate) fn shells_run(script: &str) -> Result<(), String> {
     r
 }
 
-/// Rusty lyrics: next to the bar. It ends at once until the user switches it on ("Rusty lyrics: on" in the search).
-fn lyrics_install(payload: &Path) {
-    let exe = bar_dir().join("rusty-lyrics.exe");
-    let _ = run("taskkill", &["/f", "/im", "rusty-lyrics.exe"]);
-    soft("rusty-lyrics", put(&payload.join("rusty-lyrics.exe"), &exe));
-    if user_roaming_appdata().is_some_and(|d| winrust_common::launch::as_user(|| lyrics::add(&d.join(r"WinRust\mods"))) == Some(true)) {
-        let _ = winrust_common::launch::program(&exe.to_string_lossy());
+/// Takes away what an earlier release put beside the bar and this one leaves out until it has the Windows 11 look: the Oxid
+/// settings, Rusty lyrics and the Spotify widget. What the user set in them stays for the day they come back.
+fn retire() {
+    for exe in ["oxid-settings.exe", "rusty-lyrics.exe"] {
+        let at = bar_dir().join(exe);
+        if at.is_file() {
+            let _ = run("taskkill", &["/f", "/im", exe]);
+            let _ = fs::remove_file(at);
+        }
     }
-}
-
-/// View Bar Spotify, its mod file and the `viewbar` command, all in the signed-in user's profile.
-fn widget_install(src: &Path) {
     let (Some(exe), Some(la), Some(ra)) = (vbs_exe(), user_local_appdata(), user_roaming_appdata()) else { return };
-    let _ = run("taskkill", &["/f", "/im", "view-bar-spotify.exe"]);
-    let placed = winrust_common::launch::as_user(|| {
-        let _ = fs::create_dir_all(exe.parent().unwrap());
-        let mods = ra.join(r"WinRust\mods");
-        let _ = fs::create_dir_all(&mods);
-        let _ = fs::write(mods.join("view-bar-spotify.txt"), include_str!("../../mods/view-bar-spotify.txt"));
-        let wa = la.join(r"Microsoft\WindowsApps");
-        let _ = fs::create_dir_all(&wa);
-        let _ = fs::write(wa.join("viewbar.cmd"), format!("@echo off\r\nrem View Bar Spotify\r\nset \"how=\"\r\nif /i \"%~1\"==\"off\" set \"how=--close\"\r\nstart \"\" \"{}\" %how%\r\n", exe.display()));
-        put(src, &exe)
+    if exe.is_file() { let _ = run("taskkill", &["/f", "/im", "view-bar-spotify.exe"]); }
+    winrust_common::launch::as_user(|| {
+        for f in [exe, ra.join(r"WinRust\mods\view-bar-spotify.txt"), ra.join(r"WinRust\mods\rusty-lyrics.txt"), la.join(r"Microsoft\WindowsApps\viewbar.cmd")] {
+            let _ = fs::remove_file(f);
+        }
     });
-    soft("view-bar-spotify", placed.unwrap_or(Ok(())));
-    let _ = winrust_common::launch::program(&exe.to_string_lossy());
 }
 
 pub(crate) fn bar_install() -> Result<(), String> {
-    with_payload(&["topbar.exe", "rs-du.exe", "reshell.exe", "oxid-settings.exe", "view-bar-spotify.exe", "rusty-lyrics.exe"], |d| {
+    with_payload(&["topbar.exe", "rs-du.exe", "reshell.exe"], |d| {
         fs::create_dir_all(bar_dir()).map_err(|e| e.to_string())?;
-        let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
-        put(&d.join("oxid-settings.exe"), &bar_dir().join("oxid-settings.exe"))?;
-        widget_install(&d.join("view-bar-spotify.exe"));
+        retire();
         let dst = bar_dir().join("topbar.exe");
         let _ = run("taskkill", &["/f", "/im", "topbar.exe"]);
         put(&d.join("topbar.exe"), &dst)?;
@@ -125,7 +114,6 @@ pub(crate) fn bar_install() -> Result<(), String> {
             reg_add_str(RUN_KEY, "topbar", &format!("\"{}\"", dst.display()))?;
             let _ = winrust_common::launch::program(&dst.to_string_lossy()); // normal user token, like rs-launcher
         }
-        lyrics_install(d);
         soft(t!("профиль PowerShell не записан", "PowerShell profile was not written", ar: "لم يُكتب ملف تعريف PowerShell", ja: "PowerShell プロファイルを書き込めませんでした", pt: "o perfil do PowerShell não foi gravado", zh: "PowerShell 配置文件未写入", es: "no se escribió el perfil de PowerShell", de: "Das PowerShell-Profil wurde nicht geschrieben", fr: "le profil PowerShell n’a pas été écrit", tr: "PowerShell profili yazılamadı", tw: "未寫入 PowerShell 設定檔", uk: "профіль PowerShell не записано", pl: "nie zapisano profilu PowerShell"), profile_install()); // a shell nicety, must not fail the bar install
         Ok(())
     })

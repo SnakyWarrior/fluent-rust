@@ -1,6 +1,6 @@
-//! rust-settings: the first view, one card per area with its most used controls. `layout` places the cards and their parts in
-//! logical px; painting and clicks both use it. What takes long to read (network, drives, sound, security) is read in a
-//! thread into a `Snap`; the display's modes are read once when the view opens or changes them.
+//! Home, as Windows 11 has it: the PC with its picture and name, the network and Windows Update, a card of settings used often
+//! and one with Windows' themes. `layout` places the parts in logical px; painting and clicks both use it. What takes long to
+//! read (the network, the last check) is read in a thread into a `Snap`.
 
 use super::*;
 mod layout;
@@ -8,43 +8,32 @@ mod paint;
 mod state;
 
 use layout::{Layout, layout};
-pub(super) use paint::{connected_text, paint, subtitle, title};
-use state::{DISP, SNAP};
-pub(super) use state::{Badge, badge, read_display, refresh, set_volume, take};
+pub(super) use paint::paint;
+use state::SNAP;
+pub(super) use state::{refresh, take};
+
+pub(super) fn pc_name() -> String { state::pc().0.clone() }
 
 pub(super) const WM_SNAP: u32 = 0x8000 + 5; // WM_APP + 5: a new `Snap` is in `NEW`
-const TOP: i32 = HEAD + 20;
-const GAP: i32 = 14;
-const PAD: i32 = 16;
-/// The tiles of the last card: the pages they open.
-const TILES: [usize; 4] = [SECURITY_PAGE, APPS_PAGE, MENU_PAGE, SHORTCUTS_PAGE];
+const TOP: i32 = 123;
+/// The pages of the first card.
+const OFTEN: [usize; 3] = [1, APPS_PAGE, 0];
 
-/// A clickable thing of the overview.
+/// A clickable thing of Home.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) enum Part {
-    /// A card's title: opens the page.
-    Title(usize),
-    Bright,
-    /// Instead of the brightness on a display that has none to set.
-    Scale,
-    /// The k-th refresh rate shown.
-    Hz(usize),
-    Night,
-    Res,
-    Vol,
-    Out,
-    Disk,
-    Power,
+    Rename,
     Net,
-    Bt,
     Update,
-    Check,
-    Tile(usize),
+    Often(usize),
+    Theme(usize),
+    Mode,
+    More,
 }
 
 fn geometry(cw: i32, dpi: i32) -> Layout {
     let (l, r) = col(cw, dpi);
-    layout((r - l) * 96 / dpi.max(1), DISP.with_borrow(|d| d.segs.len()), bright::level().is_some())
+    layout((r - l) * 96 / dpi.max(1), themes::list().len().min(themes::HOME))
 }
 
 /// A layout rectangle on screen (device px).
@@ -72,33 +61,23 @@ pub(super) fn at(a: &App, cw: i32, x: i32, y: i32) -> Option<(usize, Part, RECT)
     parts(cw, a.dpi, a.scroll * a.dpi / 96).into_iter().enumerate().map(|(i, (pt, r))| (i, pt, r)).find(|(_, _, r)| x >= r.left && x < r.right && y >= r.top && y < r.bottom)
 }
 
+/// The drop-down of the color mode inside its row.
+fn mode_field(r: RECT, dpi: i32) -> RECT {
+    let (p, mid) = (|v: i32| v * dpi / 96, (r.top + r.bottom) / 2);
+    RECT { left: r.right - p(24 + 130), top: mid - p(16), right: r.right - p(24), bottom: mid + p(16) }
+}
+
 /// A click on a part.
-pub(super) unsafe fn press(hwnd: HWND, i: usize, part: Part, r: RECT, x: i32) {
+pub(super) unsafe fn press(hwnd: HWND, i: usize, part: Part, r: RECT) {
     unsafe {
         match part {
-            Part::Title(p) => goto(hwnd, p),
-            Part::Bright => start_drag(hwnd, Dial::Bright, r.left, r.right, x),
-            Part::Vol => start_drag(hwnd, Dial::Sound(audio::Src::Out), r.left, r.right, x),
-            Part::Hz(k) => {
-                if let Some(i) = DISP.with_borrow(|d| d.segs.get(k).copied()) {
-                    choose(hwnd, Op::Hz, i);
-                    read_display();
-                }
-            }
-            Part::Night => {
-                let last = sys::dword(HKEY_CURRENT_USER, ext::NIGHT, "LastKelvin").filter(|&k| k > 0).unwrap_or(4800);
-                ext::set_night(if ext::night_kelvin() > 0 { 0 } else { last });
-                DISP.with_borrow_mut(|d| d.night = ext::night_kelvin() > 0);
-            }
-            Part::Res => open_pick(hwnd, Op::Res, i, r),
-            Part::Scale => open_pick(hwnd, Op::Scale, i, r),
-            Part::Out => open_pick(hwnd, Op::OutDev, i, r),
-            Part::Disk | Part::Power => goto(hwnd, 2),
+            Part::Rename => run_cmd(hwnd, "", Cmd::Rename),
             Part::Net => goto(hwnd, NET_PAGE),
-            Part::Bt => goto(hwnd, BT_PAGE),
             Part::Update => goto(hwnd, WU_PAGE),
-            Part::Check => run_cmd(hwnd, "", Cmd::Check),
-            Part::Tile(k) => goto(hwnd, TILES[k]),
+            Part::Often(k) => goto(hwnd, OFTEN[k]),
+            Part::Theme(k) => run_cmd(hwnd, "", Cmd::Theme(k)),
+            Part::Mode => open_pick(hwnd, Op::List(&knobs::MODE), i, mode_field(r, APP.with_borrow(|a| a.dpi))),
+            Part::More => goto(hwnd, PERSONALIZE_PAGE),
         }
     }
 }

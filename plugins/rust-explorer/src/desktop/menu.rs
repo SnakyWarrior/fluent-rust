@@ -132,7 +132,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
             menu::item(m, 46, "\u{E9D9}", calc_all_sizes_label(), false);
         }
         menu::item(m, 4, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
-        if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Fluent Rust Disk)", "Disk usage (Fluent Rust Disk)", ar: "استخدام القرص (Fluent Rust Disk)", ja: "ディスク使用量 (Fluent Rust Disk)", pt: "Uso do disco (Fluent Rust Disk)", zh: "磁盘占用（Fluent Rust Disk）", es: "Uso del disco (Fluent Rust Disk)", de: "Speicherbelegung (Fluent Rust Disk)", fr: "Utilisation du disque (Fluent Rust Disk)", tr: "Disk kullanımı (Fluent Rust Disk)", tw: "磁碟使用量（Fluent Rust Disk）", uk: "Зайняте місце (Fluent Rust Disk)", pl: "Użycie dysku (Fluent Rust Disk)"), false); }
+        if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Fluent Disk)", "Disk usage (Fluent Disk)", ar: "استخدام القرص (Fluent Disk)", ja: "ディスク使用量 (Fluent Disk)", pt: "Uso do disco (Fluent Disk)", zh: "磁盘占用（Fluent Disk）", es: "Uso del disco (Fluent Disk)", de: "Speicherbelegung (Fluent Disk)", fr: "Utilisation du disque (Fluent Disk)", tr: "Disk kullanımı (Fluent Disk)", tw: "磁碟使用量（Fluent Disk）", uk: "Зайняте місце (Fluent Disk)", pl: "Użycie dysku (Fluent Disk)"), false); }
         menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
         if modern {
             if short { DestroyMenu(m); m = more_menu(opts, Some(&dir)); } else { menu::submenu(m, "\u{E713}", options_label(), opts); menu::sep(m); }
@@ -170,12 +170,12 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         menu::item(view, 68, "\u{E7F4}", t!("Показать системные значки", "Show system icons", ja: "システム アイコンを表示", pt: "Mostrar ícones do sistema", zh: "显示系统图标", es: "Mostrar iconos del sistema", de: "Systemsymbole anzeigen", fr: "Afficher les icônes système", tr: "Sistem simgelerini göster", tw: "顯示系統圖示", ko: "시스템 아이콘 표시", uk: "Показати системні значки", pl: "Pokaż ikony systemowe"), system_icons_shown());
         menu::item(view, 63, "\u{E74D}", ask_delete::label(), ask_delete::on());
         menu::item(view, viewmode::ICONS_ONLY, "\u{E8A5}", icons_only::label(), icons_only::on());
-        menu::item(view, 44, "\u{E790}", t!("Стиль Fluent Rust для меню значков", "Use Fluent Rust theme for icon menus", ar: "استخدام سمة Fluent Rust لقوائم الرموز",
-            ja: "アイコンのメニューに Fluent Rust テーマを使う", pt: "Usar o tema Fluent Rust nos menus dos ícones",
-            zh: "图标右键菜单使用 Fluent Rust 主题", es: "Usar el tema de Fluent Rust para los menús de iconos",
-            de: "Fluent Rust-Design für Symbolmenüs verwenden", fr: "Utiliser le thème Fluent Rust pour les menus d’icônes",
-            tr: "Simge menüleri için Fluent Rust temasını kullan", tw: "圖示選單使用 Fluent Rust 佈景主題",
-            ko: "아이콘 메뉴에 Fluent Rust 테마 사용", uk: "Стиль Fluent Rust для меню значків", pl: "Używaj motywu Fluent Rust w menu ikon"), desktop_menu_theme().exists());
+        menu::item(view, 44, "\u{E790}", t!("Стиль Fluent для меню значков", "Use Fluent theme for icon menus", ar: "استخدام سمة Fluent لقوائم الرموز",
+            ja: "アイコンのメニューに Fluent テーマを使う", pt: "Usar o tema Fluent nos menus dos ícones",
+            zh: "图标右键菜单使用 Fluent 主题", es: "Usar el tema de Fluent para los menús de iconos",
+            de: "Fluent-Design für Symbolmenüs verwenden", fr: "Utiliser le thème Fluent pour les menus d’icônes",
+            tr: "Simge menüleri için Fluent temasını kullan", tw: "圖示選單使用 Fluent 佈景主題",
+            ko: "아이콘 메뉴에 Fluent 테마 사용", uk: "Стиль Fluent для меню значків", pl: "Używaj motywu Fluent w menu ikon"), desktop_menu_theme().exists());
         let program = folder_program();
         menu::item(view, 64, "\u{E8B7}", &folder_program_label(program.as_deref()), program.is_some());
         menu::item(view, 57, "\u{E712}", full_menu_label(), full_menu_marker().exists());
@@ -184,7 +184,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         apps.append(m);
         menu::sep(m);
         menu::item(m, 4, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
-        if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Fluent Rust Disk)", "Disk usage (Fluent Rust Disk)", ar: "استخدام القرص (Fluent Rust Disk)", ja: "ディスク使用量 (Fluent Rust Disk)", pt: "Uso do disco (Fluent Rust Disk)", zh: "磁盘占用（Fluent Rust Disk）", es: "Uso del disco (Fluent Rust Disk)", de: "Speicherbelegung (Fluent Rust Disk)", fr: "Utilisation du disque (Fluent Rust Disk)", tr: "Disk kullanımı (Fluent Rust Disk)", tw: "磁碟使用量（Fluent Rust Disk）", uk: "Зайняте місце (Fluent Rust Disk)", pl: "Użycie dysku (Fluent Rust Disk)"), false); }
+        if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Fluent Disk)", "Disk usage (Fluent Disk)", ar: "استخدام القرص (Fluent Disk)", ja: "ディスク使用量 (Fluent Disk)", pt: "Uso do disco (Fluent Disk)", zh: "磁盘占用（Fluent Disk）", es: "Uso del disco (Fluent Disk)", de: "Speicherbelegung (Fluent Disk)", fr: "Utilisation du disque (Fluent Disk)", tr: "Disk kullanımı (Fluent Disk)", tw: "磁碟使用量（Fluent Disk）", uk: "Зайняте місце (Fluent Disk)", pl: "Użycie dysku (Fluent Disk)"), false); }
         menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
         menu::sep(m);
         menu::item(m, 56, "\u{E710}", t!("Новый фенс", "New fence", ja: "フェンスを新規作成", pt: "Nova cerca", zh: "新建收纳格", es: "Nueva valla", de: "Neuer Fence", fr: "Nouvelle fence", tr: "Yeni çit", tw: "新建收納格", ko: "새 펜스", uk: "Новий фенс", pl: "Nowa zagroda"), false);

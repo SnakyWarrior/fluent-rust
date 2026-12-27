@@ -276,6 +276,7 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             open(&wide(u));
             close();
         }
+        Act::Phone => phone::toggle(),
         Act::Keyboard => touch_keyboard(), // the panel stays open: the keys go to its search field
         Act::Link(i) => {
             link_go(i as usize);
@@ -285,7 +286,7 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             if open_store() {
                 close();
             } else {
-                note(t!("Магазин модов работает вместе с поиском rust-search: установите его в Fluent Rust", "The mod store comes with rust-search: install it from Fluent Rust", ar: "يأتي متجر الإضافات مع rust-search: ثبّته من Fluent Rust", ja: "MOD ストアは rust-search と一緒に動作します: Fluent Rust でインストールしてください", pt: "A loja de mods vem com o rust-search: instale-o pela Fluent Rust", zh: "模组商店需要 rust-search：请在 Fluent Rust 中安装", es: "La tienda de mods viene con rust-search: instálalo desde Fluent Rust", de: "Der Mod-Store gehört zu rust-search: Installieren Sie es über Fluent Rust", fr: "La boutique de mods est fournie avec rust-search : installez-le depuis Fluent Rust", tr: "Mod mağazası rust-search ile gelir; Fluent Rust üzerinden yükle", tw: "模組商店隨附於 rust-search：請從 Fluent Rust 安裝", uk: "Магазин модів працює разом із пошуком rust-search: встановіть його у Fluent Rust", pl: "Sklep z modami jest częścią rust-search: zainstaluj go przez Fluent Rust"));
+                note(t!("Магазин модов работает вместе с поиском rust-search: установите его в Fluent", "The mod store comes with rust-search: install it from Fluent", ar: "يأتي متجر الإضافات مع rust-search: ثبّته من Fluent", ja: "MOD ストアは rust-search と一緒に動作します: Fluent でインストールしてください", pt: "A loja de mods vem com o rust-search: instale-o pela Fluent", zh: "模组商店需要 rust-search：请在 Fluent 中安装", es: "La tienda de mods viene con rust-search: instálalo desde Fluent", de: "Der Mod-Store gehört zu rust-search: Installieren Sie es über Fluent", fr: "La boutique de mods est fournie avec rust-search : installez-le depuis Fluent", tr: "Mod mağazası rust-search ile gelir; Fluent üzerinden yükle", tw: "模組商店隨附於 rust-search：請從 Fluent 安裝", uk: "Магазин модів працює разом із пошуком rust-search: встановіть його у Fluent", pl: "Sklep z modami jest częścią rust-search: zainstaluj go przez Fluent"));
             }
         }
         other => actions_panel::run_panel_act(other, rect, x),

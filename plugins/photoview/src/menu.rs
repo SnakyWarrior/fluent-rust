@@ -41,11 +41,11 @@ pub(crate) fn file(hwnd: HWND, act: KeyAction) {
     if act == KeyAction::Reveal {
         winrust_common::reveal(&path);
     } else if let Err(e) = background(&path) {
-        unsafe { winrust_common::ask::MessageBoxW(hwnd, wide(&e.to_string()).as_ptr(), wide("Fluent Rust").as_ptr(), MB_OK | MB_ICONWARNING) };
+        unsafe { winrust_common::ask::MessageBoxW(hwnd, wide(&e.to_string()).as_ptr(), wide("Fluent").as_ptr(), MB_OK | MB_ICONWARNING) };
     }
 }
 
-/// The desktop's background on every screen, as Rust Explorer's menu sets it.
+/// The desktop's background on every screen, as Fluent Explorer's menu sets it.
 fn background(path: &str) -> std::io::Result<()> {
     if !wallpaper::set(path) {
         return Err(std::io::Error::last_os_error());

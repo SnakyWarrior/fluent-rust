@@ -5,12 +5,10 @@ mod start;
 mod start_pins_ui;
 mod radio;
 mod bt;
-mod cal_keys;
-mod cal_wheel;
+mod cal_keys; mod cal_wheel;
 mod calendar; mod centre;
 mod cal_clock;
-mod quick_time;
-mod fluent;
+mod quick_time; mod fluent;
 mod tiles;
 pub(crate) mod menus; // the bar's right-click menu; its labels are shown in the settings' Bar menu page too
 mod admin;
@@ -68,6 +66,7 @@ use bt::*;
 pub(crate) use radio::brightness_fast; // the island reads it for its readout
 use start_pins_ui::*;
 use calendar::*; use notes::*;
+mod phone;
 pub(crate) use centre::thrown;
 use cal_clock::*;
 use fluent::*;
@@ -144,6 +143,7 @@ enum Act {
     PowerGo(u8), // the question that follows a power button: yes
     PowerNo,     // ...and no
     Media(u8),  // quick settings' player: 0 previous, 1 play / pause, 2 next
+    Phone,      // the phone beside Start: folds its panel away or brings it back
     Keyboard,   // the on-screen keyboard button in the Start search field
     Store,      // the mod store banner, always at the top of Start
     Fav(usize), // a favourite of Start's quick access row (macOS style): index into APPS

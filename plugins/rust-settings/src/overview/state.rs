@@ -1,23 +1,10 @@
-//! What the overview shows: the selected display, and a `Snap` of everything slower to read.
+//! What Home shows: the PC's name and model, its connection and the day of the last update check.
 
-use super::layout::segments;
 use super::*;
 use std::sync::{
-    Arc, Mutex,
+    Arc, Mutex, OnceLock,
     atomic::{AtomicBool, Ordering::Relaxed},
 };
-
-/// What the selected display shows and can do.
-#[derive(Default, Clone)]
-pub(super) struct Disp {
-    pub(super) name: String,
-    pub(super) cur: Option<display::Mode>,
-    pub(super) rates: Vec<u32>,
-    pub(super) segs: Vec<usize>,
-    pub(super) best: Option<(u32, u32)>,
-    pub(super) scale: String,
-    pub(super) night: bool,
-}
 
 #[derive(Default, Clone, PartialEq)]
 pub(super) struct Net {
@@ -26,23 +13,13 @@ pub(super) struct Net {
     pub(super) good: bool,
 }
 
-/// The state of the other cards.
 #[derive(Default, Clone, PartialEq)]
 pub(super) struct Snap {
     pub(super) net: Option<Net>, // the connection in use
-    pub(super) disk: Option<(char, u64, u64)>, // the system drive: letter, free, total
-    pub(super) power: String,
-    pub(super) volume: Option<f32>,
-    pub(super) out: String,
-    pub(super) secure: Option<bool>,
-    pub(super) shortcuts: usize,
-    pub(super) checked: Option<String>, // the day Windows last looked for updates
+    pub(super) days: Option<i64>, // since Windows last looked for updates
 }
 
-thread_local! {
-    pub(super) static DISP: RefCell<Disp> = RefCell::new(Disp::default());
-    pub(super) static SNAP: RefCell<Arc<Snap>> = RefCell::new(Arc::default());
-}
+thread_local! { pub(super) static SNAP: RefCell<Arc<Snap>> = RefCell::new(Arc::default()) }
 static NEW: Mutex<Option<Snap>> = Mutex::new(None);
 static BUSY: AtomicBool = AtomicBool::new(false);
 
@@ -51,30 +28,53 @@ impl Snap {
         let up = net::adapters().into_iter().filter(|a| a.up).min_by_key(|a| a.internet != Some(true)); // the one that is online, not a virtual one
         let net = up.map(|a| Net {
             wifi: a.wifi,
-            name: if a.wifi { wifi::list().into_iter().find(|n| n.connected).map(|n| n.ssid) } else { None }.unwrap_or_else(|| a.status()),
+            name: if a.wifi { wifi::list().into_iter().find(|n| n.connected).map(|n| n.ssid) } else { None }.unwrap_or(if a.network.is_empty() { a.name } else { a.network }),
             good: a.internet != Some(false),
         });
-        let sys = std::env::var("SystemDrive").ok().and_then(|s| s.chars().next()).filter(char::is_ascii_alphabetic).map(|c| c.to_ascii_uppercase()).unwrap_or('C');
-        let drives = power::drives();
-        let disk = drives.iter().find(|d| d.0 == sys).or(drives.first()).copied();
-        Snap {
-            net,
-            disk,
-            power: [power::percent().map(|p| format!("{p}%")), Some(power::plan_text())].into_iter().flatten().collect::<Vec<_>>().join(" • "),
-            volume: audio::volume(audio::Src::Out),
-            out: audio::default_name(false),
-            secure: security::all_good(),
-            shortcuts: {
-                use winrust_common::shortcuts as sc;
-                let tools: Vec<_> = sc::TOOLS.into_iter().filter(|t| t.is_installed()).collect();
-                sc::ALL.iter().filter(|a| tools.contains(&a.tool()) && !sc::get(**a).is_none()).count()
-            },
-            checked: wu::last_check(),
-        }
+        let mut now: SYSTEMTIME = unsafe { std::mem::zeroed() };
+        unsafe { GetLocalTime(&mut now) };
+        let today = day_number(now.wYear as i64, now.wMonth as i64, now.wDay as i64);
+        Snap { net, days: wu::last_check().and_then(|d| days_since(&d, today)) }
     }
 }
 
-/// Reads the cards' state again in a thread; `WM_SNAP` brings it to the window when something changed.
+/// The number of a day, counted from 1970.
+fn day_number(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let (era, yoe) = (y.div_euclid(400), y.rem_euclid(400));
+    era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + (153 * ((m + 9) % 12) + 2) / 5 + d - 1 - 719_468
+}
+
+/// The days from "2026-12-22" to the day `today`.
+fn days_since(day: &str, today: i64) -> Option<i64> {
+    let mut n = day.split('-').map(|s| s.parse::<i64>().ok());
+    let then = day_number(n.next()??, n.next()??, n.next()??);
+    (then <= today).then_some(today - then)
+}
+
+/// The PC's name, and what the maker calls it.
+pub(super) fn pc() -> &'static (String, String) {
+    static PC: OnceLock<(String, String)> = OnceLock::new();
+    PC.get_or_init(|| {
+        let model = sys::string(HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\BIOS", "SystemProductName").unwrap_or_default();
+        (host().unwrap_or_else(|| std::env::var("COMPUTERNAME").unwrap_or_default()), if named(&model) { model.trim().into() } else { String::new() })
+    })
+}
+
+/// The PC's name as its owner wrote it (%COMPUTERNAME% is all capitals).
+fn host() -> Option<String> {
+    use windows_sys::Win32::System::SystemInformation::{ComputerNamePhysicalDnsHostname, GetComputerNameExW};
+    let (mut b, mut n) = ([0u16; 256], 256u32);
+    (unsafe { GetComputerNameExW(ComputerNamePhysicalDnsHostname, b.as_mut_ptr(), &mut n) } != 0).then(|| String::from_utf16_lossy(&b[..n as usize])).filter(|s| !s.is_empty())
+}
+
+/// A maker's name for the PC, not the text of an empty field.
+fn named(model: &str) -> bool {
+    let m = model.trim().to_ascii_lowercase();
+    !m.is_empty() && !["to be filled", "system product name", "default string", "o.e.m", "not applicable"].iter().any(|s| m.contains(s))
+}
+
+/// Reads Home's state again in a thread; `WM_SNAP` brings it to the window when something changed.
 pub(crate) fn refresh() {
     if BUSY.swap(true, Relaxed) {
         return;
@@ -93,58 +93,25 @@ pub(crate) fn refresh() {
     });
 }
 
-/// WM_SNAP: what the thread read becomes what is shown; a volume being dragged stays under the pointer.
-pub(crate) fn take(dragging: bool) {
-    let Some(mut s) = NEW.lock().ok().and_then(|mut n| n.take()) else { return };
-    SNAP.with_borrow_mut(|cur| {
-        if dragging {
-            s.volume = cur.volume;
-        }
-        *cur = Arc::new(s);
-    });
+/// WM_SNAP: what the thread read becomes what is shown.
+pub(crate) fn take() {
+    if let Some(s) = NEW.lock().ok().and_then(|mut n| n.take()) { SNAP.set(Arc::new(s)); }
 }
 
-/// Shows a volume that was just set.
-pub(crate) fn set_volume(v: f32) {
-    SNAP.with_borrow_mut(|s| Arc::make_mut(s).volume = Some(v));
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-/// Reads the selected display again: on opening the view and after a change of its mode.
-pub(crate) fn read_display() {
-    if mini::reuse_display() {
-        DISP.with_borrow_mut(|d| d.night = ext::night_kelvin() > 0);
-        return;
+    #[test]
+    fn days_are_counted_over_months_and_leap_years() {
+        let today = day_number(2026, 12, 27);
+        assert_eq!(day_number(1970, 1, 1), 0);
+        assert_eq!(["2026-12-27", "2026-11-26", "2025-12-27", "2024-02-29"].map(|d| days_since(d, today)), [Some(0), Some(31), Some(365), Some(1032)]);
+        assert_eq!((days_since("2027-01-01", today), days_since("soon", today)), (None, None));
     }
-    let cur = display::current();
-    let rates = cur.map_or(vec![], |c| display::rates_at(&display::modes(), c));
-    let segs = segments(&rates, cur.map_or(0, |c| c.hz));
-    let d = Disp { name: display::monitor_info().map_or(String::new(), |m| m.2), cur, rates, segs, best: display::preferred(), scale: scale_text(), night: ext::night_kelvin() > 0 };
-    DISP.set(d);
-}
 
-/// What the sidebar shows at the right of a page.
-pub(crate) enum Badge {
-    Good(String),
-    Plain(String),
-    Ok,
-    Warn,
-}
-
-pub(crate) fn badge(page: usize) -> Option<Badge> {
-    match page {
-        NET_PAGE => SNAP.with_borrow(|s| s.net.as_ref().map(|n| if n.good { Badge::Good(connected_text().into()) } else { Badge::Warn })),
-        BT_PAGE => {
-            let n = bt::state().paired.iter().filter(|d| d.connected).count();
-            (n > 0).then(|| Badge::Plain(n.to_string()))
-        }
-        WU_PAGE => {
-            let found = wu::state().found?;
-            Some(match wu::available(&found) {
-                0 => Badge::Ok,
-                n => Badge::Plain(n.to_string()),
-            })
-        }
-        SECURITY_PAGE => SNAP.with_borrow(|s| s.secure).map(|ok| if ok { Badge::Ok } else { Badge::Warn }),
-        _ => None,
+    #[test]
+    fn a_makers_empty_field_is_no_model() {
+        assert!(named("B550M-HDV") && !named("To Be Filled By O.E.M.") && !named(" ") && !named("System Product Name"));
     }
 }

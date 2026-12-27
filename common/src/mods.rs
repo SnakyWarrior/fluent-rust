@@ -63,7 +63,7 @@ pub fn combo(s: &str) -> Option<(u32, u32)> {
 
 /// Where the store reads the catalog and the mod files: the repository's `mods/` folder on main.
 pub const STORE: &str = "https://raw.githubusercontent.com/HuhDept/WinRust/main/mods/";
-pub const HOWTO: &str = "https://github.com/HuhDept/WinRust/blob/main/mods/README.md";
+pub const HOWTO: &str = "https://github.com/SnakyWarrior/fluent-rust/blob/main/mods/README.md";
 
 /// Where the app store reads its index: the repository's `store/` folder on main.
 pub const STORE_APPS: &str = "https://raw.githubusercontent.com/HuhDept/WinRust/main/store/";

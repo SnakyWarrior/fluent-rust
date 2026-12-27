@@ -237,7 +237,7 @@ pub const TEMPLATE: &str = r#"// name: My mod
 // permissions: clipboard
 //
 // Permissions you can add: clipboard, windows, system, keyboard, net:api.example.com
-// Docs: https://github.com/HuhDept/WinRust/blob/main/mods/README.md
+// Docs: https://github.com/SnakyWarrior/fluent-rust/blob/main/mods/README.md
 // Save the file and open the search card (Alt+Space): the mod reloads. print(...) goes to the mod's log.
 
 hotkey "Win+Shift+D" {
@@ -459,7 +459,7 @@ mod tests {
         assert!(Script::rows(s.call(&s.search[0], ("b".to_string(),)).unwrap()).is_empty());
         let log = h.log();
         assert!(log.contains(&"copy 2026-11-29 12:34:56".to_string()));
-        assert!(log.contains(&"say Fluent Rust: hi 2 clip".to_string()), "{log:?}");
+        assert!(log.contains(&"say Fluent: hi 2 clip".to_string()), "{log:?}");
         assert!(log.contains(&"win 9 snap left [0, 0, 0, 0]".to_string()));
     }
 
@@ -471,7 +471,7 @@ mod tests {
         for (_, f) in &s.on {
             let _ = s.call(f, ()).unwrap();
         }
-        assert_eq!(h.log(), ["say Fluent Rust: open", "say Fluent Rust: closed"]);
+        assert_eq!(h.log(), ["say Fluent: open", "say Fluent: closed"]);
     }
 
     #[test]

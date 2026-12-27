@@ -31,7 +31,7 @@ pub(super) unsafe fn menu_head(dc: HDC, w: i32, (icon, glyph, title, sub): (HICO
         SelectObject(dc, f_glyph);
         text(dc, glyph, r(14, 6, 38, 44), pal().text, DT_CENTER);
     } else {
-        DrawIconEx(dc, sc(16), sc(15), icon, sc(20), sc(20), 0, null_mut(), DI_NORMAL);
+        crate::mac::draw_icon(dc, icon, sc(16) as f32, sc(15) as f32, sc(20) as f32, 0.0);
     }
     SelectObject(dc, f_semi);
     text(dc, title, if sub.is_empty() { r(48, 6, w - 14, 44) } else { r(48, 7, w - 14, 26) }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
@@ -59,6 +59,13 @@ pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyp
     control(dc, rc, if style().light() { rgb(255, 255, 255) } else { mix(pal().bg, 0, 0.12) }, rc.bottom - rc.top);
     SelectObject(dc, f_glyph);
     text(dc, "\u{E721}", RECT { left: rc.left + sc(8), right: rc.left + sc(36), ..rc }, pal().dim, DT_CENTER);
+    if phone::there() {
+        let (at, open) = (phone_rect(w), !phone::window().is_null());
+        let lit = OVER.get() == Some(Act::Phone);
+        let base = if open { mix(pal().bg, pal().text, 0.07) } else { pal().bg };
+        glow(dc, at.top * 4096 + at.left + 1_000_000, lit, at, base, mix(base, pal().text, if crate::material::held(lit) { 0.05 } else { 0.08 }), sc(8));
+        text(dc, "\u{E8EA}", at, if open { pal().accent } else { pal().text }, DT_CENTER);
+    }
     SelectObject(dc, f_txt);
     let field = RECT { left: rc.left + sc(42), right: rc.right - sc(16), ..rc };
     if !ime::paint(dc, q, field) {

@@ -15,7 +15,7 @@ pub(super) unsafe fn paint(h: HWND) {
     let fluent = style().is_win11(); // its title is the window's own ground
     fill(dc, 0, 0, rc.right, p(TITLE_H), if fluent { bg } else { HEAD });
     // title
-    draw_text(dc, t!("Магазин приложений Fluent Rust", "Fluent Rust app store", ar: "متجر تطبيقات Fluent Rust", ja: "Fluent Rust アプリストア", pt: "Loja de apps da Fluent Rust", zh: "Fluent Rust 应用商店", cs: "Obchod s aplikacemi Fluent Rust", es: "Tienda de apps de Fluent Rust", de: "Fluent Rust App-Store", fr: "Boutique d’applications Fluent Rust", tr: "Fluent Rust uygulama mağazası", tw: "Fluent Rust 應用程式商店", ko: "Fluent Rust 앱 스토어", uk: "Магазин застосунків Fluent Rust", pl: "Sklep z aplikacjami Fluent Rust"), p(24), p(12), if fluent { txt } else { HEAD_TEXT }, 14, 700, sc);
+    draw_text(dc, t!("Магазин приложений Fluent", "Fluent app store", ar: "متجر تطبيقات Fluent", ja: "Fluent アプリストア", pt: "Loja de apps da Fluent", zh: "Fluent 应用商店", cs: "Obchod s aplikacemi Fluent", es: "Tienda de apps de Fluent", de: "Fluent App-Store", fr: "Boutique d’applications Fluent", tr: "Fluent uygulama mağazası", tw: "Fluent 應用程式商店", ko: "Fluent 앱 스토어", uk: "Магазин застосунків Fluent", pl: "Sklep z aplikacjami Fluent"), p(24), p(12), if fluent { txt } else { HEAD_TEXT }, 14, 700, sc);
     let hover = ss(|s| s.hover);
     if hover == Some(Hit::Close) { fill(dc, p(AW - 46), 0, rc.right, p(TITLE_H), (0xE8, 0x11, 0x23)); }
     if hover == Some(Hit::Min) { fill(dc, p(AW - 92), 0, p(AW - 46), p(TITLE_H), (60, 60, 60)); }

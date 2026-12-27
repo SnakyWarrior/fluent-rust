@@ -157,9 +157,9 @@ pub(crate) fn close_bar() {
     let bar = BAR.load(Relaxed);
     // Only an explicit Yes may hand the shell back. No is the default even
     // when the user confirms a menu selection with a repeated Enter key.
-    let prompt = t!("Закрыть панель Fluent Rust и вернуть панель задач Windows?", "Close the Fluent Rust bar and restore the Windows taskbar?", ar: "هل تريد إغلاق شريط Fluent Rust واستعادة شريط مهام Windows؟", ja: "Fluent Rust バーを閉じて Windows のタスクバーに戻しますか？", pt: "Fechar a barra do Fluent Rust e restaurar a barra de tarefas do Windows?", zh: "关闭 Fluent Rust 栏并恢复 Windows 任务栏吗？", es: "¿Cerrar la barra de Fluent Rust y restaurar la barra de tareas de Windows?", de: "Fluent Rust-Leiste schließen und die Windows-Taskleiste wiederherstellen?", fr: "Fermer la barre Fluent Rust et rétablir la barre des tâches Windows ?", tr: "Fluent Rust çubuğu kapatılsın ve Windows görev çubuğu geri yüklensin mi?", tw: "關閉 Fluent Rust 列並還原 Windows 工作列嗎？", uk: "Закрити панель Fluent Rust і повернути панель завдань Windows?", pl: "Zamknąć pasek Fluent Rust i przywrócić pasek zadań Windows?");
+    let prompt = t!("Закрыть панель Fluent и вернуть панель задач Windows?", "Close the Fluent bar and restore the Windows taskbar?", ar: "هل تريد إغلاق شريط Fluent واستعادة شريط مهام Windows؟", ja: "Fluent バーを閉じて Windows のタスクバーに戻しますか？", pt: "Fechar a barra do Fluent e restaurar a barra de tarefas do Windows?", zh: "关闭 Fluent 栏并恢复 Windows 任务栏吗？", es: "¿Cerrar la barra de Fluent y restaurar la barra de tareas de Windows?", de: "Fluent-Leiste schließen und die Windows-Taskleiste wiederherstellen?", fr: "Fermer la barre Fluent et rétablir la barre des tâches Windows ?", tr: "Fluent çubuğu kapatılsın ve Windows görev çubuğu geri yüklensin mi?", tw: "關閉 Fluent 列並還原 Windows 工作列嗎？", uk: "Закрити панель Fluent і повернути панель завдань Windows?", pl: "Zamknąć pasek Fluent i przywrócić pasek zadań Windows?");
     let answer = unsafe {
-        winrust_common::ask::MessageBoxW(bar as HWND, wide(prompt).as_ptr(), wide("Fluent Rust").as_ptr(),
+        winrust_common::ask::MessageBoxW(bar as HWND, wide(prompt).as_ptr(), wide("Fluent").as_ptr(),
             MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND)
     };
     if answer != IDYES || crate::fly::PREVIEW.load(Relaxed) {

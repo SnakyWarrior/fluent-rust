@@ -34,6 +34,22 @@ fn within(r: &RECT, x: i32, y: i32) -> bool {
     x >= r.left && x < r.right && y >= r.top && y < r.bottom
 }
 
+/// The first window is asked for a page (wParam: its number + 1; 0 leaves it where it is).
+pub(super) const REOPEN: u32 = 0x8000 + 0x513;
+
+/// Brings the window that is open already to the front, at `page`; a dialog of it comes first.
+pub(super) fn reuse(old: HWND, page: Option<usize>) -> bool {
+    unsafe {
+        if IsIconic(old) != 0 { ShowWindowAsync(old, SW_RESTORE); }
+        let popup = GetLastActivePopup(old);
+        winrust_common::fg::force(popup);
+        if popup == old && windows_sys::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled(old) != 0 {
+            PostMessageW(old, REOPEN, page.map_or(0, |p| p + 1), 0);
+        }
+        true
+    }
+}
+
 /// WM_NCCALCSIZE: the client area keeps Windows' side and bottom borders (they resize) and takes the caption's place.
 unsafe fn calc_size(hwnd: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
@@ -73,11 +89,8 @@ fn hit_at(a: &App, x: i32, y: i32, cw: i32, zoomed: bool) -> u32 {
     if !zoomed && y < p(6) {
         return HTTOP;
     }
-    let free = if x < p(SIDE) {
-        y < p(sidebar::SEARCH.0 - 6) && sidebar::header_at(a.dpi, mini::button_visible(), x, y).is_none()
-    } else {
-        y < p(HEAD) && !(show_back(a) && within(&back_rect(cw, a.dpi), x, y)) && !(!a.home && a.page == APPS_PAGE && within(&search_rect(cw, a.dpi).0, x, y))
-    };
+    let busy = sidebar::at(a, x, y, cw).is_some() || x >= p(SIDE) && (draw::crumb_at(x, y) || !a.home && a.page == APPS_PAGE && within(&search_rect(cw, a.dpi).0, x, y));
+    let free = !busy && y < p(if x < p(SIDE) { BAR_H } else { HEAD });
     if free { HTCAPTION } else { HTCLIENT }
 }
 
@@ -253,10 +266,9 @@ mod tests {
     fn the_header_drags_the_window_and_its_controls_do_not() {
         let a = App { home: true, ..app(3, 96) };
         let at = |x, y| hit_at(&a, x, y, 1010, false);
-        assert_eq!((at(SIDE - 38, 44), at(SIDE - 63, 44)), (HTCLIENT, HTCAPTION)); // Mini, then its left gap
+        assert_eq!((at(20, 20), at(80, 20), at(500, 20), at(40, 80)), (HTCLIENT, HTCAPTION, HTCLIENT, HTCLIENT)); // back, beside it, the search, the user
         assert_eq!((at(1000, 10), at(950, 10), at(900, 10)), (HTCLOSE, HTMAXBUTTON, HTMINBUTTON));
-        assert_eq!((at(500, 2), at(500, 50), at(500, HEAD + 5)), (HTTOP, HTCAPTION, HTCLIENT));
-        assert_eq!((at(40, 40), at(SIDE - 8, 40), at(60, 105)), (HTCLIENT, HTCAPTION, HTCLIENT)); // the logo, beside it, the search
+        assert_eq!((at(500, 2), at(500, 70), at(500, HEAD + 5)), (HTTOP, HTCAPTION, HTCLIENT));
         assert_eq!(hit_at(&a, 950, 1, 1010, true), HTMAXBUTTON); // maximized: the top edge belongs to the buttons
     }
 }

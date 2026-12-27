@@ -106,9 +106,25 @@ fn own_page(uri: &str) -> Option<Own> {
         "ms-settings:" => Some(Own::Home),
         "ms-settings:display" | "ms-settings:nightlight" => Some(Own::Page("display")),
         "ms-settings:sound" => Some(Own::Page("sound")),
-        "ms-settings:personalization" | "ms-settings:colors" | "ms-settings:personalization-colors" | "ms-settings:themes" => Some(Own::Page("personalization")),
+        "ms-settings:personalization" => Some(Own::Page("personalization")),
+        "ms-settings:colors" | "ms-settings:personalization-colors" => Some(Own::Page("colors")),
+        "ms-settings:themes" => Some(Own::Page("themes")),
+        "ms-settings:personalization-background" => Some(Own::Page("wallpaper")),
+        "ms-settings:personalization-start" => Some(Own::Page("start")),
+        "ms-settings:notifications" => Some(Own::Page("notifications")),
+        "ms-settings:multitasking" => Some(Own::Page("multitasking")),
+        "ms-settings:clipboard" => Some(Own::Page("clipboard")),
+        "ms-settings:developers" => Some(Own::Page("developers")),
+        "ms-settings:storagesense" => Some(Own::Page("storage")),
+        "ms-settings:mobile-devices" => Some(Own::Page("phone")),
+        "ms-settings:mousetouchpad" => Some(Own::Page("mouse")),
+        "ms-settings:typing" | "ms-settings:devicestyping" => Some(Own::Page("typing")),
+        "ms-settings:startupapps" => Some(Own::Page("startup")),
+        "ms-settings:defaultapps" => Some(Own::Page("defaultapps")),
+        "ms-settings:yourinfo" => Some(Own::Page("accounts")),
+        "ms-settings:privacy" => Some(Own::Page("privacy")),
         "ms-settings:lockscreen" => Some(Own::Page("lockscreen")),
-        "ms-settings:powersleep" | "ms-settings:storagesense" | "ms-settings:batterysaver" => Some(Own::Page("power")),
+        "ms-settings:powersleep" | "ms-settings:batterysaver" => Some(Own::Page("power")),
         "ms-settings:network" | "ms-settings:network-status" | "ms-settings:network-wifi" | "ms-settings:network-wifisettings" | "ms-settings:network-vpn" | "ms-settings:network-proxy" | "ms-settings:network-mobilehotspot" => Some(Own::Page("network")),
         "ms-settings:bluetooth" | "ms-settings:network-airplanemode" => Some(Own::Page("bluetooth")),
         "ms-settings:appsfeatures" => Some(Own::Page("apps")),
@@ -272,11 +288,11 @@ mod tests {
         assert_eq!(own_page("  MS-Settings: "), Some(Own::Home));
         assert_eq!(own_page("ms-settings:display"), Some(Own::Page("display")));
         assert_eq!(own_page("MS-Settings:Sound"), Some(Own::Page("sound")));
-        assert_eq!(own_page("ms-settings:themes"), Some(Own::Page("personalization")));
+        assert_eq!(own_page("ms-settings:themes"), Some(Own::Page("themes")));
         assert_eq!(own_page("ms-settings:powersleep"), Some(Own::Page("power")));
         assert_eq!(own_page("ms-settings:network"), Some(Own::Page("network"))); // the Win+X menu, the bar's network icon
         assert_eq!(own_page("ms-settings:network-status"), Some(Own::Page("network")));
-        assert_eq!(own_page("ms-settings:personalization-background"), None);
+        assert_eq!(own_page("ms-settings:personalization-background"), Some(Own::Page("wallpaper")));
         assert_eq!(own_page("ms-settings:lockscreen"), Some(Own::Page("lockscreen")));
         assert_eq!(own_page("MS-Settings:LockScreen"), Some(Own::Page("lockscreen")));
         assert_eq!(own_page("ms-settings:network-wifi"), Some(Own::Page("network")));

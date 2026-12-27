@@ -207,7 +207,7 @@ pub(super) unsafe fn preview_picture(dc: HDC, r: RECT, d: i32, source: (Option<&
 }
 
 /// Draws a video thumbnail `source` in `r`, corners of diameter `d` (bounded LRU cache).
-pub(super) unsafe fn picture(dc: HDC, r: RECT, d: i32, source: (Option<&std::path::Path>, Option<std::time::SystemTime>)) {
+pub(crate) unsafe fn picture(dc: HDC, r: RECT, d: i32, source: (Option<&std::path::Path>, Option<std::time::SystemTime>)) {
     unsafe { draw_picture(dc, r, d, Slot::Thumb, source) };
 }
 
@@ -230,6 +230,10 @@ unsafe fn draw_picture(dc: HDC, r: RECT, d: i32, slot: Slot, source: (Option<&st
                 b
             }
         };
+        let mut clip = RECT::default();
+        GetClipBox(dc, &mut clip); // a picture half under the title stays only as far as it shows
+        if clip.top <= r.top && clip.bottom >= r.bottom { winrust_common::style::keep_opaque(r, d) } else { winrust_common::style::keep_opaque(RECT { top: r.top.max(clip.top), bottom: r.bottom.min(clip.bottom), ..r }, 0) }
+        if d > 0 && glass::picture_on(dc, r, bmp, d) { return; }
         let mem = CreateCompatibleDC(dc);
         let old = SelectObject(mem, bmp);
         let saved = SaveDC(dc);

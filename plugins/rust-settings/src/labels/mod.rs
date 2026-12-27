@@ -42,7 +42,10 @@ pub(super) fn page_for_with(arg: &str, has_topbar: bool) -> usize {
     if a.contains("personalization-background") || a.contains("lockscreen") {
         return WALL_PAGE; // "personalization-background" also says "personal"
     }
-    let idx = PAGE_KEYS.iter().position(|ks| ks.iter().any(|k| a.contains(k))).unwrap_or(0);
+    // the whole name first: "personalization-start" is Start, not Personalization; then the longest word in it
+    let words = |hit: &dyn Fn(&str) -> bool| PAGE_KEYS.iter().enumerate().flat_map(|(i, ks)| ks.iter().map(move |k| (k.len(), i, *k))).filter(|x| hit(x.2)).min_by_key(|x| std::cmp::Reverse(x.0)).map(|x| x.1);
+    let own = a.trim_start_matches("ms-settings:").trim_start_matches("personalization-");
+    let idx = words(&|k| own == k).or_else(|| words(&|k| own.contains(k))).unwrap_or(0);
     if page_visible_with(idx, has_topbar) { idx } else { 0 }
 }
 

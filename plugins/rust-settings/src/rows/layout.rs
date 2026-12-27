@@ -1,12 +1,46 @@
-//! Row heights and where a row sits: the right-click menu's expanded detail lines are shorter and indented.
+//! Row heights and where a row sits: every setting is a card of its own; the lines of a list, the parts of a picture and
+//! the details of a row share one.
 
 use crate::*;
 
-/// The height (logical px) of a row: an expanded detail line is shorter than a normal row.
+/// The height (logical px) of a row without the gap under it.
 pub(crate) fn row_height(row: &Row) -> i32 {
     match row {
         Row::Detail(_) => DETAIL_H,
+        Row::Header(_) => HEAD_H,
+        Row::Info(..) | Row::State(..) => INFO_H,
+        Row::Progress(..) | Row::Wifi(..) | Row::BarMenuItem(..) => SLOT_H,
+        r if slot(r).is_some() => SLOT_H,
         _ => ROW_H,
+    }
+}
+
+/// Which part of a picture drawn over several rows this one shows.
+fn slot(row: &Row) -> Option<u8> {
+    match row {
+        Row::Arrange(k) | Row::Styles(k) | Row::Walls(_, k) | Row::Swatches(k) | Row::Preview(k) | Row::BarPreview(_, k) | Row::BarPosition(k) | Row::Accents(k) => Some(*k),
+        _ => None,
+    }
+}
+
+/// Whether `next` continues the card of `row`.
+pub(crate) fn joined(row: &Row, next: &Row) -> bool {
+    match (row, next) {
+        (Row::Header(_), _) | (_, Row::Header(_)) => false,
+        (_, Row::Detail(_)) | (Row::Walls(..), Row::Walls(..)) => true,
+        (Row::Cycle(..) | Row::Styles(_), Row::Styles(_)) => true,
+        (Row::Wifi(..), Row::Wifi(..)) | (Row::BarMenuItem(..), Row::BarMenuItem(..)) | (Row::Adapter(..), Row::Info(..)) => true,
+        (Row::Info(..) | Row::State(..) | Row::Progress(..), Row::Info(..) | Row::State(..) | Row::Progress(..)) => true,
+        (_, n) => slot(n).is_some_and(|k| k > 0),
+    }
+}
+
+/// The space under row `i`: a title stands right on its cards.
+fn gap(rows: &[Row], i: usize) -> i32 {
+    match (&rows[i], rows.get(i + 1)) {
+        (Row::Header(_), _) | (_, Some(Row::Header(_))) => 0,
+        (r, Some(n)) if joined(r, n) => 0,
+        _ => GAP,
     }
 }
 
@@ -15,8 +49,8 @@ pub(crate) fn row_tops(rows: &[Row]) -> Vec<i32> {
     let mut tops = Vec::with_capacity(rows.len() + 1);
     let mut y = 0;
     tops.push(0);
-    for r in rows {
-        y += row_height(r);
+    for (i, r) in rows.iter().enumerate() {
+        y += row_height(r) + gap(rows, i);
         tops.push(y);
     }
     tops
@@ -24,7 +58,7 @@ pub(crate) fn row_tops(rows: &[Row]) -> Vec<i32> {
 
 /// The top (logical px) of row `i`; the total height when `i` is past the last row.
 pub(crate) fn row_top(rows: &[Row], i: usize) -> i32 {
-    rows.iter().take(i).map(row_height).sum()
+    (0..rows.len().min(i)).map(|k| row_height(&rows[k]) + gap(rows, k)).sum()
 }
 
 /// The row under `y` (device px), scrolled by `scroll` (device px), when the rows start at `top` (device px).
@@ -39,8 +73,7 @@ pub(crate) fn row_at(rows: &[Row], y: i32, top: i32, scroll: i32, p: &dyn Fn(i32
 
 /// The most the rows of a page can be scrolled (logical px) in a client area `ch` px high (logical px).
 pub(crate) fn max_scroll(rows: &[Row], ch: i32) -> i32 {
-    let total: i32 = rows.iter().map(row_height).sum();
-    (ROWS_TOP + total + 24 - ch).max(0)
+    (ROWS_TOP + row_top(rows, rows.len()) + 24 - ch).max(0)
 }
 
 /// The scroll (logical px) that shows the expanded right-click menu entry and its detail lines in a page `ch` high.
@@ -66,50 +99,46 @@ pub(crate) fn reveal_open_menu(rows: &[Row], scroll: i32, ch: i32) -> i32 {
 mod tests {
     use super::*;
 
-    fn rows() -> Vec<Row> {
+    fn entry(i: usize) -> Row {
+        Row::Menu(menu::Entry { name: format!("m{i}"), subtitle: String::new(), clsid: format!("{{{i:08X}-0000-0000-0000-000000000000}}"), on: true, details: vec![] })
+    }
+
+    #[test]
+    fn details_share_the_card_of_their_row_and_are_hit_by_their_own_height() {
         let d = |s: &str| Row::Detail(menu::Detail::Info(s.into(), String::new()));
-        vec![Row::Header("H".into()), d("a"), d("b"), Row::Info("x".into(), String::new())]
-    }
-
-    #[test]
-    fn detail_rows_are_shorter_and_hit_by_their_own_height() {
-        let rows = rows();
-        assert_eq!(row_height(&rows[0]), ROW_H);
-        assert_eq!(row_height(&rows[1]), DETAIL_H);
-        assert_eq!(row_tops(&rows), [0, ROW_H, ROW_H + DETAIL_H, ROW_H + 2 * DETAIL_H, 2 * ROW_H + 2 * DETAIL_H]);
+        let rows = vec![Row::Header("H".into()), entry(0), d("a"), d("b"), entry(1)];
+        let ends = [0, HEAD_H, HEAD_H + ROW_H, HEAD_H + ROW_H + DETAIL_H, HEAD_H + ROW_H + 2 * DETAIL_H + GAP, HEAD_H + 2 * ROW_H + 2 * DETAIL_H + 2 * GAP];
+        assert_eq!(row_tops(&rows), ends);
+        for i in 0..=rows.len() {
+            assert_eq!(row_top(&rows, i), ends[i]);
+        }
         let p = |v: i32| v;
-        assert_eq!(row_at(&rows, ROW_H - 1, 0, 0, &p), Some(0));
-        assert_eq!(row_at(&rows, ROW_H, 0, 0, &p), Some(1));
-        assert_eq!(row_at(&rows, ROW_H + 2 * DETAIL_H, 0, 0, &p), Some(3));
-        assert_eq!(row_at(&rows, 2 * ROW_H + 2 * DETAIL_H, 0, 0, &p), None);
+        assert_eq!(row_at(&rows, HEAD_H - 1, 0, 0, &p), Some(0));
+        assert_eq!(row_at(&rows, HEAD_H + ROW_H, 0, 0, &p), Some(2));
+        assert_eq!(row_at(&rows, ends[4], 0, 0, &p), Some(4));
+        assert_eq!(row_at(&rows, ends[5], 0, 0, &p), None);
         assert_eq!(row_at(&rows, 0, ROW_H, 0, &p), None);
+        assert_eq!(max_scroll(&rows, 2000), 0);
+        assert_eq!(max_scroll(&rows, 100), ROWS_TOP + ends[5] + 24 - 100);
     }
 
     #[test]
-    fn max_scroll_counts_the_shorter_detail_rows() {
-        let rows = rows();
-        assert!(max_scroll(&rows, 620) == 0);
-        assert_eq!(max_scroll(&rows, 100), ROWS_TOP + 2 * ROW_H + 2 * DETAIL_H + 24 - 100);
+    fn the_parts_of_a_picture_lie_without_a_gap() {
+        let rows: Vec<Row> = (0..4).map(Row::Preview).chain([Row::BarPosition(0), Row::BarPosition(1)]).collect();
+        assert_eq!(row_tops(&rows), [0, SLOT_H, 2 * SLOT_H, 3 * SLOT_H, 4 * SLOT_H + GAP, 5 * SLOT_H + GAP, 6 * SLOT_H + 2 * GAP]);
     }
 
     #[test]
     fn opening_an_entry_scrolls_its_details_into_view() {
-        let entry = |i: usize| Row::Menu(menu::Entry {
-            name: format!("m{i}"),
-            subtitle: String::new(),
-            clsid: format!("{{{i:08X}-0000-0000-0000-000000000000}}"),
-            on: true,
-            details: vec![],
-        });
         let mut rows: Vec<Row> = (0..30).map(entry).collect();
         let clsid = match &rows[20] { Row::Menu(e) => e.clsid.clone(), _ => unreachable!() };
         rows.insert(21, Row::Detail(menu::Detail::Info("x".into(), String::new())));
         rows.insert(22, Row::Detail(menu::Detail::Info("y".into(), String::new())));
         menu::toggle_open(&clsid);
-        // entry 20 and its details end 1172 px down; a 620 px window shows 514 px of rows, so it scrolls by 658
-        assert_eq!(reveal_open_menu(&rows, 0, 620), 658);
-        assert_eq!(reveal_open_menu(&rows, 900, 620), 900, "already fully in view");
-        assert_eq!(reveal_open_menu(&rows, 1200, 620), 1040, "the entry itself came closer, its top comes back");
+        let (top, bottom, view) = (row_top(&rows, 20), row_top(&rows, 23), 620 - ROWS_TOP);
+        assert_eq!(reveal_open_menu(&rows, 0, 620), bottom + 12 - view);
+        assert_eq!(reveal_open_menu(&rows, top - 100, 620), top - 100, "already fully in view");
+        assert_eq!(reveal_open_menu(&rows, top + 100, 620), top, "the entry itself came closer, its top comes back");
         menu::toggle_open(&clsid);
     }
 }

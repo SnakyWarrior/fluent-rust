@@ -44,7 +44,10 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `bt.rs` | which audio endpoint belongs to a paired Bluetooth device |
 | `hdr.rs` | HDR of one display (`state`, `set`) or of all of them at once (`toggle`) |
 | `mem.rs`, `eco.rs`, `calm.rs`, `shell_block.rs`, `audio.rs`, `utf16.rs` | memory lists, efficiency mode (busy programs during a game; minimized programs), shell-process block guard (topbar + rtaskmgr), Core Audio (feature `audio`), UTF-16 rules |
+| `style/keep.rs` | pictures and icons whose dark parts stay solid on Mica: `keep_none`, `keep_opaque`, `keep_icon` |
 | `drip.rs` | the accent mark of a chosen page on its way to the next one: every list with such a mark takes its two ends from here |
+| `account.rs` | who is signed in, for the head of Settings: name, address and picture |
+| `phone.rs` | Phone Link: whether it is there, its place beside Start and the Windows values that switch it |
 | `kit/` | WinUI-like controls on Win32 ones: `button.rs`, `field.rs`, `list.rs`, `combo.rs`; `sheet.rs` = the one design of small windows (tabs, cards, marks, lists, buttons): a new window gives its content as `Item`s; `form.rs` + `form/open.rs` = a modal window with fields in the same design; `caption.rs` = the title inside such a window. An empty text must not reach DrawTextW |
 | `ask/` | the message box and question dialog in WinUI's look (`ask::MessageBoxW`, `ask::show`); use it instead of Windows' `MessageBoxW` |
 | `dwrite/` | shared DirectWrite + Direct2D text rendering and measurement onto GDI DCs (`mod.rs`, `engine.rs`, `render.rs`, `glyphs.rs`: which characters a font lacks, feature `dwrite`), with GDI fallback; `draw_runs` for many texts in one pass |

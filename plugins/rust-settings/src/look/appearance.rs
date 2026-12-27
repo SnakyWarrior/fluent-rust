@@ -13,14 +13,17 @@ fn grain_levels() -> impl Iterator<Item = u16> {
 }
 
 pub(crate) fn appearance_rows() -> Vec<Row> {
-    vec![
-        Row::Header(t!("Оформление Fluent Rust", "Fluent Rust appearance", ar: "مظهر Fluent Rust", ja: "Fluent Rust の外観", pt: "Aparência do Fluent Rust", zh: "Fluent Rust 外观", cs: "Vzhled WinRustu", es: "Apariencia de Fluent Rust", de: "Fluent Rust-Darstellung", fr: "Apparence de Fluent Rust", tr: "Fluent Rust görünümü", tw: "Fluent Rust 外觀", ko: "Fluent Rust 모양", uk: "Вигляд Fluent Rust").into()),
+    let mut rows = vec![
+        Row::Header(t!("Оформление Fluent", "Fluent appearance", ar: "مظهر Fluent", ja: "Fluent の外観", pt: "Aparência do Fluent", zh: "Fluent 外观", cs: "Vzhled WinRustu", es: "Apariencia de Fluent", de: "Fluent-Darstellung", fr: "Apparence de Fluent", tr: "Fluent görünümü", tw: "Fluent 外觀", ko: "Fluent 모양", uk: "Вигляд Fluent").into()),
         Row::Cycle(t!("Тема", "Theme", ar: "السمة", ja: "テーマ", pt: "Tema", zh: "主题", cs: "Motiv", es: "Tema", de: "Design", fr: "Thème", tr: "Tema", tw: "佈景主題", ko: "테마", uk: "Тема").into(), theme_name, Op::Appearance(Theme)),
-        Row::Cycle(t!("Стиль Fluent Rust", "Fluent Rust style", ar: "نمط Fluent Rust", ja: "Fluent Rust のスタイル", pt: "Estilo Fluent Rust", zh: "Fluent Rust 风格", cs: "Styl WinRustu", es: "Estilo Fluent Rust", de: "Fluent Rust-Stil", fr: "Style Fluent Rust", tr: "Fluent Rust stili", tw: "Fluent Rust 風格", ko: "Fluent Rust 스타일", uk: "Стиль Fluent Rust").into(), || st::style().title().into(), Op::Gallery),
+        Row::Cycle(t!("Стиль Fluent", "Fluent style", ar: "نمط Fluent", ja: "Fluent のスタイル", pt: "Estilo Fluent", zh: "Fluent 风格", cs: "Styl WinRustu", es: "Estilo Fluent", de: "Fluent-Stil", fr: "Style Fluent", tr: "Fluent stili", tw: "Fluent 風格", ko: "Fluent 스타일", uk: "Стиль Fluent").into(), || st::style().title().into(), Op::Gallery),
         Row::Switch(t!("Пиксельный пейзаж", "Pixel landscape", ar: "منظر طبيعي بالبكسل", ja: "ドット絵の風景", pt: "Paisagem pixelada", zh: "像素风景", cs: "Pixelová krajina", es: "Paisaje pixelado", de: "Pixellandschaft", fr: "Paysage pixelisé", tr: "Piksel manzarası", tw: "像素風景", ko: "픽셀 풍경", uk: "Піксельний пейзаж").into(), || atmos::current().map(|_| atmos::config().scenery), Op::Appearance(Landscape)),
         Row::Cycle(t!("Прозрачность", "Transparency", ar: "الشفافية", ja: "透明度", pt: "Transparência", zh: "透明度", cs: "Průhlednost", es: "Transparencia", de: "Transparenz", fr: "Transparence", tr: "Saydamlık", tw: "透明度", ko: "투명도", uk: "Прозорість").into(), || percent(atmos::config().transparency), Op::Appearance(Transparency)),
         Row::Cycle(t!("Зернистость", "Glass grain", ar: "تحبب الزجاج", ja: "ガラスの粒状感", pt: "Granulação do vidro", zh: "磨砂颗粒", cs: "Zrnitost skla", es: "Grano del vidrio", de: "Glaskörnung", fr: "Grain du verre", tr: "Cam dokusu", tw: "磨砂顆粒", ko: "유리 입자감", uk: "Зернистість").into(), || percent(atmos::config().grain), Op::Appearance(Grain)),
-    ]
+    ];
+    // the others belong to the "Normal" style
+    if st::style().is_win11() { rows.retain(|r| matches!(r, Row::Header(_) | Row::Cycle(_, _, Op::Gallery))); }
+    rows
 }
 
 fn original() -> &'static str {
@@ -84,11 +87,11 @@ impl Appearance {
             return;
         }
         let Some(next) = self.change(atmos::config(), index) else {
-            note(t!("Сначала выберите тему Fluent Rust.", "Choose a Fluent Rust theme first.", ar: "اختر سمة Fluent Rust أولاً.", ja: "先に Fluent Rust のテーマを選択してください。", pt: "Escolha um tema do Fluent Rust primeiro.", zh: "请先选择 Fluent Rust 主题。", cs: "Nejprve vyberte motiv WinRustu.", es: "Primero elige un tema de Fluent Rust.", de: "Wählen Sie zuerst ein Fluent Rust-Design.", fr: "Choisissez d’abord un thème Fluent Rust.", tr: "Önce bir Fluent Rust teması seçin.", tw: "請先選取 Fluent Rust 佈景主題。", ko: "먼저 Fluent Rust 테마를 선택하세요.", uk: "Спочатку виберіть тему Fluent Rust.").into());
+            note(t!("Сначала выберите тему Fluent.", "Choose a Fluent theme first.", ar: "اختر سمة Fluent أولاً.", ja: "先に Fluent のテーマを選択してください。", pt: "Escolha um tema do Fluent primeiro.", zh: "请先选择 Fluent 主题。", cs: "Nejprve vyberte motiv WinRustu.", es: "Primero elige un tema de Fluent.", de: "Wählen Sie zuerst ein Fluent-Design.", fr: "Choisissez d’abord un thème Fluent.", tr: "Önce bir Fluent teması seçin.", tw: "請先選取 Fluent 佈景主題。", ko: "먼저 Fluent 테마를 선택하세요.", uk: "Спочатку виберіть тему Fluent.").into());
             return;
         };
         if atmos::set_config(next).is_err() {
-            note(t!("Не удалось сохранить оформление Fluent Rust.", "Could not save Fluent Rust appearance settings.", ar: "تعذر حفظ إعدادات مظهر Fluent Rust.", ja: "Fluent Rust の外観を保存できませんでした。", pt: "Não foi possível salvar a aparência do Fluent Rust.", zh: "无法保存 Fluent Rust 外观。", cs: "Nastavení vzhledu WinRustu se nepodařilo uložit.", es: "No se pudo guardar la apariencia de Fluent Rust.", de: "Fluent Rust-Darstellung konnte nicht gespeichert werden.", fr: "Impossible d’enregistrer l’apparence de Fluent Rust.", tr: "Fluent Rust görünümü kaydedilemedi.", tw: "無法儲存 Fluent Rust 外觀。", ko: "Fluent Rust 모양을 저장하지 못했습니다.", uk: "Не вдалося зберегти вигляд Fluent Rust.").into());
+            note(t!("Не удалось сохранить оформление Fluent.", "Could not save Fluent appearance settings.", ar: "تعذر حفظ إعدادات مظهر Fluent.", ja: "Fluent の外観を保存できませんでした。", pt: "Não foi possível salvar a aparência do Fluent.", zh: "无法保存 Fluent 外观。", cs: "Nastavení vzhledu WinRustu se nepodařilo uložit.", es: "No se pudo guardar la apariencia de Fluent.", de: "Fluent-Darstellung konnte nicht gespeichert werden.", fr: "Impossible d’enregistrer l’apparence de Fluent.", tr: "Fluent görünümü kaydedilemedi.", tw: "無法儲存 Fluent 外觀。", ko: "Fluent 모양을 저장하지 못했습니다.", uk: "Не вдалося зберегти вигляд Fluent.").into());
         }
     }
 }

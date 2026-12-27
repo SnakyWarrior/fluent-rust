@@ -4,7 +4,7 @@
 // + / -: zoom    F11: full screen    F5: slide show    Esc leaves both
 // double click, F: fit <-> 100%    1: 100%    R / Shift+R: turn right / left    Ctrl+P: print    Del: to the Recycle Bin    Esc: close
 // Moving the mouse shows buttons for previous, rotate, print and next. A right click opens a menu; Ctrl+C copies the picture.
-// Files use Rust Explorer's natural filename key. Only the shown picture is decoded (no neighbour preloading).
+// Files use Fluent Explorer's natural filename key. Only the shown picture is decoded (no neighbour preloading).
 // Shown smaller than it is, the picture is scaled by WIC's high-quality filter, once per picture and size.
 // An animated GIF plays, over and over.
 mod album;
