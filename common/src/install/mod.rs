@@ -88,12 +88,13 @@ pub const fn releases_fit_arch(arch: &str) -> bool {
 }
 
 /// Whether automatic updates are enabled given CPU release support and the `AutoUpdate` registry DWORD.
+/// Off until switched on: this fork publishes no releases, and the ones of WinRust itself would replace its programs.
 /// Official releases are x64-only, so non-x64 builds keep automatic updates off and never enable the task.
 pub const fn autoupdate_enabled_for(releases_fit_cpu: bool, reg_value: Option<u32>) -> bool {
-    releases_fit_cpu && !matches!(reg_value, Some(0))
+    releases_fit_cpu && matches!(reg_value, Some(1))
 }
 
-/// Whether automatic updates are enabled (`HKLM\...\Uninstall\WinRust\AutoUpdate != 0`) and official releases match this CPU.
+/// Whether automatic updates are enabled (`HKLM\...\Uninstall\WinRust\AutoUpdate == 1`) and official releases match this CPU.
 pub fn autoupdate_enabled() -> bool {
     autoupdate_enabled_for(RELEASES_FIT_CPU, crate::reg::get_dword(ARP_KEY, "AutoUpdate"))
 }
@@ -386,8 +387,8 @@ mod tests {
         assert!(!releases_fit_arch("aarch64"));
         assert!(!releases_fit_arch("x86"));
 
-        // x64: enabled by default (missing or non-zero), disabled only when registry is 0.
-        assert!(autoupdate_enabled_for(true, None));
+        // x64: only when switched on.
+        assert!(!autoupdate_enabled_for(true, None));
         assert!(autoupdate_enabled_for(true, Some(1)));
         assert!(!autoupdate_enabled_for(true, Some(0)));
 
