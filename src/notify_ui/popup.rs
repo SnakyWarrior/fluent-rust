@@ -100,11 +100,11 @@ unsafe fn paint(hwnd: HWND) {
     let brd = CreateSolidBrush(BORDER);
     FrameRect(mem, &rc, brd);
     DeleteObject(brd);
-    let acc = CreateSolidBrush(ACCENT);
+    let acc = CreateSolidBrush(accent());
     FillRect(mem, &RECT { left: 0, top: 0, right: cw, bottom: spx(s, 3.0) }, acc);
     DeleteObject(acc);
 
-    n_round_fill(g, [16.0, 20.0, 26.0, 30.0], 5.0, s, ACCENT);
+    n_round_fill(g, [16.0, 20.0, 26.0, 30.0], 5.0, s, accent());
     let title = notify_title(&ver);
     n_text(mem, &title, [34.0, 14.0, NW - 16.0, 38.0], s, 14.0, 600, TEXT, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     n_text(mem, notify_body(&ver), [16.0, 42.0, NW - 16.0, 74.0], s, 11.8, 400, DIM, DT_LEFT | DT_WORDBREAK);
@@ -115,9 +115,9 @@ unsafe fn paint(hwnd: HWND) {
     n_text(mem, label_not_now(), nn, s, 12.0, 600, TEXT, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
 
     let un = btn_update_now();
-    let un_bg = if hover == Some(ID_UPDATE_NOW) { lerp(ACCENT, TEXT, 0.14) } else { ACCENT };
+    let un_bg = if hover == Some(ID_UPDATE_NOW) { lerp(accent(), TEXT, 0.14) } else { accent() };
     n_round_box(g, un, 6.0, s, un_bg, un_bg);
-    n_text(mem, label_update_now(&ver), un, s, 12.0, 600, rgb(18, 18, 18), DT_CENTER | DT_SINGLELINE | DT_VCENTER);
+    n_text(mem, label_update_now(&ver), un, s, 12.0, 600, on_accent(), DT_CENTER | DT_SINGLELINE | DT_VCENTER);
 
     GdipDeleteGraphics(g);
     BitBlt(dc, 0, 0, cw, ch, mem, 0, 0, SRCCOPY);
@@ -196,7 +196,7 @@ pub(super) fn show_custom_popup(version: &str) {
             }
         }
         let ex = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        let hwnd = CreateWindowExW(ex, cls.as_ptr(), wide("WinRust Update").as_ptr(), WS_POPUP | WS_VISIBLE, x, y, w, h, null_mut(), null_mut(), hi, null());
+        let hwnd = CreateWindowExW(ex, cls.as_ptr(), wide("Fluent Rust Update").as_ptr(), WS_POPUP | WS_VISIBLE, x, y, w, h, null_mut(), null_mut(), hi, null());
         let corner: i32 = 2; // DWMWCP_ROUND on Win11 (harmlessly ignored on Win10)
         DwmSetWindowAttribute(hwnd, 33, (&corner as *const i32).cast(), 4);
         SetTimer(hwnd, TIMER_DISMISS, 20_000, None);

@@ -256,17 +256,17 @@ pub fn check_latest_unelevated(installed_ver: &str) -> Result<Option<String>, St
     };
     let Some(cur) = parse_ver(installed_ver.trim()) else {
         return Err(t!(
-            "Версия установленного WinRust не найдена.",
-            "Installed WinRust version not found.", ar: "لم يتم العثور على إصدار WinRust المثبت.",
-            ja: "インストール済み WinRust のバージョンが見つかりません。",
-            pt: "Versão instalada do WinRust não encontrada.",
-            zh: "未找到已安装的 WinRust 版本。",
-            es: "No se encontró la versión instalada de WinRust.",
-            de: "Installierte WinRust-Version nicht gefunden.",
-            fr: "Version installée de WinRust introuvable.",
-            tr: "Kurulu WinRust sürümü bulunamadı.",
-            tw: "找不到已安裝的 WinRust 版本。",
-            ko: "설치된 WinRust 버전을 찾을 수 없습니다.", uk: "Версію встановленого WinRust не знайдено.", pl: "Nie znaleziono zainstalowanej wersji WinRust."
+            "Версия установленного Fluent Rust не найдена.",
+            "Installed Fluent Rust version not found.", ar: "لم يتم العثور على إصدار Fluent Rust المثبت.",
+            ja: "インストール済み Fluent Rust のバージョンが見つかりません。",
+            pt: "Versão instalada do Fluent Rust não encontrada.",
+            zh: "未找到已安装的 Fluent Rust 版本。",
+            es: "No se encontró la versión instalada de Fluent Rust.",
+            de: "Installierte Fluent Rust-Version nicht gefunden.",
+            fr: "Version installée de Fluent Rust introuvable.",
+            tr: "Kurulu Fluent Rust sürümü bulunamadı.",
+            tw: "找不到已安裝的 Fluent Rust 版本。",
+            ko: "설치된 Fluent Rust 버전을 찾을 수 없습니다.", uk: "Версію встановленого Fluent Rust не знайдено.", pl: "Nie znaleziono zainstalowanej wersji Fluent Rust."
         ).into());
     };
     let new_v = parse_ver(&latest).ok_or_else(|| format!("Invalid version: {latest}"))?;

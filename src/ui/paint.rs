@@ -44,7 +44,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         ui.shape([0.0, 0.0, w, WIN_H + 1.0], 0.0, argb(0, 160));
         let (d, cancel, okb) = dialog_boxes(w);
         ui.round(d, 4.0, PANEL, BORDER);
-        ui.shape([d[0], d[1], d[2], d[1] + 3.0], 0.0, argb(if danger { BAD } else { ACCENT }, 255));
+        ui.shape([d[0], d[1], d[2], d[1] + 3.0], 0.0, argb(if danger { BAD } else { accent() }, 255));
         // the red of a danger is close to the accent: a warning sign tells them apart
         let tl = if danger { d[0] + 54.0 } else { d[0] + 24.0 };
         if danger {
@@ -64,14 +64,14 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         } else {
         let (d, _, closeb) = settings_boxes(w);
         ui.round(d, 4.0, PANEL, BORDER);
-        ui.shape([d[0], d[1], d[2], d[1] + 3.0], 0.0, argb(ACCENT, 255));
+        ui.shape([d[0], d[1], d[2], d[1] + 3.0], 0.0, argb(accent(), 255));
         ui.text(&tf!("Настройки: {}", "{} settings", ar: "إعدادات {}", ja: "{} の設定", pt: "Configurações de {}", zh: "{} 设置", es: "Configuración de {}", de: "{}-Einstellungen", fr: "Paramètres de {}", tr: "{} ayarları", tw: "{} 設定", uk: "Налаштування: {}", pl: "{} – ustawienia", PLUGINS[i].title.get()), [d[0] + 24.0, d[1] + 22.0, d[2] - 24.0, d[1] + 50.0], 16.0, 600, TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
         let group = [d[0] + 24.0, d[1] + 72.0, d[2] - 24.0, d[1] + 72.0 + 64.0];
         let inner = rgb(56, 56, 56);
         ui.round(group, 3.0, inner, inner);
         let (sw, t) = (switch_box(w), group[1]);
         let (label, sub, on) = if PLUGINS[i].name == "rust-search" {
-            (t!("Оставить поиск Windows включённым", "Keep Windows Search on", ar: "إبقاء Windows Search مفعّلًا", ja: "Windows 検索を有効のままにする", pt: "Manter a pesquisa do Windows ativa", zh: "保持 Windows 搜索启用", es: "Mantener activa la búsqueda de Windows", de: "Windows-Suche eingeschaltet lassen", fr: "Garder la recherche Windows active", tr: "Windows aramasını açık tut", tw: "保持 Windows 搜尋啟用", ko: "Windows 검색을 켜 둔 채로 사용", uk: "Залишити пошук Windows увімкненим", pl: "Pozostaw Wyszukiwanie Windows włączone"), t!("Работает рядом с поиском WinRust, а не заменяется им", "It works next to WinRust's search instead of being replaced", ar: "يعمل بجانب بحث WinRust بدلًا من استبداله", ja: "置き換えずに、WinRust の検索と並べて使えます", pt: "Funciona ao lado da pesquisa da WinRust em vez de ser substituída", zh: "与 WinRust 搜索并存，而不是被取代", es: "Funciona junto a la búsqueda de WinRust en vez de ser reemplazada", de: "Sie läuft neben der WinRust-Suche, statt ersetzt zu werden", fr: "Elle fonctionne à côté de celle de WinRust au lieu d’être remplacée", tr: "WinRust aramasının yerine geçmesi yerine onunla birlikte çalışır", tw: "與 WinRust 搜尋並存，而不是被取代", ko: "WinRust 검색으로 바뀌지 않고 함께 작동합니다", uk: "Працює поруч із пошуком WinRust, а не замінюється ним", pl: "Działa obok wyszukiwarki WinRust, zamiast być zastąpione"), keep_windows_search())
+            (t!("Оставить поиск Windows включённым", "Keep Windows Search on", ar: "إبقاء Windows Search مفعّلًا", ja: "Windows 検索を有効のままにする", pt: "Manter a pesquisa do Windows ativa", zh: "保持 Windows 搜索启用", es: "Mantener activa la búsqueda de Windows", de: "Windows-Suche eingeschaltet lassen", fr: "Garder la recherche Windows active", tr: "Windows aramasını açık tut", tw: "保持 Windows 搜尋啟用", ko: "Windows 검색을 켜 둔 채로 사용", uk: "Залишити пошук Windows увімкненим", pl: "Pozostaw Wyszukiwanie Windows włączone"), t!("Работает рядом с поиском Fluent Rust, а не заменяется им", "It works next to Fluent Rust's search instead of being replaced", ar: "يعمل بجانب بحث Fluent Rust بدلًا من استبداله", ja: "置き換えずに、Fluent Rust の検索と並べて使えます", pt: "Funciona ao lado da pesquisa da Fluent Rust em vez de ser substituída", zh: "与 Fluent Rust 搜索并存，而不是被取代", es: "Funciona junto a la búsqueda de Fluent Rust en vez de ser reemplazada", de: "Sie läuft neben der Fluent Rust-Suche, statt ersetzt zu werden", fr: "Elle fonctionne à côté de celle de Fluent Rust au lieu d’être remplacée", tr: "Fluent Rust aramasının yerine geçmesi yerine onunla birlikte çalışır", tw: "與 Fluent Rust 搜尋並存，而不是被取代", ko: "Fluent Rust 검색으로 바뀌지 않고 함께 작동합니다", uk: "Працює поруч із пошуком Fluent Rust, а не замінюється ним", pl: "Działa obok wyszukiwarki Fluent Rust, zamiast być zastąpione"), keep_windows_search())
         } else {
             (t!("Скрыть значок OneDrive", "Hide the OneDrive icon", ar: "إخفاء أيقونة OneDrive", ja: "OneDrive アイコンを隠す", pt: "Ocultar o ícone do OneDrive", zh: "隐藏 OneDrive 图标", es: "Ocultar el ícono de OneDrive", de: "OneDrive-Symbol ausblenden", fr: "Masquer l’icône OneDrive", tr: "OneDrive simgesini gizle", tw: "隱藏 OneDrive 圖示", uk: "Приховати значок OneDrive", pl: "Ukryj ikonę OneDrive"), t!("Синхронизация продолжает работать", "Sync keeps working", ar: "تستمر المزامنة في العمل", ja: "同期は引き続き動作します", pt: "A sincronização continua funcionando", zh: "同步功能仍可正常使用", es: "La sincronización sigue funcionando", de: "Die Synchronisierung läuft weiter", fr: "La synchronisation continue de fonctionner", tr: "Eşitleme çalışmaya devam eder", tw: "同步處理功能仍可正常運作", uk: "Синхронізація продовжує працювати", pl: "Synchronizacja nadal działa"), od_hidden())
         };
@@ -112,7 +112,7 @@ pub(crate) unsafe fn footer(ui: &Ui, s: &State, hover: Option<usize>) {
             }
         }
         0 => ui.text(t!("Попробовать 15 минут без установки", "Try for 15 minutes without installing", ar: "التجربة لمدة 15 دقيقة دون تثبيت", ja: "インストールせずに 15 分間試す", pt: "Testar por 15 minutos sem instalar", zh: "免安装试用 15 分钟", es: "Probar 15 minutos sin instalar", de: "15 Minuten ohne Installation testen", fr: "Essayer pendant 15 minutes sans installer", tr: "Yüklemeden 15 dakika dene", tw: "免安裝試用 15 分鐘", ko: "설치 없이 15분 동안 사용해 보기", uk: "Спробувати 15 хвилин без встановлення", pl: "Wypróbuj przez 15 minut bez instalacji"), wide_link_box(), 13.0, 600, link(ID_TRY), left),
-        3 if show_default_link() => ui.text(t!("Сделать Блокнот WinRust программой по умолчанию…", "Make WinRust Notepad the default app…", ar: "جعل WinRust Notepad التطبيق الافتراضي…", ja: "WinRust メモ帳を既定のアプリにする…", pt: "Definir o Bloco de Notas WinRust como padrão…", zh: "将 WinRust 记事本设为默认应用…", es: "Hacer de WinRust Bloc de notas la app predeterminada…", de: "WinRust Editor als Standard-App festlegen…", fr: "Faire de WinRust Bloc-notes l’app par défaut…", tr: "WinRust Not Defteri'ni varsayılan uygulama yap…", tw: "將 WinRust 記事本設為預設應用程式…", uk: "Зробити Блокнот WinRust програмою за замовчуванням…", pl: "Ustaw Notatnik WinRust jako aplikację domyślną…"), wide_link_box(), 13.0, 600, link(ID_DEFAULT_APPS), left),
+        3 if show_default_link() => ui.text(t!("Сделать Блокнот Fluent Rust программой по умолчанию…", "Make Fluent Rust Notepad the default app…", ar: "جعل Fluent Rust Notepad التطبيق الافتراضي…", ja: "Fluent Rust メモ帳を既定のアプリにする…", pt: "Definir o Bloco de Notas Fluent Rust como padrão…", zh: "将 Fluent Rust 记事本设为默认应用…", es: "Hacer de Fluent Rust Bloc de notas la app predeterminada…", de: "Fluent Rust Editor als Standard-App festlegen…", fr: "Faire de Fluent Rust Bloc-notes l’app par défaut…", tr: "Fluent Rust Not Defteri'ni varsayılan uygulama yap…", tw: "將 Fluent Rust 記事本設為預設應用程式…", uk: "Зробити Блокнот Fluent Rust програмою за замовчуванням…", pl: "Ustaw Notatnik Fluent Rust jako aplikację domyślną…"), wide_link_box(), 13.0, 600, link(ID_DEFAULT_APPS), left),
         _ => {}
     }
 
@@ -123,7 +123,7 @@ pub(crate) unsafe fn footer(ui: &Ui, s: &State, hover: Option<usize>) {
             _ => ((-0.3 + 1.3 * clock(1400)).max(0.0), (1.3 * clock(1400)).min(1.0)),
         };
         ui.shape([0.0, DESK_H, WIN_W, DESK_H + 5.0], 0.0, argb(rgb(52, 66, 82), 255));
-        ui.shape([WIN_W * a, DESK_H, WIN_W * b, DESK_H + 5.0], 0.0, argb(ACCENT, 255));
+        ui.shape([WIN_W * a, DESK_H, WIN_W * b, DESK_H + 5.0], 0.0, argb(accent(), 255));
         return;
     }
     let lb = lang_box();

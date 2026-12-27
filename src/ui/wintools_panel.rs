@@ -152,9 +152,9 @@ pub(crate) unsafe fn paint_wt_pill(ui: &Ui, on: bool, hot: bool) {
         tf!("{count} из 8 приложений ▾", "{count} of 8 apps ▾", ja: "{count} / 8 アプリ ▾", pt: "{count} de 8 apps ▾", zh: "已选 {count} / 8 项 ▾", cs: "{count} z 8 aplikací ▾", es: "{count} de 8 apps ▾", de: "{count} von 8 Apps ▾", fr: "{count} sur 8 apps ▾", tr: "{count} / 8 uygulama ▾", tw: "已選 {count} / 8 項 ▾", ko: "{count} / 8개 앱 ▾", uk: "{count} із 8 програм ▾", pl: "{count} z 8 aplikacji ▾")
     };
     let (fill, line, fg) = match (on, hot) {
-        (true, true) => (rgb(66, 74, 82), ACCENT, ON_ACCENT),
+        (true, true) => (rgb(66, 74, 82), accent(), on_accent()),
         (true, false) => (rgb(44, 49, 54), rgb(76, 84, 92), SOFT),
-        (false, true) => (rgb(206, 214, 222), ACCENT, INK),
+        (false, true) => (rgb(206, 214, 222), accent(), INK),
         (false, false) => (rgb(218, 223, 228), rgb(186, 193, 200), INK),
     };
     ui.round(b, 4.0, fill, line);
@@ -167,7 +167,7 @@ pub(crate) unsafe fn paint_wt_panel(ui: &Ui, w: f32, i: usize, hover: Option<usi
     let count = sel.count();
     let (d, _, closeb) = wt_panel_boxes(w);
     ui.round(d, 4.0, PANEL, BORDER);
-    ui.shape([d[0], d[1], d[2], d[1] + 3.0], 0.0, argb(ACCENT, 255));
+    ui.shape([d[0], d[1], d[2], d[1] + 3.0], 0.0, argb(accent(), 255));
     ui.text(PLUGINS[i].title.get(), [d[0] + 24.0, d[1] + 20.0, d[2] - 24.0, d[1] + 48.0], 16.0, 600, TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     let sub = tf!(
         "Выбрано: {count} из 8. Неотмеченные приложения не устанавливаются (или удаляются).",
@@ -207,14 +207,14 @@ pub(crate) unsafe fn paint_wt_panel(ui: &Ui, w: f32, i: usize, hover: Option<usi
         let checked = sel.has(tool);
         let is_hot = hot(ID_WT_TOOL + idx);
         let fill = if is_hot { rgb(62, 62, 66) } else { rgb(52, 52, 54) };
-        let line = if checked { lerp(ACCENT, fill, 0.45) } else if is_hot { rgb(96, 96, 102) } else { rgb(66, 66, 70) };
+        let line = if checked { lerp(accent(), fill, 0.45) } else if is_hot { rgb(96, 96, 102) } else { rgb(66, 66, 70) };
         ui.round(cell, 4.0, fill, line);
 
         let cy = (cell[1] + cell[3]) / 2.0;
         let cb = [cell[0] + 14.0, cy - 9.0, cell[0] + 32.0, cy + 9.0];
         if checked {
-            ui.round(cb, 3.0, ACCENT, ACCENT);
-            ui.text_in("\u{E73E}", cb, 11.0, 600, ON_ACCENT, DT_CENTER | DT_VCENTER | DT_SINGLELINE, winrust_common::style::icon_face());
+            ui.round(cb, 3.0, accent(), accent());
+            ui.text_in("\u{E73E}", cb, 11.0, 600, on_accent(), DT_CENTER | DT_VCENTER | DT_SINGLELINE, winrust_common::style::icon_face());
         } else {
             ui.round(cb, 3.0, rgb(34, 34, 36), rgb(108, 108, 114));
         }

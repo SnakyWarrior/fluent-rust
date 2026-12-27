@@ -44,7 +44,7 @@ pub fn set_text(h: HWND, s: &str) {
 }
 
 pub fn msg_box(owner: HWND, s: &str, flags: u32) -> i32 {
-    unsafe { MessageBoxW(owner, w(s).as_ptr(), w("WinRust").as_ptr(), flags) }
+    unsafe { MessageBoxW(owner, w(s).as_ptr(), w("Fluent Rust").as_ptr(), flags) }
 }
 
 pub fn info(owner: HWND, s: &str) {
@@ -117,11 +117,11 @@ fn store(h: HWND) -> Option<windows::Win32::UI::Shell::PropertiesSystem::IProper
 fn set_identity(h: HWND) {
     let id = ICON.load(std::sync::atomic::Ordering::Relaxed);
     let Some(&(tool, ru, en)) = TOOLS.get(id.wrapping_sub(1)) else { return };
-    let name = winrust_common::tables::extra(en, winrust_common::t!(ru, en));
+    let name = winrust_common::tables::brand(winrust_common::tables::extra(en, winrust_common::t!(ru, en)));
     if let Some(s) = store(h) {
         unsafe {
             set_prop(&s, 5, &format!("WinRust.{tool}"));
-            set_prop(&s, 4, name);
+            set_prop(&s, 4, &name);
             let _ = s.Commit();
         }
     }

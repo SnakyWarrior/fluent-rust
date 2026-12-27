@@ -16,7 +16,7 @@ pub(super) const SWATCHES: usize = 7;
 const TOOLS_STYLES: [st::OwnStyle; 2] = [st::OwnStyle::Bar, st::OwnStyle::Windows];
 
 fn write_denied_note() {
-    note(t!("Этот параметр пока закрыт для записи: обновите и перезапустите панель задач WinRust.", "This setting cannot be written yet: update and restart the WinRust taskbar.", ar: "لا يمكن كتابة هذا الإعداد بعد: حدّث شريط مهام WinRust وأعد تشغيله.", ja: "この設定はまだ書き込めません。WinRust タスクバーを更新して再起動してください。", pt: "Ainda não é possível gravar: atualize e reinicie a barra WinRust.", zh: "暂时无法写入：请更新并重启 WinRust 任务栏。", es: "Aún no se puede guardar: actualiza y reinicia la barra de WinRust.", de: "Noch nicht beschreibbar: WinRust-Taskleiste aktualisieren und neu starten.", fr: "Écriture impossible : mettez à jour et relancez la barre WinRust.", tr: "Henüz yazılamıyor: WinRust çubuğunu güncelleyip yeniden başlatın.", tw: "暫時無法寫入：請更新並重新啟動 WinRust 工作列。", ko: "아직 쓸 수 없습니다. WinRust 작업 표시줄을 업데이트하고 다시 시작하세요.", uk: "Цей параметр поки закритий для запису: оновіть і перезапустіть панель завдань WinRust.", pl: "Tego ustawienia nie można jeszcze zapisać: zaktualizuj i uruchom ponownie pasek zadań WinRust.").to_string());
+    note(t!("Этот параметр пока закрыт для записи: обновите и перезапустите панель задач Fluent Rust.", "This setting cannot be written yet: update and restart the Fluent Rust taskbar.", ar: "لا يمكن كتابة هذا الإعداد بعد: حدّث شريط مهام Fluent Rust وأعد تشغيله.", ja: "この設定はまだ書き込めません。Fluent Rust タスクバーを更新して再起動してください。", pt: "Ainda não é possível gravar: atualize e reinicie a barra Fluent Rust.", zh: "暂时无法写入：请更新并重启 Fluent Rust 任务栏。", es: "Aún no se puede guardar: actualiza y reinicia la barra de Fluent Rust.", de: "Noch nicht beschreibbar: Fluent Rust-Taskleiste aktualisieren und neu starten.", fr: "Écriture impossible : mettez à jour et relancez la barre Fluent Rust.", tr: "Henüz yazılamıyor: Fluent Rust çubuğunu güncelleyip yeniden başlatın.", tw: "暫時無法寫入：請更新並重新啟動 Fluent Rust 工作列。", ko: "아직 쓸 수 없습니다. Fluent Rust 작업 표시줄을 업데이트하고 다시 시작하세요.", uk: "Цей параметр поки закритий для запису: оновіть і перезапустіть панель завдань Fluent Rust.", pl: "Tego ustawienia nie można jeszcze zapisać: zaktualizuj i uruchom ponownie pasek zadań Fluent Rust.").to_string());
 }
 
 fn aurora_switch() -> Option<bool> {
@@ -43,7 +43,7 @@ pub(super) fn personal_rows() -> Vec<Row> {
         ),
         Row::Hint(
             Box::new(Row::Switch(
-                t!("Терминал в стиле WinRust", "WinRust look in Terminal", ar: "مظهر WinRust في الطرفية", ja: "ターミナルを WinRust 風に", pt: "Visual WinRust no Terminal", zh: "终端使用 WinRust 外观", cs: "Vzhled WinRust v Terminálu", es: "Estilo WinRust en Terminal", de: "WinRust-Look im Terminal", fr: "Style WinRust dans le Terminal", tr: "Terminalde WinRust görünümü", tw: "終端機使用 WinRust 外觀", ko: "터미널에 WinRust 모양 적용", uk: "Термінал у стилі WinRust", pl: "Wygląd WinRust w Terminalu").into(),
+                t!("Терминал в стиле Fluent Rust", "Fluent Rust look in Terminal", ar: "مظهر Fluent Rust في الطرفية", ja: "ターミナルを Fluent Rust 風に", pt: "Visual Fluent Rust no Terminal", zh: "终端使用 Fluent Rust 外观", cs: "Vzhled Fluent Rust v Terminálu", es: "Estilo Fluent Rust en Terminal", de: "Fluent Rust-Look im Terminal", fr: "Style Fluent Rust dans le Terminal", tr: "Terminalde Fluent Rust görünümü", tw: "終端機使用 Fluent Rust 外觀", ko: "터미널에 Fluent Rust 모양 적용", uk: "Термінал у стилі Fluent Rust", pl: "Wygląd Fluent Rust w Terminalu").into(),
                 terminal_switch,
                 Op::Terminal,
             )),
@@ -115,7 +115,7 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("C: грани", "C: bevel", ar: "C: مشطوف", ja: "C: 面取り", pt: "C: chanfro", zh: "C：斜角", es: "C: bisel", de: "C: Fase", fr: "C : biseau", tr: "C: pah", tw: "C：斜角", ko: "C: 베벨", uk: "C: грані", pl: "C: fazowanie").into(),
         ], Some(winrust_common::icons::variant() as usize)),
         10 => (vec![
-            t!("WinRust", "WinRust", ar: "WinRust", ja: "WinRust", pt: "WinRust", zh: "WinRust", es: "WinRust", de: "WinRust", fr: "WinRust", tr: "WinRust", tw: "WinRust", ko: "WinRust", uk: "WinRust", pl: "WinRust").into(),
+            t!("Fluent Rust", "Fluent Rust", ar: "Fluent Rust", ja: "Fluent Rust", pt: "Fluent Rust", zh: "Fluent Rust", es: "Fluent Rust", de: "Fluent Rust", fr: "Fluent Rust", tr: "Fluent Rust", tw: "Fluent Rust", ko: "Fluent Rust", uk: "Fluent Rust", pl: "Fluent Rust").into(),
             t!("Синяя папка", "Blue folder", ar: "مجلد أزرق", ja: "青いフォルダー", pt: "Pasta azul", zh: "蓝色文件夹", es: "Carpeta azul", de: "Blauer Ordner", fr: "Dossier bleu", tr: "Mavi klasör", tw: "藍色資料夾", ko: "파란 폴더", uk: "Синя тека", pl: "Niebieski folder").into(),
             t!("Как в Windows", "Like Windows", ar: "مثل Windows", ja: "Windows と同じ", pt: "Como no Windows", zh: "与 Windows 相同", es: "Como en Windows", de: "Wie Windows", fr: "Comme Windows", tr: "Windows gibi", tw: "與 Windows 相同", ko: "Windows처럼", uk: "Як у Windows", pl: "Jak w Windows").into(),
         ], Some(winrust_common::icons::explorer_look() as usize)),

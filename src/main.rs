@@ -51,7 +51,10 @@ const PANEL: u32 = rgb(40, 40, 40);
 const BORDER: u32 = rgb(62, 62, 62);
 const TEXT: u32 = rgb(240, 240, 240);
 const DIM: u32 = rgb(160, 160, 160);
-const ACCENT: u32 = rgb(118, 185, 0);
+/// Windows' own accent colour.
+fn accent() -> u32 { winrust_common::style::windows_accent(false).unwrap_or(rgb(76, 194, 255)) }
+/// Text and ticks on it.
+fn on_accent() -> u32 { winrust_common::style::winui::on_color(accent()) }
 const GOOD: u32 = winrust_common::style::GOOD;
 const BAD: u32 = winrust_common::style::BAD;
 const WM_DONE: u32 = WM_APP + 1;

@@ -91,8 +91,8 @@ unsafe fn draw_txt(dc: HDC, s: &str, b: Box4, size: f32, wt: i32, color: u32, fl
 
 unsafe fn draw_check(g: *mut GpGraphics, dc: HDC, b: Box4, checked: bool) {
     if checked {
-        round_box(g, b, 3.0, ACCENT, ACCENT);
-        draw_txt(dc, "\u{2713}", b, 11.0, 700, rgb(18, 18, 18), DT_CENTER | DT_SINGLELINE | DT_VCENTER);
+        round_box(g, b, 3.0, accent(), accent());
+        draw_txt(dc, "\u{2713}", b, 11.0, 700, on_accent(), DT_CENTER | DT_SINGLELINE | DT_VCENTER);
     } else {
         round_box(g, b, 3.0, rgb(32, 32, 32), rgb(110, 110, 110));
     }
@@ -136,7 +136,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     let hbr = CreateSolidBrush(rgb(24, 24, 24));
     FillRect(mem, &head, hbr);
     DeleteObject(hbr);
-    let abr = CreateSolidBrush(ACCENT);
+    let abr = CreateSolidBrush(accent());
     FillRect(mem, &RECT { left: 0, top: px(63.0), right: cw, bottom: px(65.0) }, abr);
     DeleteObject(abr);
 
@@ -151,7 +151,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     } else if restart_mode {
         (WARN_AMBER, WARN_AMBER)
     } else if latest.is_some() {
-        (ACCENT, GOOD)
+        (accent(), GOOD)
     } else {
         (BORDER, TEXT)
     };
@@ -166,7 +166,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     draw_txt(mem, t!("Автопроверка обновлений", "Automatic background checks", ar: "عمليات تحقق تلقائية في الخلفية", ja: "バックグラウンド自動確認", pt: "Verificação automática", zh: "后台自动检查", es: "Comprobación automática en segundo plano", de: "Automatische Hintergrundprüfung", fr: "Vérifications automatiques en arrière-plan", tr: "Arka planda otomatik denetim", tw: "背景自動檢查", ko: "백그라운드 자동 확인", uk: "Автоматична перевірка оновлень", pl: "Automatyczne sprawdzanie w tle"), [36.0, ab[1] + 4.0, UW_W - 92.0, ab[1] + 24.0], 13.0, 600, TEXT, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
     draw_txt(mem, t!("При запуске и каждый час, когда есть интернет (без значка в трее)", "At boot and hourly when online (no tray icon)", ar: "عند الإقلاع وكل ساعة عند الاتصال (دون أيقونة في علبة النظام)", ja: "起動時とオンライン時に 1 時間ごと (トレイなし)", pt: "Ao iniciar e a cada hora quando online (sem ícone na bandeja)", zh: "启动时及联网后每小时检查（无托盘图标）", es: "Al iniciar y cada hora con conexión (sin icono en la bandeja)", de: "Beim Start und stündlich bei Verbindung (kein Tray-Symbol)", fr: "Au démarrage et toutes les heures en ligne (sans icône)", tr: "Açılışta ve çevrimiçiyken saatlik (tepsi simgesi yok)", tw: "開機時及連線後每小時檢查（無系統匣圖示）", ko: "부팅 시 및 온라인 상태일 때 매시간 (트레이 아이콘 없음)", uk: "Під час запуску та щогодини, коли є інтернет (без значка в треї)", pl: "Przy starcie i co godzinę online (bez ikony w zasobniku)"), [36.0, ab[1] + 22.0, UW_W - 92.0, ab[1] + 41.0], 11.5, 400, DIM, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     let tr = [UW_W - 76.0, ab[1] + 13.0, UW_W - 36.0, ab[1] + 31.0];
-    round_box(g, tr, 9.0, if auto_on { ACCENT } else { rgb(70, 70, 70) }, if auto_on { ACCENT } else { BORDER });
+    round_box(g, tr, 9.0, if auto_on { accent() } else { rgb(70, 70, 70) }, if auto_on { accent() } else { BORDER });
     let kx = if auto_on { tr[2] - 11.0 } else { tr[0] + 11.0 };
     round_fill(g, [kx - 6.0, tr[1] + 3.0, kx + 6.0, tr[1] + 15.0], 6.0, TEXT);
 
@@ -177,14 +177,14 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     draw_txt(mem, t!("Только уведомлять (спрашивать перед установкой)", "Notify only (ask before installing)", ar: "الإعلام فقط (السؤال قبل التثبيت)", ja: "通知のみ (インストール前に確認)", pt: "Apenas notificar (perguntar antes de instalar)", zh: "仅通知（安装前询问）", es: "Solo notificar (preguntar antes de instalar)", de: "Nur benachrichtigen (vor Installation fragen)", fr: "Notifier seulement (demander avant d’installer)", tr: "Yalnızca bildir (yüklemeden önce sor)", tw: "僅通知（安裝前詢問）", ko: "알림만 표시 (설치 전 확인)", uk: "Лише сповіщати (питати перед встановленням)", pl: "Tylko powiadamiaj (pytaj przed instalacją)"), [36.0, nb[1] + 4.0, UW_W - 92.0, nb[1] + 24.0], 13.0, 600, TEXT, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     draw_txt(mem, t!("Показывать уведомление вместо тихой автоустановки", "Show an update notification instead of installing silently", ar: "إظهار إشعار بالتحديث بدلًا من التثبيت الصامت", ja: "自動インストールせず通知を表示します", pt: "Mostrar notificação em vez de instalar silenciosamente", zh: "显示更新通知而不是静默自动安装", es: "Mostrar una notificación en lugar de instalar en silencio", de: "Benachrichtigung anzeigen statt still zu installieren", fr: "Afficher une notification au lieu d’installer silencieusement", tr: "Sessizce yüklemek yerine güncelleme bildirimi göster", tw: "顯示更新通知而非靜默自動安裝", ko: "자동 설치 대신 업데이트 알림 표시", uk: "Показувати сповіщення замість тихого автовстановлення", pl: "Pokazuj powiadomienie o aktualizacji zamiast instalować po cichu"), [36.0, nb[1] + 22.0, UW_W - 92.0, nb[1] + 41.0], 11.5, 400, DIM, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     let ntr = [UW_W - 76.0, nb[1] + 13.0, UW_W - 36.0, nb[1] + 31.0];
-    round_box(g, ntr, 9.0, if notify_on { ACCENT } else { rgb(70, 70, 70) }, if notify_on { ACCENT } else { BORDER });
+    round_box(g, ntr, 9.0, if notify_on { accent() } else { rgb(70, 70, 70) }, if notify_on { accent() } else { BORDER });
     let nkx = if notify_on { ntr[2] - 11.0 } else { ntr[0] + 11.0 };
     round_fill(g, [nkx - 6.0, ntr[1] + 3.0, nkx + 6.0, ntr[1] + 15.0], 6.0, TEXT);
 
     // Single clean progress bar matching WinRust Setup (label left, lime percentage right, 1 bar below)
     if prog_active {
         draw_txt(mem, &prog_label, [24.0, 226.0, UW_W - 84.0, 246.0], 12.0, 400, TEXT, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
-        draw_txt(mem, &format!("{prog_pct}%"), [UW_W - 80.0, 226.0, UW_W - 24.0, 246.0], 12.0, 600, ACCENT, DT_RIGHT | DT_SINGLELINE | DT_VCENTER);
+        draw_txt(mem, &format!("{prog_pct}%"), [UW_W - 80.0, 226.0, UW_W - 24.0, 246.0], 12.0, 600, accent(), DT_RIGHT | DT_SINGLELINE | DT_VCENTER);
         let bar_l = 24.0;
         let bar_r = UW_W - 24.0;
         let bar_t = 250.0;
@@ -192,7 +192,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
         round_fill(g, [bar_l, bar_t, bar_r, bar_b], 3.0, rgb(56, 56, 56));
         if prog_pct > 0 {
             let fill_r = (bar_l + (bar_r - bar_l) * (prog_pct.min(100) as f32 / 100.0)).max(bar_l + 6.0);
-            round_fill(g, [bar_l, bar_t, fill_r.min(bar_r), bar_b], 3.0, ACCENT);
+            round_fill(g, [bar_l, bar_t, fill_r.min(bar_r), bar_b], 3.0, accent());
         }
     } else {
         let sec_title = if restart_mode {
@@ -207,7 +207,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     let lb = list_box(prog_active);
     round_box(g, lb, 6.0, PANEL, BORDER);
     if components.is_empty() {
-        draw_txt(mem, t!("Компоненты WinRust не найдены", "No WinRust components installed", ar: "لا توجد مكونات WinRust مثبّتة", ja: "WinRust コンポーネントが見つかりません", pt: "Nenhum componente instalado", zh: "未找到已安装的 WinRust 组件", es: "No hay componentes de WinRust instalados", de: "Keine WinRust-Komponenten installiert", fr: "Aucun composant WinRust installé", tr: "Kurulu WinRust bileşeni yok", tw: "找不到已安裝的 WinRust 元件", ko: "설치된 WinRust 구성 요소가 없습니다", uk: "Компоненти WinRust не знайдено", pl: "Brak zainstalowanych składników WinRust"), [36.0, lb[1] + 10.0, UW_W - 36.0, lb[1] + 38.0], 13.0, 400, DIM, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
+        draw_txt(mem, t!("Компоненты Fluent Rust не найдены", "No Fluent Rust components installed", ar: "لا توجد مكونات Fluent Rust مثبّتة", ja: "Fluent Rust コンポーネントが見つかりません", pt: "Nenhum componente instalado", zh: "未找到已安装的 Fluent Rust 组件", es: "No hay componentes de Fluent Rust instalados", de: "Keine Fluent Rust-Komponenten installiert", fr: "Aucun composant Fluent Rust installé", tr: "Kurulu Fluent Rust bileşeni yok", tw: "找不到已安裝的 Fluent Rust 元件", ko: "설치된 Fluent Rust 구성 요소가 없습니다", uk: "Компоненти Fluent Rust не знайдено", pl: "Brak zainstalowanych składników Fluent Rust"), [36.0, lb[1] + 10.0, UW_W - 36.0, lb[1] + 38.0], 13.0, 400, DIM, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
     } else {
         let rh = row_h();
         let max_rows = max_visible_rows(prog_active);
@@ -228,7 +228,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
                 draw_check(g, mem, [36.0, y0 + 4.5, 50.0, y0 + 18.5], restart_checked.contains(id));
                 58.0
             } else if rs == Some(RowBadge::Updating) {
-                draw_txt(mem, "\u{25B8}", [35.0, y0, 50.0, y0 + rh], 12.5, 600, ACCENT, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
+                draw_txt(mem, "\u{25B8}", [35.0, y0, 50.0, y0 + rh], 12.5, 600, accent(), DT_LEFT | DT_SINGLELINE | DT_VCENTER);
                 54.0
             } else {
                 38.0
@@ -264,12 +264,12 @@ pub(super) unsafe fn paint(hwnd: HWND) {
 
         let can_all = !busy;
         let ab_rect = btn_restart_all();
-        let all_bg = if !can_all { rgb(48, 48, 48) } else if hover == Some(ID_RESTART_ALL) { lerp(ACCENT, TEXT, 0.14) } else { ACCENT };
+        let all_bg = if !can_all { rgb(48, 48, 48) } else if hover == Some(ID_RESTART_ALL) { lerp(accent(), TEXT, 0.14) } else { accent() };
         round_box(g, ab_rect, 6.0, all_bg, if can_all { all_bg } else { BORDER });
         draw_txt(mem, t!("Перезапустить все", "Restart all", ar: "إعادة تشغيل الكل", ja: "すべて再起動", pt: "Reiniciar tudo", zh: "全部重启", es: "Reiniciar todo", de: "Alle neu starten", fr: "Tout redémarrer", tr: "Tümünü başlat", tw: "全部重新啟動", ko: "모두 다시 시작", uk: "Перезапустити всі", pl: "Uruchom ponownie wszystkie"), ab_rect, 12.0, 600, if can_all { rgb(20, 20, 20) } else { DIM }, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
     } else {
         let can_upd = !busy && latest.is_some();
-        let upd_bg = if !can_upd { rgb(48, 48, 48) } else if hover == Some(ID_UPDATE) { lerp(ACCENT, TEXT, 0.14) } else { ACCENT };
+        let upd_bg = if !can_upd { rgb(48, 48, 48) } else if hover == Some(ID_UPDATE) { lerp(accent(), TEXT, 0.14) } else { accent() };
         round_box(g, btn_update(), 6.0, upd_bg, if can_upd { upd_bg } else { BORDER });
         draw_txt(mem, t!("Обновить", "Update now", ar: "التحديث الآن", ja: "今すぐ更新", pt: "Atualizar", zh: "立即更新", es: "Actualizar", de: "Aktualisieren", fr: "Mettre à jour", tr: "Şimdi güncelle", tw: "立即更新", ko: "지금 업데이트", uk: "Оновити", pl: "Zaktualizuj teraz"), btn_update(), 13.0, 600, if can_upd { rgb(20, 20, 20) } else { DIM }, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
     }

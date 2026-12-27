@@ -134,8 +134,8 @@ pub(super) unsafe fn paint(ui: &Ui, hover: Option<usize>) {
         }
         if PLUGINS[i].settings && s.page == 0 && !s.upd {
             let fg = match (s.look(i).on, hover == Some(ID_GEAR + i)) {
-                (true, false) => ON_ACCENT,
-                (false, true) => ACCENT,
+                (true, false) => on_accent(),
+                (false, true) => accent(),
                 _ => INK,
             };
             ui.text_in("\u{E713}", gear_box(PLUGINS[i].name), 12.0, 400, fg, DT_CENTER | DT_VCENTER | DT_SINGLELINE, winrust_common::style::icon_face());
@@ -173,7 +173,7 @@ pub(crate) unsafe fn window(ui: &Ui, i: usize, l: &Look, hot: bool) {
     } else if hot {
         ui.shape(grow(2.0), 8.0, argb(rgb(255, 255, 255), 200));
     }
-    let (body, cap, fg) = if l.on { (rgb(28, 31, 34), ACCENT, ON_ACCENT) } else { (rgb(233, 236, 239), rgb(211, 216, 221), INK) };
+    let (body, cap, fg) = if l.on { (rgb(28, 31, 34), accent(), on_accent()) } else { (rgb(233, 236, 239), rgb(211, 216, 221), INK) };
     // the caption: one line, or two when the name is long
     let name = p.title.get();
     let cap_r = b[2] - if p.settings { 49.0 } else { 25.0 };
@@ -231,7 +231,7 @@ pub(crate) unsafe fn taskbar(ui: &Ui, i: usize, s: &State, hover: Option<usize>)
         ui.shape(b, 0.0, argb(rgb(22, 62, 98), 170));
     }
     if s.page == 0 && !s.upd {
-        ui.text_in("\u{E713}", gear, 15.0, 400, if hover == Some(ID_GEAR + i) { ACCENT } else { fg }, DT_CENTER | DT_VCENTER | DT_SINGLELINE, icons);
+        ui.text_in("\u{E713}", gear, 15.0, 400, if hover == Some(ID_GEAR + i) { accent() } else { fg }, DT_CENTER | DT_VCENTER | DT_SINGLELINE, icons);
     }
 }
 
@@ -245,7 +245,7 @@ pub(crate) unsafe fn headline(ui: &Ui, s: &State, over: Option<usize>) {
             let head = if s.upd { t!("Обновление", "Update", ja: "更新", pt: "Atualização", zh: "更新", es: "Actualizar", tw: "更新", uk: "Оновлення", ar: "التحديث", de: "Update", pl: "Aktualizacja") } else { t!("Щёлкните по тому, что хотите заменить", "Click what you want to replace", ja: "置き換えたいものをクリックしてください", pt: "Clique no que você quer substituir", zh: "点击想要替换的部分", cs: "Klikněte na to, co chcete nahradit", es: "Haz clic en lo que quieras reemplazar", de: "Klicken Sie auf das, was ersetzt werden soll", fr: "Cliquez sur ce que vous voulez remplacer", tr: "Değiştirmek istediğinize tıklayın", tw: "點選想要取代的部分", ko: "바꾸고 싶은 것을 클릭하세요", uk: "Клацніть те, що хочете замінити", ar: "انقر على ما تريد استبداله", pl: "Kliknij to, co chcesz zastąpić") };
             let (sub, fg) = if let Some(i) = over {
                 let d = if PLUGINS[i].name == "wintools" { wt_hover_desc(PLUGINS[i].desc.get()) } else { kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].desc.get()).to_string() };
-                (d, SOFT)
+                (winrust_common::tables::brand(&d), SOFT)
             } else if !msg.is_empty() {
                 (msg, if ok { SOFT } else { red })
             } else if !winrust_common::proc::elevated() {

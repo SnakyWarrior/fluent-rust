@@ -20,7 +20,6 @@ pub(crate) use paint::*;
 pub(crate) use state::*;
 pub(crate) use wintools_panel::*;
 pub(crate) use wintools_state::{WtAction, WtUiState};
-pub(crate) use draw::ACCENT;
 pub(crate) use paint::paint;
 use crate::*;
 use art::*;

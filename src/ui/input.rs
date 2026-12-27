@@ -182,7 +182,7 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             big.sort_by_key(|&i| PLUGINS[i].name != "purge"); // the one that cannot be undone is read first
             for i in big {
                 let warn = if PLUGINS[i].name == "wintools" { wt_warning(wt_selected(), PLUGINS[i].warn.get()) } else { PLUGINS[i].warn.get().to_string() };
-                text.push_str(&format!("\n\n{}: {warn}", PLUGINS[i].title.get()));
+                text.push_str(&winrust_common::tables::brand(&format!("\n\n{}: {warn}", PLUGINS[i].title.get())));
                 if let Some(note) = (PLUGINS[i].name == RUST_EXPLORER).then(rx_guests_note).flatten() {
                     text.push_str(&format!("\n{note}"));
                 }
@@ -243,7 +243,9 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             HOVER.set(None);
             InvalidateRect(hwnd, null(), 0);
         }
+        WM_LBUTTONDOWN => _ = InvalidateRect(hwnd, null(), 0), // the held look
         WM_LBUTTONUP => {
+            InvalidateRect(hwnd, null(), 0);
             if let Some(i) = hit(hwnd, lp) {
                 click(hwnd, i);
             } else if SETTINGS.get().is_some() {

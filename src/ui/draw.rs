@@ -1,9 +1,6 @@
 //! Colours, the painter and the small controls.
 use super::*;
 
-/// The installer window's accent, Rust's own colour. It shadows the crate's lime one, which the update windows keep.
-pub(crate) const ACCENT: u32 = rgb(206, 66, 43);
-
 // ---------- drawing ----------
 //
 // One back buffer per paint: GDI+ for the anti-aliased shapes, then GDI (ClearType) for text on top.
@@ -116,26 +113,30 @@ impl Ui {
 
 /// A button: `kind` 0 = primary (accent), 1 = secondary (outlined), 2 = danger (red), 3 = disabled.
 pub(crate) unsafe fn button(ui: &Ui, b: Box4, label: &str, kind: u8, hot: bool) {
-    let (fill, line, fg, wt) = match kind {
-        0 => (ACCENT, ACCENT, ON_ACCENT, 700),
-        1 => (rgb(38, 46, 56), rgb(110, 124, 140), TEXT, 600),
-        2 => (BAD, BAD, rgb(255, 255, 255), 700),
-        _ => (rgb(52, 52, 52), rgb(52, 52, 52), lerp(DIM, BG, 0.3), 600),
+    let (fill, fg) = match kind {
+        0 => (accent(), on_accent()),
+        1 => (BG, TEXT),
+        2 => (BAD, rgb(255, 255, 255)),
+        _ => (rgb(52, 52, 52), lerp(DIM, BG, 0.3)),
     };
-    let (fill, line) = if hot && kind != 3 { (lerp(fill, rgb(255, 255, 255), 0.12), lerp(line, rgb(255, 255, 255), 0.2)) } else { (fill, line) };
+    // WinUI: the hovered button steps back a little, the held one more, with its text
+    let (back, lift) = if !hot || kind == 3 { (0.0, 0.059) } else if winrust_common::style::winui::held(hot) { (0.2, 0.031) } else { (0.1, 0.082) };
+    let fill = if kind == 1 { lerp(BG, TEXT, lift) } else { lerp(fill, BG, back) };
+    let fg = if back == 0.2 { lerp(fg, fill, 0.3) } else { fg };
+    let line = lerp(fill, rgb(255, 255, 255), 0.08);
     ui.round(b, 4.0, fill, line);
-    ui.text(label, b, 13.5, wt, fg, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    ui.text(label, b, 14.0, 400, fg, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 }
 
 /// The on/off switch of the settings panel.
 pub(crate) unsafe fn switch(ui: &Ui, b: Box4, on: bool, dim: bool) {
-    let track = if on { ACCENT } else { rgb(72, 72, 74) };
-    let track = if dim { lerp(track, PANEL, 0.5) } else { track };
+    let fade = |c: u32| if dim { lerp(c, PANEL, 0.5) } else { c };
+    let (track, line, knob) = if on { (accent(), accent(), on_accent()) } else { (lerp(PANEL, BG, 0.5), rgb(158, 158, 158), rgb(207, 207, 207)) };
     let h = b[3] - b[1];
-    ui.round(b, h / 2.0, track, track);
-    let k = h - 4.0;
-    let x = if on { b[2] - 2.0 - k } else { b[0] + 2.0 };
-    ui.round([x, b[1] + 2.0, x + k, b[3] - 2.0], k / 2.0, rgb(255, 255, 255), rgb(255, 255, 255));
+    ui.round(b, h / 2.0, fade(track), fade(line));
+    let (k, gap) = (h * 0.6, h * 0.2);
+    let x = if on { b[2] - gap - k } else { b[0] + gap };
+    ui.round([x, b[1] + gap, x + k, b[3] - gap], k / 2.0, fade(knob), fade(knob));
 }
 
 /// The colour of a component's picture.

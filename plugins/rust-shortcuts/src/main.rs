@@ -93,7 +93,7 @@ fn main() {
             ..zeroed()
         };
         RegisterClassW(&wc);
-        let title = wide(t!("Горячие клавиши WinRust", "WinRust Shortcuts", ar: "اختصارات WinRust", ja: "WinRust ショートカット", pt: "Atalhos da WinRust", zh: "WinRust 快捷键设置", es: "Atajos de WinRust", tw: "WinRust 快速鍵", uk: "Гарячі клавіші WinRust", fr: "Raccourcis WinRust", de: "WinRust-Tastenkürzel", tr: "WinRust Kısayolları", pl: "Skróty WinRust"));
+        let title = wide(t!("Горячие клавиши Fluent Rust", "Fluent Rust Shortcuts", ar: "اختصارات Fluent Rust", ja: "Fluent Rust ショートカット", pt: "Atalhos da Fluent Rust", zh: "Fluent Rust 快捷键设置", es: "Atajos de Fluent Rust", tw: "Fluent Rust 快速鍵", uk: "Гарячі клавіші Fluent Rust", fr: "Raccourcis Fluent Rust", de: "Fluent Rust-Tastenkürzel", tr: "Fluent Rust Kısayolları", pl: "Skróty Fluent Rust"));
         let hwnd = CreateWindowExW(
             0,
             cls.as_ptr(),

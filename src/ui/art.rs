@@ -80,7 +80,7 @@ pub(crate) unsafe fn art(ui: &Ui, plugin: &Plugin, b: Box4, on: bool) {
         "rust-settings" => {
             for (y, up) in [(20.0, true), (48.0, false), (76.0, true)] {
                 p.rect(14.0, y, 74.0, 6.0, n, 178);
-                p.round(112.0, y - 5.0, 32.0, 16.0, 8.0, if up && on { ACCENT } else { GREY }, 255);
+                p.round(112.0, y - 5.0, 32.0, 16.0, 8.0, if up && on { accent() } else { GREY }, 255);
                 p.round(if up { 130.0 } else { 114.0 }, y - 3.0, 12.0, 12.0, 6.0, white, 255);
             }
         }

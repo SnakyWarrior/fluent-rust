@@ -55,19 +55,19 @@ pub(crate) fn wt_warning(selected: WtSelection, full_warn: &str) -> String {
         .collect();
     if replaced.is_empty() {
         return t!(
-            "Ничего системного не меняется: добавится только ярлык «Уведомления WinRust» в меню Пуск.",
-            "Nothing in Windows is replaced: only WinRust Notifications is added (Start menu shortcut).",
-            ja: "Windows の機能は置き換わりません: スタート メニューに「WinRust 通知」のショートカットだけが追加されます。",
-            pt: "Nada no Windows é substituído: apenas o atalho 'WinRust Notificações' é adicionado ao menu Iniciar.",
-            zh: "不替换任何 Windows 程序：仅在开始菜单中添加「WinRust 通知」快捷方式。",
-            cs: "Nic ve Windows se nenahrazuje: do nabídky Start přibude jen zástupce «WinRust Oznámení».",
-            es: "No se reemplaza nada en Windows: solo se agrega el acceso directo «WinRust Notificaciones» en el menú Inicio.",
-            de: "Nichts in Windows wird ersetzt: Nur die Verknüpfung «WinRust Benachrichtigungen» wird im Startmenü hinzugefügt.",
-            fr: "Rien n’est remplacé dans Windows : seul le raccourci « WinRust Notifications » est ajouté au menu Démarrer.",
-            tr: "Windows'ta hiçbir şey değiştirilmez: yalnızca Başlat menüsüne «WinRust Bildirimler» kısayolu eklenir.",
-            tw: "不取代任何 Windows 程式：僅在開始功能表中新增「WinRust 通知」捷徑。",
-            ko: "Windows 프로그램은 바뀌지 않습니다. 시작 메뉴에 'WinRust 알림' 바로 가기만 추가됩니다.",
-            uk: "У системі нічого не замінюється: додасться лише ярлик «WinRust Сповіщення» в меню Пуск.", pl: "Nic w Windows nie zostanie zastąpione: dodane zostaną tylko Powiadomienia WinRust (skrót w menu Start)."
+            "Ничего системного не меняется: добавится только ярлык «Уведомления Fluent Rust» в меню Пуск.",
+            "Nothing in Windows is replaced: only Fluent Rust Notifications is added (Start menu shortcut).",
+            ja: "Windows の機能は置き換わりません: スタート メニューに「Fluent Rust 通知」のショートカットだけが追加されます。",
+            pt: "Nada no Windows é substituído: apenas o atalho 'Fluent Rust Notificações' é adicionado ao menu Iniciar.",
+            zh: "不替换任何 Windows 程序：仅在开始菜单中添加「Fluent Rust 通知」快捷方式。",
+            cs: "Nic ve Windows se nenahrazuje: do nabídky Start přibude jen zástupce «Fluent Rust Oznámení».",
+            es: "No se reemplaza nada en Windows: solo se agrega el acceso directo «Fluent Rust Notificaciones» en el menú Inicio.",
+            de: "Nichts in Windows wird ersetzt: Nur die Verknüpfung «Fluent Rust Benachrichtigungen» wird im Startmenü hinzugefügt.",
+            fr: "Rien n’est remplacé dans Windows : seul le raccourci « Fluent Rust Notifications » est ajouté au menu Démarrer.",
+            tr: "Windows'ta hiçbir şey değiştirilmez: yalnızca Başlat menüsüne «Fluent Rust Bildirimler» kısayolu eklenir.",
+            tw: "不取代任何 Windows 程式：僅在開始功能表中新增「Fluent Rust 通知」捷徑。",
+            ko: "Windows 프로그램은 바뀌지 않습니다. 시작 메뉴에 'Fluent Rust 알림' 바로 가기만 추가됩니다.",
+            uk: "У системі нічого не замінюється: додасться лише ярлик «Fluent Rust Сповіщення» в меню Пуск.", pl: "Nic w Windows nie zostanie zastąpione: dodane zostaną tylko Powiadomienia Fluent Rust (skrót w menu Start)."
         )
         .to_string();
     }

@@ -8,13 +8,15 @@ pub fn extra(en: &str, or: &'static str) -> &'static str {
 }
 
 /// Localize a WinRust Start menu shortcut without changing its path or pin identity.
-pub fn start_name(stem: &str) -> &str {
+pub fn start_name(stem: &str) -> String {
+    if !stem.starts_with("WinRust ") { return stem.to_owned(); }
     // Only zh-TW and ar ship localized Start menu shortcut labels for WinRust tools.
-    if stem.starts_with("WinRust ") && matches!(crate::lang!(), Lang::ZhTw | Lang::Ar) {
-        return text(crate::lang!(), stem).unwrap_or(stem);
-    }
-    stem
+    let own = matches!(crate::lang!(), Lang::ZhTw | Lang::Ar);
+    brand(own.then(|| text(crate::lang!(), stem)).flatten().unwrap_or(stem))
 }
+
+/// `s` with the name the user sees. Files, shortcuts and ids keep the old one, so that this installs over WinRust.
+pub fn brand(s: &str) -> String { s.replace("WinRust", "Fluent Rust") }
 
 pub fn text(l: Lang, en: &str) -> Option<&'static str> {
     Some(match l {

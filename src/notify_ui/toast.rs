@@ -50,9 +50,9 @@ fn toast_command() -> String {
 
 fn register_toast() {
     let cmd = toast_command();
-    let _ = run("reg", &["add", AUMID_KEY, "/v", "DisplayName", "/t", "REG_SZ", "/d", "WinRust Updater", "/f"]);
+    let _ = run("reg", &["add", AUMID_KEY, "/v", "DisplayName", "/t", "REG_SZ", "/d", "Fluent Rust Updater", "/f"]);
     let _ = run("reg", &["add", AUMID_KEY, "/v", "ShowInSettings", "/t", "REG_DWORD", "/d", "1", "/f"]);
-    let _ = run("reg", &["add", PROTO_KEY, "/ve", "/t", "REG_SZ", "/d", "URL:WinRust Update", "/f"]);
+    let _ = run("reg", &["add", PROTO_KEY, "/ve", "/t", "REG_SZ", "/d", "URL:Fluent Rust Update", "/f"]);
     let _ = run("reg", &["add", PROTO_KEY, "/v", "URL Protocol", "/t", "REG_SZ", "/d", "", "/f"]);
     let _ = run("reg", &["add", &format!(r"{PROTO_KEY}\shell\open\command"), "/ve", "/t", "REG_SZ", "/d", &cmd, "/f"]);
 }
@@ -82,20 +82,20 @@ fn installed(ver: &str) -> bool {
 
 pub(super) fn notify_title(ver: &str) -> String {
     if installed(ver) {
-        return tf!("WinRust обновлён до {ver}", "WinRust was updated to {ver}", ar: "حُدّث WinRust إلى {ver}", ja: "WinRust を {ver} に更新しました", pt: "WinRust foi atualizado para {ver}", zh: "WinRust 已更新到 {ver}", es: "WinRust se actualizó a {ver}", de: "WinRust wurde auf {ver} aktualisiert", fr: "WinRust a été mis à jour vers {ver}", tr: "WinRust {ver} sürümüne güncellendi", tw: "WinRust 已更新至 {ver}", ko: "WinRust가 {ver}(으)로 업데이트되었습니다", uk: "WinRust оновлено до {ver}", pl: "Zaktualizowano WinRust do {ver}");
+        return tf!("Fluent Rust обновлён до {ver}", "Fluent Rust was updated to {ver}", ar: "حُدّث Fluent Rust إلى {ver}", ja: "Fluent Rust を {ver} に更新しました", pt: "Fluent Rust foi atualizado para {ver}", zh: "Fluent Rust 已更新到 {ver}", es: "Fluent Rust se actualizó a {ver}", de: "Fluent Rust wurde auf {ver} aktualisiert", fr: "Fluent Rust a été mis à jour vers {ver}", tr: "Fluent Rust {ver} sürümüne güncellendi", tw: "Fluent Rust 已更新至 {ver}", ko: "Fluent Rust가 {ver}(으)로 업데이트되었습니다", uk: "Fluent Rust оновлено до {ver}", pl: "Zaktualizowano Fluent Rust do {ver}");
     }
     tf!(
-        "Доступно обновление WinRust {ver}",
-        "WinRust {ver} is available", ar: "WinRust {ver} متوفر",
-        ja: "WinRust {ver} が利用可能です",
-        pt: "WinRust {ver} está disponível",
-        zh: "WinRust {ver} 可用",
-        es: "WinRust {ver} está disponible",
-        de: "WinRust {ver} ist verfügbar",
-        fr: "WinRust {ver} est disponible",
-        tr: "WinRust {ver} kullanılabilir",
-        tw: "WinRust {ver} 已推出",
-        ko: "WinRust {ver} 업데이트 사용 가능", uk: "Доступне оновлення WinRust {ver}", pl: "Dostępny jest WinRust {ver}"
+        "Доступно обновление Fluent Rust {ver}",
+        "Fluent Rust {ver} is available", ar: "Fluent Rust {ver} متوفر",
+        ja: "Fluent Rust {ver} が利用可能です",
+        pt: "Fluent Rust {ver} está disponível",
+        zh: "Fluent Rust {ver} 可用",
+        es: "Fluent Rust {ver} está disponible",
+        de: "Fluent Rust {ver} ist verfügbar",
+        fr: "Fluent Rust {ver} est disponible",
+        tr: "Fluent Rust {ver} kullanılabilir",
+        tw: "Fluent Rust {ver} 已推出",
+        ko: "Fluent Rust {ver} 업데이트 사용 가능", uk: "Доступне оновлення Fluent Rust {ver}", pl: "Dostępny jest Fluent Rust {ver}"
     )
 }
 
@@ -105,16 +105,16 @@ pub(super) fn notify_body(ver: &str) -> &'static str {
     }
     t!(
         "Нажмите «Обновить», чтобы обновить установленные компоненты.",
-        "Update your installed WinRust components when you're ready.", ar: "حدّث مكونات WinRust المثبّتة لديك عندما تكون مستعدًا.",
+        "Update your installed Fluent Rust components when you're ready.", ar: "حدّث مكونات Fluent Rust المثبّتة لديك عندما تكون مستعدًا.",
         ja: "準備ができたらインストール済みコンポーネントを更新できます。",
-        pt: "Atualize seus componentes instalados do WinRust quando quiser.",
-        zh: "随时更新已安装的 WinRust 组件。",
-        es: "Actualiza los componentes instalados de WinRust cuando quieras.",
-        de: "Aktualisiere deine installierten WinRust-Komponenten, wenn du bereit bist.",
-        fr: "Mettez à jour vos composants WinRust installés quand vous êtes prêt.",
-        tr: "Hazır olduğunuzda kurulu WinRust bileşenlerini güncelleyin.",
-        tw: "準備好後即可更新已安裝的 WinRust 元件。",
-        ko: "준비가 되면 설치된 WinRust 구성 요소를 업데이트하세요.", uk: "Натисніть «Оновити», щоб оновити встановлені компоненти.", pl: "Zaktualizuj zainstalowane składniki WinRust w dogodnym momencie."
+        pt: "Atualize seus componentes instalados do Fluent Rust quando quiser.",
+        zh: "随时更新已安装的 Fluent Rust 组件。",
+        es: "Actualiza los componentes instalados de Fluent Rust cuando quieras.",
+        de: "Aktualisiere deine installierten Fluent Rust-Komponenten, wenn du bereit bist.",
+        fr: "Mettez à jour vos composants Fluent Rust installés quand vous êtes prêt.",
+        tr: "Hazır olduğunuzda kurulu Fluent Rust bileşenlerini güncelleyin.",
+        tw: "準備好後即可更新已安裝的 Fluent Rust 元件。",
+        ko: "준비가 되면 설치된 Fluent Rust 구성 요소를 업데이트하세요.", uk: "Натисніть «Оновити», щоб оновити встановлені компоненти.", pl: "Zaktualizuj zainstalowane składniki Fluent Rust w dogodnym momencie."
     )
 }
 
