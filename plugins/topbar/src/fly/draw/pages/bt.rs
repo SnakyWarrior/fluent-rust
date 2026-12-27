@@ -42,7 +42,7 @@ pub(in crate::fly::draw) unsafe fn paint_bt(dc: HDC, k: Kind, w: i32, f_txt: HFO
         }
     }
     let sw = r(w - 58, 18, w - 16, 42);
-    if crate::fluent() { fluent::switch(dc, sw, 1_500_001, on, hot(Act::BtSwitch)); } else {
+    if crate::fluent() { crate::winui::switch(dc, sw, pal().bg, 1_500_001, on, hot(Act::BtSwitch)); } else {
         let ts = ease(hv(1_500_001, on));
         let swh = sw.bottom - sw.top;
         fill(dc, sw, mix(mix(card, pal().text, 0.18), pal().accent, ts), swh);

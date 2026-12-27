@@ -81,6 +81,7 @@ mod thumbs;
 mod fit;
 mod preview_material;
 mod material; // acrylic and Mica under the Windows 11 styles' windows
+mod winui; // the switch, radio button and choice button of WinUI 3
 mod wmi;
 mod grouping; // which windows share one taskbar button
 mod discord; // Discord's unread count from its window title

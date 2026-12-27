@@ -97,7 +97,8 @@ pub(super) unsafe fn paint_rows(
             ring(inner, rr(12));
         }
         if over(&rc, hov) && !matches!(r.kind, Kind::Choice(..) | Kind::Field) {
-            fill(dc, if focused { RECT { left: inner.left + sc(2), top: inner.top + sc(2), right: inner.right - sc(2), bottom: inner.bottom - sc(2) } } else { inner }, hover_c, sc(10));
+            let (lit, rad) = if fluent() { (if crate::material::held(true) { mix(card, hover_c, 0.6) } else { hover_c }, sc(8)) } else { (hover_c, sc(10)) };
+            fill(dc, if focused { RECT { left: inner.left + sc(2), top: inner.top + sc(2), right: inner.right - sc(2), bottom: inner.bottom - sc(2) } } else { inner }, lit, rad);
         }
         let (mut lx, mut rx) = (rc.left + sc(16), rc.right - sc(16));
         let cy = (rc.top + rc.bottom) / 2;
@@ -110,6 +111,10 @@ pub(super) unsafe fn paint_rows(
         }
         let mut label_c = p.text;
         match &r.kind {
+            Kind::Radio(on) if fluent() => {
+                crate::winui::radio(dc, (rx - sc(10), cy), card, *on, over(&rc, hov));
+                rx -= sc(30);
+            }
             Kind::Radio(on) => {
                 let d = sc(9);
                 fill(dc, RECT { left: rx - 2 * d, top: cy - d, right: rx, bottom: cy + d }, if *on { p.accent } else { mix(card, p.text, 0.35) }, 2 * d);
@@ -119,6 +124,11 @@ pub(super) unsafe fn paint_rows(
                     label_c = p.accent;
                 }
                 rx -= sc(30);
+            }
+            Kind::Toggle(on) if fluent() => {
+                let key = 1_700_000 + r.label.bytes().fold(SEC.get() as u32, |k, b| k.wrapping_mul(31).wrapping_add(b as u32)) as i32 % 100_000 * 64;
+                crate::winui::switch(dc, RECT { right: rx, ..rc }, card, key, *on, over(&rc, hov));
+                rx -= sc(54);
             }
             Kind::Toggle(on) => {
                 let (w, th) = (sc(40), sc(22));
@@ -148,7 +158,7 @@ pub(super) unsafe fn paint_rows(
                     let pr = RECT { left: x, top: cy - pill / 2, right: x + ws[k], bottom: cy - pill / 2 + pill };
                     let on = *cur == Some(k);
                     let bg = if on { p.accent } else if over(&pr, hov) { mix(card, p.text, 0.12) } else { mix(card, p.text, 0.06) };
-                    fill(dc, pr, bg, sc(14));
+                    if fluent() { crate::winui::button(dc, pr, card, on, over(&pr, hov)); } else { fill(dc, pr, bg, sc(14)); }
                     text(dc, o, pr, if on { on_accent() } else { p.text }, DT_CENTER);
                     hits.push((pr, Hit::Chip(i, k)));
                     x += ws[k] + sc(4);

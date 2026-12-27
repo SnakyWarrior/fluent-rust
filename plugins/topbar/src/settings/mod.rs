@@ -11,6 +11,8 @@ const NAV_H: i32 = 40;
 const TOP: i32 = 76; // the first row under the section title
 const ROW: i32 = 44;
 
+const FADE_TIMER: usize = 0x7177; // the next frame of a switch that slides
+
 #[derive(Clone, Copy, PartialEq)]
 enum Hit {
     Side(usize),
@@ -186,6 +188,7 @@ thread_local! {
     static FOCUS: Cell<Option<usize>> = const { Cell::new(None) }; // the keyboard's row in the content
     static IN_SIDE: Cell<bool> = const { Cell::new(true) }; // the keyboard is in the section list
     static KEYS: Cell<bool> = const { Cell::new(false) }; // the last input was a key: the focus ring shows
+    static HELD: Cell<Option<Hit>> = const { Cell::new(None) }; // Windows 11 styles: what is held down, which acts when let go
     static HOVER: Cell<Option<Hit>> = const { Cell::new(None) }; // last hit, to skip repaints on mouse moves within it
     static POINTER: Cell<Option<(i32, i32)>> = const { Cell::new(None) };
     static SCROLL: Cell<i32> = const { Cell::new(0) }; // logical px

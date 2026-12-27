@@ -274,3 +274,23 @@ pub(super) fn pick(v: &[(RECT, Hit)], x: i32, y: i32) -> Option<Hit> {
     Some(if matches!(first, Hit::Chip(..)) { first } else { under.find(|h| matches!(h, Hit::Chip(..))).unwrap_or(first) })
 }
 
+/// WM_LBUTTONDOWN's keys when it stands for a click completed on a button (no real press has this bit).
+pub(super) const LET_GO: WPARAM = 0x8000;
+
+/// Windows 11 styles: what is pressed is only held; `let_go` over the same place clicks it.
+pub(super) unsafe fn hold(h: HWND, on: Option<Hit>) -> bool {
+    let holds = fluent() && matches!(on, Some(Hit::Side(_) | Hit::Row(_) | Hit::Chip(..) | Hit::Reset)) && FIELD.with(|f| f.borrow().is_none());
+    if holds {
+        HELD.set(on);
+        SetCapture(h);
+        InvalidateRect(h, null(), 0);
+    }
+    holds
+}
+
+pub(super) unsafe fn let_go(h: HWND, over: Option<Hit>, lp: LPARAM) {
+    let held = HELD.take();
+    ReleaseCapture();
+    InvalidateRect(h, null(), 0);
+    if over == held { SendMessageW(h, WM_LBUTTONDOWN, LET_GO, lp); }
+}

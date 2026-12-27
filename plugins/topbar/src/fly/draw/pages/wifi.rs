@@ -70,7 +70,7 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
         }
         // switch: the track fades to the accent, a white knob glides across
         let sw = r(w - 58, 18, w - 16, 42);
-        if crate::fluent() { fluent::switch(dc, sw, 1_500_000, on, hot(Act::WifiSwitch)); } else {
+        if crate::fluent() { crate::winui::switch(dc, sw, pal().bg, 1_500_000, on, hot(Act::WifiSwitch)); } else {
             let ts = ease(hv(1_500_000, on));
             let swh = sw.bottom - sw.top;
             fill(dc, sw, mix(mix(card, pal().text, 0.18), pal().accent, ts), swh);

@@ -79,6 +79,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             ReleaseCapture();
         }
         WM_LBUTTONUP if scroll::release(h) => {}
+        WM_LBUTTONUP if HELD.get().is_some() => let_go(h, hit(x, y), lp),
         WM_MOUSEMOVE => {
             track_pointer(h, x, y);
             if scroll::drag(h, y) {
@@ -107,6 +108,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                 scroll::press(h, y); // an open text box stays open
                 return 0;
             }
+            if wp != LET_GO && hold(h, clicked) { return 0; }
             if FIELD.with(|f| f.borrow().is_some()) {
                 let on_field = matches!(clicked, Some(Hit::Row(i)) if matches!(page().get(i).map(|r| &r.kind), Some(Kind::Field)));
                 if !on_field {
@@ -167,10 +169,15 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             autoscroll(h, false, x, y);
         }
         WM_CAPTURECHANGED => {
+            HELD.set(None);
             SELECTING.set(false);
             scroll::forget();
             MID_ON.set(false);
             KillTimer(h, MID_TIMER);
+            InvalidateRect(h, null(), 0);
+        }
+        WM_TIMER if wp == FADE_TIMER => {
+            KillTimer(h, wp);
             InvalidateRect(h, null(), 0);
         }
         WM_TIMER => {

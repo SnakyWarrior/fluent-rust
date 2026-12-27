@@ -53,30 +53,6 @@ pub(super) unsafe fn chosen(dc: HDC, row: RECT) {
     fill(dc, RECT { left: row.left, top: mid - half, right: row.left + sc(3), bottom: mid + half }, pal().accent, sc(3));
 }
 
-/// WinUI's ToggleSwitch, 40 x 20 at the right end of `rc`: the knob is 12, 14 under the pointer, 17 wide while held.
-pub(super) unsafe fn switch(dc: HDC, rc: RECT, key: i32, on: bool, over: bool) {
-    use winrust_common::style::{FAST, FASTER, fast_out_slow_in};
-    let mid = (rc.top + rc.bottom) / 2;
-    let track = RECT { left: rc.right - sc(40), top: mid - sc(10), right: rc.right, bottom: mid + sc(10) };
-    let at = fast_out_slow_in(crate::slew(key, on, FAST, FAST));
-    let near = fast_out_slow_in(crate::slew(key + 10, over, FASTER, FASTER));
-    let down = fast_out_slow_in(crate::slew(key + 20, crate::material::held(over), FASTER, FASTER));
-    let rim = mix(mix(pal().bg, pal().text, 0.55), pal().accent, at);
-    let rest = mix(pal().bg, pal().text, 0.03 * near);
-    let lit = mix(pal().accent, pal().bg, 0.1 * near + 0.1 * down);
-    fill(dc, track, rim, sc(20));
-    fill(dc, inset(track, 1), mix(rest, lit, at), sc(20) - 2);
-    let (h, wide) = (scf(12.0 + 2.0 * near), scf(12.0 + 2.0 * near + 3.0 * down));
-    // held, the knob stretches towards the middle
-    let from = track.left as f32 + scf(10.0) - scf(6.0 + near);
-    let to = track.right as f32 - scf(10.0) + scf(6.0 + near) - wide;
-    let x = (from + (to - from) * at).round() as i32;
-    let (w, h) = (wide.round() as i32, h.round() as i32);
-    fill(dc, RECT { left: x, top: mid - h / 2, right: x + w, bottom: mid - h / 2 + h }, mix(mix(pal().bg, pal().text, 0.77), on_accent(), at), h);
-}
-
-fn scf(v: f32) -> f32 { sc(1000) as f32 * v / 1000.0 }
-
 /// The search field under Start's top edge, and what is typed in it.
 pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyph: HFONT) {
     let rc = start_search_rect(w);
@@ -186,7 +162,7 @@ pub(super) unsafe fn slider(dc: HDC, k: Kind, rc: RECT, frac: f32, over: bool) {
     let key = 1_600_000 + rc.top;
     let near = fast_out_slow_in(crate::slew(key, over, FAST, FAST));
     let down = fast_out_slow_in(crate::slew(key + 100_000, crate::material::held(over), NORMAL, FAST));
-    let dot = scf(6.0 * (0.86 + 0.307 * near - 0.457 * down * near)).round() as i32;
+    let dot = crate::winui::scf(6.0 * (0.86 + 0.307 * near - 0.457 * down * near)).round() as i32;
     let line = |left: i32, right: i32, c: u32| fill(dc, RECT { left, top: m - sc(2), right, bottom: m + sc(2) }, c, sc(4));
     line(g.left, g.right, mix(pal().bg, pal().text, 0.55));
     line(g.left, g.thumb_x.max(g.left + sc(4)), pal().accent);

@@ -29,6 +29,7 @@ pub(super) unsafe fn paint(h: HWND) {
     let keys = KEYS.get();
     let mut hits = Vec::new();
     ANIM.set(false);
+    BUSY.set(false);
     fill(dc, cr, p.bg, 0);
     winrust_common::style::backdrop(dc, RECT { left: sc(SIDE_W), ..cr }, SCALE.get());
     fill(dc, RECT { right: sc(SIDE_W), ..cr }, side, 0);
@@ -41,7 +42,7 @@ pub(super) unsafe fn paint(h: HWND) {
         let r = RECT { left: sc(10), top: sc(NAV_TOP + nav_h * i as i32), right: sc(SIDE_W - 10), bottom: sc(NAV_TOP + nav_h * (i as i32 + 1) - 2) };
         let sel = i == SEC.get();
         if sel || over(&r, hov) {
-            fill(dc, r, if sel { line } else { mix(side, p.text, 0.05) }, sc(16));
+            fill(dc, r, if sel { line } else { mix(side, p.text, if crate::material::held(!sel) { 0.035 } else { 0.05 }) }, if fluent() { sc(8) } else { sc(16) });
         }
         if sel {
             fill(dc, RECT { left: r.left, top: r.top + sc(10), right: r.left + sc(3), bottom: r.bottom - sc(10) }, p.accent, sc(3));
@@ -198,6 +199,7 @@ pub(super) unsafe fn paint(h: HWND) {
         }
     }
     crate::material::show(h, wdc, dc, cr);
+    if BUSY.get() { winrust_common::frames::next(h, FADE_TIMER); }
     SelectObject(dc, of);
     CANVAS.set(canvas);
     EndPaint(h, &ps);
