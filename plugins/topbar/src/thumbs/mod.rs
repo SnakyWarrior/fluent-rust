@@ -130,6 +130,7 @@ mod cards;
 mod dirty;
 mod icons;
 mod preview_draw;
+mod preview_move;
 mod preview_state;
 mod preview_click;
 mod preview_wnd;
@@ -142,6 +143,7 @@ pub(crate) use dirty::dirty_cards_rect;
 pub(crate) use icons::{Thumbnail, clear_exe_cards, next_card, take_exe_icons, unregister};
 pub(crate) use preview_state::{PVWND, mouse_down};
 pub(crate) use preview_wnd::{hide_preview, preview_of, preview_open_on_bar, preview_open_on_primary, pv_proc, show_preview, show_preview_on, show_preview_pinned};
+pub(crate) use preview_move::preview_previews;
 
 #[cfg(test)]
 #[path = "thumbs_tests.rs"]

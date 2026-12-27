@@ -74,7 +74,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `mac/system.rs` | macOS dock welcome page, user avatar, DIB helper, and update-aware power actions. |
 | `notif.rs` | The notifications under the calendar (#126): Windows keeps them, UserNotificationListener reads and dismisses `notif/when.rs` = the age shown on a card, `notif/stamp.rs` = what tells a new list from the old one. |
 | `options.rs` | the settings files and use counters. |
-| `paint/` | drawing the bar (`mod.rs`, `bar.rs`, `icons.rs`, `logo.rs`, `side_clock.rs`, `speaker.rs` = the volume sign whose waves move, `surface.rs`, `vertical.rs`, `paint_tests.rs`). |
+| `paint/` | drawing the bar (`mod.rs`, `bar.rs`, `row.rs` = Start and the app buttons, `motion.rs` = how they grow, hop, shrink and glide in the Windows 11 styles (look at it with `topbar --preview bar`), `icons.rs`, `logo.rs`, `side_clock.rs`, `speaker.rs` = the volume sign whose waves move, `surface.rs`, `vertical.rs`, `paint_tests.rs`). |
 | `pinmatch.rs` | Which pin a window belongs to: the rule that puts a window on a pinned button, kept apart from the Win32 code |
 | `pins.rs` | pinned apps: load, pin, unpin, drop a file on the bar. |
 | `placement/` | the work area and how windows fit around the bar. |
@@ -110,7 +110,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `switcher.rs` | the Alt+Tab grid. |
 | `system_theme.rs` | syncs Windows `SystemUsesLightTheme` with the bar theme and restores it on exit. |
 | `taskbar.rs` | hiding the stock Windows taskbar and bringing it back. |
-| `thumbs/` | window cards with live DWM previews for Alt+Tab and app-button hover (#92) (`mod.rs`, `cards.rs`, `icons.rs`, `preview_click.rs`, `preview_draw.rs`, `preview_state.rs`, `preview_wnd.rs`, `thumbs_tests.rs`). |
+| `thumbs/` | window cards with live DWM previews for Alt+Tab and app-button hover (#92) (`mod.rs`, `cards.rs`, `icons.rs`, `preview_click.rs`, `preview_draw.rs`, `preview_move.rs` = how the previews come, glide to the next app and go (`topbar --preview previews`), `preview_state.rs`, `preview_wnd.rs`, `thumbs_tests.rs`). |
 | `touchpad/` | the swipes taken over from Explorer (`mod.rs`, `setting.rs`, `input.rs`): while the bar runs it sets those directions to "Nothing" in Windows' setting and tells Explorer (its settings cache, as Settings does), the user's values come back on exit / `--restore`; Raw Input, frames, acting on a swipe. `live_swipe_setting` (ignored; two tests, one with a hidden window in the bar's place) tests the close, kill and restore paths against the real registry and Explorer. |
 | `tray/appbar.rs` | third-party AppBar registry, `APPBARDATAV2` wire handling, and work-area stacking when Explorer is absent (#2706). |
 | `tray/hover.rs` | tray icon hover tooltip state and delayed refresh. |

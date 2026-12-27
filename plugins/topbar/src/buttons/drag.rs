@@ -53,6 +53,13 @@ fn a_glide_takes_the_same_time_at_any_frame_rate() {
     assert_eq!(glide_part(60_000), glide_part(16));
 }
 
+/// One frame's step of `x` towards `target`; whether there is still some way to go.
+pub(crate) fn glide_to(x: &mut f32, target: i32) -> bool {
+    let d = target as f32 - *x;
+    *x = if d.abs() < 1.0 { target as f32 } else { *x + d * GLIDE.get().1 };
+    *x != target as f32
+}
+
 /// The x to draw `key` at when its slot is at `target`: a step of the glide from where it was; asks for another frame until it arrives.
 /// With Windows' animation effects off it sits at the target at once.
 pub(crate) fn slide_x(key: &Option<DragButton>, target: i32) -> i32 {
@@ -72,9 +79,7 @@ pub(crate) fn slide_x(key: &Option<DragButton>, target: i32) -> i32 {
             Some(e) => e,
             None => { v.push((key.clone(), target as f32)); v.last_mut().unwrap() }
         };
-        let d = target as f32 - at.1;
-        at.1 = if d.abs() < 1.0 { target as f32 } else { at.1 + d * GLIDE.get().1 };
-        if at.1 != target as f32 { BUSY.set(true); }
+        if glide_to(&mut at.1, target) { BUSY.set(true); }
         at.1.round() as i32
     })
 }

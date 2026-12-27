@@ -95,7 +95,7 @@ fn frame_buffer_reuses_same_size_and_reallocates_on_change() {
 
 #[test]
 fn settled_row_requires_exact_positions_and_current_button_identities() {
-    use super::bar::row_settled;
+    use super::row::row_settled;
     use crate::{Btn, DragButton, Pin};
     let pins = [Pin {
         lnk: vec![65, 0], target: String::new(), args: String::new(), aumid: String::new(),

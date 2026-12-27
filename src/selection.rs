@@ -157,9 +157,10 @@ mod tests {
             assert!(!preselected(name, false, true), "{name}");
             assert!(preselected(name, true, false), "{name}");
         }
-        for name in ["wiztree", "photoview", "rust-settings"] {
-            assert!(preselected(name, false, true), "{name}");
-            assert!(!preselected(name, false, false), "{name}"); // removed on purpose earlier: not picked again
+        assert!(preselected("rust-settings", false, true));
+        assert!(!preselected("rust-settings", false, false)); // removed on purpose earlier: not picked again
+        for name in NOT_FLUENT_YET {
+            assert!(!preselected(name, false, true), "{name}");
         }
     }
 

@@ -9,6 +9,8 @@ mod fluent;
 mod frosted;
 mod icons;
 mod logo;
+mod motion;
+mod row;
 mod scope;
 mod side_clock;
 pub(crate) mod speaker;

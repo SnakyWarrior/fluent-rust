@@ -90,9 +90,9 @@ pub(crate) unsafe fn symbol_font(px: i32, fallback: HFONT) -> HFONT {
     font
 }
 
-/// The `glyph` of a one-slot button in `cell`, over its highlight.
-pub(crate) unsafe fn lead_icon(dc: HDC, glyph: &str, cell: RECT, hot: bool, f_glyph: HFONT) {
-    SelectObject(dc, navigation_font(cell, f_glyph, 20));
+/// The `glyph` of a one-slot button in `cell`, over its highlight; `held` (0..1) squeezes it by a fifth as Windows 11 does.
+pub(crate) unsafe fn lead_icon(dc: HDC, glyph: &str, cell: RECT, hot: bool, held: f32, f_glyph: HFONT) {
+    SelectObject(dc, navigation_font(cell, f_glyph, 20 - (4.0 * held).round() as i32));
     text(dc, glyph, cell, if hot || fluent() { pal().text } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
     SelectObject(dc, f_glyph);
 }
@@ -141,6 +141,6 @@ pub(crate) unsafe fn paint_lead(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, c
         }
         let rc = cell(at, len);
         glow(dc, k, hot == k, rc, pal().bg, pal().hover, sc(8));
-        lead_icon(dc, glyph, rc, hot == k, f_glyph);
+        lead_icon(dc, glyph, rc, hot == k, if fluent() { press_t(k) } else { 0.0 }, f_glyph);
     }
 }

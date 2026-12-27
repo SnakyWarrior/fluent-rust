@@ -5,6 +5,7 @@ use super::preview_draw::{paint_pv, register_pv_cards, release_pv};
 use super::preview_state::{DRAG_CARD, HoldInput, HoldStep, PV, PV_AWAY, PV_BAR, PV_BTN, PV_GEN, PV_HOLD, PVWND, PreviewCard, PreviewHold, PvState, layout_pv_rects, step_hold, strip_flags};
 use super::thumbbar::{self, TbButton};
 use super::preview_click::release;
+use super::preview_move;
 
 /// Shows the windows (and any snap groups containing them) of app button `btn` as live previews above it.
 /// False when it has no windows (the caller shows the tip).
@@ -93,13 +94,13 @@ unsafe fn layout_with_media(pv: HWND, cards: Vec<PreviewCard>, cx: i32, media: V
     material::round(pv, w, h, rr(18));
     if let Some((bar, _)) = other {
         let (x, y) = crate::second::preview_pos([ml, mt, ml + scw, mt + sch], [bar.left, bar.top, bar.right, bar.bottom], w, h, cx, sc(6), sc(4), crate::second::current_edge());
-        SetWindowPos(pv, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        preview_move::place(pv, [x, y, w, h], (0, if y < bar.top { 1 } else { -1 }));
     } else if vert() {
         let y = (cx - h / 2).min(mt + sch - h - sc(4)).max(mt + sc(4));
-        SetWindowPos(pv, HWND_TOPMOST, side_x(w), y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        preview_move::place(pv, [side_x(w), y, w, h], (0, 1));
     } else {
         let x = (cx - w / 2).min(ml + scw - w - sc(4)).max(ml + sc(4));
-        SetWindowPos(pv, HWND_TOPMOST, x, if at_top() { mt + bar_h() - bar_off() + sc(6) } else { bar_top() + bar_off() - h - sc(6) }, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        preview_move::place(pv, [x, if at_top() { mt + bar_h() - bar_off() + sc(6) } else { bar_top() + bar_off() - h - sc(6) }, w, h], (0, if at_top() { -1 } else { 1 }));
     }
     let (thumbs, icons) = register_pv_cards(pv, &cards, &rects, &media);
     if PV_GEN.get() == epoch {
@@ -128,7 +129,19 @@ pub(crate) unsafe fn preview_open_on_bar(bar: HWND) -> bool {
     !bar.is_null() && PV_BAR.get() == bar && (PV_BTN.get() != NONE || (!pv.is_null() && IsWindowVisible(pv) != 0))
 }
 
+/// Puts the previews away; in the Windows 11 styles they fade first.
 pub(crate) unsafe fn hide_preview() {
+    let pv = PVWND.get();
+    if preview_move::leave(pv) {
+        KillTimer(pv, 1);
+        if DRAG_CARD.take().is_some() && GetCapture() == pv { ReleaseCapture(); }
+        PV_BTN.set(NONE);
+        return;
+    }
+    hide_now();
+}
+
+pub(super) unsafe fn hide_now() {
     let prev_bar = PV_BAR.get();
     let was_open = PV_BTN.get() != NONE || (!PVWND.get().is_null() && IsWindowVisible(PVWND.get()) != 0);
     if DRAG_CARD.take().is_some() && GetCapture() == PVWND.get() { ReleaseCapture(); }
@@ -166,7 +179,7 @@ pub(crate) unsafe extern "system" fn pv_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
         WM_MOUSEACTIVATE => return MA_NOACTIVATE as isize,
         CARD_ICON_READY => take_exe_icons(),
         PV_MEDIA_REFRESH => {
-            if IsWindowVisible(hwnd) == 0 { return 0; }
+            if IsWindowVisible(hwnd) == 0 || PV_BTN.get() == NONE { return 0; } // gone, or on its way out
             let (cards, had_media, cx) = PV.with_borrow(|p| (p.cards.clone(), p.media.clone(), p.cx));
             if cards.is_empty() { return 0; }
             let tb = thumbbar::for_cards(&cards);
@@ -211,6 +224,7 @@ pub(crate) unsafe extern "system" fn pv_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
             }
         }
         WM_LBUTTONUP | WM_MBUTTONUP => release(hwnd, msg, x, y),
+        WM_TIMER if wp == preview_move::TIMER => if preview_move::step(hwnd) { hide_now() },
         WM_TIMER if wp == 1 => {
             if DRAG_CARD.get().is_some() && GetCapture() == hwnd { return 0; }
             let mut pt = POINT { x: 0, y: 0 };

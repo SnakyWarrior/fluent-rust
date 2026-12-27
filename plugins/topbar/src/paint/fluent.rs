@@ -36,7 +36,10 @@ pub(crate) unsafe fn preview_bar() {
     unsafe extern "system" fn picture(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         match msg {
             WM_PAINT => unsafe { paint(hwnd) },
-            WM_TIMER => _ = unsafe { InvalidateRect(hwnd, null(), 0) },
+            WM_TIMER => unsafe {
+                if wp == 1 { refresh_buttons(); }
+                InvalidateRect(hwnd, null(), 0);
+            },
             _ => return unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
         }
         0
@@ -51,5 +54,5 @@ pub(crate) unsafe fn preview_bar() {
     let hwnd = CreateWindowExW(ex, class.as_ptr(), null(), WS_POPUP, barmon::left(), barmon::top() + barmon::height() - 3 * bar_h(), barmon::width(), bar_h(), null_mut(), null_mut(), hi, null());
     if bar_alpha() == 255 { SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA); }
     ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-    SetTimer(hwnd, 1, 500, None);
+    SetTimer(hwnd, 1, 100, None);
 }
