@@ -121,6 +121,8 @@ pub(super) fn run() {
             } else if p == "output" {
                 let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
                 fly::output_menu(false);
+            } else if p == "snap" || p == "assist" {
+                preview_snap(p == "assist");
             } else if p == "lang" {
                 lang::preview_picker();
             } else if p == "month" {

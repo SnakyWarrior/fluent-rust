@@ -6,6 +6,7 @@ use std::time::Instant;
 use windows::UI::Notifications::{KnownNotificationBindings, Management::UserNotificationListener, Management::UserNotificationListenerAccessStatus, NotificationKinds, UserNotification};
 
 mod stamp;
+pub(crate) mod theirs;
 mod when;
 use stamp::{Snapshot, stamp};
 
@@ -226,17 +227,18 @@ pub fn poll(pop: bool) {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
         refresh_list(false);
         let new = LIST.lock().unwrap().as_ref().map(|v| fresh(&mut SEEN.lock().unwrap(), v)); // also without `pop`: what came meanwhile is no news later
-        if let Some(new) = new {
-            if pop && !new.is_empty() && welcome() {
-                let new: Vec<_> = new.into_iter().take(rows()).map(|n| {
-                    let icon = if crate::fluent() && !n.aumid.is_empty() { (unsafe { crate::apps::item_icon(&format!("shell:AppsFolder\\{}", n.aumid), 32) }) as isize } else { 0 };
-                    crate::popups::Pop { icon: crate::popups::Icon(icon), ..n.into() }
-                }).collect();
-                FRESH.lock().unwrap().extend(new);
-                unsafe { windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(super::BAR.load(Relaxed) as _, super::TOAST, 0, 0) };
-            }
-        }
+        if let Some(new) = new.filter(|v| pop && !v.is_empty() && welcome()) { pop_up(new); }
     });
+}
+
+/// Hands them to the bar's pop-up.
+fn pop_up(new: Vec<Note>) {
+    let new: Vec<_> = new.into_iter().take(rows()).map(|n| {
+        let icon = if crate::fluent() && !n.aumid.is_empty() { (unsafe { crate::apps::item_icon(&format!("shell:AppsFolder\\{}", n.aumid), 32) }) as isize } else { 0 };
+        crate::popups::Pop { icon: crate::popups::Icon(icon), ..n.into() }
+    }).collect();
+    FRESH.lock().unwrap().extend(new);
+    unsafe { windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(super::BAR.load(Relaxed) as _, super::TOAST, 0, 0) };
 }
 
 // UserNotificationListener exposes the source app ID, not a toast activation callback.

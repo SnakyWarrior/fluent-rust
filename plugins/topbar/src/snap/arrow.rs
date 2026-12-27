@@ -205,6 +205,7 @@ unsafe fn arrow(key: usize, shift: bool) {
             }
             place_frame(w, slot_rect(s, work));
             tell_drag(w);
+            assist::later(w, slot_rect(s, work));
         }
         Step::SnapNext(s) if sizable => {
             if let Some((next, next_mon)) = neighbour(work, &works, key).map(|i| all[i]) {
@@ -231,6 +232,16 @@ unsafe fn arrow(key: usize, shift: bool) {
         }
         _ => {}
     }
+}
+
+/// Puts `w` in a place of the monitor `on` is on.
+pub(super) unsafe fn into_zone(w: HWND, zone: super::zones::Zone, on: HWND) {
+    let _aware = tiler::Aware::new();
+    let Some((work, _, _)) = work_areas_of(on) else { return };
+    if IsZoomed(w) != 0 || IsIconic(w) != 0 { ShowWindow(w, SW_RESTORE); }
+    remember(w);
+    place_frame(w, super::zones::pixels(work, zone));
+    tell_drag(w);
 }
 
 /// `what` 0: Win+M minimizes every window with a button. 1: Win+Shift+M brings back what Win+M minimized.

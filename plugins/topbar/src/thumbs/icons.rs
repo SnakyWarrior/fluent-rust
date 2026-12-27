@@ -49,7 +49,7 @@ pub(crate) unsafe fn take_exe_icons() {
         EXE_ASKED.with_borrow_mut(|a| a.remove(&key));
         if icon != 0 { keep_exe_icon(key, icon as HICON); }
     }
-    for host in [SWWND.get(), PVWND.get()] {
+    for host in [SWWND.get(), PVWND.get(), crate::assist_window()] {
         if !host.is_null() && IsWindowVisible(host) != 0 { InvalidateRect(host, null(), 0); }
     }
 }

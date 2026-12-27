@@ -129,7 +129,9 @@ pub(crate) fn refresh_status() {
             SHELL_EXPLORER.store(winrust_common::settings::explorer_shell(), Relaxed);
         }
         THEIR_PANELS.store(up && !fluent(), Relaxed);
-        if EXPLORER_UP.swap(up, Relaxed) && !up {
+        let was = EXPLORER_UP.swap(up, Relaxed);
+        if was != up || n == 1 { rest_on_maximize(!up); }
+        if was && !up {
             place(BAR.load(Relaxed) as HWND); // Explorer (started for Settings) is gone and took the reserved strip with it
             // icons that apps put into Explorer's (hidden) tray went with it: ask every app to register again, now with us.
             // The empty-tray check below misses this when some icons already reached the bar.
@@ -137,6 +139,7 @@ pub(crate) fn refresh_status() {
         }
         if n % 4 == 1 {
             let pop = !up && opt(Opt::NoToasts) == 0; // Explorer shows the pop-ups itself when it is there (#223)
+            if n == 1 && up && fluent() { notif::poll(false); } // what is there already is no news when Windows' first one comes
             if pop || mac_dock() && i18n::style::glass_cfg().bell {
                 notif::poll(pop); // the dock's bell counts the list either way
             }

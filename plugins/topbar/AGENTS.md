@@ -73,7 +73,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `mac/mod.rs` | macOS dock sizing, status layout, bell, width animation, and submodule re-exports. |
 | `mac/shapes.rs` | macOS dock rounded primitives and vector glyphs. |
 | `mac/system.rs` | macOS dock welcome page, user avatar, DIB helper, and update-aware power actions. |
-| `notif.rs` | The notifications under the calendar (#126): Windows keeps them, UserNotificationListener reads and dismisses `notif/when.rs` = the age shown on a card, `notif/stamp.rs` = what tells a new list from the old one. |
+| `notif.rs` | The notifications under the calendar (#126): Windows keeps them, UserNotificationListener reads and dismisses `notif/when.rs` = the age shown on a card, `notif/stamp.rs` = what tells a new list from the old one, `notif/theirs.rs` = Windows' own pop-ups beside Explorer: hidden for ours, those with buttons lifted off the bar. |
 | `options.rs` | the settings files and use counters. |
 | `paint/` | drawing the bar (`mod.rs`, `bar.rs`, `row.rs` = Start and the app buttons, `motion.rs` = how they grow, hop, shrink and glide in the Windows 11 styles (look at it with `topbar --preview bar`, the highlights with `bar-hover`), `icons.rs`, `logo.rs`, `side_clock.rs`, `speaker.rs` = the volume sign whose waves move, `surface.rs`, `vertical.rs`, `paint_tests.rs`). |
 | `pinmatch.rs` | Which pin a window belongs to: the rule that puts a window on a pinned button, kept apart from the Win32 code |
@@ -100,7 +100,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `shared.rs` | shared helpers. Start threads with its `spawn` / `spawn_one`: `std::thread::spawn` ends the bar when Windows is out of memory. |
 | `shot/` | PrtSc screenshots without Explorer |
 | `slider.rs` | The quick-panel sliders' arithmetic, on its own so the rules can be tested without Windows. / The brightness a |
-| `snap/` | snapping, sticking and tiling windows. |
+| `snap/` | snapping, sticking and tiling windows. `picker.rs` = the snap layouts (Win+Z; without Explorer also under a maximize button), `assist.rs` = the choice of the next window after a snap, `zones.rs` = their places (from Rusty Windows, see `docs/licenses`); look at them with `topbar --preview snap\|assist`. |
 | `tiler/` | automatic tiling while switched on (Win+Alt+Y): `layout.rs` (geometry) and `store.rs` (the saved file) are pure, `places.rs` which window goes where, `windows.rs` is the Win32 side, `actions.rs` the keys and drags, `anim.rs` its own thread that glides windows (Hyprland's curve; off with Windows' animation effects), `ring.rs` the gradient ring around the tile in front, `mod.rs` the state and layout. Synced from `refresh_buttons`; puts every window back when switched off or the bar closes. `%APPDATA%\topbar-tiler.txt` keeps the switch, layout and places from before tiling. |
 | `snip.rs` | which capture hotkey the bar takes for itself |
 | `start_pins/` | Start menu Pinned Start Apps and Pinned Groups: pure data model, persistence, and drop-zone math (tested on the host). |

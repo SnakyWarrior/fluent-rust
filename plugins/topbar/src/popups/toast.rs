@@ -104,7 +104,7 @@ fn place(mon: [i32; 4], bar: [i32; 4], (w, h): (i32, i32), gap: i32) -> (i32, i3
 unsafe fn next() {
     let hw = window();
     if hw.is_null() || WAITING.with_borrow(|q| q.is_empty()) { return; }
-    if fly::any_open() {
+    if fly::any_open() || notif::theirs::up() {
         SetTimer(hw, LIFE, 500, None); // not over a panel: it waits for that to close
         return;
     }
@@ -115,7 +115,7 @@ unsafe fn next() {
         ReleaseDC(hw, dc);
         let mut b: RECT = zeroed();
         GetWindowRect(BAR.load(Relaxed) as HWND, &mut b);
-        let (x, y) = place(mon, [b.left, b.top, b.right, b.bottom], (card.w, card.h), sc(12));
+        let (x, y) = place(mon, [b.left, b.top, b.right, b.bottom], (card.w, card.h), sc(16)); // as far as Windows' own
         let beside = MonitorFromPoint(POINT { x: mon[2] + 8, y }, MONITOR_DEFAULTTONULL);
         // not across another monitor
         AT.set((x, y, if beside.is_null() { mon[2] - x } else { sc(40) }));
@@ -195,7 +195,8 @@ unsafe fn open() {
     let (id, pid) = SHOWS.with_borrow(|s| s.as_ref().map_or((0, 0), |(p, _)| (p.note.id, p.from.map_or(0, |f| crate::tray::window_pid(f.0 as HWND)))));
     if pid != 0 { AllowSetForegroundWindow(pid); }
     if id != 0 {
-        notif::activate(id);
+        let app = SHOWS.with_borrow(|s| s.as_ref().map(|s| s.0.note.aumid.clone())).filter(|a| !a.is_empty());
+        if !notif::activate(id) && let Some(a) = app { crate::open(&wide(&format!("shell:AppsFolder\\{a}"))); }
         notif::dismiss(id);
     }
     leave(CLICKED);

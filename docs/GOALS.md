@@ -26,10 +26,11 @@ what, is said beside it.
 - [ ] Taskbars on other monitors, or at the left or right edge (*part*: without the new movements of the apps)
 - [ ] Alt+Tab (*part*: it works, not yet compared with Windows' side by side)
 - [ ] The brightness pill (*part*: ours only when Explorer is not running)
-- [ ] Pop-up notifications (*part*: ours only when Explorer is not running, Windows shows its own beside it)
+- [x] Pop-up notifications, over the bar; those with buttons of their own stay Windows', lifted off the bar
 - [ ] Buttons and pictures inside notifications (*part*: Windows gives other programs only the text)
 - [ ] Task View and virtual desktops in our own window
-- [ ] Snap layouts over the maximise button, and the choice of the second window after a snap
+- [x] Snap layouts (Win+Z) and the choice of the second window after a snap
+- [ ] Snap layouts under the maximise button (*part*: ours only when Explorer is not running)
 - [ ] The whole shell without Explorer (*part*: the installer's *Explorer replacement* does it, desktop included; not yet lived with in the Fluent look)
 - [ ] Widgets board
 - [ ] Touch keyboard, handwriting, voice typing

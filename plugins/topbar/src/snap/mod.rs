@@ -52,6 +52,7 @@ pub(super) unsafe extern "system" fn snap_proc(_: windows_sys::Win32::UI::Access
             arrow::remember_drag(w);
             unsnap::remember(w, to);
             tiler::put(w, [to.left, to.top, to.right, to.bottom]); // the frame you see fills the half, no gaps
+            assist::later(w, [to.left, to.top, to.right, to.bottom]);
         }
         None if moved && tiler::adopt(w) => {}
         None if moved && unsnap::restore(w) => {}
@@ -193,7 +194,26 @@ thread_local! {
     static MINIMIZED_OTHERS: RefCell<Vec<HWND>> = const { RefCell::new(Vec::new()) }; // what Win+Home minimized (its second press)
 }
 
-
 mod arrow;
+mod assist;
+mod picker;
+mod preview;
+mod zones;
 
 pub(crate) use arrow::{win_arrow, min_windows};
+pub(crate) use assist::window as assist_window;
+pub(crate) use preview::preview_snap;
+pub(crate) use picker::{rest as rest_on_maximize, toggle as snap_layouts};
+
+/// A window that can be put in a place: resizable, there and answering.
+unsafe fn snappable(w: HWND) -> bool {
+    !w.is_null() && IsWindowVisible(w) != 0 && GetWindowLongW(w, GWL_STYLE) as u32 & WS_THICKFRAME != 0 && IsHungAppWindow(w) == 0
+}
+
+unsafe fn popup(class: &str, proc: unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT, ex: u32) -> HWND {
+    let class = wide(class);
+    let hi = GetModuleHandleW(null());
+    let wc = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: hi, hCursor: LoadCursorW(null_mut(), IDC_ARROW), lpszClassName: class.as_ptr(), ..zeroed() };
+    RegisterClassW(&wc); // fails harmlessly the second time
+    CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | ex, class.as_ptr(), null(), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), hi, null())
+}

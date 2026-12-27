@@ -235,6 +235,11 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
         }
         return true;
     }
+    // Win+Z: the snap layouts are Explorer's too; without it and in the Windows 11 styles, ours
+    if !THEIR_PANELS.load(Relaxed) && cur == sc::MOD_WIN && k.vkCode == b'Z' as u32 && winrust_common::shell_opts::snaps() {
+        if first_press(&WIN_HELD, k.vkCode, down0) { eat_win(); PostMessageW(BAR.load(Relaxed) as HWND, WIN_Z, 0, 0); }
+        return true;
+    }
     // Win+arrows (snap, maximize, minimize; with Shift Left/Right: to the next monitor), Win+M, Win+Shift+M and Win+Home
     // are Explorer's; without it, ours (a shortcut of the user's own is ours also while Explorer runs).
     // Ctrl+Win+Left/Right stay Windows' own (virtual desktops, also sent by switch_desktop).

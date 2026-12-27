@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 const CURRENT: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion";
 
 /// (key under `CURRENT`, value, what it is when not there, the number that means yes).
-const VALUES: [(&str, &str, u32, u32); 10] = [
+const VALUES: [(&str, &str, u32, u32); 12] = [
     (r"Explorer\Advanced", "ShowNotificationIcon", 1, 1),
     (r"Explorer\Advanced\TaskbarDeveloperSettings", "TaskbarEndTask", 0, 1),
     (r"Explorer\Advanced", "VirtualDesktopTaskbarFilter", 1, 0),
@@ -17,6 +17,8 @@ const VALUES: [(&str, &str, u32, u32); 10] = [
     (r"Themes\Personalize", "ColorPrevalence", 0, 1),
     (r"Notifications\Settings", "NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND", 1, 1),
     (r"Explorer\Advanced", "Start_TrackDocs", 1, 1),
+    (r"Explorer\Advanced", "SnapAssist", 1, 1),
+    (r"Explorer\Advanced", "EnableSnapAssistFlyout", 1, 1),
 ];
 
 const UNREAD: u32 = u32::MAX;
@@ -70,6 +72,10 @@ pub fn accent_on_bar() -> bool { on(7) }
 pub fn notification_sound() -> bool { on(8) }
 /// Files opened lately are shown in Start.
 pub fn recent_files() -> bool { on(9) }
+/// After a window is snapped, the others are offered for the place beside it.
+pub fn snap_assist() -> bool { on(10) }
+/// The snap layouts show under a maximize button the pointer rests on.
+pub fn snap_flyout() -> bool { on(11) }
 
 /// "Snap windows": windows take a part of the screen when they are dropped on its edge.
 pub fn snaps() -> bool {
@@ -82,7 +88,7 @@ pub fn snaps() -> bool {
 mod tests {
     use super::*;
 
-    const NEW: u32 = 1 | 1 << 5 | 1 << 8 | 1 << 9; // the bell, hidden extensions, sound, recent files
+    const NEW: u32 = 1 | 1 << 5 | 1 << 8 | 1 << 9 | 1 << 10 | 1 << 11; // the bell, hidden extensions, sound, recent files, Snap Assist, snap layouts
 
     #[test]
     fn a_new_windows_has_the_bell_and_hides_extensions() {
