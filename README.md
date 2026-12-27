@@ -8,8 +8,9 @@ Fluent Rust is a fork of [WinRust](https://github.com/HuhDept/WinRust) by Lemxy 
 
 - The Windows 11 styles follow WinUI 3: its colours, corners and borders, its hover, press and hold states, and its animation times.
 - The accent colour is the one set in Windows, until you pick another.
-- Acrylic under the panels and Mica under the title strip and the settings. Windows' own switch, *Settings > Personalization > Colors > Transparency effects*, turns them off and on.
+- Mica under every window and acrylic under the panels. Windows' own switch, *Settings > Personalization > Colors > Transparency effects*, turns them off and on.
 - Icons are drawn like Windows' own.
+- Settings, Task Manager, search, Notepad, Calculator and the other tools wear the same controls.
 - Automatic updates are off until you turn them on.
 
 **What it sends over the network:** no telemetry, ever. Two things happen without a click on them: while the Wi-Fi panel or the network settings are open and Windows reports no internet, it asks `msftconnecttest.com`, as Windows does, whether the network wants a sign-in; and the installer window looks on GitHub for a newer release of this fork when it opens. Updates, the mod store, wallpapers from a link, screenshot upload, lyrics and the Spotify widget reach the network only when you use them.

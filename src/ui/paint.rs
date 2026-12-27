@@ -96,7 +96,7 @@ pub(crate) unsafe fn footer(ui: &Ui, s: &State, hover: Option<usize>) {
     let hot = |id: usize| hover == Some(id);
     let icons = winrust_common::style::icon_face();
     ui.shape([0.0, DESK_H, WIN_W, WIN_H + 1.0], 0.0, argb(HEAD, 255));
-    let link = |id: usize| if hot(id) { TEXT } else { LIT };
+    let link = |id: usize| if hot(id) { TEXT } else { accent() };
     let left = DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
 
     ui.text(&format!("Fluent Rust {}", update::current()), [PAD, UP_T, PAD + 130.0, UP_T + LINK_H], 12.0, 400, lerp(DIM, HEAD, 0.15), left);
@@ -128,7 +128,7 @@ pub(crate) unsafe fn footer(ui: &Ui, s: &State, hover: Option<usize>) {
     }
     let lb = lang_box();
     let open = LANG_OPEN.get().is_some();
-    ui.round(lb, 4.0, if hot(ID_LANG) || open { rgb(38, 54, 72) } else { HEAD }, if open { LIT } else { rgb(82, 98, 116) });
+    ui.round(lb, 4.0, if hot(ID_LANG) || open { rgb(38, 54, 72) } else { HEAD }, if open { accent() } else { rgb(82, 98, 116) });
     ui.text(i18n::lang().name(), [lb[0] + 10.0, lb[1], lb[2] - 26.0, lb[3]], 13.0, 400, TEXT, left);
     ui.text_in(if open { "\u{E70D}" } else { "\u{E70E}" }, [lb[2] - 22.0, lb[1], lb[2] - 8.0, lb[3]], 9.0, 400, DIM, DT_RIGHT | DT_SINGLELINE | DT_VCENTER, icons); // the list opens upwards
     if let Some((id, label)) = secondary() {

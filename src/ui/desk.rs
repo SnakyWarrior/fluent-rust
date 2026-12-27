@@ -1,7 +1,6 @@
 //! The page: a small Windows desktop. Every component is a window on it (topbar is the taskbar): a click swaps the grey
 use super::*;
 
-pub(crate) const LIT: u32 = rgb(255, 150, 125); // the accent as text on a dark ground
 pub(crate) const SOFT: u32 = rgb(222, 232, 242); // small text on the desktop and the footer
 pub(crate) const INK: u32 = rgb(52, 59, 66); // text on a grey, not chosen part
 pub(crate) const GREY: u32 = rgb(154, 163, 173);
@@ -202,7 +201,7 @@ pub(crate) fn mark(l: &Look) -> &'static str {
 pub(crate) fn word_color(on: bool, bad: bool) -> u32 {
     match (on, bad) {
         (true, true) => rgb(255, 138, 128),
-        (true, false) => LIT,
+        (true, false) => accent(),
         (false, true) => rgb(176, 28, 20),
         (false, false) => INK,
     }
@@ -211,7 +210,7 @@ pub(crate) fn word_color(on: bool, bad: bool) -> u32 {
 pub(crate) unsafe fn taskbar(ui: &Ui, i: usize, s: &State, hover: Option<usize>) {
     let (l, b, icons) = (s.look(i), part_box("topbar"), winrust_common::style::icon_face());
     let hot = hover == Some(ID_CHECK + i);
-    let (bg, fg) = if l.on { (rgb(21, 24, 27), LIT) } else { (rgb(227, 232, 238), INK) };
+    let (bg, fg) = if l.on { (rgb(21, 24, 27), accent()) } else { (rgb(227, 232, 238), INK) };
     ui.shape(b, 0.0, argb(if hot { lerp(bg, GREY, 0.25) } else { bg }, 255));
     if l.now {
         ui.shape([b[0], b[1], b[2], b[1] + 3.0], 0.0, argb(rgb(255, 255, 255), 90 + (165.0 * pulse()) as u8));
