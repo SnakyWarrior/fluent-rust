@@ -26,10 +26,10 @@ pub(super) fn header_button(w: i32, y: i32, act: Act) -> StartNode {
 }
 pub(super) fn header_button_text(act: Act) -> String {
     match act {
-        Act::StartView if start_grid_view() => t!("Вид: сетка", "View: Grid").to_string(),
-        Act::StartView => t!("Вид: список", "View: List").to_string(),
-        Act::PinsAll if pin_cap() == usize::MAX => t!("Свернуть", "Show less").to_string(),
-        _ => t!("Показать все", "Show all").to_string(),
+        Act::StartView if start_grid_view() => t!("Вид: сетка", "View: Grid", tw: "檢視：格線").to_string(),
+        Act::StartView => t!("Вид: список", "View: List", tw: "檢視：清單").to_string(),
+        Act::PinsAll if pin_cap() == usize::MAX => t!("Свернуть", "Show less", tw: "顯示較少").to_string(),
+        _ => t!("Показать все", "Show all", tw: "顯示全部").to_string(),
     }
 }
 fn start_grid_view() -> bool { crate::start_prefs::grid() }

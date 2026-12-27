@@ -174,6 +174,8 @@ pub fn route_with(program: &str, args: &[String], enabled: WtSelection) -> To {
                 Some("eventvwr.msc") if enabled.mmc_snapin_enabled("eventvwr.msc") => To::Tool("events", None),
                 Some("devmgmt.msc") if enabled.mmc_snapin_enabled("devmgmt.msc") => To::Tool("devices", None),
                 Some("diskmgmt.msc") if enabled.mmc_snapin_enabled("diskmgmt.msc") => To::Tool("disks", None),
+                Some("services.msc") if enabled.mmc_snapin_enabled("services.msc") => To::Tool("services", None),
+                Some("taskschd.msc") if enabled.mmc_snapin_enabled("taskschd.msc") => To::Tool("tasks", None),
                 _ => To::Windows,
             }
         }
@@ -503,7 +505,9 @@ mod tests {
         assert_eq!(r("regedit.exe", &[]), To::Tool("regedit", None));
         assert_eq!(r("regedit.exe", &["/s", "x.reg"]), To::Windows);
         assert_eq!(r("mmc.exe", &[&format!("{sys}devmgmt.msc")]), To::Tool("devices", None));
-        assert_eq!(r("mmc.exe", &["services.msc"]), To::Windows);
+        assert_eq!(r("mmc.exe", &["services.msc"]), To::Tool("services", None));
+        assert_eq!(r("mmc.exe", &["taskschd.msc"]), To::Tool("tasks", None));
+        assert_eq!(r("mmc.exe", &["gpedit.msc"]), To::Windows);
         assert_eq!(r("mmc.exe", &["eventvwr.msc", "/computer=srv"]), To::Windows);
         assert_eq!(r("mmc.exe", &["eventvwr.msc", r"/l:C:\saved.evtx"]), To::Windows);
         assert_eq!(r("mmc.exe", &["eventvwr.msc", "/s"]), To::Tool("events", None));

@@ -44,7 +44,7 @@ pub fn set_text(h: HWND, s: &str) {
 }
 
 pub fn msg_box(owner: HWND, s: &str, flags: u32) -> i32 {
-    unsafe { MessageBoxW(owner, w(s).as_ptr(), w("Fluent Rust").as_ptr(), flags) }
+    unsafe { winrust_common::ask::MessageBoxW(owner, w(s).as_ptr(), w("Fluent Rust").as_ptr(), flags) }
 }
 
 pub fn info(owner: HWND, s: &str) {
@@ -90,7 +90,7 @@ pub fn window(class: &str, title: &str, width: i32, height: i32, proc: Proc, sty
 }
 
 /// (tool, Russian name, English name); the position + 1 is the icon resource id (app.rc).
-const TOOLS: [(&str, &str, &str); 8] = [
+const TOOLS: [(&str, &str, &str); 11] = [
     ("notepad", "Блокнот WinRust", "WinRust Notepad"),
     ("calc", "Калькулятор WinRust", "WinRust Calculator"),
     ("regedit", "Редактор реестра WinRust", "WinRust Registry Editor"),
@@ -99,6 +99,9 @@ const TOOLS: [(&str, &str, &str); 8] = [
     ("disks", "Управление дисками WinRust", "WinRust Disk Management"),
     ("player", "Плеер WinRust", "WinRust Player"),
     ("notify", "Уведомления WinRust", "WinRust Notifications"),
+    ("services", "Службы WinRust", "WinRust Services"),
+    ("tasks", "Планировщик заданий WinRust", "WinRust Task Scheduler"),
+    ("environment", "Переменные среды WinRust", "WinRust Environment Variables"),
 ];
 
 /// Sets a text property of a window's property store (PKEY_AppUserModel_* ids: 3 icon, 4 name, 5 app id).
@@ -213,68 +216,13 @@ pub fn client(h: HWND) -> (i32, i32) {
     (r.right, r.bottom)
 }
 
-pub type Item<'a> = (usize, &'a str); // command id and label; id 0 = separator
-
-pub fn menu(h: HWND, items: &[(&str, &[Item])]) {
-    theme::hook(h);
-    unsafe {
-        let bar = CreateMenu();
-        for (title, sub) in items {
-            let m = CreatePopupMenu();
-            for &(id, label) in *sub {
-                let kind = MF_OWNERDRAW | if id == 0 { MF_SEPARATOR } else { 0 };
-                AppendMenuW(m, kind, id, theme::add_menu_label(label) as *const u16);
-            }
-            AppendMenuW(bar, MF_POPUP | MF_OWNERDRAW, m as usize, theme::add_menu_label(title) as *const u16);
-        }
-        SetMenu(h, bar);
-    }
-}
-
-/// Takes the menu off the window; its commands and labels stay, for `popup` and menus opened from buttons.
-pub fn hide_menu(h: HWND) -> HMENU {
-    unsafe {
-        let bar = GetMenu(h);
-        SetPropW(h, w("wr-menu").as_ptr(), bar as HANDLE);
-        SetMenu(h, null_mut());
-        bar
-    }
-}
-
-fn bar_of(h: HWND) -> HMENU {
-    let bar = unsafe { GetMenu(h) };
-    if bar.is_null() { unsafe { GetPropW(h, w("wr-menu").as_ptr()) as HMENU } } else { bar }
-}
-
-/// A right-click menu at `pt` (screen) made of commands of the window's menu bar, with the labels they have there; 0 = separator.
-/// Returns the chosen command, or 0.
-pub fn popup(h: HWND, ids: &[usize], pt: POINT) -> usize {
-    unsafe {
-        let m = CreatePopupMenu();
-        for &id in ids {
-            if id == 0 {
-                AppendMenuW(m, MF_OWNERDRAW | MF_SEPARATOR, 0, usize::MAX as *const u16); // no such label: theme draws a line
-                continue;
-            }
-            let mut it: MENUITEMINFOW = std::mem::zeroed();
-            it.cbSize = size_of::<MENUITEMINFOW>() as u32;
-            it.fMask = MIIM_DATA;
-            GetMenuItemInfoW(bar_of(h), id as u32, 0, &mut it);
-            AppendMenuW(m, MF_OWNERDRAW, id, it.dwItemData as *const u16);
-        }
-        theme::menu_bg(m);
-        let cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, h, null());
-        DestroyMenu(m);
-        cmd as usize
-    }
-}
-
-
 mod controls;
 mod dialogs;
+mod menus;
 
 pub use controls::*;
 pub use dialogs::*;
+pub use menus::*;
 
 pub const MAIN: u32 = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
 

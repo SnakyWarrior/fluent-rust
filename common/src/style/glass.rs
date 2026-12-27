@@ -74,7 +74,7 @@ pub const START_LINKS: [(&str, &str, &str, &str, &str, &str, &str); 23] = [
     ("\u{E9E9}", "Панель управления", "Control Panel", "コントロール パネル", "Painel de Controle", "控制面板", "control.exe"),
     ("\u{E772}", "Диспетчер устройств", "Device Manager", "デバイス マネージャー", "Gerenciador de Dispositivos", "设备管理器", "devmgmt.msc"),
     ("\u{E774}", "Сеть", "Network", "ネットワーク", "Rede", "网络", "ms-settings:network"),
-    ("\u{E945}", "Электропитание", "Power options", "電源オプション", "Opções de Energia", "电源选项", "powercfg.cpl"),
+    ("\u{E945}", "Электропитание", "Power options", "電源オプション", "Opções de Energia", "电源选项", "ms-settings:powersleep"),
     ("\u{EDA2}", "Управление дисками", "Disk Management", "ディスクの管理", "Gerenciamento de Disco", "磁盘管理", "diskmgmt.msc"),
     ("\u{E977}", "Управление компьютером", "Computer Management", "コンピューターの管理", "Gerenciamento do Computador", "计算机管理", "compmgmt.msc"),
     ("\u{E9F9}", "Просмотр событий", "Event Viewer", "イベント ビューアー", "Visualizador de Eventos", "事件查看器", "eventvwr.msc"),

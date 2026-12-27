@@ -1,19 +1,19 @@
-//! The `wintools` tile customize pill and 8-app sub-selection overlay panel.
+//! The `wintools` tile customize pill and sub-selection overlay panel.
 use super::*;
 use winrust_common::wintools::WtTool;
 
-pub(crate) const ID_WT_TOOL: usize = 200; // + 0..8: individual app checkbox in the wintools panel
-pub(crate) const ID_WT_TOGGLE_ALL: usize = 210; // "Select all" / "Clear all" in the wintools panel
-pub(crate) const ID_WT_PILL: usize = 211; // clickable "Choose apps / N of 8" pill on the wintools tile
+pub(crate) const ID_WT_TOOL: usize = 200; // + 0..11: individual app checkbox in the wintools panel
+pub(crate) const ID_WT_TOGGLE_ALL: usize = 220; // "Select all" / "Clear all" in the wintools panel
+pub(crate) const ID_WT_PILL: usize = 221; // clickable "Choose apps / N of all" pill on the wintools tile
 
 pub(crate) fn wt_panel_boxes(w: f32) -> (Box4, Box4, Box4) {
-    panel_boxes(w, 376.0)
+    panel_boxes(w, 488.0)
 }
 
 pub(crate) fn wt_tool_box(w: f32, index: usize) -> Box4 {
     let (d, _, _) = wt_panel_boxes(w);
-    let col = (index / 4) as f32;
-    let row = (index % 4) as f32;
+    let col = (index / 6) as f32;
+    let row = (index % 6) as f32;
     let gap_x = 12.0;
     let gap_y = 8.0;
     let cell_w = (d[2] - d[0] - 48.0 - gap_x) / 2.0;
@@ -143,13 +143,13 @@ pub(crate) fn wt_hover_desc(default_desc: &str) -> String {
 pub(crate) unsafe fn paint_wt_pill(ui: &Ui, on: bool, hot: bool) {
     let b = wt_pill_box();
     let sel = wt_selected();
-    let count = sel.count();
+    let (count, all) = (sel.count(), WtTool::ALL.len());
     let label = if count == 0 {
         t!("Выбрать приложения ▾", "Choose apps ▾", ja: "アプリを選択 ▾", pt: "Escolher apps ▾", zh: "选择应用 ▾", cs: "Vybrat aplikace ▾", es: "Elegir apps ▾", de: "Apps wählen ▾", fr: "Choisir les apps ▾", tr: "Uygulama seç ▾", tw: "選擇應用程式 ▾", ko: "앱 선택 ▾", uk: "Вибрати програми ▾", pl: "Wybierz aplikacje ▾").to_string()
-    } else if count == WtTool::ALL.len() {
-        t!("Все 8 приложений ▾", "All 8 apps ▾", ja: "全 8 アプリ ▾", pt: "Todos os 8 apps ▾", zh: "全部 8 个应用 ▾", cs: "Všech 8 aplikací ▾", es: "Las 8 apps ▾", de: "Alle 8 Apps ▾", fr: "Les 8 apps ▾", tr: "8 uygulamanın tümü ▾", tw: "全部 8 個應用程式 ▾", ko: "모든 8개 앱 ▾", uk: "Усі 8 програм ▾", pl: "Wszystkie 8 aplikacji ▾").to_string()
+    } else if count == all {
+        tf!("Все {all} приложений ▾", "All {all} apps ▾", ja: "全 {all} アプリ ▾", pt: "Todos os {all} apps ▾", zh: "全部 {all} 个应用 ▾", cs: "Všech {all} aplikací ▾", es: "Las {all} apps ▾", de: "Alle {all} Apps ▾", fr: "Les {all} apps ▾", tr: "{all} uygulamanın tümü ▾", tw: "全部 {all} 個應用程式 ▾", ko: "모든 {all}개 앱 ▾", uk: "Усі {all} програм ▾", pl: "Wszystkie {all} aplikacji ▾")
     } else {
-        tf!("{count} из 8 приложений ▾", "{count} of 8 apps ▾", ja: "{count} / 8 アプリ ▾", pt: "{count} de 8 apps ▾", zh: "已选 {count} / 8 项 ▾", cs: "{count} z 8 aplikací ▾", es: "{count} de 8 apps ▾", de: "{count} von 8 Apps ▾", fr: "{count} sur 8 apps ▾", tr: "{count} / 8 uygulama ▾", tw: "已選 {count} / 8 項 ▾", ko: "{count} / 8개 앱 ▾", uk: "{count} із 8 програм ▾", pl: "{count} z 8 aplikacji ▾")
+        tf!("{count} из {all} приложений ▾", "{count} of {all} apps ▾", ja: "{count} / {all} アプリ ▾", pt: "{count} de {all} apps ▾", zh: "已选 {count} / {all} 项 ▾", cs: "{count} z {all} aplikací ▾", es: "{count} de {all} apps ▾", de: "{count} von {all} Apps ▾", fr: "{count} sur {all} apps ▾", tr: "{count} / {all} uygulama ▾", tw: "已選 {count} / {all} 項 ▾", ko: "{count} / {all}개 앱 ▾", uk: "{count} із {all} програм ▾", pl: "{count} z {all} aplikacji ▾")
     };
     let (fill, line, fg) = match (on, hot) {
         (true, true) => (rgb(66, 74, 82), accent(), on_accent()),

@@ -247,7 +247,7 @@ impl App {
         let title = t!("Диспетчер задач", "Task Manager", ar: "إدارة المهام", ja: "タスク マネージャー", pt: "Gerenciador de Tarefas", zh: "任务管理器", es: "Administrador de tareas", de: "Task-Manager", fr: "Gestionnaire des tâches", tr: "Görev Yöneticisi", tw: "工作管理員", uk: "Диспетчер завдань", pl: "Menedżer zadań");
         let w = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
         let h = self.win.handle.hwnd().unwrap_or(std::ptr::null_mut());
-        let to_tray = match unsafe { MessageBoxW(h, w(text).as_ptr(), w(title).as_ptr(), MB_YESNOCANCEL | MB_ICONQUESTION) } {
+        let to_tray = match unsafe { winrust_common::ask::MessageBoxW(h as _, w(text).as_ptr(), w(title).as_ptr(), MB_YESNOCANCEL | MB_ICONQUESTION) } {
             IDYES => true,
             IDNO => false,
             _ => return None,

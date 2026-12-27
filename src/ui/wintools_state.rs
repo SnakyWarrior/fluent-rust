@@ -108,7 +108,7 @@ mod tests {
         assert!(!st.bundle_checked());
         assert_eq!(st.action(), WtAction::None);
 
-        // Checking unselected tile defaults to all 8 apps
+        // Checking unselected tile defaults to all apps
         assert!(st.toggle_bundle());
         assert_eq!(st.selected, WtSelection::ALL);
         assert_eq!(st.action(), WtAction::Install);
@@ -135,16 +135,16 @@ mod tests {
     fn unchecking_all_individual_apps_unchecks_bundle_and_rechecking_selects_all() {
         let mut st = WtUiState::init(false, WtSelection::ALL);
         assert!(st.toggle_bundle());
-        for &tool in &WtTool::ALL[..7] {
+        for &tool in &WtTool::ALL[..WtTool::ALL.len() - 1] {
             assert!(st.toggle_tool(tool));
             assert!(st.bundle_checked());
         }
-        // Unchecking the 8th app unchecks the bundle
-        assert!(!st.toggle_tool(WtTool::Notify));
+        // Unchecking the last app unchecks the bundle
+        assert!(!st.toggle_tool(WtTool::Environment));
         assert!(!st.bundle_checked());
         assert_eq!(st.selected, WtSelection::EMPTY);
 
-        // Re-checking the bundle tile defaults cleanly to all 8 apps
+        // Re-checking the bundle tile defaults cleanly to all apps
         assert!(st.toggle_bundle());
         assert_eq!(st.selected, WtSelection::ALL);
     }

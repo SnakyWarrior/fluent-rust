@@ -24,12 +24,12 @@ pub(crate) fn wt_installed_selection() -> WtSelection {
 }
 
 pub(crate) fn set_wt_target(sel: Option<WtSelection>) {
-    WT_TARGET.store(sel.map_or(u16::MAX, |s| s.bits() as u16), Relaxed);
+    WT_TARGET.store(sel.map_or(u16::MAX, |s| s.bits()), Relaxed);
 }
 
 pub(crate) fn wt_target() -> Option<WtSelection> {
     let raw = WT_TARGET.load(Relaxed);
-    (raw <= u8::MAX as u16).then(|| WtSelection::from_bits(raw as u8))
+    (raw != u16::MAX).then(|| WtSelection::from_bits(raw))
 }
 
 pub(crate) fn wt_effective_selection() -> WtSelection {
@@ -180,7 +180,7 @@ pub(crate) fn wt_install_selected(selected: WtSelection) -> Result<(), String> {
     wt_sync_redirect(selected)
 }
 
-/// Default entry point used by `PLUGINS`: uses the pending target, or preserves the saved subset, or all 8 on fresh install.
+/// Default entry point used by `PLUGINS`: uses the pending target, or preserves the saved subset, or all on fresh install.
 pub(crate) fn wt_install() -> Result<(), String> {
     wt_install_selected(wt_effective_selection())
 }

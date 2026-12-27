@@ -8,7 +8,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `appchooser/` | the "Choose an app" window of "Open with…" (#667): search field, handlers + Start menu programs, "Browse…" last. |
 | `ask_delete.rs` | the question before files go to the Recycle Bin, switched by Windows' own setting (#1931). |
 | `batch_rename/` | Rename (F2, toolbar, menus): the name box on one item, a window for several (`mod.rs`, `dialog.rs`; pure: `layout.rs` where its parts are, `plan.rs` new names and conflicts, `steps.rs` order and swaps). |
-| `checksum.rs` | "SHA-256 checksum" of one file: progress, result and the comparison with the checksum on the clipboard, in one task dialog on its own thread. |
+| `checksum.rs` | "SHA-256 checksum" of one file: progress, result and the comparison with the checksum on the clipboard, in one dialog of `winrust_common::ask` on its own thread. |
 | `clipcue.rs` | the cue on files waiting on the clipboard (#681): cut = dimmed icon, copy = outline. |
 | `desk/` | desktop icon layout, drag-and-drop and Wallpaper Engine host. |
 | `desk_alpha/` | Unified Windows 11-style 32-bit ARGB desktop compositor (`mod.rs`, `font.rs`, `label.rs`, `render.rs`, `input.rs`). |
@@ -43,6 +43,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `power.rs` | The shut-down box behind Alt+F4 on the desktop (#189). |
 | `preview.rs` | A bigger picture next to the pointer while it rests on a picture or a video (#139). |
 | `progress/` | Windows 11 style file-operation progress dialog and `panel.rs`. |
+| `props/` | the Properties window (`mod.rs`, `window.rs`, `pages.rs`, `facts.rs`, `size.rs`, `link.rs`, `apply.rs`, `texts.rs`): General, Shortcut, Details. Security and sharing stay in Windows' sheet; what it cannot show falls back to that sheet. |
 | `recycle/` | rust-explorer --bin: the Recycle Bin window (reads `$Recycle.Bin\<SID>\$I*`; `follow.rs`: the open window follows the bin). |
 | `rowicons.rs` | the icons of the file list: the general icon at once, a file's own read by background threads, the row drawn last first. |
 | `sh/` | Shell COM integration: file ops, portable/MTP, clipboard/thumbs, context menu, drag-and-drop (`mod.rs`, `portable.rs`, `fileop.rs`, `rename_sink.rs`, `clip.rs`, `later.rs` = pictures Windows is still making (OneDrive), `menu_util.rs`, `menu.rs`, `bg_menu.rs`, `drop_util.rs`, `drop.rs`, `tab_drop.rs`). |

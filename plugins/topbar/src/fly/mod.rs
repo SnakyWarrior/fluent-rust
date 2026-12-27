@@ -48,8 +48,7 @@ use layout::*;
 use open::*;
 pub(crate) use open::{move_over_second_pill, preview_start_settings};
 use panel::*;
-use pos::*;
-use pos::ORDER; // ours, not the bar's of the same name
+use pos::{*, ORDER}; // ORDER: ours, not the bar's of the same name
 use state::*;
 use sync::*;
 use wheel::*;

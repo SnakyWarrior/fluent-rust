@@ -225,12 +225,12 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         }
         WM_SIZE => {
             let (cx, cy) = client(h);
-            let (top, low) = (px(32), cy / 3);
-            place(ctl_h(0), px(4), px(4), px(380), px(400));
-            place(ctl_h(3), px(390), px(4), px(190), px(200));
-            place(ctl_h(4), px(586), px(4), cx - px(590), px(24));
+            let (gap, top, low) = (px(8), px(48), cy / 3);
+            place(ctl_h(0), gap, gap, px(340), px(400));
+            place(ctl_h(3), px(356), gap, px(190), px(240));
+            place(ctl_h(4), px(554), gap, cx - px(562), px(32));
             place(ctl_h(1), 0, top, cx, cy - top - low);
-            place(ctl_h(2), 0, cy - low, cx, low);
+            place(ctl_h(2), gap, cy - low + gap, cx - 2 * gap, low - 2 * gap);
         }
         WM_NOTIFY => {
             let (id, code) = notification(lp);

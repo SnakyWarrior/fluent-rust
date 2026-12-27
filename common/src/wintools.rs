@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 /// File stored alongside `wintools.exe` listing the enabled tool IDs (one per line).
-/// Missing file on an existing install means all 8 tools are enabled (backward compatibility).
+/// Missing file on an existing install means all tools are enabled (backward compatibility).
 pub const SELECTION_FILE: &str = "enabled-tools.txt";
 
 /// One app inside the `wintools` bundle; order matches `TOOLS` in `plugins/wintools` and `WT_LINKS`.
@@ -20,10 +20,13 @@ pub enum WtTool {
     Disks = 5,
     Player = 6,
     Notify = 7,
+    Services = 8,
+    Tasks = 9,
+    Environment = 10,
 }
 
 impl WtTool {
-    pub const ALL: [Self; 8] = [Self::Notepad, Self::Calc, Self::Regedit, Self::Events, Self::Devices, Self::Disks, Self::Player, Self::Notify];
+    pub const ALL: [Self; 11] = [Self::Notepad, Self::Calc, Self::Regedit, Self::Events, Self::Devices, Self::Disks, Self::Player, Self::Notify, Self::Services, Self::Tasks, Self::Environment];
 
     pub const fn id(self) -> &'static str {
         match self {
@@ -35,6 +38,9 @@ impl WtTool {
             Self::Disks => "disks",
             Self::Player => "player",
             Self::Notify => "notify",
+            Self::Services => "services",
+            Self::Tasks => "tasks",
+            Self::Environment => "environment",
         }
     }
 
@@ -43,7 +49,7 @@ impl WtTool {
         Self::ALL.into_iter().find(|t| t.id().eq_ignore_ascii_case(s))
     }
 
-    pub const fn bit(self) -> u8 { 1u8 << (self as u8) }
+    pub const fn bit(self) -> u16 { 1u16 << (self as u8) }
 
     /// Shortcut `(ru, en)` names matching `WT_LINKS` and `common/src/tables.rs`.
     pub const fn ru_en(self) -> (&'static str, &'static str) {
@@ -56,6 +62,9 @@ impl WtTool {
             Self::Disks => ("Управление дисками WinRust", "WinRust Disk Management"),
             Self::Player => ("Плеер WinRust", "WinRust Player"),
             Self::Notify => ("Уведомления WinRust", "WinRust Notifications"),
+            Self::Services => ("Службы WinRust", "WinRust Services"),
+            Self::Tasks => ("Планировщик заданий WinRust", "WinRust Task Scheduler"),
+            Self::Environment => ("Переменные среды WinRust", "WinRust Environment Variables"),
         }
     }
 
@@ -82,7 +91,9 @@ impl WtTool {
             Self::Devices => Some("devmgmt.msc"),
             Self::Disks => Some("diskmgmt.msc"),
             Self::Player => Some("wmplayer.exe"),
-            Self::Notify => None,
+            Self::Services => Some("services.msc"),
+            Self::Tasks => Some("taskschd.msc"),
+            Self::Notify | Self::Environment => None,
         }
     }
 
@@ -95,6 +106,10 @@ impl WtTool {
             Some(Self::Devices)
         } else if base.eq_ignore_ascii_case("diskmgmt.msc") {
             Some(Self::Disks)
+        } else if base.eq_ignore_ascii_case("services.msc") {
+            Some(Self::Services)
+        } else if base.eq_ignore_ascii_case("taskschd.msc") {
+            Some(Self::Tasks)
         } else {
             None
         }
@@ -105,9 +120,9 @@ fn strip_brand(name: &str) -> &str {
     name.strip_prefix("WinRust ").or_else(|| name.strip_suffix(" WinRust")).unwrap_or(name)
 }
 
-/// Bitmask of enabled apps inside `wintools`. Default is all 8 enabled.
+/// Bitmask of enabled apps inside `wintools`. Default is all enabled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct WtSelection(u8);
+pub struct WtSelection(u16);
 
 impl Default for WtSelection {
     fn default() -> Self { Self::ALL }
@@ -115,12 +130,12 @@ impl Default for WtSelection {
 
 impl WtSelection {
     pub const EMPTY: Self = Self(0);
-    pub const ALL: Self = Self(0xFF);
+    pub const ALL: Self = Self((1 << WtTool::ALL.len()) - 1);
 
-    pub const fn from_bits(bits: u8) -> Self { Self(bits) }
-    pub const fn bits(self) -> u8 { self.0 }
+    pub const fn from_bits(bits: u16) -> Self { Self(bits) }
+    pub const fn bits(self) -> u16 { self.0 }
     pub const fn is_empty(self) -> bool { self.0 == 0 }
-    pub const fn is_all(self) -> bool { self.0 == 0xFF }
+    pub const fn is_all(self) -> bool { self.0 == Self::ALL.0 }
     pub const fn count(self) -> usize { self.0.count_ones() as usize }
     pub const fn has(self, tool: WtTool) -> bool { self.0 & tool.bit() != 0 }
     pub fn has_id(self, id: &str) -> bool { WtTool::from_id(id).is_some_and(|t| self.has(t)) }
@@ -180,7 +195,7 @@ impl WtSelection {
             "notepad.exe" => self.has(WtTool::Notepad),
             "calc.exe" => self.has(WtTool::Calc),
             "regedit.exe" => self.has(WtTool::Regedit),
-            "mmc.exe" => self.has(WtTool::Events) || self.has(WtTool::Devices) || self.has(WtTool::Disks),
+            "mmc.exe" => [WtTool::Events, WtTool::Devices, WtTool::Disks, WtTool::Services, WtTool::Tasks].into_iter().any(|t| self.has(t)),
             "wmplayer.exe" => self.has(WtTool::Player),
             _ => false,
         }).collect()
@@ -247,7 +262,7 @@ mod tests {
     #[test]
     fn default_and_round_trip_serialization() {
         assert_eq!(WtSelection::default(), WtSelection::ALL);
-        assert_eq!(WtSelection::ALL.count(), 8);
+        assert_eq!(WtSelection::ALL.count(), 11);
         assert!(WtSelection::EMPTY.is_empty());
 
         let sub = WtSelection::EMPTY
@@ -296,7 +311,7 @@ mod tests {
         let reg_pl = WtSelection::EMPTY.with(WtTool::Regedit, true).with(WtTool::Player, true);
         assert_eq!(reg_pl.ifeo_targets(), vec!["regedit.exe", "wmplayer.exe"]);
 
-        // empty -> none, all 8 -> all 5 WT_REPLACES in order
+        // empty -> none, all -> all 5 WT_REPLACES in order
         assert!(WtSelection::EMPTY.ifeo_targets().is_empty());
         assert_eq!(WtSelection::ALL.ifeo_targets(), WT_REPLACES.to_vec());
     }
@@ -314,6 +329,11 @@ mod tests {
         assert!(!dev_disk.mmc_snapin_enabled("eventvwr.msc"));
         assert!(dev_disk.mmc_snapin_enabled("devmgmt.msc"));
         assert!(dev_disk.mmc_snapin_enabled("diskmgmt.msc"));
+
+        let services = WtSelection::EMPTY.with(WtTool::Services, true);
+        assert_eq!(services.ifeo_targets(), vec!["mmc.exe"]);
+        assert!(services.mmc_snapin_enabled("services.msc") && !services.mmc_snapin_enabled("taskschd.msc"));
+        assert!(WtSelection::ALL.mmc_snapin_enabled("taskschd.msc") && !WtSelection::ALL.mmc_snapin_enabled("gpedit.msc"));
     }
 
     #[test]

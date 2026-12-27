@@ -121,7 +121,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         menu::item(opts, 63, "\u{E74D}", ask_delete::label(), ask_delete::on());
         menu::item(opts, 57, "\u{E712}", full_menu_label(), full_menu_marker().exists());
         if modern {
-            menu::submenu(m, "\u{E8FD}", t!("Группировка", "Group by", de: "Gruppieren nach", fr: "Regrouper par", es: "Agrupar por", pt: "Agrupar por", uk: "Групування", pl: "Grupuj według"), groups);
+            menu::submenu(m, "\u{E8FD}", t!("Группировка", "Group by", tw: "分組方式", de: "Gruppieren nach", fr: "Regrouper par", es: "Agrupar por", pt: "Agrupar por", uk: "Групування", pl: "Grupuj według"), groups);
             menu::sep(m);
             menu::to_end(m, lead);
         } else {
@@ -134,7 +134,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Fluent Rust Disk)", "Disk usage (Fluent Rust Disk)", ar: "استخدام القرص (Fluent Rust Disk)", ja: "ディスク使用量 (Fluent Rust Disk)", pt: "Uso do disco (Fluent Rust Disk)", zh: "磁盘占用（Fluent Rust Disk）", es: "Uso del disco (Fluent Rust Disk)", de: "Speicherbelegung (Fluent Rust Disk)", fr: "Utilisation du disque (Fluent Rust Disk)", tr: "Disk kullanımı (Fluent Rust Disk)", tw: "磁碟使用量（Fluent Rust Disk）", uk: "Зайняте місце (Fluent Rust Disk)", pl: "Użycie dysku (Fluent Rust Disk)"), false); }
         menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
         if modern {
-            menu::submenu(m, "\u{E713}", t!("Параметры", "Options", de: "Optionen", fr: "Options", es: "Opciones", pt: "Opções", uk: "Параметри", pl: "Opcje"), opts);
+            menu::submenu(m, "\u{E713}", t!("Параметры", "Options", tw: "選項", de: "Optionen", fr: "Options", es: "Opciones", pt: "Opções", uk: "Параметри", pl: "Opcje"), opts);
             menu::sep(m);
         }
         if real_dir { menu::item(m, MENU_MORE as usize, "\u{E712}", more_label(), false); }

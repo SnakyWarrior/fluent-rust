@@ -231,12 +231,12 @@ Recycle Bin, WSL and OneDrive in the left pane; Open in Terminal / VS Code; opti
 </details>
 
 <details>
-<summary><b>wintools</b> · Own Notepad, Calculator, Registry Editor, Event Viewer, Device Manager, Disk Management, media player and notification popups</summary>
+<summary><b>wintools</b> · Own Notepad, Calculator, Registry Editor, Event Viewer, Device Manager, Disk Management, Services, Task Scheduler, Environment Variables, media player and notification popups</summary>
 <br>
 
 Disk Management formats, resizes, creates and deletes only non-system volumes; notifications show only its own
 
-**What it changes in Windows:** Follow the chosen WinRust style. Replaces Notepad, Calculator, regedit, Event Viewer, Device Manager, Disk Management and Windows Media Player through IFEO; uninstall brings them back
+**What it changes in Windows:** Follow the chosen WinRust style. Replaces Notepad, Calculator, regedit, Event Viewer, Device Manager, Disk Management, Services, Task Scheduler and Windows Media Player through IFEO; uninstall brings them back
 
 </details>
 

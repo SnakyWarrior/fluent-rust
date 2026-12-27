@@ -3,6 +3,9 @@
 
 use super::*;
 
+mod timer;
+use timer::set_hi_res_timer;
+
 // the dock answers the pointer: in in a fifth of a second, out in a seventh (WinRust's bar keeps its calmer pace).
 // The wall-clock slide keeps these per style: same curve, the durations the two styles always had.
 const DOCK_SHOW_MS: f32 = 200.0;
@@ -205,26 +208,6 @@ pub(super) fn should_start_slide(active: Option<BarSlide>, cur: f32, target: f32
 /// Re-assert `HWND_TOPMOST` once when revealing from hidden or reversing mid-hide, never while hiding or fullscreen.
 pub(super) fn should_raise_on_step(shown: bool, p: f32, target: f32, first_step: bool, fullscreen: bool) -> bool {
     !fullscreen && p > 0.0 && (shown || (target > 0.0 && first_step))
-}
-
-unsafe fn set_hi_res_timer(on: bool) {
-    thread_local!(static ACTIVE: Cell<bool> = const { Cell::new(false) });
-    if ACTIVE.replace(on) == on {
-        return;
-    }
-    type TimePeriod = unsafe extern "system" fn(u32) -> u32;
-    static FNS: std::sync::OnceLock<(Option<TimePeriod>, Option<TimePeriod>)> = std::sync::OnceLock::new();
-    let (begin, end) = *FNS.get_or_init(|| {
-        let dll = LoadLibraryW(wide("winmm.dll").as_ptr());
-        if dll.is_null() {
-            return (None, None);
-        }
-        let load = |name: &[u8]| GetProcAddress(dll, name.as_ptr()).map(|f| std::mem::transmute::<_, TimePeriod>(f));
-        (load(b"timeBeginPeriod\0"), load(b"timeEndPeriod\0"))
-    });
-    if let Some(f) = if on { begin } else { end } {
-        f(1);
-    }
 }
 
 unsafe fn finish_bar_slide(hwnd: HWND) {

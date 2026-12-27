@@ -11,7 +11,12 @@ pub(super) fn draw_menu(d: &DRAWITEMSTRUCT) {
     let (text, gutter) = MENU.with_borrow(|m| m.get(d.itemData).cloned()).unwrap_or_default();
     let hot = d.itemState & (ODS_SELECTED | ODS_HOTLIGHT) != 0;
     let checked = d.itemState & ODS_CHECKED != 0;
-    fill(d.hDC, &d.rcItem, if hot { p.hover } else { p.bg });
+    let fluent = style::style().is_win11();
+    fill(d.hDC, &d.rcItem, if hot && !fluent { p.hover } else { p.bg });
+    if hot && fluent && !text.is_empty() {
+        let face = RECT { left: d.rcItem.left + px(3), right: d.rcItem.right - px(3), top: d.rcItem.top + px(2), bottom: d.rcItem.bottom - px(2) };
+        unsafe { winui::round(d.hDC, face, crate::anim::mix(p.bg, p.text, 0.08), px(8)) };
+    }
     if text.is_empty() {
         let mid = (d.rcItem.top + d.rcItem.bottom) / 2;
         return fill(d.hDC, &RECT { top: mid, bottom: mid + 1, ..d.rcItem }, p.line);
@@ -39,7 +44,7 @@ pub(super) fn measure_menu(h: HWND, m: &mut MEASUREITEMSTRUCT) {
         sz
     };
     m.itemWidth = (cx + if gutter { px(30) } else { px(16) }) as u32;
-    m.itemHeight = if text.is_empty() { px(9) } else { cy + px(8) } as u32;
+    m.itemHeight = if text.is_empty() { px(9) } else { cy + px(if style::style().is_win11() { 14 } else { 8 }) } as u32;
 }
 
 /// Push buttons are drawn whole; other custom-draw notifications are left to the control.
@@ -110,6 +115,32 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
         }
     }
     Some(CDRF_SKIPDEFAULT as LRESULT)
+}
+
+/// The rows of a tree as Windows 11 lights them, with the accent mark on the chosen one. The rest is the control's own.
+pub(super) fn draw_tree(d: *mut NMTVCUSTOMDRAW) -> Option<LRESULT> {
+    let c = unsafe { &mut *d };
+    let h = c.nmcd.hdr.hwndFrom;
+    let mut name = [0u16; 16];
+    unsafe { GetClassNameW(h, name.as_mut_ptr(), 16) };
+    if !style::style().is_win11() || !from_w(&name).eq_ignore_ascii_case("SysTreeView32") { return None; }
+    match c.nmcd.dwDrawStage {
+        CDDS_PREPAINT => return Some(CDRF_NOTIFYITEMDRAW as LRESULT),
+        // the control has filled the row by now
+        CDDS_ITEMPOSTPAINT if send(h, TVM_GETNEXTITEM, TVGN_CARET as usize, 0) as usize == c.nmcd.dwItemSpec => {
+            let (r, mid) = (c.nmcd.rc, (c.nmcd.rc.top + c.nmcd.rc.bottom) / 2);
+            unsafe { winui::round(c.nmcd.hdc, RECT { left: r.left, right: r.left + px(3), top: mid - px(8), bottom: mid + px(8) }, pal().accent, px(3)) };
+            return Some(CDRF_DODEFAULT as LRESULT);
+        }
+        CDDS_ITEMPREPAINT => {}
+        _ => return Some(CDRF_DODEFAULT as LRESULT),
+    }
+    let (p, state) = (pal(), c.nmcd.uItemState);
+    let (chosen, hot) = (state & CDIS_SELECTED != 0, state & CDIS_HOT != 0);
+    let ground = if chosen || hot { crate::anim::mix(p.bg, p.text, if chosen && !hot { 0.09 } else { 0.06 }) } else { p.bg };
+    c.nmcd.uItemState &= !(CDIS_SELECTED | CDIS_HOT | CDIS_FOCUS);
+    (c.clrText, c.clrTextBk) = (p.text, ground);
+    Some(CDRF_NOTIFYPOSTPAINT as LRESULT)
 }
 
 /// The push buttons as WinUI draws them; those of the tab strip lie on Mica.
@@ -227,10 +258,10 @@ pub(super) unsafe extern "system" fn header_proc(h: HWND, msg: u32, wp: WPARAM, 
                 it.cchTextMax = 128;
                 send(c.hdr.hwndFrom, HDM_GETITEMW, c.dwItemSpec, &mut it as *mut _ as isize);
                 fill(c.hdc, &c.rc, p.bg);
-                fill(c.hdc, &RECT { left: c.rc.right - 1, ..c.rc }, p.line);
+                if !style::style().is_win11() { fill(c.hdc, &RECT { left: c.rc.right - 1, ..c.rc }, p.line); }
                 fill(c.hdc, &RECT { top: c.rc.bottom - 1, ..c.rc }, p.line);
                 let arrow = if it.fmt & HDF_SORTUP != 0 { "  ↑" } else if it.fmt & HDF_SORTDOWN != 0 { "  ↓" } else { "" };
-                label(c.hdc, &(from_w(&b) + arrow), RECT { left: c.rc.left + px(6), ..c.rc }, p.dim, DT_LEFT | DT_END_ELLIPSIS);
+                label(c.hdc, &(from_w(&b) + arrow), RECT { left: c.rc.left + px(if c.dwItemSpec == 0 && style::style().is_win11() { 14 } else { 6 }), ..c.rc }, p.dim, DT_LEFT | DT_END_ELLIPSIS);
                 return CDRF_SKIPDEFAULT as LRESULT;
             }
             _ => {}

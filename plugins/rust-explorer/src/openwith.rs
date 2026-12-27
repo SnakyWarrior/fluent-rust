@@ -145,6 +145,14 @@ pub(super) unsafe fn run_other(h: HWND, file: &Path) {
 }
 
 /// The file dialog for a program.
+/// Windows' picker of the program for a file type: it saves the choice and opens nothing.
+pub(super) unsafe fn pick_default(h: HWND, file: &Path) {
+    use windows::Win32::UI::Shell::{OAIF_FORCE_REGISTRATION, OAIF_REGISTER_EXT, OPENASINFO, SHOpenWithDialog};
+    let f = windows::core::HSTRING::from(file.as_os_str());
+    let info = OPENASINFO { pcszFile: windows::core::PCWSTR(f.as_ptr()), pcszClass: windows::core::PCWSTR::null(), oaifInFlags: OAIF_FORCE_REGISTRATION | OAIF_REGISTER_EXT };
+    let _ = unsafe { SHOpenWithDialog(Some(windows::Win32::Foundation::HWND(h)), &info) };
+}
+
 pub(super) unsafe fn pick_program(h: HWND) -> Option<std::path::PathBuf> {
     let label = t!("Программы (*.exe)", "Programs (*.exe)", ar: "البرامج (*.exe)", ja: "プログラム (*.exe)", pt: "Programas (*.exe)", zh: "程序 (*.exe)", es: "Programas (*.exe)", de: "Programme (*.exe)", fr: "Programmes (*.exe)", tr: "Programlar (*.exe)", tw: "程式 (*.exe)", uk: "Програми (*.exe)", pl: "Programy (*.exe)");
     winrust_picker::choose(h, &format!("{label}|*.exe|"), || native_file(h, label, "*.exe", t!("Выберите приложение", "Choose an app", ar: "اختيار تطبيق", ja: "アプリを選択", pt: "Escolha um aplicativo", zh: "选择应用", es: "Elige una aplicación", de: "App auswählen", fr: "Choisir une application", tr: "Bir uygulama seçin", tw: "選擇應用程式", uk: "Оберіть програму", pl: "Wybierz aplikację")))

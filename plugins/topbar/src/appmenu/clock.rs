@@ -57,8 +57,7 @@ pub(crate) unsafe fn clock_menu(cx: i32) {
     }
     fly::menu(cx, None, items, |i| {
         if i == 0 {
-            // the classic applet opens at once with or without Explorer; the Settings page needs Explorer started first
-            let _ = Command::new("control.exe").arg("timedate.cpl").creation_flags(NO_WINDOW).spawn();
+            open(&wide("ms-settings:dateandtime"));
         } else if i == 2 {
             toggle_seconds();
         } else {

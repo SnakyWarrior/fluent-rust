@@ -87,11 +87,11 @@ impl RecentFile {
             String::from_utf16_lossy(&b[..n])
         };
         match when(self.opened, now, midnight) {
-            When::Now => t!("Только что", "Just now").to_string(),
-            When::Minutes(n) => tf!("{} мин назад", "{}m ago", n),
-            When::Hours(n) => tf!("{} ч назад", "{}h ago", n),
-            When::Yesterday => tf!("Вчера, {}", "Yesterday at {}", time()),
-            When::Weekday => tf!("{}, {}", "{} at {}", day("dddd"), time()),
+            When::Now => t!("Только что", "Just now", tw: "剛剛").to_string(),
+            When::Minutes(n) => tf!("{} мин назад", "{}m ago", tw: "{} 分鐘前", n),
+            When::Hours(n) => tf!("{} ч назад", "{}h ago", tw: "{} 小時前", n),
+            When::Yesterday => tf!("Вчера, {}", "Yesterday at {}", tw: "昨天 {}", time()),
+            When::Weekday => tf!("{}, {}", "{} at {}", tw: "{} {}", day("dddd"), time()),
             When::Date => day("d MMM"),
         }
     }

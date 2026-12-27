@@ -34,6 +34,7 @@ fn face(s: Style) -> &'static str {
     match s {
         Style::Terminal => "Consolas",
         Style::Win98 => "Tahoma",
+        s if s.is_win11() => style::sans_face(),
         _ => "Segoe UI",
     }
 }
@@ -50,12 +51,12 @@ fn brush() -> HBRUSH {
     brush
 }
 
-/// The darker band behind notepad's tabs; the title bar takes it too.
 /// Whether a tab this wide has its closing cross: a narrow one would be little else, so there only the current one has it.
 pub fn tab_cross(width: i32, active: bool) -> bool {
     active || width >= px(70)
 }
 
+/// The darker band behind notepad's tabs; the title bar takes it too.
 pub fn strip() -> u32 {
     let p = pal();
     let dark = if style::style().is_win11() { 0.18 } else { 0.3 };
@@ -150,40 +151,6 @@ pub fn text_colour(edit: HWND, colour: u32) {
     send(edit, EM_SETMODIFY, dirty as usize, 0);
 }
 
-unsafe extern "system" fn style_child(h: HWND, _: LPARAM) -> i32 {
-    let p = pal();
-    let mut name = [0u16; 64];
-    unsafe { GetClassNameW(h, name.as_mut_ptr(), 64) };
-    let class = from_w(&name).to_ascii_lowercase();
-    let theme = match (class.as_str(), style::style().light()) {
-        ("edit" | "combobox", false) => "DarkMode_CFD",
-        (_, false) => "DarkMode_Explorer",
-        _ => "Explorer",
-    };
-    // a box of several lines has a scroll bar, which stays white in DarkMode_CFD
-    let many = class == "edit" && unsafe { GetWindowLongW(h, GWL_STYLE) } & ES_MULTILINE != 0;
-    let theme = if many && theme == "DarkMode_CFD" { "DarkMode_Explorer" } else { theme };
-    unsafe { SetWindowTheme(h, w(theme).as_ptr(), null()) };
-    let boxed = matches!(class.as_str(), "edit" | "syslistview32" | "systreeview32") && style::style().is_win11();
-    if many || boxed || class == "listbox" {
-        unsafe { SetWindowSubclass(h, Some(edge_proc), 3, 0) };
-    }
-    match class.as_str() {
-        "richedit50w" => colour(h),
-        "syslistview32" => {
-            send(h, LVM_SETBKCOLOR, 0, p.bg as isize);
-            send(h, LVM_SETTEXTBKCOLOR, 0, p.bg as isize);
-            send(h, LVM_SETTEXTCOLOR, 0, p.text as isize);
-            unsafe { SetWindowSubclass(h, Some(header_proc), 2, 0) };
-        }
-        "systreeview32" => {
-            send(h, TVM_SETBKCOLOR, 0, p.bg as isize);
-            send(h, TVM_SETTEXTCOLOR, 0, p.text as isize);
-        }
-        _ => {}
-    }
-    1
-}
 struct Fonts {
     old: isize,
     new: isize,
@@ -254,8 +221,10 @@ unsafe extern "system" fn post_restyle(h: HWND, _: LPARAM) -> i32 {
     1
 }
 
+mod dress;
 mod paint;
-use paint::{draw_button, draw_menu, edge_proc, header_proc, measure_menu};
+use dress::style_child;
+use paint::{draw_button, draw_menu, measure_menu};
 unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
     if msg == style::msg() {
         restyle(h);
@@ -273,6 +242,9 @@ unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
                 FillRect(wp as HDC, &r, brush());
                 return 1;
             }
+            WM_CTLCOLOREDIT if style::style().is_win11() && GetWindowLongW(lp as HWND, GWL_STYLE) & (ES_MULTILINE | ES_RIGHT) == 0 => {
+                return winrust_common::kit::ctl_color(wp as HDC, pal().text, winrust_common::kit::field_fill(pal().bg));
+            }
             WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC | WM_CTLCOLORLISTBOX | WM_CTLCOLORBTN => {
                 SetTextColor(wp as HDC, pal().text);
                 SetBkColor(wp as HDC, pal().bg);
@@ -287,7 +259,7 @@ unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
                 return 1;
             }
             WM_NOTIFY if (*(lp as *const NMHDR)).code == NM_CUSTOMDRAW => {
-                if let Some(r) = draw_button(&*(lp as *const NMCUSTOMDRAW)) {
+                if let Some(r) = draw_button(&*(lp as *const NMCUSTOMDRAW)).or_else(|| paint::draw_tree(lp as *mut NMTVCUSTOMDRAW)) {
                     return r;
                 }
             }

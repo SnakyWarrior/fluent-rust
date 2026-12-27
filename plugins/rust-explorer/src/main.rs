@@ -35,7 +35,7 @@ mod classic; // the desktop hands Explorer's own folder windows (explorer.exe /s
 mod menu; // the folder's own menu, painted in our colours
 mod preview; // the picture next to the pointer over pictures and videos
 mod copy_conflicts;
-mod task_dialog; mod checksum; // "SHA-256 checksum" of a file, compared with the one on the clipboard
+mod props; mod checksum; // "SHA-256 checksum" of a file, compared with the one on the clipboard
 mod power; // the desktop's Alt+F4: shut down, restart, sleep, sign out
 mod ui; // the look: palette, painted tabs / toolbar / address pill / status line, dark theme
 mod pins; mod jump_list; mod labels; // jump_list: the pins in the taskbar's menu (#3238); labels: colour labels of folders, the "Favorites" of the left pane (#2191)
@@ -105,6 +105,10 @@ fn main() {
     runtime_guard::install();
     if winrust_common::launch::args().nth(1).as_deref() == Some("--settings") {
         return winrust_common::settings::open_and_wait(&winrust_common::launch::args().nth(2).unwrap_or_default());
+    }
+    if winrust_common::launch::args().nth(1).as_deref() == Some("--properties") {
+        ownstyle::load();
+        return props::run_alone(env::args_os().skip(2).map(PathBuf::from).collect());
     }
     let bin = bin_wanted();
     if let Some(t) = namespace_target().filter(|t| !bin && !is_this_pc_address(t) && !is_network_address(t)) {

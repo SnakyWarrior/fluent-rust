@@ -283,7 +283,7 @@ pub(crate) fn run_winrust(args: &'static str) {
             Ok(_) => None,
         };
         if let Some(msg) = notice {
-            unsafe { MessageBoxW(std::ptr::null_mut(), wide(msg).as_ptr(), wide("Fluent Rust").as_ptr(), MB_ICONWARNING) };
+            unsafe { winrust_common::ask::MessageBoxW(std::ptr::null_mut(), wide(msg).as_ptr(), wide("Fluent Rust").as_ptr(), MB_ICONWARNING) };
         }
         ping();
     });

@@ -21,7 +21,12 @@ pub(super) fn is_pic(p: &std::path::Path) -> bool {
     p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["jpg", "jpeg", "jfif", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "avif"].contains(&e.to_ascii_lowercase().as_str()))
 }
 
+/// Our window for items of a disk, Windows' for everything else (the bin, phones, places of the Shell).
 pub(super) fn properties(path: &PathBuf) {
+    if !props::open(std::slice::from_ref(path)) { windows_properties(path); }
+}
+
+fn windows_properties(path: &PathBuf) {
     let (f, v) = (w(&path.to_string_lossy()), w("properties"));
     let mut sei: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
     sei.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
@@ -34,11 +39,20 @@ pub(super) fn properties_many(h: HWND, paths: &[PathBuf]) {
     match paths {
         [] => {}
         [one] => properties(one),
+        many if props::open(many) => {}
         many => {
             if let Ok(data) = sh::data_object_for(h, many) {
                 let _ = unsafe { windows::Win32::UI::Shell::SHMultiFileProperties(&data, 0) };
             }
         }
+    }
+}
+
+/// Windows' own sheet, for security, sharing and earlier versions. It needs the thread of our window to stay.
+pub(super) fn properties_of_windows(paths: &[PathBuf]) {
+    if let [one] = paths { return windows_properties(one); }
+    if let Ok(data) = sh::data_object_for(ptr::null_mut(), paths) {
+        let _ = unsafe { windows::Win32::UI::Shell::SHMultiFileProperties(&data, 0) };
     }
 }
 
@@ -165,7 +179,7 @@ pub(crate) use shell_transfer::{AfterTransfer, DropTransfer, ShellTransferDone, 
 pub(super) fn in_zip() -> bool { zipx::split_zip(&cur_dir()).is_some() }
 
 pub(super) fn warn(h: HWND, text: &str) {
-    unsafe { MessageBoxW(h, w(text).as_ptr(), w("Fluent Rust Explorer").as_ptr(), MB_ICONWARNING) };
+    unsafe { winrust_common::ask::MessageBoxW(h, w(text).as_ptr(), w("Fluent Rust Explorer").as_ptr(), MB_ICONWARNING) };
 }
 
 /// What to say when `path` did not open; `why`: Windows' own words, if there are any.

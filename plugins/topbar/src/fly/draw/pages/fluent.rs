@@ -62,7 +62,7 @@ pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyp
     SelectObject(dc, f_txt);
     let field = RECT { left: rc.left + sc(42), right: rc.right - sc(16), ..rc };
     if !ime::paint(dc, q, field) {
-        text(dc, t!("Поиск приложений, параметров и документов", "Search for apps, settings, and documents", ja: "アプリ、設定、ドキュメントの検索", zh: "搜索应用、设置和文档", es: "Buscar aplicaciones, configuración y documentos", de: "Nach Apps, Einstellungen und Dokumenten suchen", fr: "Rechercher des applications, des paramètres et des documents", pt: "Pesquisar aplicativos, configurações e documentos"), field, pal().dim, DT_LEFT);
+        text(dc, t!("Поиск приложений, параметров и документов", "Search for apps, settings, and documents", tw: "搜尋應用程式、設定和文件", ja: "アプリ、設定、ドキュメントの検索", zh: "搜索应用、设置和文档", es: "Buscar aplicaciones, configuración y documentos", de: "Nach Apps, Einstellungen und Dokumenten suchen", fr: "Rechercher des applications, des paramètres et des documents", pt: "Pesquisar aplicativos, configurações e documentos"), field, pal().dim, DT_LEFT);
     }
 }
 
@@ -223,7 +223,7 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
             text(dc, "\u{E711}", rc, if over == Some(a) { pal().text } else { pal().dim }, DT_CENTER);
         }
         // a connected one is called by what it is connected to, as Windows does
-        let label = if i <= 1 && on && !sub.is_empty() && (i != 0 || signal >= 0) && sub != t!("Вкл.", "On") { sub } else { name };
+        let label = if i <= 1 && on && !sub.is_empty() && (i != 0 || signal >= 0) && sub != super::super::on_word() { sub } else { name };
         SelectObject(dc, if label.chars().count() > 15 { f_tiny } else { f_small });
         text(dc, label, r(l - 5, t + TILE.1 + 4, l + TILE.0 + 5, t + TILE.1 + 24), pal().text, DT_CENTER | DT_END_ELLIPSIS);
     }
@@ -252,7 +252,7 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         control(dc, mc, rest, sc(16));
         let at = RECT { left: mc.left + sc(14), top: mc.top + sc(11), right: mc.right - sc(140), bottom: mc.top + sc(30) };
         SelectObject(dc, f_semi);
-        text(dc, if m.title.is_empty() { t!("Без названия", "Untitled") } else { &m.title }, at, pal().text, DT_LEFT | DT_END_ELLIPSIS);
+        text(dc, if m.title.is_empty() { t!("Без названия", "Untitled", tw: "未命名") } else { &m.title }, at, pal().text, DT_LEFT | DT_END_ELLIPSIS);
         SelectObject(dc, f_small);
         text(dc, &m.artist, RECT { top: at.bottom, bottom: at.bottom + sc(18), ..at }, pal().dim, DT_LEFT | DT_END_ELLIPSIS);
         SelectObject(dc, f_glyph);

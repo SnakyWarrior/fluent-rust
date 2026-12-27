@@ -159,3 +159,8 @@ pub(crate) fn tile_color(name: &str) -> u32 {
 pub(crate) fn names(v: &[usize]) -> String {
     v.iter().map(|&i| PLUGINS[i].title.get()).collect::<Vec<_>>().join(", ")
 }
+
+/// Windows' own accent colour.
+pub(crate) fn accent() -> u32 { winrust_common::style::windows_accent(false).unwrap_or(rgb(76, 194, 255)) }
+/// Text and ticks on it.
+pub(crate) fn on_accent() -> u32 { winrust_common::style::winui::on_color(accent()) }

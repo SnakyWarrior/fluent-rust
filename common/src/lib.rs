@@ -11,6 +11,7 @@ mod i18n;
 #[cfg(feature = "audio")]
 pub mod audio;
 pub mod apps;
+pub mod ask;
 pub mod assoc;
 pub mod backbuf;
 pub mod bar_displays;
@@ -30,6 +31,7 @@ pub mod files;
 pub mod icons;
 pub mod install;
 pub mod journal;
+pub mod kit;
 pub mod launch;
 pub mod live_wallpaper;
 pub mod mem;

@@ -2,7 +2,7 @@
   const APP_COLORS = {
     "app": "#0078D4", "explorer": "#E6A832", "settings": "#4E8BFF", "topbar": "#2BB3A8",
     "wiztree": "#22B8CF", "photoview": "#8B5CF6", "calc": "#3B82F6", "notepad": "#10B981",
-    "regedit": "#0EA5E9", "events": "#F59E0B", "devices": "#6366F1", "disks": "#14B8A6",
+    "regedit": "#0EA5E9", "events": "#F59E0B", "devices": "#6366F1", "disks": "#14B8A6", "services": "#64748B", "tasks": "#0EA5E9", "environment": "#22A06B",
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
     "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6"
@@ -198,6 +198,19 @@
         <circle cx="44" cy="22" r="4.8" fill="url(#a2_${u})"/>
         <path d="M10 44L23 29L33 39L40 31.5L54 44V46A5 5 0 0 1 49 51H15A5 5 0 0 1 10 46Z" fill="url(#a2_${u})"/>`;
       case "regedit": return regeditCubes("{{paper}}", "{{paperLo}}", "{{accSoft}}", "{{accHi}}", "{{acc}}", "{{accLo}}", "{{rim}}", 1.0);
+      case "services": return `
+        <rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#a2_${u})" transform="rotate(0 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#a2_${u})" transform="rotate(45 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#a2_${u})" transform="rotate(90 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#a2_${u})" transform="rotate(135 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#a2_${u})" transform="rotate(180 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#a2_${u})" transform="rotate(225 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#a2_${u})" transform="rotate(270 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#a2_${u})" transform="rotate(315 26 28)"/><circle cx="26" cy="28" r="13" fill="url(#a2_${u})"/><circle cx="26" cy="28" r="5.5" fill="{{paper}}"/>
+        <rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(0 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(45 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(90 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(135 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(180 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(225 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(270 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(315 46 46)"/><circle cx="46" cy="46" r="7.5" fill="{{ink}}"/><circle cx="46" cy="46" r="3.1" fill="{{paper}}"/>`;
+      case "tasks": return `
+        <rect x="8" y="11" width="40" height="42" rx="7" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
+        <path d="M8 22v-4a7 7 0 0 1 7-7h26a7 7 0 0 1 7 7v4Z" fill="url(#a2_${u})"/>
+        <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="45" cy="44" r="12" fill="url(#a2_${u})" stroke="{{paper}}" stroke-width="2"/>
+        <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      case "environment": return `
+        <rect x="8" y="11" width="48" height="42" rx="7" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
+        <path d="M26 20c-5 0-5 3-5 6s-1 6-5 6c4 0 5 3 5 6s0 6 5 6M38 20c5 0 5 3 5 6s1 6 5 6c-4 0-5 3-5 6s0 6-5 6" fill="none" stroke="url(#a2_${u})" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="3.4" fill="{{ink}}"/>`;
       case "events": return `
         <rect x="9" y="11" width="46" height="44" rx="8" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
         <path d="M9 19a8 8 0 0 1 8-8h30a8 8 0 0 1 8 8v5H9v-5Z" fill="url(#a2_${u})"/>
@@ -313,6 +326,19 @@
         <rect x="40" y="17" width="9" height="9" fill="url(#c1_${u})"/>
         <polygon points="11,50 24,31 34,42 42,33 53,50" fill="url(#c1_${u})"/>`);
       case "regedit": return wrapC(u, regeditCubes("{{paper}}", "{{plateTop}}", "{{accSoft}}", "{{accHi}}", "{{acc}}", "{{accLo}}", "{{rim}}", 1.1));
+      case "services": return wrapC(u, `
+        <rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#c1_${u})" transform="rotate(0 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#c1_${u})" transform="rotate(45 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#c1_${u})" transform="rotate(90 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#c1_${u})" transform="rotate(135 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#c1_${u})" transform="rotate(180 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#c1_${u})" transform="rotate(225 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#c1_${u})" transform="rotate(270 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#c1_${u})" transform="rotate(315 26 28)"/><circle cx="26" cy="28" r="13" fill="url(#c1_${u})"/><circle cx="26" cy="28" r="5.5" fill="{{paper}}"/>
+        <rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(0 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(45 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(90 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(135 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(180 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(225 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(270 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(315 46 46)"/><circle cx="46" cy="46" r="7.5" fill="{{ink}}"/><circle cx="46" cy="46" r="3.1" fill="{{paper}}"/>`);
+      case "tasks": return wrapC(u, `
+        <rect x="8" y="11" width="40" height="42" rx="7" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
+        <path d="M8 22v-4a7 7 0 0 1 7-7h26a7 7 0 0 1 7 7v4Z" fill="url(#c1_${u})"/>
+        <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="45" cy="44" r="12" fill="url(#c1_${u})" stroke="{{paper}}" stroke-width="2"/>
+        <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+      case "environment": return wrapC(u, `
+        <rect x="8" y="11" width="48" height="42" rx="7" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
+        <path d="M26 20c-5 0-5 3-5 6s-1 6-5 6c4 0 5 3 5 6s0 6 5 6M38 20c5 0 5 3 5 6s1 6 5 6c-4 0-5 3-5 6s0 6-5 6" fill="none" stroke="url(#c1_${u})" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="3.4" fill="{{ink}}"/>`);
       case "events": return wrapC(u, `
         <polygon points="12,11 52,11 55,14 55,52 52,55 12,55 9,52 9,14" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
         <rect x="9" y="11" width="46" height="12" fill="url(#c1_${u})"/>
@@ -407,6 +433,19 @@
         <circle cx="43" cy="22" r="4.5" fill="url(#e1_${u})" stroke="{{ink}}" stroke-width="1.8"/>
         <path d="M11 48l12-15 9 10 7-8 14 13" fill="none" stroke="{{ink}}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`);
       case "regedit": return wrapE(u, regeditCubes("{{paper}}", "{{paperLo}}", "{{accSoft}}", "{{accHi}}", "{{acc}}", "{{accLo}}", "{{ink}}", 1.8));
+      case "services": return wrapE(u, `
+        <rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#e1_${u})" transform="rotate(0 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#e1_${u})" transform="rotate(45 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#e1_${u})" transform="rotate(90 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#e1_${u})" transform="rotate(135 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#e1_${u})" transform="rotate(180 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#e1_${u})" transform="rotate(225 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#e1_${u})" transform="rotate(270 26 28)"/><rect x="23.2" y="10.4" width="5.6" height="8" rx="1.4" fill="url(#e1_${u})" transform="rotate(315 26 28)"/><circle cx="26" cy="28" r="13" fill="url(#e1_${u})"/><circle cx="26" cy="28" r="5.5" fill="{{paper}}"/>
+        <rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(0 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(45 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(90 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(135 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(180 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(225 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(270 46 46)"/><rect x="43.2" y="33.9" width="5.6" height="8" rx="1.4" fill="{{ink}}" transform="rotate(315 46 46)"/><circle cx="46" cy="46" r="7.5" fill="{{ink}}"/><circle cx="46" cy="46" r="3.1" fill="{{paper}}"/>`);
+      case "tasks": return wrapE(u, `
+        <rect x="8" y="11" width="40" height="42" rx="7" fill="{{paper}}" stroke="{{ink}}" stroke-width="1.8"/>
+        <path d="M8 22v-4a7 7 0 0 1 7-7h26a7 7 0 0 1 7 7v4Z" fill="url(#e1_${u})"/>
+        <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="45" cy="44" r="12" fill="url(#e1_${u})" stroke="{{paper}}" stroke-width="2"/>
+        <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+      case "environment": return wrapE(u, `
+        <rect x="8" y="11" width="48" height="42" rx="7" fill="{{paper}}" stroke="{{ink}}" stroke-width="1.8"/>
+        <path d="M26 20c-5 0-5 3-5 6s-1 6-5 6c4 0 5 3 5 6s0 6 5 6M38 20c5 0 5 3 5 6s1 6 5 6c-4 0-5 3-5 6s0 6-5 6" fill="none" stroke="url(#e1_${u})" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="3.4" fill="{{ink}}"/>`);
       case "events": return wrapE(u, `
         <rect x="9" y="12" width="46" height="43" rx="7" fill="{{paper}}" fill-opacity="0.6"/>
         <path d="M9 19a7 7 0 0 1 7-7h32a7 7 0 0 1 7 7v5H9v-5Z" fill="url(#e1_${u})"/>

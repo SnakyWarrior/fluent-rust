@@ -6,7 +6,7 @@ use super::loader::Apartment;
 
 pub(super) fn replaced_by_wintools(path: &str) -> bool {
     let p = path.to_lowercase();
-    ["microsoft.windowscalculator_", "microsoft.windowsnotepad_", "microsoft.zunemusic_", r"\devmgmt.msc", r"\diskmgmt.msc", r"\notepad.lnk", r"\calculator.lnk", r"\registry editor.lnk", r"\event viewer.lnk", r"\windows media player legacy.lnk"]
+    ["microsoft.windowscalculator_", "microsoft.windowsnotepad_", "microsoft.zunemusic_", r"\devmgmt.msc", r"\diskmgmt.msc", r"\notepad.lnk", r"\calculator.lnk", r"\registry editor.lnk", r"\event viewer.lnk", r"\services.lnk", r"\task scheduler.lnk", r"\windows media player legacy.lnk"]
         .iter()
         .any(|x| p.contains(x))
 }

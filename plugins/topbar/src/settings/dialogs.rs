@@ -60,9 +60,7 @@ pub(crate) unsafe fn pick_file(owner: HWND, save: bool, filter_text: &str, exten
 }
 
 /// A small message under the saved looks' own name (what the import and the export tell the user).
-unsafe fn look_msg(text: &str, flags: u32) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW;
-    MessageBoxW(WIN.get(), wide(text).as_ptr(), wide(t!("Сохранённые виды", "Saved looks", ar: "المظاهر المحفوظة", ja: "保存した外観", pt: "Aparências salvas", zh: "已保存的外观", es: "Aspectos guardados", de: "Gespeicherte Designs", fr: "Apparences enregistrées", tr: "Kayıtlı görünümler", tw: "已儲存的外觀", ko: "저장된 모양", uk: "Збережені вигляди", pl: "Zapisane wyglądy")).as_ptr(), flags);
+unsafe fn look_msg(text: &str, flags: u32) {    winrust_common::ask::MessageBoxW(WIN.get(), wide(text).as_ptr(), wide(t!("Сохранённые виды", "Saved looks", ar: "المظاهر المحفوظة", ja: "保存した外観", pt: "Aparências salvas", zh: "已保存的外观", es: "Aspectos guardados", de: "Gespeicherte Designs", fr: "Apparences enregistrées", tr: "Kayıtlı görünümler", tw: "已儲存的外觀", ko: "저장된 모양", uk: "Збережені вигляди", pl: "Zapisane wyglądy")).as_ptr(), flags);
 }
 
 /// Writes every saved look to one text file (the same lines `themes.txt` carries), so the set travels between
