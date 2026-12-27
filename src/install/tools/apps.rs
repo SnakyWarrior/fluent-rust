@@ -2,7 +2,8 @@ use super::*;
 use winrust_common::assoc::{PV_APP, PV_EXTS, PV_PROG};
 
 pub(crate) fn st_install() -> Result<(), String> {
-    let r = tool_install("rust-settings.exe", &st_dir(), Some("WinRust Settings")).and_then(|_| tool_install("rs-wallpaper.exe", &st_dir(), None));
+    let r = tool_install("rust-settings.exe", &st_dir(), Some("Fluent Settings")).and_then(|_| tool_install("rs-wallpaper.exe", &st_dir(), None));
+    drop_old_links("rust-settings");
     // the update ended a playing video wallpaper: start it again (it exits at once when none is chosen)
     let player = st_dir().join("rs-wallpaper.exe");
     if player.is_file() {
@@ -35,7 +36,7 @@ pub(crate) fn st_uninstall() -> Result<(), String> {
 }
 
 pub(crate) fn ks_install() -> Result<(), String> {
-    tool_install("rust-shortcuts.exe", &ks_dir(), Some("WinRust Shortcuts"))
+    tool_install("rust-shortcuts.exe", &ks_dir(), Some("Fluent Shortcuts"))
 }
 
 pub(crate) fn ks_uninstall() -> Result<(), String> {
@@ -57,7 +58,8 @@ pub(crate) fn files_install() -> Result<(), String> {
         i18n::proc::kill_exe(&dst);
         fs::create_dir_all(files_dir()).map_err(|e| e.to_string())?;
         put(&d.join("rust-explorer.exe"), &dst)?;
-        soft("WinFluent Explorer", shortcut(&start_lnk("WinFluent Explorer"), &dst, ""));
+        soft("Fluent File Explorer", shortcut(&start_lnk("Fluent File Explorer"), &dst, ""));
+        drop_old_links("rust-explorer-app");
         Ok(())
     })
 }
@@ -69,7 +71,7 @@ pub(crate) fn files_uninstall() -> Result<(), String> {
 
 /// Also moves an old install out of the real WizTree's folder: the shortcut then points at the new place.
 pub(crate) fn wz_install() -> Result<(), String> {
-    tool_install("wiztree.exe", &wz_dir(), Some("WinRust Disk"))?;
+    tool_install("wiztree.exe", &wz_dir(), Some("Fluent Disk"))?;
     wz_drop_old();
     Ok(())
 }

@@ -113,14 +113,27 @@ pub(crate) fn tool_files(name: &str) -> Result<Vec<PathBuf>, String> {
 
 /// A Start Menu shortcut can outlive its exe. Check the target, especially for generic names like "Photo viewer".
 pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
-    let label = match name {
-        "rust-settings" => "WinRust Settings",
-        "rust-shortcuts" => "WinRust Shortcuts",
-        "rust-explorer-app" => "WinFluent Explorer",
-        "wiztree" => "WinRust Disk",
-        "photoview" => "Photo viewer",
-        _ => return None,
-    };
+    link_names(name).iter().find_map(|label| our_link(name, label))
+}
+
+/// The names of a tool's Start Menu shortcut: today's, then those of earlier versions.
+fn link_names(name: &str) -> &'static [&'static str] {
+    match name {
+        "rust-settings" => &["Fluent Settings", "WinRust Settings"],
+        "rust-shortcuts" => &["Fluent Shortcuts", "WinRust Shortcuts"],
+        "rust-explorer-app" => &["Fluent File Explorer", "WinFluent Explorer", "WinRust Explorer"],
+        "wiztree" => &["Fluent Disk", "WinRust Disk"],
+        "photoview" => &["Photo viewer"],
+        _ => &[],
+    }
+}
+
+/// Takes away the shortcuts that earlier versions left under another name.
+pub(crate) fn drop_old_links(name: &str) {
+    for link in link_names(name).iter().skip(1).filter_map(|label| our_link(name, label)) { soft(name, owned::remove_file(&link)); }
+}
+
+fn our_link(name: &str, label: &str) -> Option<PathBuf> {
     let link = start_lnk(label);
     if !link.is_file() { return None; }
     let exe = i18n::install::component_exe_paths(name).into_iter().next()?;
@@ -133,7 +146,7 @@ pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
 }
 
 pub(crate) fn tool_remove(name: &str) {
-    if let Some(link) = tool_link(name) {
+    for link in link_names(name).iter().filter_map(|label| our_link(name, label)) {
         soft(name, owned::remove_file(&link));
     }
     let files = match tool_files(name) {
