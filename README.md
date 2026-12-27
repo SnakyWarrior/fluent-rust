@@ -47,7 +47,8 @@ Fluent Rust takes the place of the parts of Windows 11 you look at all day.
 **The shell**
 - [x] Taskbar with its previews, jump lists, tray and movements
 - [x] Start, Search, Quick settings, calendar
-- [x] Notifications and the notification centre
+- [x] The notification centre, the volume pill, clipboard history, emoji, screen capture
+- [ ] Pop-up notifications beside a running Explorer, and the whole shell without it
 - [ ] The new movements on the taskbars of other monitors
 - [ ] Task View, snap layouts, widgets, touch keyboard
 

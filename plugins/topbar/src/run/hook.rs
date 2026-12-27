@@ -37,8 +37,9 @@ pub(crate) unsafe extern "system" fn kb_hook(n: i32, w: WPARAM, l: LPARAM) -> LR
         }
         // without explorer nobody handles the volume keys, and Surface's power + volume-up arrives as an injected Win+PrtSc
         // (the injected events are skipped below, so these two are taken before that check)
-        if !EXPLORER_UP.load(Relaxed) {
-            // let through, a key nobody took comes back as a shell APPCOMMAND and still changes the volume (`handle_appcommand`)
+        if !THEIR_PANELS.load(Relaxed) {
+            // let through, a key nobody took comes back as a shell APPCOMMAND and still changes the volume (`handle_appcommand`);
+            // with explorer its own panel would come up
             if let Some(v) = volume_key(k.vkCode, opt(Opt::NoVolKeys) != 0) {
                 if down0 {
                     crate::popups::request_vol_osd();
@@ -46,7 +47,7 @@ pub(crate) unsafe extern "system" fn kb_hook(n: i32, w: WPARAM, l: LPARAM) -> LR
                 }
                 return 1;
             }
-            if k.vkCode == VK_SNAPSHOT as u32 && k.flags & LLKHF_INJECTED != 0 && !crate::snip::external_capture_running() {
+            if !EXPLORER_UP.load(Relaxed) && k.vkCode == VK_SNAPSHOT as u32 && k.flags & LLKHF_INJECTED != 0 && !crate::snip::external_capture_running() {
                 static PRINT: AtomicBool = AtomicBool::new(false);
                 if lock_pressed(&PRINT, down0) {
                     let alt = GetAsyncKeyState(VK_MENU as i32) < 0;

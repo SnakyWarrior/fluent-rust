@@ -12,6 +12,13 @@ pub(super) const OSD_FRAME: usize = 0x05D;
 pub(super) const OSD_W: i32 = 232;
 pub(super) const OSD_H: i32 = 52;
 
+/// The pill's size in this style: Windows 11's is a little smaller.
+fn osd_size() -> (i32, i32) { if fluent() { (208, 48) } else { (OSD_W, OSD_H) } }
+
+/// How long the pill stays after the last change.
+fn osd_ms() -> u32 { if fluent() { 2000 } else { 1200 } }
+
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum OsdKind {
     Volume,
@@ -33,7 +40,9 @@ pub(super) fn tip_ex_style_for_osd(ex: u32, osd: bool) -> u32 {
 
 pub(super) unsafe fn set_tip_transparent(tw: HWND, on: bool) {
     let ex = GetWindowLongW(tw, GWL_EXSTYLE) as u32;
-    let next = tip_ex_style_for_osd(ex, on);
+    // only a layered window fades (osd_move.rs)
+    let next = if !fluent() { tip_ex_style_for_osd(ex, on) } else if on { tip_ex_style_for_osd(ex, on) | WS_EX_LAYERED } else { tip_ex_style_for_osd(ex, on) & !WS_EX_LAYERED };
+    if !on { osd_move::forget(); }
     if next != ex {
         SetWindowLongW(tw, GWL_EXSTYLE, next as i32);
     }
@@ -96,11 +105,11 @@ pub(super) fn vol_osd_layout(w: i32, h: i32, scale: f32) -> OsdLayout {
 }
 
 /// Filled track width in pixels: 0 when muted or at 0%, otherwise at least a full rounded cap (`track_h`).
-pub(super) fn vol_osd_fill_width(track_w: i32, track_h: i32, vol: i32, muted: bool) -> i32 {
-    if muted || vol <= 0 || track_w <= 0 {
+pub(super) fn vol_osd_fill_width(track_w: i32, track_h: i32, vol: f32, muted: bool) -> i32 {
+    if muted || vol <= 0.0 || track_w <= 0 {
         return 0;
     }
-    let frac = vol.clamp(0, 100) as f32 / 100.0;
+    let frac = vol.min(100.0) / 100.0;
     let raw = (track_w as f32 * frac).round() as i32;
     let min_cap = track_h.max(1).min(track_w);
     raw.clamp(min_cap, track_w)
@@ -131,7 +140,8 @@ pub(super) fn vol_osd_pos(
 
 /// Positions and shows the bottom-center OSD pill for volume or brightness.
 pub(super) unsafe fn show_osd_pill(tw: HWND, kind: OsdKind) {
-    show_osd_pill_sized(tw, kind, sc(OSD_W), sc(OSD_H));
+    let (w, h) = osd_size();
+    show_osd_pill_sized(tw, kind, sc(w), sc(h));
 }
 
 /// Positions and shows a `w`x`h` bottom-center OSD pill on `TIPWND`.
@@ -140,6 +150,7 @@ pub(super) unsafe fn show_osd_pill_sized(tw: HWND, kind: OsdKind, w: i32, h: i32
     thumb_drop();
     TIP_BTNS.set(Vec::new());
     liquid::forget(tw);
+    if IsWindowVisible(tw) == 0 || TIP_OSD.get() != Some(kind) { osd_move::SEEN.set(false); }
     TIP_OSD.set(Some(kind));
     set_tip_transparent(tw, true);
     if mac() {
@@ -167,7 +178,7 @@ pub(super) unsafe fn show_osd_pill_sized(tw: HWND, kind: OsdKind, w: i32, h: i32
         sc(12),
         sc(48),
     );
-    SetWindowPos(tw, HWND_TOPMOST, left + x, top + y, w, h, OSD_SWP_FLAGS);
+    if !osd_move::come(tw, [left + x, top + y, w, h]) { SetWindowPos(tw, HWND_TOPMOST, left + x, top + y, w, h, OSD_SWP_FLAGS); }
     InvalidateRect(tw, null(), 0);
 }
 
@@ -179,7 +190,7 @@ pub(crate) unsafe fn show_vol_osd(bar: HWND) -> bool {
     }
     KillTimer(bar, 2);
     show_osd_pill(tw, OsdKind::Volume);
-    SetTimer(bar, 6, 1200, None);
+    SetTimer(bar, 6, osd_ms(), None);
     true
 }
 
@@ -190,7 +201,7 @@ pub(crate) unsafe fn show_brightness_osd(bar: HWND, level: i32) -> bool {
     }
     KillTimer(bar, 2);
     show_osd_pill(tw, OsdKind::Brightness(level.clamp(0, 100)));
-    SetTimer(bar, 6, 1200, None);
+    SetTimer(bar, 6, osd_ms(), None);
     true
 }
 
@@ -199,7 +210,7 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
         OsdKind::Volume => {
             let (vol, muted) = VOL.get();
             let vol = vol.clamp(0, 100);
-            let ink = if muted { i18n::style::atmos::current().map_or(pal().dim, |t| t.bad) } else { pal().text };
+            let ink = if muted && !fluent() { i18n::style::atmos::current().map_or(pal().dim, |t| t.bad) } else { pal().text };
             (vol_osd_glyph(vol, muted), ink, vol, muted)
         }
         OsdKind::Brightness(level) => ("\u{E706}", pal().text, level.clamp(0, 100), false),
@@ -222,18 +233,21 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
     let track_bg = mix(pal().bg, pal().text, if style().light() { 0.20 } else { 0.22 });
     fill(dc, layout.track, track_bg, layout.track_h);
 
-    let fw = vol_osd_fill_width(layout.track.right - layout.track.left, layout.track_h, level, muted);
+    // Windows 11 keeps the level in sight, grey, while the sound is off
+    let off = muted && fluent();
+    let shown = osd_move::glide(level, osd_move::SEEN.replace(true));
+    let fw = vol_osd_fill_width(layout.track.right - layout.track.left, layout.track_h, shown, muted && !off);
     if fw > 0 {
-        fill(dc, RECT { right: layout.track.left + fw, ..layout.track }, pal().accent, layout.track_h);
+        fill(dc, RECT { right: layout.track.left + fw, ..layout.track }, if off { mix(pal().bg, pal().text, 0.45) } else { pal().accent }, layout.track_h);
     }
 
     let f_label = CreateFontW(
-        -sc(13), 0, 0, 0, if mac() { 500 } else { 600 }, 0, 0, 0, 1, 0, 0, 5, 0,
+        -sc(if fluent() { 14 } else { 13 }), 0, 0, 0, if mac() { 500 } else if fluent() { 400 } else { 600 }, 0, 0, 0, 1, 0, 0, 5, 0,
         wide(ui_face()).as_ptr(),
     );
     let of = SelectObject(dc, f_label);
-    let label = vol_osd_label(level, muted);
-    text(dc, &label, layout.label, fg, DT_RIGHT);
+    let label = vol_osd_label(level, muted && !off);
+    text(dc, &label, layout.label, if off { pal().dim } else { fg }, DT_RIGHT);
     SelectObject(dc, of);
     DeleteObject(f_label);
     if BUSY.replace(busy) { winrust_common::frames::next(TIPWND.get(), OSD_FRAME); }
@@ -324,7 +338,7 @@ mod tests {
             assert!(l.track.right - l.track.left >= (110.0 * scale) as i32, "track too narrow at scale={scale}");
 
             // Full track fill never extends past the track into the label
-            let full_w = vol_osd_fill_width(l.track.right - l.track.left, l.track_h, 100, false);
+            let full_w = vol_osd_fill_width(l.track.right - l.track.left, l.track_h, 100.0, false);
             assert_eq!(l.track.left + full_w, l.track.right, "scale={scale}");
             assert!(l.track.left + full_w < l.label.left, "scale={scale}");
         }

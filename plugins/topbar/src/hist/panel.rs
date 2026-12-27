@@ -32,6 +32,13 @@ unsafe fn cursor_origin(pw: i32, ph: i32) -> (i32, i32) {
     }
 }
 
+/// `topbar --preview clip`: the panel with made-up copies; the clipboard is left alone.
+pub unsafe fn preview() {
+    let texts = ["https://github.com/SnakyWarrior/fluent-rust", "Taskbar, Start, notifications and quick settings.\nThe words after this line show how a longer text wraps in its card.", "Fluent Rust"];
+    HIST.set(texts.iter().enumerate().map(|(i, t)| Entry { content: Content::Text(t.to_string()), pinned: i == 2, protected: false, order: i as u64 }).collect());
+    show(null_mut(), 0);
+}
+
 pub(super) unsafe fn close_panel() {
     PANEL_HW.store(0, Ordering::SeqCst);
     if let Some(st) = PANEL.take() {

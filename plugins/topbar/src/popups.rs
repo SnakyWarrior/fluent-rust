@@ -28,6 +28,7 @@ mod notice_draw;
 mod overflow;
 mod tip_wnd;
 mod toast; mod toast_draw;
+mod osd_move;
 mod vol_osd;
 
 use notice::thumb_drop;
@@ -40,6 +41,8 @@ pub(crate) use notice::{pointer_on_tip, repaint_tip};
 pub(crate) use overflow::{fly_over, fly_px, fly_refresh, fly_toggle};
 #[cfg(test)] pub(crate) use overflow::{dedup_tray_entries, fly_dimensions};
 pub(crate) use tip_wnd::tip_proc; pub(crate) use toast_draw::cut; pub(crate) use toast::{Icon, Pop, Sign, show as show_toasts, withdraw as withdraw_toast};
+pub(crate) use osd_move::{hide_tip, preview_osd};
+use osd_move::drop_tip;
 pub(crate) use vol_osd::{TIP_EX_STYLE, request_vol_osd, show_brightness_osd, show_vol_osd};
 use vol_osd::{OsdKind, set_tip_transparent, show_osd_pill, show_osd_pill_sized, tip_font};
 #[cfg(test)] use vol_osd::{OSD_SWP_FLAGS, tip_ex_style_for_osd, vol_osd_fill_width, vol_osd_glyph, vol_osd_pos};
@@ -279,24 +282,6 @@ pub(super) unsafe fn clipped(c: &RECT) -> bool {
         || c.bottom < GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN)
 }
 
-pub(super) unsafe fn hide_tip(bar: HWND) {
-    KillTimer(bar, 2);
-    if shot::notice_on() {
-        return; // a screenshot's notice stays its time: the pointer may cross the dock on its way to it
-    }
-    KillTimer(bar, 6);
-    TIP_OSD.set(None);
-    TIP_BTNS.set(Vec::new());
-    thumb_drop();
-    let tw = TIPWND.get();
-    if !tw.is_null() {
-        set_tip_transparent(tw, false);
-        if IsWindowVisible(tw) != 0 {
-            liquid::forget(tw);
-            ShowWindow(tw, SW_HIDE);
-        }
-    }
-}
 
 #[cfg(test)]
 mod vol_osd_tests {
@@ -321,14 +306,14 @@ mod vol_osd_tests {
 
     #[test]
     fn fill_width_clamps_and_handles_mute() {
-        assert_eq!(vol_osd_fill_width(130, 4, 50, true), 0);
-        assert_eq!(vol_osd_fill_width(130, 4, 0, false), 0);
-        assert_eq!(vol_osd_fill_width(130, 4, 1, false), 4);
-        assert_eq!(vol_osd_fill_width(130, 4, 50, false), 65);
-        assert_eq!(vol_osd_fill_width(130, 4, 100, false), 130);
-        assert_eq!(vol_osd_fill_width(130, 4, 140, false), 130);
-        assert_eq!(vol_osd_fill_width(130, 4, -5, false), 0);
-        assert_eq!(vol_osd_fill_width(0, 4, 50, false), 0);
+        assert_eq!(vol_osd_fill_width(130, 4, 50.0, true), 0);
+        assert_eq!(vol_osd_fill_width(130, 4, 0.0, false), 0);
+        assert_eq!(vol_osd_fill_width(130, 4, 1.0, false), 4);
+        assert_eq!(vol_osd_fill_width(130, 4, 50.0, false), 65);
+        assert_eq!(vol_osd_fill_width(130, 4, 100.0, false), 130);
+        assert_eq!(vol_osd_fill_width(130, 4, 140.0, false), 130);
+        assert_eq!(vol_osd_fill_width(130, 4, -5.0, false), 0);
+        assert_eq!(vol_osd_fill_width(0, 4, 50.0, false), 0);
     }
 
     #[test]

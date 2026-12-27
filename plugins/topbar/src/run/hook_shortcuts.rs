@@ -102,7 +102,7 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
     let capture = crate::snip::owned(
         opt(Opt::NoSnip) != 0,
         crate::snip::external_capture_running(),
-        EXPLORER_UP.load(Relaxed),
+        THEIR_PANELS.load(Relaxed),
         opt(Opt::ShotAlways) != 0,
         sc::cached(Action::BarScreenshot),
         sc::cached(Action::BarSnip),
@@ -217,18 +217,18 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
             return true;
         }
     }
-    // Win+V: clipboard history is Explorer's; without it, ours (#171)
+    // Win+V: clipboard history is Explorer's; without it and in the Windows 11 styles, ours (#171)
     // (a shortcut of the user's own is ours also while Explorer runs: Explorer does not know it)
-    if (!EXPLORER_UP.load(Relaxed) || sc::cached(Action::BarClip) != Action::BarClip.default()) && is(Action::BarClip) {
+    if (!THEIR_PANELS.load(Relaxed) || sc::cached(Action::BarClip) != Action::BarClip.default()) && is(Action::BarClip) {
         if first_press(&WIN_HELD, k.vkCode, down0) {
             eat_win();
             PostMessageW(BAR.load(Relaxed) as HWND, WIN_V, 0, 0);
         }
         return true;
     }
-    // Win+. / Win+;: emoji picker is Explorer's; without it, ours (#581)
+    // Win+. / Win+;: emoji picker is Explorer's; without it and in the Windows 11 styles, ours (#581)
     // (a shortcut of the user's own is ours also while Explorer runs: Explorer does not know it)
-    if matches_emoji_hook(&sc::cached_table(), cur, k.vkCode, EXPLORER_UP.load(Relaxed), opt(Opt::NoEmoji) != 0) {
+    if matches_emoji_hook(&sc::cached_table(), cur, k.vkCode, THEIR_PANELS.load(Relaxed), opt(Opt::NoEmoji) != 0) {
         if first_press(&WIN_HELD, k.vkCode, down0) {
             eat_win();
             PostMessageW(BAR.load(Relaxed) as HWND, WIN_EMOJI, 0, 0);
@@ -267,8 +267,8 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
         if first_press(&WIN_HELD, k.vkCode, down0) { eat_win(); PostMessageW(BAR.load(Relaxed) as HWND, BAR_TOGGLE, 0, 0); }
         return true;
     }
-    // Win+A / Win+G / Win+N / Win+P while the shell is absent (or Win was swallowed over a protected game). Ignore auto-repeat.
-    let shell_sees_win = EXPLORER_UP.load(Relaxed) && SWALLOWED_WIN.load(Relaxed) == 0;
+    // Win+A / Win+G / Win+N / Win+P while the shell is absent, in the Windows 11 styles (or Win was swallowed over a protected game). Ignore auto-repeat.
+    let shell_sees_win = THEIR_PANELS.load(Relaxed) && SWALLOWED_WIN.load(Relaxed) == 0;
     if cur == sc::MOD_WIN && panel_key(&sc::cached_table(), cur, k.vkCode, shell_sees_win) {
         if down0 && WIN_HELD.swap(k.vkCode, Relaxed) != k.vkCode {
             eat_win();

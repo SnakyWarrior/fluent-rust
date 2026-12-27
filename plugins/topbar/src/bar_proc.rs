@@ -187,7 +187,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             clip::start(wp == 6, lp as u32);
         }
         VOLKEY => {
-            if wp == 2 { toggle_mute() } else { add_volume(if wp == 0 { 4 } else { -4 }) }
+            if wp == 2 { toggle_mute() } else { let step = if fluent() { 2 } else { 4 }; add_volume(if wp == 0 { step } else { -step }) }
             popups::show_vol_osd(hwnd);
             island::volume_changed();
             InvalidateRect(hwnd, null(), 0); if fly::is_open(fly::Kind::Volume) { fly::invalidate(); }

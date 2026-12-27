@@ -8,6 +8,10 @@ pub(crate) fn fluent() -> bool {
     style().is_win11()
 }
 
+/// The panels of keys (volume, Win+V, emoji, quick settings) and the screen capture are left to Explorer: it is there, and the
+/// style is not Windows 11's, whose panels are all ours. Set by the bar, read by the keyboard hook.
+pub(crate) static THEIR_PANELS: AtomicBool = AtomicBool::new(true);
+
 /// Start in Windows 11's own layout: pins eight across, Recent, the list, a strip with the user, folders and power.
 pub(crate) fn start_fluent() -> bool {
     fluent() && !start_win7()

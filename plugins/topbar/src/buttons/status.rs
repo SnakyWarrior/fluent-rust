@@ -127,6 +127,7 @@ pub(crate) fn refresh_status() {
         if SHELL.replace(shell) != shell {
             SHELL_EXPLORER.store(winrust_common::settings::explorer_shell(), Relaxed);
         }
+        THEIR_PANELS.store(up && !fluent(), Relaxed);
         if EXPLORER_UP.swap(up, Relaxed) && !up {
             place(BAR.load(Relaxed) as HWND); // Explorer (started for Settings) is gone and took the reserved strip with it
             // icons that apps put into Explorer's (hidden) tray went with it: ask every app to register again, now with us.

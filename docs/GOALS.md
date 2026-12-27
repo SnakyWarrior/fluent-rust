@@ -5,6 +5,8 @@ Where Windows itself still shows an old window (Control Panel, Properties, messa
 administrator), it gets the design it should have had. Drivers, the kernel and services stay Windows' own.
 
 A line is ticked when it is built, has the Fluent look, and is in the installer or runs inside something that is.
+The measure of it: with every window of Windows' own shell gone, nothing a person needs is missing.
+
 *Look* = it works but still has WinRust's older design, so the installer leaves it out. *Part* = some of it is missing;
 what, is said beside it.
 
@@ -19,11 +21,16 @@ what, is said beside it.
 - [x] Search: apps, settings, files and folders
 - [x] Quick settings: Wi-Fi, Bluetooth, sound, brightness, media, tiles
 - [x] Notifications, the notification centre and the calendar
+- [x] The volume pill that the volume keys bring up, with a speaker whose waves come out of it and go back in
+- [x] Clipboard history (Win+V), emoji and symbols (Win+.), screen capture (PrtSc, Win+Shift+S)
 - [ ] Taskbars on other monitors, or at the left or right edge (*part*: without the new movements of the apps)
-- [ ] Alt+Tab, Win+V, Win+. and screenshots (*part*: they work, not yet compared with Windows' side by side)
+- [ ] Alt+Tab (*part*: it works, not yet compared with Windows' side by side)
+- [ ] The brightness pill (*part*: ours only when Explorer is not running)
+- [ ] Pop-up notifications (*part*: ours only when Explorer is not running, Windows shows its own beside it)
 - [ ] Buttons and pictures inside notifications (*part*: Windows gives other programs only the text)
 - [ ] Task View and virtual desktops in our own window
-- [ ] Snap layouts over the maximise button
+- [ ] Snap layouts over the maximise button, and the choice of the second window after a snap
+- [ ] The whole shell without Explorer (*part*: the installer's *Explorer replacement* does it, desktop included; not yet lived with in the Fluent look)
 - [ ] Widgets board
 - [ ] Touch keyboard, handwriting, voice typing
 - [ ] Lock screen and sign-in screen (Windows lets no other program draw these)

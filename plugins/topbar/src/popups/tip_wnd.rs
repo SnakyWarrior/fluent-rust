@@ -11,6 +11,7 @@ pub(crate) unsafe extern "system" fn tip_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
             WM_NCHITTEST => return HTTRANSPARENT as LRESULT,
             WM_MOUSEACTIVATE => return MA_NOACTIVATE as LRESULT,
             WM_ERASEBKGND => return 1,
+            WM_TIMER if wp == osd_move::TIMER => { if osd_move::step(hwnd) { drop_tip(); } return 0; }
             WM_TIMER if wp == vol_osd::OSD_FRAME => { InvalidateRect(hwnd, null(), 0); return 0; }
             _ => {}
         }

@@ -61,7 +61,7 @@ pub(super) fn run() {
             }
             return;
         }
-        // `topbar --preview bar|bar-hover|previews|quick|cal|wifi|start|menu|lang|month|settings`: one flyout (or the settings window) on its own (no bar, no hooks),
+        // `topbar --preview bar|bar-hover|previews|osd|clip|emoji|quick|cal|wifi|start|menu|lang|month|settings`: one flyout (or the settings window) on its own (no bar, no hooks),
         // to look at a style change (`month`: the calendar the island's date opens); the process is closed by hand
         // `topbar --end-app <window handle> [dry]`: what "End process" does for that window's app, without a bar (to
         // check it on a window made for the test); with `dry` it only lists the processes in the trace file
@@ -102,7 +102,7 @@ pub(super) fn run() {
             if let Some(file) = std::env::var_os("OXID_PREVIEW_SHOT") {
                 let _ = liquid::PICTURE.set(file.into());
             }
-            if p == "bar" || p == "bar-hover" { paint::preview_bar(p == "bar-hover"); } else if p == "previews" { thumbs::preview_previews(); } else if p == "settings" {
+            if p == "bar" || p == "bar-hover" { paint::preview_bar(p == "bar-hover"); } else if p == "previews" { thumbs::preview_previews(); } else if p == "osd" { popups::preview_osd(); } else if p == "clip" { hist::preview(); } else if p == "emoji" { emoji::show(); } else if p == "settings" {
                 settings::bar_settings();
             } else if p == "bar-menu" {
                 fly::context_menu(barmon::width() / 2);
