@@ -126,6 +126,7 @@ pub(crate) unsafe fn on_refresh_timer(hwnd: HWND) -> LRESULT {
 
 /// The mouse went to another window in the middle of a drag (Alt+Tab, a message): the drag ends, and a display goes back.
 pub(crate) unsafe fn on_capture_lost(hwnd: HWND) -> LRESULT {
+    HELD.set(None);
     let held = APP.with_borrow_mut(|a| [a.drag.take().is_some(), a.thumb.take().is_some(), a.arr.take().is_some()].contains(&true));
     if held {
         unsafe { InvalidateRect(hwnd, null(), 0) };
@@ -134,7 +135,38 @@ pub(crate) unsafe fn on_capture_lost(hwnd: HWND) -> LRESULT {
 }
 
 /// Lets go of a slider, the scroll thumb or a display of the arrangement picture.
-pub(crate) unsafe fn on_lbuttonup(hwnd: HWND) -> LRESULT {
+thread_local! {
+    // Windows 11 styles: the row and the sidebar line held down, which act when let go.
+    static HELD: std::cell::Cell<Option<(Option<usize>, Option<sidebar::Nav>)>> = const { std::cell::Cell::new(None) };
+}
+
+fn under_pointer() -> (Option<usize>, Option<sidebar::Nav>) { APP.with_borrow(|a| (a.hover, a.nav_hover)) }
+
+/// A press on something that needs no dragging is only held in the Windows 11 styles; the release clicks it.
+pub(crate) unsafe fn on_press(hwnd: HWND, lp: LPARAM) -> LRESULT {
+    let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
+    let mut rc = RECT::default();
+    unsafe { GetClientRect(hwnd, &mut rc) };
+    let busy = APP.with_borrow(|a| a.pick.is_some() || a.prompt.is_some() || a.pending > 0);
+    let waits = !busy && glass::winui::on(&theme()) && !matches!(click(x, y, rc.right, rc.bottom),
+        None | Some(Act::Track(_) | Act::Slide(..) | Act::Arr(..) | Act::Part(..) | Act::Nav(sidebar::Nav::Search)));
+    unsafe {
+        if !waits { return on_lbuttondown(hwnd, lp); }
+        HELD.set(Some(under_pointer()));
+        SetCapture(hwnd);
+        InvalidateRect(hwnd, null(), 0);
+    }
+    0
+}
+
+pub(crate) unsafe fn on_lbuttonup(hwnd: HWND, lp: LPARAM) -> LRESULT {
+    if let Some(held) = HELD.take() {
+        unsafe {
+            ReleaseCapture();
+            InvalidateRect(hwnd, null(), 0);
+            return if held == under_pointer() { on_lbuttondown(hwnd, lp) } else { 0 };
+        }
+    }
     unsafe {
         let dropped = APP.with_borrow_mut(|a| {
             (a.drag, a.thumb) = (None, None);

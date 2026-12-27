@@ -34,7 +34,7 @@ pub use bar::{
     try_set_icon_size, try_set_side, try_set_start_left,
 };
 pub use corners::{CORNERS, Corners, corners, try_set_corners};
-pub use fluent::{FAST, FASTER, NORMAL, blit_clear, colors_changed, control_fill, fast_out_slow_in, transparency, windows_accent};
+pub use fluent::{FAST, FASTER, NORMAL, blit_clear, colors_changed, control_fill, fast_out_slow_in, mica, mica_again, show_on_mica, solid_child, transparency, windows_accent};
 pub use fonts::{
     custom_ui_font, icon_face, load_private_fonts, mac_face, sans_face, set_custom_ui_font,
     system_font_substitute, ui_face,

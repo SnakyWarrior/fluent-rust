@@ -20,6 +20,7 @@ pub(super) unsafe fn open_app_search(hwnd: HWND) {
         let style = WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL as u32;
         let ed = CreateWindowExW(0, wide("EDIT").as_ptr(), null(), style, e.left, e.top, e.right - e.left, e.bottom - e.top, hwnd, APP_SEARCH as HMENU, GetModuleHandleW(null()), null());
         if ed.is_null() { return; }
+        winrust_common::style::solid_child(ed);
         SendMessageW(ed, WM_SETFONT, font as usize, 0);
         SendMessageW(ed, EM_LIMITTEXT, 256, 0);
         EDIT_PROC.store(SetWindowLongPtrW(ed, GWLP_WNDPROC, edit_proc as *const () as isize), std::sync::atomic::Ordering::Relaxed);

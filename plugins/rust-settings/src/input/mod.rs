@@ -181,6 +181,7 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
             }
         }
         Op::Aurora if winrust_common::style::atmos::current().is_some() => note(look::colors::original_hint().into()),
+        Op::Aurora if winrust_common::style::style().is_win11() => {} // on Mica, as Windows' own switch says
         Op::Aurora => {
             if let Err(e) = glass::set_aurora_enabled(!glass::aurora_enabled()) {
                 note(e.to_string());

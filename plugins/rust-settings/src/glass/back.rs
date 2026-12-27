@@ -67,9 +67,9 @@ pub(crate) fn reload_aurora() {
     AURORA_CACHE.store(u8::MAX, Relaxed);
 }
 
-/// Whether `style` supports the Aurora backdrop at all: White road, Ruby, Terminal and Windows 98 keep their own.
+/// Whether `style` supports the Aurora backdrop at all: White road, Ruby, Terminal and Windows 98 keep their own, Windows 11 stands on Mica.
 pub(crate) fn aurora_style_for(style: Style) -> bool {
-    !matches!(style, Style::Road | Style::Ruby | Style::Terminal | Style::Win98)
+    !style.is_win11() && !matches!(style, Style::Road | Style::Ruby | Style::Terminal | Style::Win98)
 }
 
 /// Whether `style` renders the Aurora gradient given the user's `aurora_on` toggle.
@@ -188,6 +188,8 @@ thread_local! { static BACK: RefCell<Option<Back>> = const { RefCell::new(None) 
 /// Copies the picture behind everything (background, sidebar, header line) to `mem`, drawing it first when the window's
 /// size, colours, style, grain or Aurora setting changed.
 pub(crate) unsafe fn backdrop(mem: HDC, cw: i32, ch: i32, t: &Theme, dpi: i32) {
+    winui::set_dpi(dpi);
+    if winui::on(t) { return unsafe { shape(mem, RECT { left: 0, top: 0, right: cw, bottom: ch }, t.bg, 0) }; }
     let key = back_key(cw, ch, dpi, t, style::style(), aurora_enabled(), style::atmos::config().grain);
     BACK.with_borrow_mut(|b| unsafe {
         if b.as_ref().is_none_or(|b| b.key != key) {
@@ -292,7 +294,7 @@ mod tests {
     fn use_aurora_respects_style_and_toggle() {
         for s in style::ALL {
             assert!(!use_aurora(s, false), "aurora disabled must turn off {s:?}");
-            let expected_on = !matches!(s, Style::Road | Style::Ruby | Style::Terminal | Style::Win98);
+            let expected_on = !s.is_win11() && !matches!(s, Style::Road | Style::Ruby | Style::Terminal | Style::Win98);
             assert_eq!(use_aurora(s, true), expected_on, "aurora enabled for {s:?}");
         }
     }

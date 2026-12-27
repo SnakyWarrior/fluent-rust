@@ -20,7 +20,7 @@ fn write_denied_note() {
 }
 
 fn aurora_switch() -> Option<bool> {
-    st::atmos::current().is_none().then(glass::aurora_enabled)
+    (st::atmos::current().is_none() && !st::style().is_win11()).then(glass::aurora_enabled)
 }
 
 fn terminal_switch() -> Option<bool> {

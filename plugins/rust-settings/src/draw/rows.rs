@@ -22,10 +22,11 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
         let (cl, cr) = col(cw, a.dpi);
         let tops = row_tops(&pg.rows);
         let row_y = |i: usize| p(ROWS_TOP + tops[i]) - scroll;
+        let winui = glass::winui::on(&t);
         let heads: Vec<bool> = pg.rows.iter().map(|r| matches!(r, Row::Header(_))).collect();
         glass::with_canvas(mem, |g| {
             for (from, end) in groups(&heads) {
-                let r = RECT { left: cl, top: row_y(from) + if heads[from] { p(HEAD_GAP) } else { 0 }, right: cr, bottom: row_y(end) };
+                let r = RECT { left: cl, top: if heads[from] && winui { row_y(from + 1) } else { row_y(from) + if heads[from] { p(HEAD_GAP) } else { 0 } }, right: cr, bottom: row_y(end) };
                 if r.bottom > view.top && r.top < view.bottom {
                     // a list of hundreds of rows: only its part near the window is a shape
                     glass::card(g, RECT { top: r.top.max(view.top - p(60)), bottom: r.bottom.min(view.bottom + p(60)), ..r }, &t, rd(28));
@@ -44,7 +45,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
             let r = RECT { left: cl, top: y, right: cr, bottom: y + p(row_height(row)) };
             let inner = RECT { left: r.left + p(18), right: r.right - p(18), ..r };
             if let Row::Header(s) = row {
-                ink.bold(14.5, s, RECT { top: r.top + p(HEAD_GAP + 4), ..inner }, t.fg, DT_LEFT);
+                ink.bold(14.5, s, RECT { top: r.top + p(HEAD_GAP + 4), left: if winui { r.left + p(2) } else { inner.left }, ..inner }, t.fg, DT_LEFT);
                 continue;
             }
             let first = i == 0 || heads[i - 1];
@@ -59,7 +60,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                 }
                 if hover == Some(i) {
                     let k = fx::FX.with_borrow_mut(|f| f.row_hover(hover));
-                    glass::fill_rounded_on(g, inset(r, p(4)), t.fg, 0.07 * k, rd(20));
+                    glass::fill_rounded_on(g, inset(r, p(4)), t.fg, if glass::winui::held(winui) { 0.035 } else if winui { 0.05 } else { 0.07 } * k, rd(20));
                 }
             });
             let (row, hint) = match row { Row::Hint(inner, h) => (inner.as_ref(), Some(h.as_str())), r => (r, None) };

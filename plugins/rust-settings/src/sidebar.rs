@@ -151,6 +151,7 @@ pub(super) unsafe fn focus_search(hwnd: HWND) {
             if ed.is_null() {
                 return;
             }
+            winrust_common::style::solid_child(ed);
             SendMessageW(ed, WM_SETFONT, font as usize, 0);
             SendMessageW(ed, EM_LIMITTEXT, 100, 0);
             EDIT_PROC.store(SetWindowLongPtrW(ed, GWLP_WNDPROC, edit_proc as *const () as isize), std::sync::atomic::Ordering::Relaxed);

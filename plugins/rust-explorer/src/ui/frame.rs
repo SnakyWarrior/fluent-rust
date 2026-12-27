@@ -11,7 +11,7 @@ pub fn dark_title(h: HWND) {
         set(20, !winrust_common::style::style().light() as i32); // immersive dark mode, except on the light style
         set(33, if winrust_common::style::style().square() { 1 } else { 2 }); // round corners, square in the terminal and tiling styles
         set(35, pal().bg as i32); // caption
-        RemovePropW(h, w("winrust_mica").as_ptr()); // the tab strip's Mica takes the caption's colour out again
+        winrust_common::style::mica_again(h); // the tab strip's Mica takes the caption's colour out again
         set(36, pal().text as i32); // caption text
         set(34, pal().line as i32); // border
     }

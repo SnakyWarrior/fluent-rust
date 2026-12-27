@@ -63,7 +63,7 @@ unsafe fn paint_sidebar(hwnd: HWND, dc: HDC, rc: RECT, update: RECT) -> bool {
                 ink.flush(mem, update, a);
             });
         }
-        let copied = clipped && BitBlt(dc, 0, 0, update.right, update.bottom, mem, 0, 0, SRCCOPY) != 0;
+        let copied = clipped && winrust_common::style::show_on_mica(hwnd, dc, mem, update, theme().bg, None);
         SelectObject(mem, old);
         DeleteDC(mem);
         copied
@@ -88,14 +88,14 @@ pub(crate) unsafe fn prepare_large(hwnd: HWND, rc: RECT, zoomed: bool) {
     }
 }
 
-unsafe fn present_ready(dc: HDC, rc: RECT) -> Option<(u32, bool, bool)> {
+unsafe fn present_ready(hwnd: HWND, dc: HDC, rc: RECT) -> Option<(u32, bool, bool)> {
     let (cw, ch, hz) = READY.take().filter(|&(w, h, _)| (w, h) == (rc.right, rc.bottom))?;
     let (bmp, _, _) = SURFACE.get().filter(|&(b, w, h)| !b.is_null() && (w, h) == (cw, ch))?;
     unsafe {
         let mem = CreateCompatibleDC(dc);
         if mem.is_null() { return None; }
         let old = SelectObject(mem, bmp);
-        let copied = !old.is_null() && BitBlt(dc, 0, 0, cw, ch, mem, 0, 0, SRCCOPY) != 0;
+        let copied = !old.is_null() && winrust_common::style::show_on_mica(hwnd, dc, mem, rc, theme().bg, None);
         if !old.is_null() { SelectObject(mem, old); }
         DeleteDC(mem);
         copied.then_some((hz, false, true))
@@ -124,7 +124,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
             return;
         }
         forget_frame();
-        let (hz, pulse, copied) = present_ready(dc, rc)
+        let (hz, pulse, copied) = present_ready(hwnd, dc, rc)
             .unwrap_or_else(|| render(hwnd, dc, rc, IsZoomed(hwnd) != 0, true));
         EndPaint(hwnd, &ps);
         let moving = pulse || fx::FX.with_borrow(|f| f.moving());
@@ -204,7 +204,7 @@ unsafe fn render(hwnd: HWND, dc: HDC, rc: RECT, zoomed: bool, present: bool) -> 
             paint_pick(mem, a, &t, cw, ch);
         });
         let pulse = mini::flash(mem, rc);
-        let copied = !present || BitBlt(dc, 0, 0, cw, ch, mem, 0, 0, SRCCOPY) != 0;
+        let copied = !present || winrust_common::style::show_on_mica(hwnd, dc, mem, rc, t.bg, None);
         SelectObject(mem, old);
         DeleteDC(mem);
         (hz, pulse, copied)

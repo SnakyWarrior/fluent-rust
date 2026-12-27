@@ -100,23 +100,12 @@ pub(super) unsafe fn clear_alpha(dc: HDC, r: RECT) {
 /// The style is Windows 11 light or dark: buttons light up, dim while held and act when let go, as WinUI's do.
 pub(crate) fn fluent() -> bool { winrust_common::style::style().is_win11() }
 
-/// Whether the tab strip lies on Mica: Windows' "Transparency effects" are on and the layout is Windows 11's.
-fn mica() -> bool { win11::enabled() && fluent() && winrust_common::style::transparency() }
-
-/// Puts the finished chrome on screen, the tab strip on Mica. A background the user picked is laid thinly over it.
+/// Puts the finished chrome on screen, the tab strip on Mica.
 pub(super) unsafe fn show_chrome(bar: HWND, wdc: HDC, dc: HDC, cr: RECT) {
-    use windows_sys::Win32::{Graphics::Dwm::{DwmExtendFrameIntoClientArea, DwmSetWindowAttribute}, UI::Controls::MARGINS};
-    const TINT: u8 = 0xC4;
-    let (win, on, strip) = (GetParent(bar), mica(), sc(40));
-    let (prop, want) = (w("winrust_mica"), if on { strip as usize } else { 0 });
-    if GetPropW(win, prop.as_ptr()) as usize != want {
-        DwmExtendFrameIntoClientArea(win, &MARGINS { cxLeftWidth: 0, cxRightWidth: 0, cyTopHeight: want as i32, cyBottomHeight: 0 });
-        for (attr, v) in [(38, if on { 2 } else { 1 }), (35, if on { -2 } else { pal().bg as i32 })] { // DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_CAPTION_COLOR
-            DwmSetWindowAttribute(win, attr, (&raw const v).cast(), 4);
-        }
-        if on { SetPropW(win, prop.as_ptr(), want as _); } else { RemovePropW(win, prop.as_ptr()); }
-    }
-    let top = if on && winrust_common::style::blit_clear(wdc, dc, RECT { bottom: strip, ..cr }, pal().bg, if own_bg() { TINT } else { 0 }) { strip } else { 0 };
+    let strip = if win11::enabled() { sc(40) } else { 0 };
+    let tint = if strip > 0 { winrust_common::style::mica(GetParent(bar), strip, Some(pal().bg)) } else { None };
+    let clear = tint.is_some_and(|t| winrust_common::style::blit_clear(wdc, dc, RECT { bottom: strip, ..cr }, pal().bg, t));
+    let top = if clear { strip } else { 0 };
     BitBlt(wdc, 0, top, cr.right, cr.bottom - top, dc, 0, top, SRCCOPY);
 }
 

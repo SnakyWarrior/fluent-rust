@@ -3,7 +3,7 @@
 //! (microsoft/microsoft-ui-xaml, MIT: controls/dev/CommonStyles).
 use super::{high_contrast, mix, rgb};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-use windows_sys::Win32::{Foundation::RECT, Graphics::Gdi::*};
+use windows_sys::Win32::{Foundation::{HWND, RECT}, Graphics::Gdi::*};
 
 /// WinUI's ControlFasterAnimationDuration, ControlFastAnimationDuration and ControlNormalAnimationDuration, ms.
 pub const FASTER: f32 = 83.0;
@@ -110,6 +110,73 @@ fn over_ground(p: u32, ground: u32, tint: u8) -> u32 {
     let through = tint as u32 * (255 - (p >> 24)) / 255;
     let part = |c: u32, s: u32| ((p >> s & 255) + (c & 255) * through / 255).min(255) << s;
     ((p >> 24) + through) << 24 | part(ground, 16) | part(ground >> 8, 8) | part(ground >> 16, 0)
+}
+
+/// How much of a background the user picked lies over Mica, of 255.
+const OWN_TINT: u8 = 0xC4;
+
+/// Puts the top `strip` px of a window of the Windows 11 styles on Mica (-1: all of it) or takes it off, as Windows'
+/// "Transparency effects" say. The tint to paint with while it is on; `caption` is its caption's colour while it is not.
+///
+/// # Safety
+/// `hwnd` is a window of the calling process.
+pub unsafe fn mica(hwnd: HWND, strip: i32, caption: Option<u32>) -> Option<u8> {
+    use windows_sys::Win32::{Graphics::Dwm::DwmSetWindowAttribute, UI::WindowsAndMessaging::{GetPropW, RemovePropW, SetPropW}};
+    let on = super::style().is_win11() && transparency() && super::atmos::current().is_none();
+    let (prop, want) = (MICA.encode_utf16().chain([0]).collect::<Vec<u16>>(), if on { strip as isize } else { 0 });
+    unsafe {
+        if GetPropW(hwnd, prop.as_ptr()) as isize != want {
+            let set = |attr: u32, v: u32| DwmSetWindowAttribute(hwnd, attr, (&raw const v).cast(), 4);
+            extend(hwnd, want as i32);
+            set(38, if on { 2 } else { 1 }); // DWMWA_SYSTEMBACKDROP_TYPE: DWMSBT_MAINWINDOW, DWMSBT_NONE
+            if on { set(35, 0xFFFF_FFFE); } else if let Some(c) = caption { set(35, c); } // DWMWA_CAPTION_COLOR: none shows the Mica
+            if on { SetPropW(hwnd, prop.as_ptr(), want as _); } else { RemovePropW(hwnd, prop.as_ptr()); }
+        }
+    }
+    on.then(|| if super::custom_colors().is_some_and(|c| c[0] != u32::MAX) { OWN_TINT } else { 0 })
+}
+
+/// The frame was set up anew (a new style): the next `mica` sees to it again.
+///
+/// # Safety
+/// `hwnd` is a window of the calling process.
+pub unsafe fn mica_again(hwnd: HWND) {
+    unsafe { windows_sys::Win32::UI::WindowsAndMessaging::RemovePropW(hwnd, MICA.encode_utf16().chain([0]).collect::<Vec<u16>>().as_ptr()) };
+}
+
+/// A child control painted by Windows itself, which leaves its pixels clear, stays solid on a window that lies on Mica.
+///
+/// # Safety
+/// `child` is a child window of the calling process.
+pub unsafe fn solid_child(child: HWND) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    unsafe {
+        SetWindowLongW(child, GWL_EXSTYLE, GetWindowLongW(child, GWL_EXSTYLE) | WS_EX_LAYERED as i32);
+        SetLayeredWindowAttributes(child, 0, 255, LWA_ALPHA);
+    }
+}
+
+const MICA: &str = "winrust_mica";
+
+unsafe fn extend(hwnd: HWND, top: i32) {
+    // MARGINS lives in Win32_UI_Controls, which nothing else here needs
+    #[repr(C)]
+    struct Margins([i32; 4]);
+    #[link(name = "dwmapi")]
+    unsafe extern "system" { fn DwmExtendFrameIntoClientArea(hwnd: HWND, m: *const Margins) -> i32; }
+    let side = top.min(0); // -1 all round: the whole window
+    unsafe { DwmExtendFrameIntoClientArea(hwnd, &Margins([side, side, top, side])) };
+}
+
+/// Shows the finished picture `dc` of a window whose bare parts have the colour `ground`, on Mica where that is on.
+///
+/// # Safety
+/// `wdc` is a DC of `hwnd`, `dc` a memory DC at least as large as `r`.
+pub unsafe fn show_on_mica(hwnd: HWND, wdc: HDC, dc: HDC, r: RECT, ground: u32, caption: Option<u32>) -> bool {
+    unsafe {
+        let done = mica(hwnd, -1, caption).is_some_and(|tint| blit_clear(wdc, dc, r, ground, tint));
+        done || BitBlt(wdc, r.left, r.top, r.right - r.left, r.bottom - r.top, dc, r.left, r.top, SRCCOPY) != 0
+    }
 }
 
 /// One pixel of `clear_ground`: the least alpha that still reaches the colour from the ground.
