@@ -233,6 +233,7 @@ mod paint;
 mod pictures;
 mod popups;
 mod rows;
+pub(crate) mod sizing;
 mod values;
 mod video;
 

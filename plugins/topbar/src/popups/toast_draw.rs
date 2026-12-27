@@ -4,7 +4,7 @@ use super::toast::{Pop, Sign};
 use crate::surface::Surface;
 use winrust_common::dwrite::{draw_text, measure_text};
 
-const WIDTH: i32 = 364;
+pub(crate) const WIDTH: i32 = 364; // the notification centre is as wide
 const WRAP: u32 = DT_WORDBREAK | DT_NOPREFIX;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

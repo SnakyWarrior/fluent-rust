@@ -914,11 +914,11 @@ mod classic_flyout_tests {
         // CAL_MINI stays unaffected even with all three options enabled
         set_cal_opts(1, 0, 0);
         CAL_MINI.set(true);
-        assert_eq!(size(Kind::Cal), (mz(CAL_W), mz(CAL_H)));
+        assert_eq!(size(Kind::Cal), (mz(cal_w()), mz(CAL_H)));
         let mini_rs = rects(Kind::Cal);
         assert!(mini_rs.iter().all(|(_, a)| !matches!(a, Act::RemAdd | Act::RemEvery | Act::NoteClear)));
         let mini_today = mini_rs.iter().find(|(_, a)| *a == Act::CalToday).unwrap().0;
-        assert_eq!(mini_today.top, rm(16, 10, CAL_W - 100, 42).top);
+        assert_eq!(mini_today.top, rm(16, 10, cal_w() - 100, 42).top);
 
         // Restore thread-local / global test state
         REM_PAST.set(prev_past);

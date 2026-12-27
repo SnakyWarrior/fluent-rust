@@ -38,6 +38,12 @@ pub unsafe fn event(ev: u32, w: HWND) {
 unsafe fn instead(w: HWND) {
     let _busy = BUSY.enter();
     unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
+    if crate::fly::NOTES_SHOW.load(Relaxed) { // in the open notification centre, those with buttons too
+        refresh_list(true);
+        remember_list();
+        unsafe { PostMessageW(super::super::BAR.load(Relaxed) as HWND, super::super::TOAST, 0, 0) };
+        return;
+    }
     let look = || {
         refresh_list(true);
         LIST.lock().unwrap().as_ref().map(|v| fresh(&mut SEEN.lock().unwrap(), v)).unwrap_or_default()

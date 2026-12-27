@@ -67,7 +67,7 @@ pub(crate) use radio::brightness_fast; // the island reads it for its readout
 use start_pins_ui::*;
 use calendar::*; use notes::*;
 mod phone;
-pub(crate) use centre::thrown;
+pub(crate) use centre::{SHOWS as NOTES_SHOW, look as look_at_notes, preview_arrival, thrown};
 use cal_clock::*;
 use fluent::*;
 use tiles::*; pub(crate) use menus::*;

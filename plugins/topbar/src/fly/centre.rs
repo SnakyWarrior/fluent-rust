@@ -25,11 +25,15 @@ thread_local! {
     static LIST: RefCell<List> = RefCell::default();
     static OVER: RefCell<Option<Hit>> = const { RefCell::new(None) };
     static PRESS: RefCell<Option<Press>> = const { RefCell::new(None) };
-    /// Its place and height; when it began to leave, 0: it does not.
-    static AT: Cell<(i32, i32, i32)> = const { Cell::new((0, 0, 0)) };
+    /// Its place, width and height, and the height it has on the way there (0: none yet); when it began to leave, 0: it does not.
+    static AT: Cell<(i32, i32, i32, i32)> = const { Cell::new((0, 0, 0, 0)) };
+    static HIGH: Cell<f32> = const { Cell::new(0.0) };
     static LEFT: Cell<u64> = const { Cell::new(0) };
     static LAST: Cell<u64> = const { Cell::new(0) };
 }
+
+/// For the thread that sees Windows' own pop-up: while this shows, new notifications come up in it.
+pub(crate) static SHOWS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Its window while it shows.
 pub(super) fn window() -> HWND { if LEFT.get() == 0 { WND.get() } else { null_mut() } }
@@ -48,9 +52,12 @@ pub(super) unsafe fn show() {
     if h.is_null() { return; }
     WND.set(h);
     LEFT.set(0);
+    HIGH.set(0.0);
     LAST.set(now_ms());
     LIST.with_borrow_mut(|l| *l = List::default());
     if !follow() { return gone(); }
+    SHOWS.store(true, Relaxed);
+    crate::popups::into_panel();
     SetTimer(h, LOOK, 1000, None);
     step(h);
     ShowWindow(h, SW_SHOWNOACTIVATE);
@@ -81,18 +88,35 @@ pub(super) unsafe fn follow() -> bool {
             LIST.with_borrow_mut(|l| l.set(c, notes, w))
         });
         let high = (sc(HEAD + 12) + content.max(sc(96))).min(room);
-        LIST.with_borrow_mut(|l| l.high = high - sc(HEAD + 12));
-        let at = (x, if FIN_TOP.get() { y + c.bottom + sc(GAP) } else { y - sc(GAP) - high }, high);
-        if AT.replace(at) != at || GetWindowLongPtrW(h, GWLP_USERDATA) != w as isize {
-            SetWindowLongPtrW(h, GWLP_USERDATA, w as isize);
-            SetWindowPos(h, null_mut(), at.0, at.1, w, high, SWP_NOZORDER | SWP_NOACTIVATE);
-            crate::material::round(h, w, high, sc(16));
-        }
+        AT.set((x, if FIN_TOP.get() { y + c.bottom + sc(GAP) } else { y - sc(GAP) - high }, w, high));
+        if HIGH.get() == 0.0 { HIGH.set(high as f32); }
+        LIST.with_borrow_mut(|l| l.high = HIGH.get() as i32 - sc(HEAD + 12));
+        wake(h);
         InvalidateRect(h, null(), 0);
     }
     SCALE.set(scale);
     windows_sys::Win32::UI::HiDpi::SetThreadDpiAwarenessContext(ctx);
     fits
+}
+
+/// Takes what came since: it slides in, with the sound a pop-up would have.
+pub(crate) unsafe fn look() {
+    if window().is_null() { return; }
+    let new = notif::LIST.lock().unwrap().clone();
+    let (changed, came) = LIST.with_borrow(|l| (l.notes != new, l.notes.as_ref().is_some_and(|old| new.iter().flatten().any(|n| !old.iter().any(|o| o.id == n.id)))));
+    if !changed { return; }
+    follow();
+    // the first read after it opened may only have been late
+    if came && now_ms().saturating_sub(T0.get()) > 700 && !PREVIEW.load(Relaxed) && winrust_common::shell_opts::notification_sound() && notif::welcome() { crate::popups::toast_sound(); }
+}
+
+/// `topbar --preview notes`: one more comes while it shows.
+pub(crate) fn preview_arrival() {
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let note = Note { id: 99, app: "Notepad".into(), title: "README.md".into(), text: "The file was saved".into(), ..Default::default() };
+        if let Some(v) = notif::LIST.lock().unwrap().as_mut() { v.insert(0, note); }
+    });
 }
 
 pub(super) unsafe fn redraw() { if !window().is_null() { InvalidateRect(window(), null(), 0); } }
@@ -102,12 +126,14 @@ pub(super) unsafe fn leave(fade: bool) {
     let h = window();
     if h.is_null() { return; }
     if !fade { return gone(); }
+    SHOWS.store(false, Relaxed);
     LEFT.set(now_ms());
     KillTimer(h, LOOK);
     winrust_common::frames::next(h, FRAME);
 }
 
 unsafe fn gone() {
+    SHOWS.store(false, Relaxed);
     let h = WND.replace(null_mut());
     PRESS.set(None);
     OVER.set(None);
@@ -118,7 +144,7 @@ unsafe fn gone() {
 unsafe fn step(h: HWND) {
     let now = now_ms();
     let dt = now.saturating_sub(LAST.replace(now)).min(50) as f32;
-    let (x, y, _) = AT.get();
+    let (x, y, w, high) = AT.get();
     let (shown, moves) = match LEFT.get() {
         0 => {
             let p = opening_opacity(now);
@@ -132,11 +158,25 @@ unsafe fn step(h: HWND) {
     };
     let far = if LEFT.get() == 0 { 14 } else { 10 };
     SetLayeredWindowAttributes(h, 0, crate::paint::atmosphere::fade(shown), LWA_ALPHA);
-    SetWindowPos(h, null_mut(), x, y + ((1.0 - shown) * sc(far) as f32) as i32, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-    let (list, sent) = LIST.with_borrow_mut(|l| l.step(dt));
+    // it grows from the calendar on, as fast as the cards move over: those that stay do not jump
+    let tall = list::near(HIGH.get(), high as f32, dt);
+    HIGH.set(tall);
+    let now = tall as i32;
+    let top = if FIN_TOP.get() { y } else { y + high - now };
+    let mut was: RECT = zeroed();
+    GetClientRect(h, &mut was);
+    let grown = (was.right, was.bottom) != (w, now);
+    SetWindowPos(h, null_mut(), x, top + ((1.0 - shown) * sc(far) as f32) as i32, w, now, SWP_NOZORDER | SWP_NOACTIVATE);
+    let (list, sent) = LIST.with_borrow_mut(|l| {
+        l.high = now - sc(HEAD + 12);
+        l.scroll_to(l.goal);
+        l.step(dt)
+    });
+    if grown { crate::material::round(h, w, now, sc(16)); }
+    if list || grown { InvalidateRect(h, null(), 0); }
+    if grown { UpdateWindow(h); }
     if let Some(key) = sent { dismiss(&key); }
-    if list { InvalidateRect(h, null(), 0); }
-    if list || moves { winrust_common::frames::next(h, FRAME); }
+    if list || moves || now != high { winrust_common::frames::next(h, FRAME); }
 }
 
 /// Something in the list was set in motion.
@@ -184,8 +224,7 @@ unsafe fn message(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         WM_MOUSEACTIVATE => MA_NOACTIVATE as LRESULT, // the calendar keeps the keyboard, and with it stays open
         WM_TIMER if wp == FRAME => { KillTimer(h, FRAME); step(h); 0 }
         WM_TIMER if wp == LOOK => {
-            let new = notif::LIST.lock().unwrap().clone();
-            if LIST.with_borrow(|l| l.notes != new) { follow(); wake(h); }
+            look();
             0
         }
         _ if LEFT.get() == 0 => mouse::message(h, m, wp, lp),

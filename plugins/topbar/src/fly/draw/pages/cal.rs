@@ -35,28 +35,28 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
         }
         let (y, m) = CAL.get();
         SelectObject(dc, f_title);
-        // the month is laid out for CAL_W and zoomed by rm()/mz(): larger in the island's month alone
-        text(dc, &month_title(y, m), rm(16, cy + 10, CAL_W - 100, cy + 42), pal().text, DT_LEFT);
+        // the month is laid out for cal_w() and zoomed by rm()/mz(): larger in the island's month alone
+        text(dc, &month_title(y, m), rm(16, cy + 10, cal_w() - 100, cy + 42), pal().text, DT_LEFT);
         if let Some(tw) = lunar_ui() {
             if let Some(lt) = lunar_today(y, m, tw) {
                 SelectObject(dc, f_small);
-                text(dc, &lt, rm(120, cy + 12, CAL_W - 88, cy + 42), pal().dim, DT_RIGHT);
+                text(dc, &lt, rm(120, cy + 12, cal_w() - 88, cy + 42), pal().dim, DT_RIGHT);
                 SelectObject(dc, f_title);
             }
         }
         SelectObject(dc, f_glyph);
-        text(dc, "\u{E70E}", rm(CAL_W - 84, cy + 10, CAL_W - 52, cy + 42), pal().text, DT_CENTER);
-        text(dc, "\u{E70D}", rm(CAL_W - 48, cy + 10, CAL_W - 16, cy + 42), pal().text, DT_CENTER);
+        text(dc, "\u{E70E}", rm(cal_w() - 84, cy + 10, cal_w() - 52, cy + 42), pal().text, DT_CENTER);
+        text(dc, "\u{E70D}", rm(cal_w() - 48, cy + 10, cal_w() - 16, cy + 42), pal().text, DT_CENTER);
         SelectObject(dc, f_small);
         let n = crate::rem::now();
         let picked = pick_day();
         if (picked.0, picked.1) == (y, m) {
             if let Some(label) = day_distance((n.0, n.1, n.2), picked) {
-                text(dc, &label, rm(18, cy + 37, CAL_W - 18, cy + 55), pal().accent, DT_LEFT);
+                text(dc, &label, rm(18, cy + 37, cal_w() - 18, cy + 55), pal().accent, DT_LEFT);
             }
         }
         for (i, d) in weekday_initials().iter().enumerate() {
-            text(dc, d, rm(18 + 42 * i as i32, cy + 54, 60 + 42 * i as i32, cy + 78), pal().dim, DT_CENTER);
+            text(dc, d, rm(day_x(i as i32).0, cy + 54, day_x(i as i32).1, cy + 78), pal().dim, DT_CENTER);
         }
         SelectObject(dc, f_txt);
         weeks::paint(dc, cy, &g, picked, f_txt, f_tiny);

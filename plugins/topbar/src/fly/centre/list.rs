@@ -34,6 +34,7 @@ pub(super) struct Row {
     pub(super) note: usize,
     pub(super) goal: i32,
     pub(super) y: f32,
+    pub(super) come: f32, // how far to the right it still is: a new one slides in
     pub(super) h: i32,
     pub(super) title: (String, i32), // its words, and how high they are
     pub(super) text: (String, i32),
@@ -82,7 +83,7 @@ fn grouped(notes: &[Note], open: &std::collections::HashSet<Key>) -> Vec<(Key, u
 }
 
 /// `v` on its way to `to`: most of it in the first tenth of a second.
-fn near(v: f32, to: f32, dt: f32) -> f32 {
+pub(super) fn near(v: f32, to: f32, dt: f32) -> f32 {
     let next = if winrust_common::motion::enabled() { v + (to - v) * (1.0 - (-dt / 45.0).exp()) } else { to };
     if (next - to).abs() < 0.5 { to } else { next }
 }
@@ -90,14 +91,14 @@ fn near(v: f32, to: f32, dt: f32) -> f32 {
 impl List {
     /// Takes new notifications; the answer is how high they all are.
     pub(super) unsafe fn set(&mut self, c: &mut Surface, notes: Option<Vec<Note>>, wide: i32) -> i32 {
-        let was: std::collections::HashMap<Key, f32> = self.rows.drain(..).map(|r| (r.key, r.y)).collect();
-        let fresh = was.is_empty();
+        let was: std::collections::HashMap<Key, (f32, f32)> = self.rows.drain(..).map(|r| (r.key, (r.y, r.come))).collect();
+        let fresh = self.notes.is_none();
         self.wide = wide;
         let mut y = 0;
         let mut pile: Option<(Key, f32)> = None; // the last one, and where it is now
         for (key, note) in grouped(notes.as_deref().unwrap_or_default(), &self.open) {
             let n = &notes.as_ref().unwrap()[note];
-            let mut row = Row { note, goal: y, y: 0.0, h: sc(32), title: Default::default(), text: Default::default(), more: false, open: self.open.contains(&key), many: 0, key };
+            let mut row = Row { note, goal: y, y: 0.0, come: 0.0, h: sc(32), title: Default::default(), text: Default::default(), more: false, open: self.open.contains(&key), many: 0, key };
             let inner = pile.as_ref().is_some_and(|p| matches!(row.key, Key::Note(_)) && p.0.has(n)); // its title is on the pile
             if !matches!(row.key, Key::App(_)) {
                 let open = row.open && matches!(row.key, Key::Note(_));
@@ -121,9 +122,16 @@ impl List {
                 row.h = sc(2 * TOP) + (row.title.1 + row.text.1).max(sc(19));
                 if row.many > 0 && !row.open { row.h += sc(FOOT + EDGE); }
             }
-            // a new one is there at once, the others move over for it
-            // and those of a pile that opens come from under it
-            row.y = was.get(&row.key).copied().unwrap_or(match &pile { Some(p) if inner && was.contains_key(&p.0) => p.1, _ => y as f32 });
+            // a new one slides in from the right, a pile that got one only a little, and the others move over for it
+            let new = self.notes.as_ref().is_some_and(|old| !old.iter().any(|o| o.id == n.id)) && winrust_common::motion::enabled();
+            row.come = match (&row.key, was.get(&row.key)) {
+                (Key::Pile(..), _) if new => sc(48) as f32,
+                (_, Some(at)) => at.1,
+                _ if new => wide as f32,
+                _ => 0.0,
+            };
+            // those of a pile that opens come from under it
+            row.y = was.get(&row.key).map(|at| at.0).unwrap_or(match &pile { Some(p) if inner && !new && was.contains_key(&p.0) => p.1, _ => y as f32 });
             if matches!(row.key, Key::Pile(..)) { pile = Some((row.key.clone(), row.y)); }
             y += row.h + sc(AIR);
             self.rows.push(row);
@@ -141,10 +149,10 @@ impl List {
 
     /// How far to the right a row is now: the notifications go with their app.
     pub(super) fn aside(&self, r: &Row) -> f32 {
-        let Some(s) = &self.slide else { return 0.0 };
+        let Some(s) = &self.slide else { return r.come };
         // the row of an app goes only by itself, that of a pile with its app too
         let with = !matches!(r.key, Key::App(_)) && (!matches!(s.key, Key::Note(_)) || !matches!(r.key, Key::Pile(..)));
-        if s.key == r.key || with && self.notes.as_ref().is_some_and(|n| s.key.has(&n[r.note])) { s.x } else { 0.0 }
+        if s.key == r.key || with && self.notes.as_ref().is_some_and(|n| s.key.has(&n[r.note])) { s.x } else { r.come }
     }
 
     /// The card of a row in the window, before it is dragged.
@@ -168,6 +176,8 @@ impl List {
         for r in &mut self.rows {
             moves |= r.y != r.goal as f32;
             r.y = near(r.y, r.goal as f32, dt);
+            moves |= r.come != 0.0;
+            r.come = near(r.come, 0.0, dt * 0.6);
         }
         let mut sent = None;
         if let Some(s) = self.slide.as_mut().filter(|s| !s.held) {
@@ -206,6 +216,27 @@ mod tests {
         assert!(pile.has(&v[0]) && pile.has(&v[2]) && !pile.has(&v[1]) && !pile.has(&v[3]), "an app's title is its own");
         let untitled = [1, 2].map(|i| Note { title: String::new(), ..note(i, "Mail") });
         assert_eq!(grouped(&untitled, &Default::default()).len(), 3, "without a title they stay apart");
+    }
+
+    #[test]
+    fn what_comes_while_it_shows_slides_in_and_the_others_move_down() {
+        unsafe {
+            let mut c = Surface::default();
+            let dc = GetDC(null_mut());
+            c.resize(dc, 364, 1, false);
+            ReleaseDC(null_mut(), dc);
+            let titled = |id: u32| Note { title: id.to_string(), ..note(id, "Mail") };
+            let mut l = List::default();
+            l.set(&mut c, Some(vec![titled(1)]), 364);
+            assert!(l.rows.iter().all(|r| r.come == 0.0), "what was there before stands still");
+            l.set(&mut c, Some(vec![titled(2), titled(1)]), 364);
+            let row = |l: &List, id: u32| l.rows.iter().position(|r| r.key == Key::Note(id)).unwrap();
+            let (new, old) = (row(&l, 2), row(&l, 1));
+            if winrust_common::motion::enabled() { assert_eq!((l.rows[new].come, l.rows[old].come), (364.0, 0.0)); }
+            assert!(l.rows[old].y < l.rows[old].goal as f32);
+            for _ in 0..200 { l.step(16.0); }
+            assert!(l.rows.iter().all(|r| r.come == 0.0 && r.y == r.goal as f32) && !l.step(16.0).0);
+        }
     }
 
     #[test]

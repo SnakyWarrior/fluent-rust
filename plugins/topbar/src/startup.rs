@@ -137,7 +137,7 @@ pub(super) fn run() {
                 let long = "The update is ready. The words after this line show how a longer text wraps in the card, where it ends when there is no more room for it, and that the arrow opens the rest of it: all of it, however long it may be.";
                 let v = [(&store, "Updates are ready", long), (&calc, "2 + 2", "The answer is 4"), (&store, "An app was installed", "It is in Start now"), (&calc, "3 + 3", "The answer is 6"), (&calc, "4 + 4", "The answer is 8"), (&store, "Another app was installed", "It is in Start too"), (&calc, "5 + 5", "The answer is 10")];
                 *notif::LIST.lock().unwrap() = Some(v.iter().chain(&v[1..]).enumerate().map(|(i, (a, title, text))| notif::Note { id: i as u32 + 1, aumid: a.0.clone(), app: a.1.clone(), title: title.to_string(), text: text.to_string(), time: "14:05".into() }).collect());
-                notif::SAMPLE.store(true, Relaxed);
+                notif::SAMPLE.store(true, Relaxed); fly::preview_arrival();
                 fly::toggle(fly::Kind::Cal);
             } else if p == "search" {
                 fly::load_apps();

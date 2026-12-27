@@ -90,6 +90,12 @@ impl<V: Copy> ThumbCache<V> {
         }
     }
 
+    /// The same picture in the size it had before.
+    fn near(&self, slot: Slot, source: (Option<&std::path::Path>, Option<std::time::SystemTime>)) -> Option<V> {
+        let mut all = self.preview.iter().filter(|_| slot == Slot::Preview).chain(self.thumbs.iter().filter(|_| slot == Slot::Thumb));
+        all.find(|(k, _)| k.path.is_some() && k.path.as_deref() == source.0 && k.mtime == source.1).map(|&(_, v)| v)
+    }
+
     fn insert(&mut self, slot: Slot, key: WallKey, val: V, mut free: impl FnMut(V)) {
         match slot {
             Slot::Preview => {
@@ -141,7 +147,7 @@ thread_local! {
     static THUMBS: RefCell<ThumbCache<HBITMAP>> = const { RefCell::new(ThumbCache::new(THUMB_CAP)) };
 }
 
-fn free_bitmap(bmp: HBITMAP) {
+pub(super) fn free_bitmap(bmp: HBITMAP) {
     if !bmp.is_null() {
         unsafe { DeleteObject(bmp as _) };
     }
@@ -240,14 +246,17 @@ pub(crate) unsafe fn picture_soon(dc: HDC, r: RECT, d: i32, own: bool, ground: u
         if bmp != 0 { THUMBS.with_borrow_mut(|c| c.insert(slot, key, bmp as HBITMAP, free_bitmap)); }
     }
     if let Some(path) = source.0.filter(|p| w > 0 && h > 0 && !live::is_video(p)) && THUMBS.with_borrow_mut(|c| c.get(slot, source, w, h)).is_none() {
-        let order: Order = (slot, path.to_path_buf(), source.1, w, h);
-        let mut asked = ASKED.lock().unwrap();
-        if !asked.contains(&order) {
-            asked.push(order.clone());
-            let _ = MAKER.send(order);
+        let near = THUMBS.with_borrow(|c| c.near(slot, source));
+        if near.is_none() || !sizing::now() {
+            let order: Order = (slot, path.to_path_buf(), source.1, w, h);
+            let mut asked = ASKED.lock().unwrap();
+            if !asked.contains(&order) {
+                asked.push(order.clone());
+                let _ = MAKER.send(order);
+            }
         }
-        drop(asked);
         unsafe {
+            if let Some(b) = near { return sizing::stretch(dc, r, d, b); }
             winrust_common::style::keep_opaque(r, d);
             shape(dc, r, ground, d);
         }
@@ -265,6 +274,7 @@ unsafe fn draw_picture(dc: HDC, r: RECT, d: i32, slot: Slot, source: (Option<&st
         let bmp = match THUMBS.with_borrow_mut(|c| c.get(slot, source, w, h)) {
             Some(b) => b,
             None => {
+                if sizing::now() && let Some(b) = THUMBS.with_borrow(|c| c.near(slot, source)) { return sizing::stretch(dc, r, d, b); }
                 // Render outside the THUMBS borrow: video thumbnails call Shell COM.
                 let b = scaled_wallpaper(dc, source.0, w, h);
                 if b.is_null() {
@@ -275,20 +285,7 @@ unsafe fn draw_picture(dc: HDC, r: RECT, d: i32, slot: Slot, source: (Option<&st
                 b
             }
         };
-        let mut clip = RECT::default();
-        GetClipBox(dc, &mut clip); // a picture half under the title stays only as far as it shows
-        if clip.top <= r.top && clip.bottom >= r.bottom { winrust_common::style::keep_opaque(r, d) } else { winrust_common::style::keep_opaque(RECT { top: r.top.max(clip.top), bottom: r.bottom.min(clip.bottom), ..r }, 0) }
-        if d > 0 && glass::picture_on(dc, r, bmp, d) { return; }
-        let mem = CreateCompatibleDC(dc);
-        let old = SelectObject(mem, bmp);
-        let saved = SaveDC(dc);
-        let rgn = CreateRoundRectRgn(r.left, r.top, r.right + 1, r.bottom + 1, d, d);
-        ExtSelectClipRgn(dc, rgn, RGN_AND);
-        BitBlt(dc, r.left, r.top, w, h, mem, 0, 0, SRCCOPY);
-        RestoreDC(dc, saved);
-        DeleteObject(rgn as _);
-        SelectObject(mem, old);
-        DeleteDC(mem);
+        sizing::paste(dc, r, d, bmp);
     }
 }
 
@@ -394,6 +391,17 @@ mod tests {
         c.insert(Slot::Preview, key(Some("rain.mp4"), None, 290, 180), 11, |v| freed.push(v));
         assert_eq!(freed, [10]);
         assert_eq!(c.get(Slot::Thumb, src(Some("rain.mp4"), None), 64, 36), Some(20));
+    }
+
+    #[test]
+    fn the_picture_of_the_last_size_stands_in_for_the_new_one() {
+        let mut c = ThumbCache::<u32>::new(4);
+        c.insert(Slot::Thumb, key(Some("a.jpg"), Some(1), 64, 36), 1, |_| {});
+        assert_eq!(c.near(Slot::Thumb, src(Some("a.jpg"), Some(1))), Some(1));
+        assert_eq!(c.near(Slot::Thumb, src(Some("a.jpg"), Some(2))), None, "the file has changed");
+        assert_eq!(c.near(Slot::Preview, src(Some("a.jpg"), Some(1))), None);
+        c.insert(Slot::Preview, key(None, None, 64, 36), 2, |_| {});
+        assert_eq!(c.near(Slot::Preview, src(None, None)), None, "a plain colour is as quick to make");
     }
 
     #[test]

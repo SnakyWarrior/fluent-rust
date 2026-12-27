@@ -21,6 +21,7 @@ documented Win32 or WinRT calls only: no `reg.exe`, no shell, no strings run as 
 | `sidebar.rs`, `chrome.rs` | the account, the groups and the search in the title bar; the window's own caption buttons and scroll thumb |
 | `glass/` (`mod`, `back`), `fx.rs`, `frame.rs` | cards, sliders and switches, the backdrop behind them; animations and their pacing |
 | `draw/` (`mod`, `paint`, `ink`, `rows`, `values`, `popups`, `cache`, `video`) | colours (`theme`) and shapes, one frame, its texts, page rows, their cached values, bottom bar and open list, GDI caches |
+| `draw/sizing.rs` | while the window is being sized the pictures of the last size are stretched; new ones are made once it stands still |
 | `draw/inside.rs`, `draw/pictures.rs` | what only cards have (buttons, links, the last pictures, the little screen); the display arrangement and the style gallery |
 | `bright.rs` | brightness of the selected display (its own panel, or DDC/CI for a monitor on a cable) |
 | `handlers.rs`, `input/` (`mod`, `nav`, `commands`, `font`) | window-procedure helpers; clicks, navigation, command dispatch, and the choice of the font |

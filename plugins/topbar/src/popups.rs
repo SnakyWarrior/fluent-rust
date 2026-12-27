@@ -41,7 +41,7 @@ pub(crate) use fly_wnd::{fly_proc, tray_open, tray_flyout_on_bar, tray_flyout_on
 pub(crate) use notice::{pointer_on_tip, repaint_tip};
 pub(crate) use overflow::{fly_over, fly_px, fly_refresh, fly_toggle};
 #[cfg(test)] pub(crate) use overflow::{dedup_tray_entries, fly_dimensions};
-pub(crate) use tip_wnd::tip_proc; pub(crate) use toast_draw::cut; pub(crate) use toast::{Icon, Pop, Sign, show as show_toasts, withdraw as withdraw_toast};
+pub(crate) use tip_wnd::tip_proc; pub(crate) use toast_draw::{WIDTH as TOAST_WIDTH, cut}; pub(crate) use toast::{into_panel, sound as toast_sound, Icon, Pop, Sign, show as show_toasts, withdraw as withdraw_toast};
 pub(crate) use osd_move::{hide_tip, preview_osd};
 use osd_move::{drop_tip, vol_osd_label};
 pub(crate) use vol_osd::{TIP_EX_STYLE, request_vol_osd, show_brightness_osd, show_vol_osd};

@@ -2,7 +2,13 @@
 
 use super::*;
 
-pub(super) const CAL_W: i32 = 330; // the calendar panel, which the month's layout is made for
+/// The calendar's width, which the month is laid out in; under the notification centre that of a notification.
+pub(super) fn cal_w() -> i32 { if centre::on() { crate::popups::TOAST_WIDTH } else { 330 } }
+/// The left and right end of the month's column `col`.
+pub(super) fn day_x(col: i32) -> (i32, i32) {
+    let wide = if centre::on() { 46 } else { 42 };
+    ((cal_w() - 7 * wide) / 2 + wide * col, (cal_w() - 7 * wide) / 2 + wide * (col + 1))
+}
 pub(super) const CAL_H: i32 = 340; // the month
 const MONTH_PCT: i32 = 115; // the island's month alone is a little larger than the bar's calendar
 
@@ -11,7 +17,7 @@ pub(super) fn mz(v: i32) -> i32 {
     if CAL_MINI.get() { v * MONTH_PCT / 100 } else { v }
 }
 
-/// r() for the month's layout (made for CAL_W), zoomed by mz().
+/// r() for the month's layout (made for cal_w()), zoomed by mz().
 pub(super) fn rm(l: i32, t: i32, rr: i32, b: i32) -> RECT {
     r(mz(l), mz(t), mz(rr), mz(b))
 }
@@ -24,7 +30,6 @@ pub(super) const NOTES_H: i32 = 40 + 56 * 3 + 8; // 3 rows; the notifications be
 /// How long the refresh arrow turns: a scan has reported its networks by then.
 pub(super) const SCAN_MS: u64 = 4000;
 
-/// Quick settings: how many slider rows (volume, plus brightness on a laptop).
 pub(super) const TILES: u8 = 12; // a grid 3 wide
 
 // the tiles can be dragged into another order (#166)
@@ -83,7 +88,6 @@ pub(super) fn win7_max_scroll() -> i32 {
     let (_, total) = win7_rows();
     win7::max_scroll(h, total)
 }
-
 
 pub(crate) fn move_to_bar(k: Kind, bar: HWND, top: bool) {
     if is_open(k) {

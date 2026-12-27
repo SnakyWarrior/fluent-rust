@@ -24,7 +24,7 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
     if moving {
         BUSY.set(true); // another frame, at the screen's pace
     }
-    let area = rm(0, cy + 82, CAL_W, cy + 326);
+    let area = rm(0, cy + 82, cal_w(), cy + 326);
     let off = (go.left * sc(mz(40)) as f64).round() as i32;
     let at = |l: i32, t: i32, r: i32, b: i32| {
         let c = rm(l, t, r, b);
@@ -43,7 +43,7 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
     let round = sc(mz(18));
     for row in rows {
         let (top, bottom) = (cy + 84 + 40 * row, cy + 120 + 40 * row);
-        let band = at(0, top, CAL_W, bottom);
+        let band = at(0, top, cal_w(), bottom);
         if band.bottom <= area.top || band.top >= area.bottom {
             continue;
         }
@@ -54,9 +54,10 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
         }
         SelectObject(dc, f_txt);
         for col in 0..7 {
+            let (left, right) = day_x(col);
             let day_no = monday + 7 * row + col;
             let date = glide::day_date(day_no);
-            let cell = at(18 + 42 * col, top, 60 + 42 * col, bottom);
+            let cell = at(left, top, right, bottom);
             let (seen, whole) = cut(cell, area);
             // Windows 11 marks a day with a circle
             let seen = if crate::fluent() && whole { let d = (seen.right - seen.left - (seen.bottom - seen.top)) / 2; RECT { left: seen.left + d, right: seen.right - d, ..seen } } else { seen };
@@ -88,9 +89,9 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
             }
             if let Some(lab) = &small {
                 // solar day above; its name, lunar day (or month name on its 1st) in small print below
-                label(dc, &d.to_string(), at(18 + 42 * col, top, 60 + 42 * col, top + 18), area, ink);
+                label(dc, &d.to_string(), at(left, top, right, top + 18), area, ink);
                 SelectObject(dc, f_tiny);
-                label(dc, lab, at(18 + 42 * col, top + 17, 60 + 42 * col, bottom), area, if today || off_day { ink } else { p.dim });
+                label(dc, lab, at(left, top + 17, right, bottom), area, if today || off_day { ink } else { p.dim });
                 SelectObject(dc, f_txt);
             } else {
                 label(dc, &d.to_string(), cell, area, ink);

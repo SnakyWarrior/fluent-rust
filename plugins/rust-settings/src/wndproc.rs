@@ -27,12 +27,11 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             }
             _ => {}
         }
-        if let Some(r) = chrome::message(hwnd, msg, wp, lp) {
-            return r;
-        }
+        draw::sizing::message(hwnd, msg, wp);
+        if let Some(r) = chrome::message(hwnd, msg, wp, lp) { return r; }
         let r = handle(hwnd, msg, wp, lp);
-        // everything but a hover, a scroll or a paint may have changed what the rows show
-        let quiet = matches!(msg, WM_PAINT | WM_ERASEBKGND | WM_MOUSEMOVE | WM_MOUSELEAVE | WM_MOUSEWHEEL | WM_SETCURSOR | WM_CTLCOLOREDIT | frame::WM_ANIM_TICK) || (msg == WM_TIMER && (wp == 4 || wp == FILL_TIMER));
+        // everything but a hover, a scroll, a paint or another size may have changed what the rows show
+        let quiet = matches!(msg, WM_PAINT | WM_ERASEBKGND | WM_MOUSEMOVE | WM_MOUSELEAVE | WM_MOUSEWHEEL | WM_SETCURSOR | WM_CTLCOLOREDIT | frame::WM_ANIM_TICK) || draw::sizing::is(msg) || (msg == WM_TIMER && (wp == 4 || wp == FILL_TIMER || wp == draw::sizing::TIMER));
         if !quiet {
             stale();
         }
@@ -98,7 +97,8 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                     MoveWindow(field, e.left, e.top, e.right - e.left, e.bottom - e.top, 1);
                 }
                 sidebar::place_search(hwnd);
-                InvalidateRect(hwnd, null(), 0); // a changed theme repaints in it
+                // a changed theme repaints in it; a new size is painted before Windows shows it
+                RedrawWindow(hwnd, null(), null_mut(), RDW_INVALIDATE | if msg == WM_SIZE { RDW_UPDATENOW } else { 0 });
                 0
             }
             WM_COMMAND if wp & 0xffff == APP_SEARCH as usize && wp >> 16 == EN_CHANGE as usize && lp != 0 && GetDlgItem(hwnd, APP_SEARCH) == lp as HWND => {

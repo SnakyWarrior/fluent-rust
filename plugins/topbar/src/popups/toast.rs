@@ -62,12 +62,22 @@ thread_local! {
     static CANVAS: RefCell<crate::surface::Surface> = RefCell::default();
 }
 
-pub(crate) unsafe fn show(pops: Vec<Pop>) {
+pub(crate) unsafe fn show(mut pops: Vec<Pop>) {
+    if fly::NOTES_SHOW.load(Relaxed) {
+        fly::look_at_notes();
+        pops.retain(|p| p.note.id == 0); // what is not on Windows' list waits
+    }
     WAITING.with_borrow_mut(|q| {
         q.extend(pops);
         while q.len() > MOST { q.pop_front(); }
     });
     if PHASE.get().0 == Phase::Gone { next(); }
+}
+
+/// The notification centre opens: what is on its list needs no pop-up any more.
+pub(crate) unsafe fn into_panel() {
+    WAITING.with_borrow_mut(|q| q.retain(|p| p.note.id == 0));
+    if SHOWS.with_borrow(|s| s.as_ref().is_some_and(|s| s.0.note.id != 0)) && matches!(PHASE.get().0, Phase::In | Phase::Up) { leave(TIMED_OUT); }
 }
 
 /// The tray icon `(window, id)` took back what it said, or is gone.
@@ -142,7 +152,7 @@ unsafe fn next() {
     SetTimer(hw, LIFE, 250, None);
 }
 
-fn sound() {
+pub(crate) fn sound() {
     shared::spawn(|| {
         use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_NODEFAULT, SND_SYSTEM};
         let _ = unsafe { PlaySoundW(windows::core::w!("Notification.Default"), None, SND_ALIAS | SND_NODEFAULT | SND_SYSTEM) };
