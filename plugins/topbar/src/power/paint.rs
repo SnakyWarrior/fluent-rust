@@ -136,7 +136,7 @@ pub(crate) unsafe fn paint_lead(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, c
         if slots > 1 {
             let rc = cell(at, slots * (l.bw + l.gap) - l.gap);
             if !fluent() { glow(dc, k, hot == k, rc, mix(pal().bg, pal().hover, 0.7), pal().hover, sc(16)); }
-            search_field(dc, if fluent() { crate::paint::search_pill(dc, rc, hot == k) } else { rc }, f_glyph);
+            search_field(dc, if fluent() { crate::paint::search_pill(dc, rc, hv(k, hot == k), press_t(k)) } else { rc }, f_glyph);
             continue;
         }
         let rc = cell(at, len);

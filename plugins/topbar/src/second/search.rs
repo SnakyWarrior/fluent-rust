@@ -34,7 +34,7 @@ pub(super) fn span(list: &[usize], slots: &[(i32, i32)]) -> Option<(i32, i32)> {
 pub(super) unsafe fn paint(dc: HDC, r: RECT, hot: bool, f_glyph: HFONT) {
     let font = SelectObject(dc, f_glyph);
     let wide = search_slots() > 1;
-    if wide && crate::fluent() { return { crate::search_field(dc, crate::paint::search_pill(dc, r, hot), f_glyph); SelectObject(dc, font); }; }
+    if wide && crate::fluent() { return { crate::search_field(dc, crate::paint::search_pill(dc, r, hot as u8 as f32, 0.0), f_glyph); SelectObject(dc, font); }; }
     if hot { fill(dc, r, pal().hover, if wide { sc(16) } else { bar_btn_rad() }); }
     if wide { crate::search_field(dc, r, f_glyph) } else { crate::lead_icon(dc, crate::SEARCH_GLYPH, r, hot, 0.0, f_glyph) }
     SelectObject(dc, font);

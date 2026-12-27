@@ -72,7 +72,8 @@ impl Owner {
 struct Hover { window: HWND, owner: Option<Owner>, system: i32, anchor: Anchor, visible: bool }
 thread_local! { static ACTIVE: Cell<Option<Hover>> = const { Cell::new(None) }; }
 
-pub(crate) fn color() -> u32 { mix(pal().hover, pal().text, 0.14) }
+/// The highlight of the notification area; in Windows 11 the same as the app buttons'.
+pub(crate) fn color() -> u32 { if fluent() { pal().hover } else { mix(pal().hover, pal().text, 0.14) } }
 
 pub(super) fn icon_rect(index: usize) -> Option<RECT> {
     let active = ACTIVE.get()?;

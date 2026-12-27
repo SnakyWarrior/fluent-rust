@@ -125,13 +125,13 @@ pub(super) fn pressed(c: u32, from: u32, p: f32) -> u32 {
 
 /// Rounded highlight that fades in and out; `from` is the colour it sits on. A click also flashes it in the accent colour.
 pub(super) unsafe fn glow(dc: HDC, key: i32, on: bool, r: RECT, from: u32, to: u32, rad: i32) {
-    // The notification area is a single selection. Never retain a trail across cells.
+    // The notification area is a single selection. Never retain a trail across cells; Windows 11 fades there as everywhere.
     let tray = (TAPP..TAPP + 100).contains(&key);
     let to = if tray || matches!(key, LANG | CLOCK | BELL) { crate::tray::hover::color() } else { to };
     // a menu lights the row under the pointer at once, as Windows' menus do: a fade left a trail that looked like lag
     let menu = key >= 1_000_000 && fly::is_open(fly::Kind::Menu);
-    let t = if tray || menu { on as u8 as f32 } else { hv(key, on) };
-    let p = if fluent() { material::held(on) as u8 as f32 } else if tray && !on { 0.0 } else { press_t(key) };
+    let t = if tray && !fluent() || menu { on as u8 as f32 } else { hv(key, on) };
+    let p = if fluent() && !menu { slew(key ^ 0x4000_0000, material::held(on), i18n::style::FASTER, i18n::style::FASTER) } else if fluent() { material::held(on) as u8 as f32 } else if tray && !on { 0.0 } else { press_t(key) };
     if t > 0.01 || p > 0.0 {
         let c = pressed(mix(from, to, t), from, p);
         if fluent() && (tray || matches!(key, LANG | CLOCK | BELL)) { return material::plate(dc, r, c, rad); }

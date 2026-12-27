@@ -21,10 +21,10 @@ pub(super) unsafe fn clock(dc: HDC, cell: RECT, mid: i32, (time, date): (&str, &
     text(dc, "\u{EA8F}", RECT { left: cell.right - sc(BELL_W), ..cell }, pal().text, DT_CENTER);
 }
 
-/// The search box at rest and under the pointer; returns where it is in the bar's cell `rc`.
-pub(crate) unsafe fn search_pill(dc: HDC, rc: RECT, hot: bool) -> RECT {
+/// The search box, `t` (0..1) of the way from rest to under the pointer and `p` to held down; returns where it is in the bar's cell `rc`.
+pub(crate) unsafe fn search_pill(dc: HDC, rc: RECT, t: f32, p: f32) -> RECT {
     let rc = RECT { top: rc.top + sc(4), bottom: rc.bottom - sc(4), ..rc };
-    let base = if style().light() { mix(pal().bg, rgb(255, 255, 255), if hot { 1.0 } else { 0.7 }) } else { mix(pal().bg, pal().text, if hot { 0.09 } else { 0.05 }) };
+    let base = if style().light() { mix(pal().bg, rgb(255, 255, 255), 0.7 + 0.3 * t - 0.4 * p) } else { mix(pal().bg, pal().text, 0.05 + 0.04 * t - 0.055 * p) };
     let d = rc.bottom - rc.top;
     fill(dc, rc, mix(pal().bg, pal().text, 0.12), d);
     fill(dc, RECT { left: rc.left + 1, top: rc.top + 1, right: rc.right - 1, bottom: rc.bottom - 1 }, base, d - 2);
@@ -32,12 +32,17 @@ pub(crate) unsafe fn search_pill(dc: HDC, rc: RECT, hot: bool) -> RECT {
 }
 
 /// `topbar --preview bar`: the bar as a picture over the taskbar. It opens nothing, hides nothing and hooks nothing.
-pub(crate) unsafe fn preview_bar() {
+/// `bar-hover`: with the highlight going from button to button by itself.
+pub(crate) unsafe fn preview_bar(hover: bool) {
     unsafe extern "system" fn picture(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         match msg {
             WM_PAINT => unsafe { paint(hwnd) },
             WM_TIMER => unsafe {
                 if wp == 1 { refresh_buttons(); }
+                if wp == 2 {
+                    let all = [0, SEARCH, 1, 2, TAPP, WIFI_I, CLOCK, NONE];
+                    HOT.set(all[(all.iter().position(|&k| k == HOT.get()).unwrap_or(0) + 1) % all.len()]);
+                }
                 InvalidateRect(hwnd, null(), 0);
             },
             _ => return unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
@@ -55,4 +60,5 @@ pub(crate) unsafe fn preview_bar() {
     if bar_alpha() == 255 { SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA); }
     ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     SetTimer(hwnd, 1, 100, None);
+    if hover { SetTimer(hwnd, 2, 400, None); }
 }
