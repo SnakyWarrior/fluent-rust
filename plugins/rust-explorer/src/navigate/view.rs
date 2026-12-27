@@ -75,12 +75,22 @@ fn choose_again(keep: &[PathBuf]) { if !desk() && !keep.is_empty() { unsafe { se
 /// Thumbnails (true) or details, whichever is not showing yet.
 pub(crate) fn set_thumbs(h: HWND, on: bool) { if ST.with_borrow(|st| st.thumbs) != on { toggle_view(h); } }
 
+const EXPLORER_ADVANCED: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+const COMPACT_MODE: &str = "UseCompactMode";
+
+/// The spacing as chosen last. The Windows 11 layout has Windows' own switch for it, so its folders stand as Explorer's do.
+pub(crate) fn load_compact() {
+    compact::set(if ui::win11::enabled() { winrust_common::reg::get_dword(EXPLORER_ADVANCED, COMPACT_MODE) == Some(1) } else { compact_marker().exists() });
+}
+
 /// Explorer's "Decrease space between items": remembers the choice for the next windows and lays this one out anew (#1786).
 pub(crate) fn toggle_compact() {
     let on = !compact::on();
     compact::set(on);
     let f = compact_marker();
-    if on {
+    if ui::win11::enabled() {
+        winrust_common::reg::set_dword(EXPLORER_ADVANCED, COMPACT_MODE, on as u32);
+    } else if on {
         if let Some(d) = f.parent() { let _ = fs::create_dir_all(d); }
         let _ = fs::write(&f, "");
     } else {

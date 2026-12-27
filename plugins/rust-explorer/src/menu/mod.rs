@@ -16,7 +16,7 @@ pub use shell::{Popup, init_shell_popup, themed_shell_active};
 mod unfold;
 use unfold::expand;
 mod motion;
-pub(crate) use motion::{Anchor, under};
+pub(crate) use motion::{Anchor, over_button, under};
 mod pictures;
 pub use draw::message; use pictures::bitmap_info;
 #[repr(C)]

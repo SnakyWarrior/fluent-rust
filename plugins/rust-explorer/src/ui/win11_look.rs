@@ -79,9 +79,10 @@ pub(crate) unsafe fn two_tone(dc: HDC, glyph: &str, r: RECT, tint: Tint, enabled
     CombineRgn(rest, rest, lit, RGN_DIFF);
     for (clip, c) in [(lit, if enabled { accent() } else { mix(accent(), pal().bg, 0.6) }), (rest, ink)] {
         SelectClipRgn(dc, clip);
-        text(dc, glyph, r, c, DT_CENTER);
+        text(dc, glyph.trim_end_matches('\u{200B}'), r, c, DT_CENTER);
     }
     SelectClipRgn(dc, ptr::null_mut());
+    for q in win11_tints::filled(glyph) { fill(dc, rc(x + sc(q[0]), y + sc(q[1]), x + sc(q[2]), y + sc(q[3])), if enabled { accent() } else { mix(accent(), pal().bg, 0.6) }, sc(3)); }
     DeleteObject(lit);
     DeleteObject(rest);
 }

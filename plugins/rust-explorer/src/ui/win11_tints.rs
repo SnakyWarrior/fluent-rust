@@ -27,6 +27,7 @@ pub(super) fn of(glyph: &str) -> Tint {
         "\u{E8A9}" => &[[8, 0, 16, 8], [0, 8, 8, 16]],
         "\u{E8AB}" => &[[0, 8, 16, 17]],
         "\u{E8B3}" => &[[2, 2, 14, 14]],
+        INVERT_SIGN => &[[8, 0, 17, 8], [0, 8, 8, 17]],
         "\u{E8B7}" => &[[0, 0, 7, 4]],
         "\u{E8D2}" => &[[6, 3, 17, 17]],
         "\u{E8E5}" => &[[0, 7, 9, 17]],
@@ -37,7 +38,8 @@ pub(super) fn of(glyph: &str) -> Tint {
         "\u{E946}" => &[[6, 3, 10, 12]],
         "\u{E9D9}" => &[[3, 4, 13, 12]],
         "\u{EDA2}" => &[[11, 6, 14, 10]],
-        "\u{E718}" => &[[0, 11, 5, 17]],
+        "\u{E718}" => &[[0, 0, 17, 11], [5, 11, 17, 17]], // all but the needle
+        "\u{E77A}" => &BESIDE_SLASH,
         "\u{E8CE}" | "\u{E8CD}" => &[[0, 10, 16, 17]],
         "\u{E7A7}" => &[[1, 0, 7, 6]],
         "\u{E8B5}" => &[[14, 0, 17, 17]],
@@ -47,6 +49,30 @@ pub(super) fn of(glyph: &str) -> Tint {
         _ => &[],
     }
 }
+
+/// Four squares with two of them filled: what is selected and what is not change places. The mark behind the glyph asks for the filling.
+pub(crate) const INVERT_SIGN: &str = "\u{F0E2}\u{200B}";
+
+/// The squares of a sign that are filled with the accent, in its 16 x 16 square.
+pub(super) fn filled(glyph: &str) -> Tint {
+    match glyph {
+        "\u{E8B3}" => &[[3, 3, 7, 7], [9, 3, 13, 7], [3, 9, 7, 13], [9, 9, 13, 13]],
+        INVERT_SIGN => &[[9, 1, 15, 7], [1, 9, 7, 15]],
+        _ => &[],
+    }
+}
+
+/// All but the slash from the upper left to the lower right, and the needle.
+const BESIDE_SLASH: [[i32; 4]; 32] = {
+    let mut v = [[0; 4]; 32];
+    let mut y = 0;
+    while y < 16 {
+        v[y as usize] = [if y > 10 { 5 } else { 0 }, y, if y == 0 { 0 } else { y - 1 }, y + 1];
+        v[y as usize + 16] = [y + 2, y, 17, y + 1];
+        y += 1;
+    }
+    v
+};
 
 #[cfg(test)]
 #[test]

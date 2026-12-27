@@ -64,21 +64,42 @@ fn explorer_nav_menu(h: HWND, path: &Path, pinned: bool, onedrive: Option<(u32, 
             add(MENU_OPEN_TAB, "\u{E8A7}", open_tab_label());
             add(MENU_NEW_WINDOW, "\u{E78B}", t!("Открыть в новом окне", "Open in new window", ar: "فتح في نافذة جديدة", ja: "新しいウィンドウで開く", pt: "Abrir em uma nova janela", zh: "在新窗口中打开", es: "Abrir en ventana nueva", de: "In neuem Fenster öffnen", fr: "Ouvrir dans une nouvelle fenêtre", tr: "Yeni pencerede aç", tw: "在新視窗中開啟", ko: "새 창에서 열기", uk: "Відкрити в новому вікні", pl: "Otwórz w nowym oknie"));
         } else {
-            add(MENU_OPEN, "\u{E8E5}", open_label());
+            add(MENU_OPEN, "\u{E838}", open_label());
         }
-        menu::sep(m);
+        if real || onedrive.is_some() || this_pc(path) || is_network(path) { menu::sep(m); }
         if real { add(MENU_PIN, if pinned { "\u{E77A}" } else { "\u{E718}" }, if pinned { pins::Action::Unpin } else { pins::Action::Pin }.label()); }
         if let Some((id, label)) = onedrive { add(id, "\u{E753}", label); }
-        if this_pc(path) { network_rows(m); }
-        menu::sep(m);
+        if this_pc(path) || is_network(path) { network_rows(m); }
+        if real || this_pc(path) { menu::sep(m); }
         if real {
             add(MENU_COPY_PATH, "\u{E71B}", copy_path_label());
             if wt().is_some() { add(MENU_TERM, "\u{E756}", term_label()); }
         }
         if real || this_pc(path) { add(MENU_PROPERTIES, "\u{E90F}", properties_label()); }
-        menu::sep(m);
-        add(MENU_MORE, "\u{E712}", more_label());
+        if real || this_pc(path) || is_bin(path) { // the Shell has none for the pane's other rows
+            menu::sep(m);
+            add(MENU_MORE, "\u{E712}", more_label());
+        }
         menu::track_at(h, m, Some(at)) as u32
+    }
+}
+
+/// The menu of the pane itself, on its empty part and its lines: which of Windows' own rows it has, as in Explorer.
+pub(crate) fn nav_pane_menu(h: HWND, at: POINT) {
+    const PC: usize = 1;
+    const NET: usize = 2;
+    let rows = [
+        (PC, ui::THIS_PC_CLSID, "\u{E7F4}", t!("Показывать «Этот компьютер»", "Show This PC", de: "Dieser PC anzeigen", fr: "Afficher Ce PC", es: "Mostrar Este equipo", pt: "Mostrar Este Computador", tw: "顯示本機", uk: "Показувати «Цей ПК»", pl: "Pokaż Ten komputer")),
+        (NET, ui::NETWORK_CLSID, "\u{E968}", t!("Показывать «Сеть»", "Show Network", de: "Netzwerk anzeigen", fr: "Afficher Réseau", es: "Mostrar Red", pt: "Mostrar Rede", tw: "顯示網路", uk: "Показувати «Мережа»", pl: "Pokaż Sieć")),
+    ];
+    let picked = unsafe {
+        let m = CreatePopupMenu();
+        for (id, clsid, glyph, label) in rows { menu::item(m, id, glyph, label, ui::nav_shown(clsid)); }
+        menu::track_at(h, m, Some(at)) as usize
+    };
+    if let Some((_, clsid, ..)) = rows.iter().find(|r| r.0 == picked) {
+        ui::nav_show(clsid, !ui::nav_shown(clsid));
+        ui::nav_refresh();
     }
 }
 
@@ -93,12 +114,22 @@ fn shell_nav_menu(h: HWND, path: &Path, pinned: bool, onedrive: Option<(u32, &st
 }
 
 fn open_nav(h: HWND, path: &Path) {
-    if is_bin(path) { unsafe { activate(h, path.to_path_buf(), true) }; }
+    if ui::win11::enabled() && ui::nav_open(path) {}
+    else if is_bin(path) { unsafe { activate(h, path.to_path_buf(), true) }; }
     else { go(h, path.to_path_buf()); }
 }
 
 pub(crate) fn nav_menu(h: HWND, path: PathBuf, pinned_row: bool, row: usize, at: POINT) {
-    if sh::is_portable(&path) || is_network(&path) { return; }
+    let modern = ui::win11::enabled();
+    if !modern && (sh::is_portable(&path) || is_network(&path)) { return; }
+    let Some(path) = ui::nav_target(path) else { return }; // Gallery is the pictures folder
+    ui::nav_lit(row as i32);
+    row_menu(h, path, pinned_row, row, at);
+    ui::nav_lit(-1);
+}
+
+fn row_menu(h: HWND, path: PathBuf, pinned_row: bool, row: usize, at: POINT) {
+    let shell = path.is_absolute() || this_pc(&path) || is_bin(&path);
     // the fixed OneDrive row can be hidden; Home's menu brings it back
     let onedrive = if !pinned_row && !ui::onedrive_hidden() && ui::onedrive().is_some_and(|p| p == path) {
         Some((MENU_HIDE_ONEDRIVE, t!("Скрыть из быстрого доступа", "Hide from Quick access", ar: "إخفاء من الوصول السريع", ja: "クイック アクセスから非表示にする", pt: "Ocultar do Acesso rápido", zh: "从快速访问中隐藏", es: "Ocultar de Acceso rápido", de: "Aus Schnellzugriff ausblenden", fr: "Masquer de l’accès rapide", tr: "Hızlı erişimden gizle", tw: "從快速存取隱藏", uk: "Приховати зі швидкого доступу", pl: "Ukryj w Szybkim dostępie")))
@@ -107,7 +138,7 @@ pub(crate) fn nav_menu(h: HWND, path: PathBuf, pinned_row: bool, row: usize, at:
     } else { None };
     // Windows' menu waits for every extension it has. Ours shows at once; Shift asks the Shell for its extended verbs.
     // The full menu at once (#1425) is for real folders: the Shell may have none for the other rows.
-    let picked = if unsafe { GetKeyState(0x10) } < 0 || (path.is_absolute() && full_menu_marker().exists()) {
+    let picked = if shell && unsafe { GetKeyState(0x10) } < 0 || (path.is_absolute() && full_menu_marker().exists()) {
         shell_nav_menu(h, &path, pinned_row, onedrive, at)
     } else {
         match quick_nav_menu(h, &path, pinned_row, onedrive, at) {

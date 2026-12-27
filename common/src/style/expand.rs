@@ -9,8 +9,12 @@ use windows_sys::Win32::{
     UI::{Input::KeyboardAndMouse::{VK_LEFT, VK_RETURN, VK_RIGHT, VK_SPACE}, WindowsAndMessaging::*},
 };
 
+mod card;
+mod flow;
 mod line;
 mod scroll;
+use card::paint_card;
+pub use card::{card, mark};
 use line::{Line, line};
 pub use line::line_message;
 
@@ -25,6 +29,8 @@ pub struct Painter {
     pub filled: unsafe fn(HMENU, std::ops::Range<u32>),
     /// Rows were added or taken away in the popup.
     pub changed: unsafe fn(HWND),
+    /// How far a row's plate stands from the menu's sides.
+    pub inset: i32,
 }
 
 const SUB: u32 = 0xEF00;
@@ -32,9 +38,9 @@ const LINE: u32 = 0xEF80;
 const MN_SELECTITEM: u32 = 0x01E5;
 const MOST: usize = 6; // choices in one line
 
-struct Sub { id: u32, menu: HMENU, was: u32, parent: Option<u32>, level: i32, rows: Option<Vec<usize>> } // rows: the data of what it put into the menu
+struct Sub { id: u32, data: usize, menu: HMENU, was: u32, parent: Option<u32>, level: i32, rows: Option<Vec<usize>> } // rows: the data of what it put into the menu
 
-struct Now { menu: HMENU, owner: HWND, scale: f32, painter: Painter, subs: Vec<Sub>, lines: Vec<Box<Line>>, hot: Option<(u32, usize)> }
+struct Now { menu: HMENU, owner: HWND, scale: f32, painter: Painter, subs: Vec<Sub>, lines: Vec<Box<Line>>, hot: Option<(u32, usize)>, wide: i32, home: Option<i32> }
 
 thread_local! { static NOW: RefCell<Option<Now>> = const { RefCell::new(None) }; }
 
@@ -67,7 +73,7 @@ impl Expand {
     unsafe fn take(menu: HMENU, owner: HWND, scale: f32, painter: Painter) -> Option<Self> {
         unsafe {
             let subs: Vec<u32> = (0..GetMenuItemCount(menu).max(0) as u32).filter(|&p| !GetSubMenu(menu, p as i32).is_null()).collect();
-            NOW.set(Some(Now { menu, owner, scale, painter, subs: Vec::new(), lines: Vec::new(), hot: None }));
+            NOW.set(Some(Now { menu, owner, scale, painter, subs: Vec::new(), lines: Vec::new(), hot: None, wide: 0, home: None }));
             for pos in subs {
                 let Some((mut mi, text)) = read(menu, pos) else { continue };
                 adopt(&mut mi, None, 0);
@@ -96,6 +102,7 @@ impl Drop for Expand {
             let top: Vec<u32> = with(|n| n.subs.iter().filter(|s| s.parent.is_none()).map(|s| s.id).collect()).unwrap_or_default();
             for &id in &top { fold(id); }
             let Some(now) = NOW.take() else { return };
+            scroll::limit(now.menu, 0);
             for s in now.subs.iter().filter(|s| s.parent.is_none()) {
                 let Some(pos) = place(now.menu, s.id) else { continue };
                 let Some((mut mi, text)) = read(now.menu, pos) else { continue };
@@ -136,7 +143,7 @@ fn adopt(mi: &mut MENUITEMINFOW, parent: Option<u32>, level: i32) {
     with(|n| {
         let known = n.subs.iter().find(|s| s.menu == menu).map(|s| s.id); // unfolded before
         mi.wID = known.unwrap_or(SUB + n.subs.len() as u32);
-        if known.is_none() { n.subs.push(Sub { id: mi.wID, menu, was, parent, level, rows: None }); }
+        if known.is_none() { n.subs.push(Sub { id: mi.wID, data: mi.dwItemData, menu, was, parent, level, rows: None }); }
     });
 }
 
@@ -148,24 +155,33 @@ unsafe fn place(menu: HMENU, id: u32) -> Option<u32> {
 unsafe fn toggle(id: u32) {
     let Some((menu, owner, changed)) = with(|n| (n.menu, n.owner, n.painter.changed)) else { return };
     unsafe {
-        if unfolded(id) == Some(true) { fold(id); } else {
-            let beside: Vec<u32> = with(|n| {
-                let parent = n.subs.iter().find(|s| s.id == id).and_then(|s| s.parent);
-                n.subs.iter().filter(|s| s.parent == parent && s.rows.is_some()).map(|s| s.id).collect()
-            }).unwrap_or_default();
-            for s in beside { fold(s); }
-            unfold(menu, owner, id);
-        }
         let hwnd = window_of(menu);
-        if hwnd.is_null() { return; }
-        scroll::grow(hwnd);
-        if let Some(pos) = place(menu, id) {
-            let rows = with(|n| n.subs.iter().find(|s| s.id == id).and_then(|s| s.rows.as_ref().map(Vec::len))).flatten().unwrap_or(0);
-            scroll::reveal(hwnd, menu, pos as i32, pos as i32 + rows as i32);
-            SendMessageW(hwnd, MN_SELECTITEM, pos as usize, 0);
-        }
-        InvalidateRect(hwnd, null(), 0);
-        changed(hwnd);
+        let mut was = RECT::default();
+        GetWindowRect(hwnd, &mut was);
+        // the menu goes back up or down to where it was opened as soon as there is room
+        with(|n| { n.wide = was.right - was.left; was.top = *n.home.get_or_insert(was.top); });
+        let key = with(|n| n.subs.iter().find(|s| s.id == id).map(|s| s.data)).flatten().unwrap_or(0);
+        flow::run(hwnd, menu, key, super::popup::on_clear(hwnd), || {
+            if unfolded(id) == Some(true) { fold(id); } else {
+                let beside: Vec<u32> = with(|n| {
+                    let parent = n.subs.iter().find(|s| s.id == id).and_then(|s| s.parent);
+                    n.subs.iter().filter(|s| s.parent == parent && s.rows.is_some()).map(|s| s.id).collect()
+                }).unwrap_or_default();
+                for s in beside { fold(s); }
+                unfold(menu, owner, id);
+            }
+            if !hwnd.is_null() { scroll::grow(hwnd, menu); }
+        }, || {
+            if hwnd.is_null() { return; }
+            scroll::fit(hwnd, menu, was);
+            if let Some(pos) = place(menu, id) {
+                let rows = with(|n| n.subs.iter().find(|s| s.id == id).and_then(|s| s.rows.as_ref().map(Vec::len))).flatten().unwrap_or(0);
+                scroll::reveal(hwnd, menu, pos as i32, pos as i32 + rows as i32);
+                SendMessageW(hwnd, MN_SELECTITEM, pos as usize, 0);
+            }
+            InvalidateRect(hwnd, null(), 0);
+        });
+        if !hwnd.is_null() { changed(hwnd); }
     }
 }
 
@@ -281,13 +297,13 @@ unsafe fn steer(menu: HMENU, msg: &MSG) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{card::{Part, part}, *};
 
     unsafe fn nothing(_: HWND) {}
     unsafe fn none(_: HMENU, _: std::ops::Range<u32>) {}
     unsafe fn no_sign(_: HDC, _: RECT, _: usize, _: bool) {}
     const NAMES: [&str; 5] = ["Large", "Small", "A very long name that fits under no sign at all", "Inner", "x"];
-    const PLAIN: Painter = Painter { name: |d| NAMES.get(d).map(|n| (n.to_string(), true)), sign: no_sign, filled: none, changed: nothing };
+    const PLAIN: Painter = Painter { name: |d| NAMES.get(d).map(|n| (n.to_string(), true)), sign: no_sign, filled: none, changed: nothing, inset: 4 };
 
     unsafe fn add(m: HMENU, id: usize, data: usize, sub: HMENU) {
         let mut mi = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, fMask: MIIM_FTYPE | MIIM_ID | MIIM_DATA, fType: MFT_OWNERDRAW, wID: id as u32, dwItemData: data, hSubMenu: sub, ..Default::default() };
@@ -314,8 +330,11 @@ mod tests {
             assert_eq!(ids(m), [1, SUB, LINE, 0, SUB + 1, 2], "a line, the separator, the inner submenu");
             with(|n| n.hot = Some((LINE, 1)));
             assert_eq!((e.picked(LINE as i32), e.picked(2), e.picked(SUB as i32)), (21, 2, 0));
+            let at = |id, data| with(|n| part(n, id, data)).flatten();
+            assert_eq!((at(SUB, 4), at(2, 4), at(0, 0), at(SUB + 1, 3)), (Some(Part::Head), None, Some(Part::Inner), Some(Part::Last)));
             unfold(m, null_mut(), SUB + 1);
             assert_eq!(ids(m), [1, SUB, LINE, 0, SUB + 1, 30, 2], "a long name is a row");
+            assert_eq!((at(SUB + 1, 3), at(30, 2)), (Some(Part::Inner), Some(Part::Last)));
             assert_eq!(level(2), 2);
             fold(SUB);
             assert_eq!(ids(m), [1, SUB, 2]);

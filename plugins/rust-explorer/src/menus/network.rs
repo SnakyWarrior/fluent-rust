@@ -24,18 +24,23 @@ pub(crate) fn network_run(h: HWND, id: usize) -> bool {
             let hw = h as usize; // HWND is not Send
             std::thread::spawn(move || { net_drive_dialog(hw as HWND, id == MAP); unsafe { PostMessageW(hw as HWND, wm::WM_UI, 7, 0) }; });
         }
+        id if id == MENU_PIN as usize => { let dir = cur_dir(); if let Some(pin) = ui::pin_action(&dir) { edit_pin(h, &dir, pin); } }
         _ => return false,
     }
     true
 }
 
 /// The command bar's "…" menu, row for row as Explorer's; `opts` holds what else this program can switch.
-pub(crate) unsafe fn more_menu(opts: HMENU) -> HMENU {
+/// `dir`: the folder shown, which can be pinned; None: This PC, with the network commands there.
+pub(crate) unsafe fn more_menu(opts: HMENU, dir: Option<&Path>) -> HMENU {
     unsafe {
         let m = CreatePopupMenu();
         crate::undo::menu::append(m);
         if GetMenuItemCount(m) > 0 { menu::sep(m); }
-        network_rows(m);
+        match dir {
+            None => network_rows(m),
+            Some(dir) => if let Some(pin) = ui::pin_action(dir) { menu::item(m, MENU_PIN as usize, if matches!(pin, pins::Action::Pin) { "\u{E718}" } else { "\u{E77A}" }, pin.label(), false); }
+        }
         menu::sep(m);
         selmenu::rows(m);
         menu::sep(m);
@@ -67,7 +72,7 @@ pub(crate) fn pc_more_menu(h: HWND, dir: &Path) {
     let id = unsafe {
         let opts = CreatePopupMenu();
         start_dir::append(opts, dir);
-        menu::track(h, more_menu(opts)) as usize
+        menu::track(h, more_menu(opts, None)) as usize
     };
     match id {
         0 => {}
@@ -87,10 +92,15 @@ mod tests {
     #[test]
     fn the_more_menu_has_explorer_s_rows_in_explorer_s_order() {
         unsafe {
-            let m = more_menu(CreatePopupMenu());
-            let ids: Vec<_> = (0..GetMenuItemCount(m)).map(|i| GetMenuItemID(m, i) as usize).filter(|&id| id != 0).collect();
-            assert_eq!(ids, [ADD_PLACE, MAP, DISCONNECT, selmenu::ALL, selmenu::NONE, selmenu::INVERT, 5, u32::MAX as usize]);
-            DestroyMenu(m);
+            let ids = |dir| {
+                let m = more_menu(CreatePopupMenu(), dir);
+                let ids: Vec<_> = (0..GetMenuItemCount(m)).map(|i| GetMenuItemID(m, i) as usize).filter(|&id| id != 0).collect();
+                DestroyMenu(m);
+                ids
+            };
+            let rest = [selmenu::ALL, selmenu::NONE, selmenu::INVERT, 5, u32::MAX as usize];
+            assert_eq!(ids(None), [&[ADD_PLACE, MAP, DISCONNECT][..], &rest].concat());
+            assert_eq!(ids(Some(&std::env::temp_dir())), [&[MENU_PIN as usize][..], &rest].concat());
         }
     }
 }

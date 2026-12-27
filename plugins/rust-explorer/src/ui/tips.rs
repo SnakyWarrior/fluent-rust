@@ -19,6 +19,11 @@ pub(crate) fn tip_text(k: i32) -> &'static str {
         SHARE => t!("Поделиться", "Share", ar: "مشاركة", de: "Teilen", fr: "Partager", ja: "共有", zh: "共享", es: "Compartir", pt: "Compartilhar", tr: "Paylaş", tw: "共用", uk: "Поділитися"),
         SEARCH => t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisar", zh: "搜索", es: "Buscar", de: "Suchen", fr: "Rechercher", tr: "Ara", tw: "搜尋", uk: "Пошук", pl: "Szukaj"),
         VIEW => viewmode::title(),
+        MORE if win11::enabled() => if crate::menu::over_button().is_some() {
+            t!("Свернуть", "See less", de: "Weniger anzeigen", fr: "Afficher moins", es: "Ver menos", pt: "Ver menos", tw: "顯示較少", uk: "Показати менше", pl: "Zobacz mniej")
+        } else {
+            t!("Ещё", "See more", de: "Mehr anzeigen", fr: "Afficher plus", es: "Ver más", pt: "Ver mais", tw: "查看更多", uk: "Показати більше", pl: "Zobacz więcej")
+        },
         MORE => t!("Меню папки", "Folder menu", ja: "フォルダー メニュー", pt: "Menu da pasta", zh: "文件夹菜单", es: "Menú de carpeta", de: "Ordner-Menü", fr: "Menu du dossier", tr: "Klasör menüsü", tw: "資料夾功能表", uk: "Меню теки", ar: "قائمة المجلد", pl: "Menu folderu"),
         SCOPE => t!("Область поиска (нажмите для смены)", "Search scope (click to switch)", ja: "検索範囲（クリックして切替）", pt: "Escopo da pesquisa (clique para alternar)", zh: "搜索范围（点击切换）", es: "Ámbito de búsqueda (clic para cambiar)", de: "Suchbereich (Klick zum Wechseln)", fr: "Portée de recherche (cliquer pour changer)", tr: "Arama kapsamı (değiştirmek için tıklayın)", tw: "搜尋範圍（按一下即可切換）", ko: "검색 범위 (클릭하여 전환)", uk: "Область пошуку (натисніть для зміни)", ar: "نطاق البحث (انقر للتبديل)", pl: "Zakres wyszukiwania (kliknij, aby zmienić)"),
         SIDE => t!("Панель сведений", "Details pane", ja: "詳細ウィンドウ", pt: "Painel de detalhes", zh: "详细信息窗格", es: "Panel de detalles", de: "Detailbereich", fr: "Volet Détails", tr: "Ayrıntılar bölmesi", tw: "詳細資料窗格", ko: "세부 정보 창", uk: "Панель відомостей", ar: "جزء التفاصيل", pl: "Okienko szczegółów"),
@@ -60,10 +65,10 @@ pub(crate) fn key_rect(l: &Layout, k: i32) -> Option<RECT> {
 }
 
 /// Top-left of a `w` x `h` tooltip centered under the screen rect `anchor`, inside `area` (the monitor's work area).
-/// Below the button; above it when there is no room below.
-pub(crate) fn tip_pos(anchor: RECT, (tw, th): (i32, i32), area: RECT, gap: i32) -> (i32, i32) {
+/// Below the button; above it when there is no room below, or right away with `over` (then below when there is none above).
+pub(crate) fn tip_pos(anchor: RECT, (tw, th): (i32, i32), area: RECT, gap: i32, over: bool) -> (i32, i32) {
     let x = (anchor.left + (anchor.right - anchor.left - tw) / 2).min(area.right - tw).max(area.left);
-    let y = if anchor.bottom + gap + th <= area.bottom { anchor.bottom + gap } else { (anchor.top - gap - th).max(area.top) };
+    let y = if over && anchor.top - gap - th >= area.top { anchor.top - gap - th } else if anchor.bottom + gap + th <= area.bottom { anchor.bottom + gap } else { (anchor.top - gap - th).max(area.top) };
     (x, y)
 }
 
@@ -73,6 +78,17 @@ unsafe extern "system" fn tip_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
     let dc = BeginPaint(h, &mut ps);
     let mut r: RECT = std::mem::zeroed();
     GetClientRect(h, &mut r);
+    if win11::enabled() {
+        use winrust_common::style::{menu_glass, on_glass};
+        on_glass(dc, r, menu_glass(), |dc, r, ground| {
+            fill(dc, r, ground, 0);
+            SetBkMode(dc, TRANSPARENT as i32);
+            SelectObject(dc, kept_font(12, 400, ui_face()) as HFONT);
+            TIPTEXT.with_borrow(|s| text(dc, s, r, pal().text, DT_CENTER));
+        });
+        EndPaint(h, &ps);
+        return 0;
+    }
     fill(dc, r, pal().line, sc(8));
     fill(dc, rc(1, 1, r.right - 1, r.bottom - 1), pal().bg, sc(7));
     let f = font(12, 400, ui_face()) as HFONT;
@@ -85,6 +101,14 @@ unsafe extern "system" fn tip_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
     DeleteObject(f);
     EndPaint(h, &ps);
     0
+}
+
+/// The tooltip's round corners: WinUI's glass card, or a region cut out of the older look's.
+unsafe fn shape_tip(tw: HWND, w: i32, h: i32) {
+    if !win11::enabled() { SetWindowRgn(tw, CreateRoundRectRgn(0, 0, w + 1, h + 1, sc(8), sc(8)), 1); return; }
+    winrust_common::style::dress_popup(tw, winrust_common::style::menu_glass());
+    let small = if winrust_common::style::style().square() { 1u32 } else { 3 }; // DWMWCP_DONOTROUND, DWMWCP_ROUNDSMALL
+    windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(tw, 33, (&raw const small).cast(), 4); // DWMWA_WINDOW_CORNER_PREFERENCE
 }
 
 pub(crate) unsafe fn hide_tip(hwnd: HWND) {
@@ -120,7 +144,7 @@ pub(crate) unsafe fn show_tip(hwnd: HWND, k: i32) {
     SelectObject(dc, of);
     DeleteObject(f);
     ReleaseDC(tw, dc);
-    let (t_w, t_h) = (tr.right + sc(20), tr.bottom + sc(10));
+    let (t_w, t_h) = if win11::enabled() { (tr.right + sc(18), tr.bottom + sc(14)) } else { (tr.right + sc(20), tr.bottom + sc(10)) };
     let mut at = POINT { x: r.left, y: r.top };
     ClientToScreen(hwnd, &mut at);
     let bw = r.right - r.left;
@@ -132,10 +156,10 @@ pub(crate) unsafe fn show_tip(hwnd: HWND, k: i32) {
     } else {
         rc(0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN))
     };
-    let (x, y) = tip_pos(anchor, (t_w, t_h), area, sc(TIP_GAP));
+    let (x, y) = tip_pos(anchor, (t_w, t_h), area, sc(TIP_GAP), win11::enabled() && r.top >= sc(40)); // a tab's lies below, the bar's buttons have it above
     TIPTEXT.replace(text);
-    SetWindowRgn(tw, CreateRoundRectRgn(0, 0, t_w + 1, t_h + 1, sc(8), sc(8)), 1);
-    SetWindowPos(tw, HWND_TOPMOST, x, y, t_w, t_h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    shape_tip(tw, t_w, t_h);
+    SetWindowPos(tw, HWND_TOPMOST, x, y, t_w, t_h, SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER); // an open menu stays over the window
     InvalidateRect(tw, ptr::null(), 1);
 }
 
@@ -164,7 +188,7 @@ pub(crate) unsafe fn show_drag_hint(hwnd: HWND, x: i32, y: i32, text: &str) {
         let (t_w, t_h) = (tr.right + sc(20), tr.bottom + sc(10));
         TIPSIZE.set((t_w, t_h));
         TIPTEXT.replace(text.to_owned());
-        SetWindowRgn(tw, CreateRoundRectRgn(0, 0, t_w + 1, t_h + 1, sc(8), sc(8)), 1);
+        shape_tip(tw, t_w, t_h);
         InvalidateRect(tw, ptr::null(), 1);
     }
     let (t_w, t_h) = TIPSIZE.get();

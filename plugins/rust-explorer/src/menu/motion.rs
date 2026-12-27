@@ -4,7 +4,7 @@
 use super::*;
 use std::sync::{Arc, atomic::{AtomicBool, Ordering::Relaxed}};
 use std::time::{Duration, Instant};
-use windows_sys::Win32::{Graphics::Dwm::DwmFlush, System::LibraryLoader::GetModuleHandleW};
+use windows_sys::Win32::{Graphics::Dwm::DwmFlush, System::{LibraryLoader::GetModuleHandleW, Threading::GetCurrentThreadId}};
 
 /// The button a menu belongs to, on the screen. `end`: nothing stands right of it, its menu ends where the button does.
 #[derive(Clone, Copy)]
@@ -33,19 +33,38 @@ struct Run { anchor: Anchor, hwnd: HWND, timer: usize, shown: bool, shot: Option
 thread_local! {
     static NEXT: Cell<Option<Anchor>> = const { Cell::new(None) };
     static RUN: RefCell<Option<Run>> = const { RefCell::new(None) };
+    static OVER: Cell<bool> = const { Cell::new(false) }; // the pointer is on the command bar
 }
 
 /// The next menu of this thread opens under this button (None: where it is told to).
 pub(crate) fn under(anchor: Option<Anchor>) { NEXT.set(anchor); }
 pub(super) fn take() -> Option<Anchor> { NEXT.take() }
 
+/// The button whose menu is open.
+pub(crate) fn over_button() -> Option<RECT> { RUN.with_borrow(|r| r.as_ref().map(|r| r.anchor.button)) }
+
+/// The command bar's buttons answer to the pointer and say what they do while a menu of theirs is open, as in Explorer.
+unsafe extern "system" fn hover(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    let msg = &*(lp as *const MSG);
+    if code == MSGF_MENU as i32 && msg.message == WM_MOUSEMOVE {
+        let bar = crate::ui::chrome_window();
+        let mut p = msg.pt;
+        if !bar.is_null() && WindowFromPoint(p) == bar {
+            ScreenToClient(bar, &mut p);
+            SendMessageW(bar, WM_MOUSEMOVE, 0, (p.y as isize) << 16 | (p.x as isize & 0xFFFF));
+            OVER.set(true);
+        } else if OVER.replace(false) { SendMessageW(bar, WM_MOUSELEAVE, 0, 0); }
+    }
+    CallNextHookEx(ptr::null_mut(), code, wp, lp)
+}
+
 /// Lives as long as the menu is tracked.
-pub(super) struct Go;
+pub(super) struct Go(HHOOK);
 
 impl Go {
     pub(super) fn new(anchor: Anchor) -> Self {
         RUN.set(Some(Run { anchor, hwnd: ptr::null_mut(), timer: 0, shown: false, shot: None, signs: Arc::default() }));
-        Self
+        Self(unsafe { SetWindowsHookExW(WH_MSGFILTER, Some(hover), ptr::null_mut(), GetCurrentThreadId()) })
     }
 }
 
@@ -54,6 +73,8 @@ impl Drop for Go {
         let Some(run) = RUN.take() else { return };
         run.signs.leave.store(true, Relaxed);
         unsafe {
+            UnhookWindowsHookEx(self.0);
+            if OVER.replace(false) { SendMessageW(crate::ui::chrome_window(), WM_MOUSELEAVE, 0, 0); }
             if run.timer != 0 { KillTimer(ptr::null_mut(), run.timer); }
             // the click that closed the menu was on its own button: it must not open it again
             let (mut p, mut msg) = (POINT::default(), MSG::default());

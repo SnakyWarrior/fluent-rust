@@ -5,7 +5,7 @@ use winrust_common::style::expand::{Expand, Painter};
 pub(super) unsafe fn expand(m: HMENU, owner: HWND) -> Option<Expand> {
     if !crate::ui::win11::enabled() { return None; }
     chrome::mark(m);
-    Expand::new(m, owner, sc(100) as f32 / 100.0, Painter { name, sign, filled, changed })
+    Expand::new(m, owner, sc(100) as f32 / 100.0, Painter { name, sign, filled, changed, inset: 4 })
 }
 
 fn name(data: usize) -> Option<(String, bool)> {

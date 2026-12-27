@@ -34,7 +34,7 @@ pub fn menu_row_size(h: HWND, label: &str, marks: bool) -> (u32, u32) {
 pub unsafe fn menu_row(d: &DRAWITEMSTRUCT, label: &str, marks: bool) {
     unsafe {
         dress_menu(d.hwndItem as HMENU, menu_glass());
-        on_glass(d.hDC, d.rcItem, menu_glass(), |dc, rc, ground| draw(dc, rc, ground, &plain(label, marks), d.itemState, false));
+        on_glass(d.hDC, d.rcItem, menu_glass(), |dc, rc, ground| draw(dc, rc, ground, &plain(label, marks), d.itemState, 0));
     }
 }
 
@@ -108,6 +108,7 @@ const PAINTER: Painter = Painter {
     },
     filled: no_menu,
     changed: no_window,
+    inset: 2,
 };
 
 /// Makes the plain rows of a menu and its submenus ours to paint.
@@ -154,7 +155,7 @@ unsafe extern "system" fn owner_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 let d = &*(lp as *const DRAWITEMSTRUCT);
                 if let Some(r) = row(d.CtlType, d.itemData) {
                     dress_menu(d.hwndItem as HMENU, menu_glass());
-                    on_glass(d.hDC, d.rcItem, menu_glass(), |dc, rc, ground| draw(dc, rc, ground, r, d.itemState, expand::unfolded(d.itemID) == Some(true)));
+                    on_glass(d.hDC, d.rcItem, menu_glass(), |dc, rc, ground| draw(dc, rc, ground, r, d.itemState, d.itemID));
                     // keeps Windows from painting its own arrow over ours
                     if r.sub { ExcludeClipRect(d.hDC, d.rcItem.left, d.rcItem.top, d.rcItem.right, d.rcItem.bottom); }
                     return 1;
@@ -205,18 +206,22 @@ fn inset(r: &Row) -> i32 {
     16 * expand::level(&raw const *r as usize) + if r.marks.get() { 28 } else { 0 } + if r.signs.get() { 28 } else { 0 }
 }
 
-unsafe fn draw(dc: HDC, rc: RECT, ground: u32, r: &Row, state: u32, open: bool) {
+unsafe fn draw(dc: HDC, rc: RECT, ground: u32, r: &Row, state: u32, id: u32) {
+    let open = expand::unfolded(id) == Some(true);
     let ink = pal().text;
     unsafe {
         fill(dc, rc, ground);
         if r.sep {
             let y = (rc.top + rc.bottom) / 2;
+            let ground = expand::card(dc, rc, ground, 0, &raw const *r as usize);
             return fill(dc, RECT { top: y, bottom: y + 1, ..rc }, mix(ground, ink, 0.082));
         }
+        let ground = expand::card(dc, rc, ground, id, &raw const *r as usize);
         let off = state & (ODS_GRAYED | ODS_DISABLED) != 0;
         if state & ODS_SELECTED != 0 && !off {
             super::winui::round(dc, RECT { left: rc.left + sc(2), top: rc.top + sc(2), right: rc.right - sc(2), bottom: rc.bottom - sc(2) }, mix(ground, ink, 0.06), sc(8));
         }
+        expand::mark(dc, rc, id);
         SetBkMode(dc, TRANSPARENT as i32);
         let (words, small, signs) = (font(SCALE.get(), 14, sans_face()), font(SCALE.get(), 12, sans_face()), font(SCALE.get(), 12, icon_face()));
         let old = SelectObject(dc, signs);

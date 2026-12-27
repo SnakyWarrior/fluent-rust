@@ -14,8 +14,8 @@ pub(super) unsafe fn rows(m: HMENU) {
     let selected = put(list, LVM_GETSELECTEDCOUNT, 0, 0) > 0;
     let rows = [
         (ALL, any, "\u{E8B3}", format!("{}\tCtrl+A", t!("Выделить все", "Select all", ar: "تحديد الكل", ja: "すべて選択", pt: "Selecionar tudo", zh: "全选", cs: "Vybrat vše", es: "Seleccionar todo", de: "Alles auswählen", fr: "Sélectionner tout", tr: "Tümünü seç", tw: "全選", ko: "모두 선택", uk: "Виділити все", pl: "Zaznacz wszystko"))),
-        (NONE, selected, "\u{E8E6}", t!("Снять выделение", "Select none", ar: "إلغاء التحديد", ja: "選択解除", pt: "Limpar seleção", zh: "全部取消", cs: "Zrušit výběr", es: "No seleccionar nada", de: "Nichts auswählen", fr: "Ne rien sélectionner", tr: "Hiçbirini seçme", tw: "全部不選", ko: "선택 안 함", uk: "Зняти виділення", pl: "Usuń zaznaczenie").to_string()),
-        (INVERT, any, "\u{E8AB}", t!("Обратить выделение", "Invert selection", ar: "عكس التحديد", ja: "選択の切り替え", pt: "Inverter seleção", zh: "反向选择", cs: "Invertovat výběr", es: "Invertir selección", de: "Auswahl umkehren", fr: "Inverser la sélection", tr: "Seçimi ters çevir", tw: "反向選擇", ko: "선택 영역 반전", uk: "Обернути виділення", pl: "Odwróć zaznaczenie").to_string()),
+        (NONE, selected, "\u{F0E2}", t!("Снять выделение", "Select none", ar: "إلغاء التحديد", ja: "選択解除", pt: "Limpar seleção", zh: "全部取消", cs: "Zrušit výběr", es: "No seleccionar nada", de: "Nichts auswählen", fr: "Ne rien sélectionner", tr: "Hiçbirini seçme", tw: "全部不選", ko: "선택 안 함", uk: "Зняти виділення", pl: "Usuń zaznaczenie").to_string()),
+        (INVERT, any, ui::INVERT_SIGN, t!("Обратить выделение", "Invert selection", ar: "عكس التحديد", ja: "選択の切り替え", pt: "Inverter seleção", zh: "反向选择", cs: "Invertovat výběr", es: "Invertir selección", de: "Auswahl umkehren", fr: "Inverser la sélection", tr: "Seçimi ters çevir", tw: "反向選擇", ko: "선택 영역 반전", uk: "Обернути виділення", pl: "Odwróć zaznaczenie").to_string()),
     ];
     for (id, live, glyph, label) in rows {
         unsafe { if live { menu::item(m, id, glyph, &label, false) } else { menu::item_off(m, id, glyph, &label) } }

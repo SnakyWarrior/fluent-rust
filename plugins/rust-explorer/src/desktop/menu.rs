@@ -135,7 +135,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Fluent Rust Disk)", "Disk usage (Fluent Rust Disk)", ar: "استخدام القرص (Fluent Rust Disk)", ja: "ディスク使用量 (Fluent Rust Disk)", pt: "Uso do disco (Fluent Rust Disk)", zh: "磁盘占用（Fluent Rust Disk）", es: "Uso del disco (Fluent Rust Disk)", de: "Speicherbelegung (Fluent Rust Disk)", fr: "Utilisation du disque (Fluent Rust Disk)", tr: "Disk kullanımı (Fluent Rust Disk)", tw: "磁碟使用量（Fluent Rust Disk）", uk: "Зайняте місце (Fluent Rust Disk)", pl: "Użycie dysku (Fluent Rust Disk)"), false); }
         menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
         if modern {
-            if short { DestroyMenu(m); m = more_menu(opts); } else { menu::submenu(m, "\u{E713}", options_label(), opts); menu::sep(m); }
+            if short { DestroyMenu(m); m = more_menu(opts, Some(&dir)); } else { menu::submenu(m, "\u{E713}", options_label(), opts); menu::sep(m); }
         }
         if real_dir && !short { menu::item(m, MENU_MORE as usize, "\u{E712}", more_label(), false); }
     } else {

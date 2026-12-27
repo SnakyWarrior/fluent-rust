@@ -228,6 +228,9 @@ pub(crate) fn hit(l: &Layout, x: i32, y: i32) -> i32 {
 }
 
 /// The button `key` on the screen, for the menu that hangs from it; None: the bar has no room for it.
+/// The window with the tabs and the command bar.
+pub(crate) fn chrome_window() -> HWND { ST.with(|c| c.try_borrow().map_or(ptr::null_mut(), |s| s.tab)) }
+
 pub fn menu_anchor(key: i32) -> Option<crate::menu::Anchor> {
     let (chrome, n) = ST.with_borrow(|st| (st.tab, st.tabs.len()));
     if chrome.is_null() { return None; }

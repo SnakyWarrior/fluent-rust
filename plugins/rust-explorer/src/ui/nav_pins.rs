@@ -31,6 +31,7 @@ thread_local! {
     pub(crate) static NAV: RefCell<Vec<NavItem>> = const { RefCell::new(Vec::new()) };
     pub(crate) static NAVWND: Cell<isize> = const { Cell::new(0) };
     pub(crate) static NAVHOT: Cell<i32> = const { Cell::new(-1) };
+    pub(crate) static NAVMENU: Cell<i32> = const { Cell::new(-1) }; // the row whose menu is open stays lit
     pub(crate) static NAVPINHOT: Cell<bool> = const { Cell::new(false) }; // a folder is dragged over the pane: light "Quick access"
     pub(crate) static NAVSCROLL: Cell<i32> = const { Cell::new(0) }; // px the pane is scrolled down (many drives, #326)
     pub(crate) static KNOWN_FOLDERS: std::cell::OnceCell<Vec<pins::KnownFolder>> = const { std::cell::OnceCell::new() };
@@ -167,6 +168,12 @@ pub(crate) fn pin_rows() -> Vec<NavItem> {
     })
 }
 
+/// A point of window `h` on the screen.
+pub(crate) fn on_screen(h: HWND, mut at: POINT) -> POINT {
+    unsafe { ClientToScreen(h, &mut at) };
+    at
+}
+
 pub fn pin_action(path: &Path) -> Option<pins::Action> {
     KNOWN_FOLDERS.with(|cell| {
         let folders = cell.get_or_init(pins::known_folders);
@@ -251,6 +258,18 @@ pub fn nav_refresh() {
 pub fn nav_window() -> isize { NAVWND.get() }
 
 /// The pane's item at height `y` and the folder it opens (for a drop onto it).
+/// Row `i` stays lit while its menu is open (-1: none).
+pub(crate) fn nav_lit(i: i32) {
+    NAVMENU.set(i);
+    unsafe { InvalidateRect(NAVWND.get() as HWND, ptr::null(), 0) };
+}
+
+/// Opens the row of `path` as a click on it does; false: there is none.
+pub(crate) fn nav_open(path: &Path) -> bool {
+    let Some(i) = NAV.with_borrow(|n| n.iter().position(|it| it.path == path)) else { return false };
+    unsafe { PostMessageW(GetParent(NAVWND.get() as HWND), crate::wm::WM_UI, 20, i as isize) != 0 }
+}
+
 pub fn nav_at(y: i32) -> Option<(usize, PathBuf)> { nav_hit(y).and_then(|i| nav_path(i).map(|p| (i, p))) }
 
 /// A folder dropped on an empty part of the pane (the Quick access heading, the space around the items) is pinned there.

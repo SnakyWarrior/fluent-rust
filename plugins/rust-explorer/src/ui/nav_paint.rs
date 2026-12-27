@@ -219,10 +219,11 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
         }
         WM_RBUTTONUP => {
             if NAV_DRAG.get().is_none() && !nav_on_grip(h, x) && !nav_bar::hit(h, x) {
-                if let Some((i, path)) = nav_at(y).filter(|(_, p)| !command_row(p)) {
-                    let mut at = POINT { x, y };
-                    ClientToScreen(h, &mut at);
-                    crate::nav_menu(GetParent(h), path, is_pin(i), i, at);
+                let at = on_screen(h, POINT { x, y });
+                match nav_at(y) {
+                    Some((i, path)) if win11::enabled() || !command_row(&path) => crate::nav_menu(GetParent(h), path, is_pin(i), i, at),
+                    None if win11::enabled() => crate::nav_pane_menu(GetParent(h), at),
+                    _ => {}
                 }
             }
         }

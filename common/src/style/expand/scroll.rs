@@ -33,31 +33,50 @@ unsafe fn view(hwnd: HWND, menu: HMENU) -> (i32, i32, bool) {
     }
 }
 
-/// Gives the popup the size its rows now need: it unrolls downwards, and moves up only where the screen ends.
-pub(super) unsafe fn grow(hwnd: HWND) {
+/// The most a menu's rows may take in height, over that it scrolls; 0: the screen.
+pub(super) unsafe fn limit(menu: HMENU, high: i32) {
+    let info = MENUINFO { cbSize: size_of::<MENUINFO>() as u32, fMask: MIM_MAXHEIGHT, cyMax: high as u32, ..Default::default() };
+    unsafe { SetMenuInfo(menu, &info) };
+}
+
+/// The height of a menu that needs `need`, with `room` from its top edge to the end of the screen: it stays where it is and scrolls, unless
+/// that would leave it less than `least`.
+fn height(need: i32, room: i32, least: i32) -> i32 { need.min(room.max(least)) }
+
+/// Has Windows size the popup by its rows: width, height, and the height of the rows.
+unsafe fn size(hwnd: HWND) -> (i32, i32, i32) {
     unsafe {
-        let (mut old, mut new) = (RECT::default(), RECT::default());
-        GetWindowRect(hwnd, &mut old);
+        let (mut r, mut c) = (RECT::default(), RECT::default());
         SendMessageW(hwnd, MN_SIZEWINDOW, 1, 0);
-        GetWindowRect(hwnd, &mut new);
+        GetWindowRect(hwnd, &mut r);
+        GetClientRect(hwnd, &mut c);
+        (r.right - r.left, r.bottom - r.top, c.bottom)
+    }
+}
+
+/// Gives the popup all the height its rows now need, wherever the screen ends.
+pub(super) unsafe fn grow(hwnd: HWND, menu: HMENU) {
+    unsafe {
+        limit(menu, 0);
+        size(hwnd);
+    }
+}
+
+/// Puts the grown popup back where its top left corner was (`was`), as high as there is room.
+pub(super) unsafe fn fit(hwnd: HWND, menu: HMENU, was: RECT) {
+    unsafe {
         let mut mon = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-        GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut mon);
-        let (w, h) = (new.right - new.left, new.bottom - new.top);
-        let x = old.left.min(mon.rcWork.right - w).max(mon.rcWork.left);
-        let y = old.top.min(mon.rcWork.bottom - h).max(mon.rcWork.top);
-        let flags = SWP_NOZORDER | SWP_NOACTIVATE;
-        let was = old.bottom - old.top;
-        if crate::motion::enabled() && h != was {
-            let start = std::time::Instant::now();
-            loop {
-                let t = start.elapsed().as_secs_f32() / 0.167;
-                if t >= 1.0 { break; }
-                SetWindowPos(hwnd, null_mut(), x, y, w, was + ((h - was) as f32 * (1.0 - (1.0 - t).powi(3))) as i32, flags);
-                RedrawWindow(hwnd, null(), null_mut(), RDW_INVALIDATE | RDW_UPDATENOW | RDW_FRAME);
-                if windows_sys::Win32::Graphics::Dwm::DwmFlush() != 0 { break; }
-            }
+        GetMonitorInfoW(MonitorFromRect(&was, MONITOR_DEFAULTTONEAREST), &mut mon);
+        let work = mon.rcWork;
+        let (mut w, mut h, rows) = size(hwnd);
+        let most = height(h, work.bottom - was.top, (work.bottom - work.top) / 3);
+        if most < h {
+            limit(menu, most - if long(hwnd) { 6 } else { h - rows }); // 6: Windows' rim, without the arrows
+            (w, h, _) = size(hwnd);
         }
-        SetWindowPos(hwnd, null_mut(), x, y, w, h, flags);
+        let x = was.left.min(work.right - w).max(work.left);
+        let y = was.top.min(work.bottom - h).max(work.top);
+        SetWindowPos(hwnd, null_mut(), x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
         RedrawWindow(hwnd, null(), null_mut(), RDW_INVALIDATE | RDW_UPDATENOW | RDW_FRAME);
     }
 }
@@ -99,6 +118,11 @@ pub(super) unsafe fn reveal(hwnd: HWND, menu: HMENU, pos: i32, end: i32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_menu_stays_where_it_is_as_long_as_there_is_room() {
+        assert_eq!((height(300, 700, 400), height(900, 700, 400), height(900, 200, 400), height(300, 200, 400)), (300, 700, 400, 300));
+    }
 
     #[test]
     fn a_fine_wheel_adds_up_to_whole_rows() {

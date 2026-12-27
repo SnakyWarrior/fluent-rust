@@ -24,6 +24,7 @@ thread_local! {
     static POPUP: Cell<isize> = const { Cell::new(0) };
     static ROW: Cell<isize> = const { Cell::new(-1) }; // the row being previewed
     static ASKED: Cell<usize> = const { Cell::new(0) }; // counts requests: a late picture of an earlier one is dropped
+    static SHOWN: Cell<Option<Instant>> = const { Cell::new(None) }; // it fades in from here
     static BMP: Cell<isize> = const { Cell::new(0) };
     static OFF_CACHE: Cell<Option<(Instant, bool)>> = const { Cell::new(None) };
 }
@@ -152,7 +153,9 @@ unsafe fn show(list: HWND, bmp: isize) {
         wc.hInstance = inst;
         wc.lpszClassName = class.as_ptr();
         RegisterClassW(&wc);
-        let p = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, class.as_ptr(), ptr::null(), WS_POPUP | WS_BORDER, 0, 0, 1, 1, GetAncestor(list, GA_ROOT), ptr::null_mut(), inst, ptr::null());
+        let p = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, class.as_ptr(), ptr::null(), WS_POPUP, 0, 0, 1, 1, GetAncestor(list, GA_ROOT), ptr::null_mut(), inst, ptr::null());
+        let round = if winrust_common::style::style().square() { 1u32 } else { 2 }; // DWMWCP_DONOTROUND, DWMWCP_ROUND: a hairline and a shadow come with it
+        windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(p, 33, (&raw const round).cast(), 4); // DWMWA_WINDOW_CORNER_PREFERENCE
         POPUP.set(p as isize);
     }
     let old = BMP.replace(bmp);
@@ -160,13 +163,25 @@ unsafe fn show(list: HWND, bmp: isize) {
         DeleteObject(old as _);
     }
     let popup = POPUP.get() as HWND;
-    SetWindowPos(popup, HWND_TOPMOST, 0, 0, bm.bmWidth + 2, bm.bmHeight + 2, SWP_NOMOVE | SWP_NOACTIVATE);
+    SetWindowPos(popup, HWND_TOPMOST, 0, 0, bm.bmWidth, bm.bmHeight, SWP_NOMOVE | SWP_NOACTIVATE);
+    let fades = winrust_common::motion::enabled();
+    SetLayeredWindowAttributes(popup, 0, if fades { 0 } else { 255 }, LWA_ALPHA);
     ShowWindow(popup, SW_SHOWNOACTIVATE);
     InvalidateRect(popup, ptr::null(), 0);
     follow();
+    if fades {
+        SHOWN.set(Some(Instant::now()));
+        SetTimer(popup, 1, 10, None);
+    }
 }
 
 unsafe extern "system" fn popup_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    if m == WM_TIMER {
+        let t = SHOWN.get().map_or(1.0, |s| s.elapsed().as_secs_f32() / 0.167).min(1.0);
+        SetLayeredWindowAttributes(h, 0, (255.0 * t) as u8, LWA_ALPHA);
+        if t >= 1.0 { KillTimer(h, 1); }
+        return 0;
+    }
     if m != WM_PAINT {
         return DefWindowProcW(h, m, wp, lp);
     }

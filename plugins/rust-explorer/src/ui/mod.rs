@@ -45,8 +45,8 @@ mod win11_side;
 mod win11_tints;
 mod win11_tree;
 pub(crate) use win11_look::*;
-pub use win11_side::{GALLERY, nav_target};
-pub use win11_tree::{reread, take as take_tree};
+pub use {win11_side::{GALLERY, nav_target}, win11_tree::{reread, take as take_tree}};
+pub(crate) use {win11_side::{NETWORK_CLSID, THIS_PC_CLSID, show as nav_show, shown as nav_shown}, win11_tints::INVERT_SIGN};
 #[cfg(test)]
 mod tests;
 
@@ -295,5 +295,6 @@ pub fn font(px: i32, weight: i32, face: &str) -> isize {
 }
 
 pub(super) fn font_px(height: i32, weight: i32, face: &str) -> isize {
-    unsafe { CreateFontW(-height, 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5, 0, w(face).as_ptr()) as isize }
+    let smooth = if face == winrust_common::style::icon_face() { ANTIALIASED_QUALITY } else { CLEARTYPE_QUALITY }; // Windows' signs have no coloured edges
+    unsafe { CreateFontW(-height, 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, smooth as u32, 0, w(face).as_ptr()) as isize }
 }

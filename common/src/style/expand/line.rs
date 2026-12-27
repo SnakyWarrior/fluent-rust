@@ -11,12 +11,12 @@ use windows_sys::Win32::{
 pub(super) struct Cell { pub(super) id: u32, data: usize, name: Vec<u16>, on: bool, pub(super) off: bool }
 
 #[repr(C)]
-pub(super) struct Line { sig: u32, len: u32, text: *const u16, names: Vec<u16>, pub(super) id: u32, pub(super) cells: Vec<Cell>, signs: bool, two: bool } // starts as MSAAMENUINFO
+pub(super) struct Line { sig: u32, len: u32, text: *const u16, names: Vec<u16>, pub(super) id: u32, pub(super) cells: Vec<Cell>, signs: bool, two: bool, wide: i32, most: usize } // starts as MSAAMENUINFO
 
 /// The choices as one line, if every name is short enough to stand under a sign.
 pub(super) fn line(choices: &[(MENUITEMINFOW, Vec<u16>)]) -> Option<Box<Line>> {
     if !(2..=24).contains(&choices.len()) || choices.iter().any(|c| !c.0.hSubMenu.is_null()) { return None; }
-    let (scale, painter) = with(|n| (n.scale, n.painter))?;
+    let (scale, painter, menu) = with(|n| (n.scale, n.painter, n.wide))?;
     let known: Vec<_> = choices.iter().map(|c| (painter.name)(c.0.dwItemData)).collect::<Option<_>>()?;
     let signs = known[0].1;
     if known.iter().any(|k| k.1 != signs) { return None; }
@@ -40,7 +40,11 @@ pub(super) fn line(choices: &[(MENUITEMINFOW, Vec<u16>)]) -> Option<Box<Line>> {
     let room = px(scale, CELL - 8);
     if word > room || whole > room * 7 / 4 { return None; }
     let names: Vec<u16> = known.iter().map(|k| k.0.as_str()).collect::<Vec<_>>().join(", ").encode_utf16().chain([0]).collect();
-    Some(Box::new(Line { sig: 0xAA0D_F00D, len: names.len() as u32 - 1, text: names.as_ptr(), names, id: 0, cells, signs, two: whole > room }))
+    let need = if whole > room { word.max(whole * 4 / 7) } else { whole };
+    let wide = ((need as f32 / scale).ceil() as i32 + 12).clamp(60, CELL);
+    // a menu gets a little wider for them, not half as wide again
+    let most = if menu > 0 { ((menu * 5 / 4 / px(scale, wide)) as usize).clamp(3, MOST) } else { MOST };
+    Some(Box::new(Line { sig: 0xAA0D_F00D, len: names.len() as u32 - 1, text: names.as_ptr(), names, id: 0, cells, signs, two: whole > room, wide, most }))
 }
 
 const CELL: i32 = 84;
@@ -54,11 +58,11 @@ unsafe fn wide(dc: HDC, s: &[u16]) -> i32 {
 }
 
 impl Line {
-    pub(super) fn columns(&self) -> usize { self.cells.len().div_ceil(self.cells.len().div_ceil(MOST)) }
+    pub(super) fn columns(&self) -> usize { self.cells.len().div_ceil(self.cells.len().div_ceil(self.most)) }
     fn high(&self) -> i32 { 12 + if self.signs { 22 } else { 4 } + if self.two { 32 } else { 16 } }
     fn size(&self, scale: f32) -> (i32, i32) {
         let n = self.columns();
-        (px(scale, CELL * n as i32 + 8), px(scale, self.high() * self.cells.len().div_ceil(n) as i32 + 4))
+        (px(scale, self.wide * n as i32 + 8), px(scale, self.high() * self.cells.len().div_ceil(n) as i32 + 4))
     }
     /// Choice `i` in the line's rectangle.
     pub(super) fn cell(&self, r: RECT, i: usize, scale: f32) -> RECT {
@@ -99,6 +103,7 @@ unsafe fn paint(dc: HDC, r: RECT, ground: u32, l: &Line, hot: Option<usize>, n: 
         let b = CreateSolidBrush(ground);
         FillRect(dc, &r, b);
         DeleteObject(b);
+        let ground = super::paint_card(n, dc, r, ground, 0, &raw const *l as usize);
         let f = font(n.scale, 12, sans_face());
         SetBkMode(dc, TRANSPARENT as i32);
         for (i, c) in l.cells.iter().enumerate() {
@@ -132,7 +137,7 @@ mod tests {
     #[test]
     fn the_choices_share_the_line_and_wrap_after_six() {
         let cell = || Cell { id: 1, data: 0, name: Vec::new(), on: false, off: false };
-        let l = |n: usize| Line { sig: 0, len: 0, text: null(), names: Vec::new(), id: 0, cells: (0..n).map(|_| cell()).collect(), signs: true, two: false };
+        let l = |n: usize| Line { sig: 0, len: 0, text: null(), names: Vec::new(), id: 0, cells: (0..n).map(|_| cell()).collect(), signs: true, two: false, wide: CELL, most: MOST };
         assert_eq!([l(2), l(6), l(7), l(12)].map(|l| l.columns()), [2, 6, 4, 6]);
         let (r, l) = (RECT { left: 0, top: 0, right: 320, bottom: 110 }, l(8));
         assert_eq!((l.cell(r, 0, 1.0).left, l.cell(r, 3, 1.0).right, l.cell(r, 4, 1.0).left), (4, 316, 4));

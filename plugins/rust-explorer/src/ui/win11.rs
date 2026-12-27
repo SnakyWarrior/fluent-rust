@@ -17,6 +17,7 @@ pub(crate) fn toggle(h: HWND) {
     if desk() { return; }
     flip_marker(&place_file().with_file_name("classic-layout"));
     load();
+    crate::load_compact();
     NEW_W.set(0);
     CAP_DOWN.set(0);
     CAP_HOT.set(0);
@@ -183,13 +184,22 @@ pub(super) fn tab_display(path: &PathBuf) -> (String, i32) {
 
 pub(super) fn details_label() -> &'static str { t!("Сведения", "Details", ar: "التفاصيل", de: "Details", ja: "詳細", pt: "Detalhes", zh: "详细信息", es: "Detalles", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", uk: "Відомості") }
 
+/// Under the pointer, or its menu is open.
+unsafe fn lit(key: i32, r: RECT) -> bool {
+    HOT.get() == key || menu::over_button().is_some_and(|b| {
+        let mut p = POINT { x: b.left, y: b.top };
+        ScreenToClient(chrome_window(), &mut p);
+        (p.x, p.y) == (r.left, r.top)
+    })
+}
+
 /// A button with a sign and, where there is room, a name; all but the details pane's switch open a menu.
 unsafe fn dropdown(dc: HDC, key: i32, r: RECT, glyph: &str, tint: Tint, title: &str) {
     if r.right <= r.left { return; }
     let wide = r.right - r.left > sc(44);
     let toggle = key == SIDE;
     if toggle && crate::details::enabled() { fill(dc, r, pal().active, sc(8)); }
-    glow(dc, key, r, pal().bg, pal().hover, sc(8), HOT.get() == key);
+    glow(dc, key, r, pal().bg, pal().hover, sc(8), lit(key, r));
     let old = SelectObject(dc, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT);
     let sign = if wide { rc(r.left, r.top, r.left + sc(34), r.bottom) } else { r };
     if glyph.is_empty() { lines(dc, sign, 16, 4, pal().text); } else { two_tone(dc, glyph, sign, tint, true); }
@@ -215,7 +225,7 @@ pub(super) unsafe fn commands(dc: HDC, l: &Layout, can_back: bool, can_fwd: bool
     SelectObject(dc, f_glyph);
     for (k, r, g, tint, enabled) in [(BACK, l.back, "\u{E72B}", &[][..], can_back), (FWD, l.fwd, "\u{E72A}", &[], can_fwd), (UP, l.up, "\u{E74A}", &[], true), (RELOAD, l.reload, "\u{E72C}", &[], true), (SHARE, l.share, "\u{E72D}", TINT_SHARE, selected), (MORE, l.more, "\u{E712}", &[], true)] {
         if r.right <= r.left { continue; }
-        if enabled { glow(dc, k, r, pal().bg, pal().hover, sc(8), hot == k); }
+        if enabled { glow(dc, k, r, pal().bg, pal().hover, sc(8), lit(k, r)); }
         SelectObject(dc, if r.top < sc(88) { f_nav } else { f_glyph });
         two_tone(dc, g, r, tint, enabled);
     }

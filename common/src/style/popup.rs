@@ -91,6 +91,9 @@ pub unsafe fn dress(hwnd: HWND, glass: bool) -> bool {
     true
 }
 
+/// Whether `dress` put this popup on glass.
+pub(super) unsafe fn on_clear(hwnd: HWND) -> bool { unsafe { GetPropW(hwnd, DRESSED) as isize > 1 } }
+
 unsafe fn is_popup(hwnd: HWND) -> bool {
     let mut class = [0u16; 8];
     let n = unsafe { GetClassNameW(hwnd, class.as_mut_ptr(), 8) };
@@ -176,6 +179,17 @@ unsafe fn arrows(dc: HDC, w: RECT, c: RECT, at: POINT, h: HWND) {
             });
         }
         DeleteObject(f);
+    }
+}
+
+/// The same arrows on a picture of the popup.
+pub(super) unsafe fn print_arrows(dc: HDC, h: HWND) {
+    unsafe {
+        let (mut w, mut c, mut at) = (RECT::default(), RECT::default(), POINT::default());
+        GetWindowRect(h, &mut w);
+        GetClientRect(h, &mut c);
+        ClientToScreen(h, &mut at);
+        arrows(dc, w, c, at, h);
     }
 }
 

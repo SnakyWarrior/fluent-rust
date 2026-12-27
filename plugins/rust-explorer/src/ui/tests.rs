@@ -438,12 +438,14 @@ mod tip_tests {
         let area = RECT { left: 0, top: 0, right: 1000, bottom: 800 };
         let btn = RECT { left: 100, top: 40, right: 136, bottom: 76 };
         // centered under the button
-        assert_eq!(tip_pos(btn, (80, 30), area, 6), (78, 82));
+        assert_eq!(tip_pos(btn, (80, 30), area, 6, false), (78, 82));
+        assert_eq!(tip_pos(btn, (80, 30), area, 6, true), (78, 4));
+        assert_eq!(tip_pos(btn, (80, 40), area, 6, true), (78, 82), "no room above");
         // near the right edge it shifts left, and near the bottom it flips above the button
         let edge = RECT { left: 960, top: 780, right: 996, bottom: 790 };
-        assert_eq!(tip_pos(edge, (80, 30), area, 6), (920, 744));
+        assert_eq!(tip_pos(edge, (80, 30), area, 6, false), (920, 744));
         // never left of the work area
-        assert_eq!(tip_pos(RECT { left: 0, top: 40, right: 20, bottom: 76 }, (120, 30), area, 6), (0, 82));
+        assert_eq!(tip_pos(RECT { left: 0, top: 40, right: 20, bottom: 76 }, (120, 30), area, 6, false), (0, 82));
     }
 
     #[test]

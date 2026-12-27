@@ -96,7 +96,7 @@ pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
             let l = layout_now();
             let k = match hit(&l, x, y) { NONE => crumb_at(x, y).map_or(NONE, |i| CRUMB + i as i32), k => k };
             let mut tme = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 };
-            TrackMouseEvent(&mut tme);
+            if menu::over_button().is_none() { TrackMouseEvent(&mut tme); } // under an open menu `menu::motion` says when the pointer leaves
             if HOT.replace(k) != k {
                 hide_tip(h);
                 if key_rect(&l, k).is_some() && !tip_of(k).is_empty() { SetTimer(h, TIP_TIMER, TIP_DELAY, None); }

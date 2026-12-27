@@ -1,6 +1,7 @@
 //! The left pane of the Windows 11 layout: Home and Gallery, the pinned folders, This PC with its drives, Network.
 #![allow(unsafe_op_in_unsafe_fn)]
 use super::*;
+use winrust_common::reg;
 
 /// Explorer's own place: no folder, its row opens the pictures.
 pub const GALLERY: &str = "::{E88865EA-0E1C-4E20-9AA6-EDCD0212C87C}";
@@ -38,12 +39,33 @@ pub(super) fn rows(home_title: &str, home: PathBuf, drives: &[Drive]) -> (Vec<Na
     v.push(line());
     v.extend(win11_quick::places().into_iter().flat_map(|p| { let mut rows = vec![p]; let root = rows[0].path.clone(); win11_tree::rows(&root, &mut rows); rows }));
     v.extend(crate::sh::portable_devices().into_iter().map(|d| item(d.clone(), Path::new(crate::sh::PORTABLE).join(d), "\u{E8EA}")));
-    v.push(NavItem { sec: Some(Section::Drives), ..item(pc_label(), THIS_PC, "\u{E7F4}") });
-    if !section_folded(Section::Drives) { for d in drives { v.push(item(d.title.clone(), &d.root, DRIVE_GLYPH)); win11_tree::rows(Path::new(&d.root), &mut v); } }
-    v.push(item(network_label(), NETWORK, "\u{E968}"));
-    win11_tree::rows(Path::new(NETWORK), &mut v);
+    let pc = shown(THIS_PC_CLSID);
+    if pc { v.push(NavItem { sec: Some(Section::Drives), ..item(pc_label(), THIS_PC, "\u{E7F4}") }); }
+    if pc && !section_folded(Section::Drives) { for d in drives { v.push(NavItem { cap: d.cap, ..item(d.title.clone(), &d.root, DRIVE_GLYPH) }); win11_tree::rows(Path::new(&d.root), &mut v); } }
+    if shown(NETWORK_CLSID) {
+        v.push(item(network_label(), NETWORK, "\u{E968}"));
+        win11_tree::rows(Path::new(NETWORK), &mut v);
+    }
     v.extend(wsl_distros().into_iter().map(|d| item(d.clone(), format!(r"\\wsl.localhost\{d}\"), "\u{E756}")));
     (v, first, count)
+}
+
+pub(crate) const THIS_PC_CLSID: &str = "{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
+pub(crate) const NETWORK_CLSID: &str = "{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}";
+const PINNED: &str = "System.IsPinnedToNameSpaceTree";
+
+/// Whether This PC or Network has its row: Windows' own switch, which Explorer's pane follows too.
+pub(crate) fn shown(clsid: &str) -> bool { reg::get_dword(&format!(r"HKCU\Software\Classes\CLSID\{clsid}"), PINNED) != Some(0) }
+pub(crate) fn show(clsid: &str, on: bool) { reg::set_dword(&format!(r"HKCU\Software\Classes\CLSID\{clsid}"), PINNED, on as u32); }
+
+/// The used part of a drive at the foot of its row, as WinUI's ProgressBar: a hairline and a 3 px bar on it.
+unsafe fn usage(dc: HDC, r: RECT, (free, total): (u64, u64)) {
+    let used = 1.0 - free as f32 / total.max(1) as f32;
+    let mid = r.bottom - sc(5);
+    fill(dc, rc(r.left, mid, r.right, mid + sc(1).max(1)), mix(pal().bg, pal().text, 0.35), 0);
+    let high = sc(3).max(2);
+    let end = r.left + (((r.right - r.left) as f32 * used) as i32).max(high);
+    fill(dc, rc(r.left, mid - high / 2, end, mid - high / 2 + high), if used > 0.9 { winrust_common::style::BAD } else { accent() }, high);
 }
 
 /// Paints row `it` at `y`: `here` = the folder shown is in it, `drop` = a folder dragged over the pane would be pinned.
@@ -52,6 +74,7 @@ pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, 
     if it.path.as_os_str().is_empty() {
         return fill(dc, rc(sc(9), y + hgt / 2, right - sc(7), y + hgt / 2 + sc(1).max(1)), if drop { accent() } else { mix(pal().bg, pal().text, 0.2) }, 0);
     }
+    let hot = hot || NAVMENU.get() == i as i32;
     let (th, p) = (hv(5000 + i as i32, hot), press_t(5000 + i as i32));
     let held = hot && fluent() && windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState(1) < 0;
     let tone = if held { 0.04 } else if here { 0.055 + 0.03 * th } else { 0.055 * th } + 0.03 * p;
@@ -59,6 +82,8 @@ pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, 
     if here { fill(dc, rc(sc(2), y + sc(7), sc(5), y + hgt - sc(7)), accent(), sc(3)); }
     let drive = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(drive_icon));
     let x = sc(8) * win11_tree::depth(it);
+    if let Some(cap) = it.cap { usage(dc, rc(x + sc(55), y, right - sc(10), y + hgt), cap); }
+    let hgt = hgt - if it.cap.is_some() { sc(5) } else { 0 }; // the sign and the name stand over the bar
     let row = rc(x, y, right, y + hgt);
     if let Some(open) = it.sec.map(|s| !section_folded(s)).or_else(|| win11_tree::arrow(it)) {
         SelectObject(dc, kept_font(10, 400, winrust_common::style::icon_face()) as HFONT);
@@ -71,8 +96,8 @@ pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, 
     }
     let mut end = row.right - sc(2);
     if is_pin(i) {
-        SelectObject(dc, kept_font(13, 400, winrust_common::style::icon_face()) as HFONT);
-        text(dc, "\u{E841}", rc(end - sc(16), y, end, y + hgt), pal().dim, DT_CENTER);
+        SelectObject(dc, kept_font(12, 400, winrust_common::style::icon_face()) as HFONT);
+        for part in ["\u{E841}", "\u{E840}"] { text(dc, part, rc(end - sc(16), y, end, y + hgt), pal().dim, DT_CENTER); } // the head, then the rim with the needle
         end -= sc(18);
     }
     if let Some(c) = labels::color(&it.path) { spot(dc, end - sc(8), y + hgt / 2, c); end -= sc(18); }

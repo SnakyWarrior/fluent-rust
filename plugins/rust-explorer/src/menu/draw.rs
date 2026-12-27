@@ -160,8 +160,8 @@ pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
     if win11::enabled() && di.CtlType == ODT_MENU && !motion::waiting() { winrust_common::style::dress_menu(di.hwndItem as HMENU, glass); }
     if line { return true; }
     let Some(e) = ours(di.CtlType, di.itemData) else { return false };
-    if !win11::enabled() { row(di.hDC, di.rcItem, back(), e, di.itemState); }
-    else { winrust_common::style::on_glass(di.hDC, di.rcItem, glass, |dc, r, ground| row(dc, r, ground, e, di.itemState | if expand::unfolded(di.itemID) == Some(true) { OPEN } else { 0 })); }
+    if !win11::enabled() { row(di.hDC, di.rcItem, back(), 0, e, di.itemState); }
+    else { winrust_common::style::on_glass(di.hDC, di.rcItem, glass, |dc, r, ground| row(dc, r, ground, di.itemID, e, di.itemState | if expand::unfolded(di.itemID) == Some(true) { OPEN } else { 0 })); }
     SetBkMode(di.hDC, TRANSPARENT as i32);
     SetBkColor(di.hDC, pal().bg);
     if e.sub {
@@ -189,7 +189,7 @@ fn step(e: &super::Entry) -> i32 {
     (expand::level(&raw const *e as usize) * 16 - if e.marks.get() { 16 } else { 0 }).max(0)
 }
 
-unsafe fn row(dc: HDC, r: RECT, bg: u32, e: &super::Entry, state: u32) {
+unsafe fn row(dc: HDC, r: RECT, bg: u32, id: u32, e: &super::Entry, state: u32) {
     let modern = win11::enabled();
     let Metrics { edge, slot, pad, gap, .. } = metrics();
     let saved = SaveDC(dc);
@@ -202,6 +202,7 @@ unsafe fn row(dc: HDC, r: RECT, bg: u32, e: &super::Entry, state: u32) {
         RestoreDC(dc, saved);
         return;
     }
+    let bg = if modern { expand::card(dc, r, bg, id, &raw const *e as usize) } else { bg };
     if e.sep {
         let (y, pad, c) = if modern { ((r.top + r.bottom) / 2, 0, winrust_common::style::mix(bg, pal().text, 0.082)) } else { ((r.bottom - sc(5)).max(r.top), sc(PAD), pal().line) };
         fill(dc, RECT { left: r.left + pad, top: y, right: r.right - pad, bottom: y + 1 }, c, 0);
@@ -211,6 +212,7 @@ unsafe fn row(dc: HDC, r: RECT, bg: u32, e: &super::Entry, state: u32) {
     if state & ODS_SELECTED != 0 && !e.off {
         fill(dc, RECT { left: r.left + sc(pad), top: r.top + sc(gap), right: r.right - sc(pad), bottom: r.bottom - sc(gap) }, if modern { winrust_common::style::mix(bg, pal().text, 0.06) } else { pal().hover }, hover_r());
     }
+    if modern { expand::mark(dc, r, id); }
     let disabled = state & (ODS_GRAYED | ODS_DISABLED) != 0;
     let (label, shortcut) = parts(e);
     let (f_txt, f_glyph) = (font(14, if e.default { 600 } else { 400 }, ui_face()) as HFONT, font(if modern { 16 } else { GLYPH_PX }, 400, winrust_common::style::icon_face()) as HFONT);
