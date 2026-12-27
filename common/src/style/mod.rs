@@ -18,6 +18,9 @@ mod glass;
 mod menus;
 mod own;
 mod palette;
+pub mod expand;
+mod menu_rows;
+mod popup;
 mod screens;
 mod storage;
 mod themes;
@@ -35,7 +38,7 @@ pub use bar::{
     try_set_icon_size, try_set_side, try_set_start_left,
 };
 pub use corners::{CORNERS, Corners, corners, try_set_corners};
-pub use fluent::{FAST, FASTER, NORMAL, blit_clear, colors_changed, control_fill, fast_out_slow_in, mica, mica_again, show_on_mica, solid_child, transparency, windows_accent};
+pub use fluent::{FAST, FASTER, NORMAL, blit_clear, colors_changed, control_fill, fast_out_slow_in, glass_tint, mica, mica_again, show_on_mica, solid_child, transparency, windows_accent};
 pub use fonts::{
     custom_ui_font, icon_face, load_private_fonts, mac_face, sans_face, set_custom_ui_font,
     system_font_substitute, ui_face,
@@ -48,6 +51,8 @@ pub use glass::{
 };
 pub use menus::{high_contrast, menus, set_menu_theme, uxtheme_mode};
 pub use own::{OwnStyle, set_own_style, tools_style, try_set_tools_style};
+pub use popup::{MenuFrame, dress as dress_popup, dress_menu, menu_rim, menu_brush, menu_glass, menu_ground, on_glass};
+pub use menu_rows::{menu_row, menu_row_size, popup};
 pub use palette::{
     BAD, COLOR_NAMES, GOOD, MAC_LIGHT, PALS, Pal, WARN, card, custom_colors, mix, on_accent, pal,
     reset_custom, rgb, set_custom_color, try_reset_custom, try_set_custom_color,

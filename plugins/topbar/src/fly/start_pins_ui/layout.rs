@@ -19,6 +19,7 @@ pub(super) fn all_grid() -> bool {
 }
 
 pub(in crate::fly) fn visible_pin_count(query_empty: bool) -> usize {
+    if seek::on() { return 0; }
     let pin_count = if query_empty { lock_pins().items.len() } else { 0 };
     crate::start_pins::visible_pin_count(crate::opt(crate::Opt::NoStartPins), query_empty, pin_count.min(pin_cap()))
 }
@@ -42,6 +43,7 @@ pub(super) fn recent_horizontal(cur: usize, first: usize, size: usize, right: bo
 
 /// Unified vertical layout for Start's single scrollable page in logical px relative to `list_y()`.
 pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
+    if seek::on() { return seek::layout(w); }
     let prefs = crate::start_prefs::current();
     let query_empty = QUERY.with_borrow(|q| q.is_empty());
     let grid_all = all_grid();

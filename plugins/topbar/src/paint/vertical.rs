@@ -71,17 +71,17 @@ pub(super) unsafe fn paint_vert(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
 
     let has_chevron = tray::chevron_shown();
     if has_chevron {
-        glow(dc, TAPP, hot == TAPP, cell(l.apps.0, sc(24)), pal().bg, pal().hover, sc(8));
+        glow(dc, TAPP, hot == TAPP, cell(l.apps.0, tray_w()), pal().bg, pal().hover, sc(8));
         let turn = hv(TF_KEY, IsWindowVisible(TRAYFLY.get()) != 0);
-        chevron(dc, cx, l.apps.0 + sc(12), status_sc(5), if left { 90.0 } else { 270.0 } + 180.0 * turn, mix(pal().text, pal().accent, turn));
+        chevron(dc, cx, l.apps.0 + tray_w() / 2, status_sc(5), if left { 90.0 } else { 270.0 } + 180.0 * turn, if fluent() { pal().text } else { mix(pal().text, pal().accent, turn) });
     }
     SelectObject(dc, f_txt);
     let bar = bar_idx();
     TAPPS.with_borrow(|t| {
         for (k, &ix) in bar.iter().enumerate() {
             let (id, ti) = (k + 1, &t[ix]);
-            let y = l.apps.0 + tray::tray_slot(k, has_chevron) as i32 * sc(24);
-            glow(dc, TAPP + id as i32, hot == TAPP + id as i32, cell(y, sc(24)), pal().bg, pal().hover, sc(8));
+            let y = l.apps.0 + tray::tray_slot(k, has_chevron) as i32 * tray_w();
+            glow(dc, TAPP + id as i32, hot == TAPP + id as i32, cell(y, tray_w()), pal().bg, pal().hover, sc(8));
             if !ti.icon.is_null() {
                 let r = tray::main_icon_bounds(cr, y);
                 let size = r.right - r.left;

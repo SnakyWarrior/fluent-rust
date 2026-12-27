@@ -62,6 +62,7 @@ fn source(path: &Path, home: &Path, onedrive: Option<&Path>) -> Source {
 }
 
 fn read(path: &Path) -> i32 {
+    if let Some(p) = win11_quick::place_of(path, false) { return place_icon(&format!("::{}", p.clsid)); }
     let home = PathBuf::from(env::var_os("USERPROFILE").unwrap_or_default());
     let on_disk = || Some(own_icon(&w(&path.to_string_lossy()))).filter(|&i| i >= 0).unwrap_or_else(|| stock_icon(SIID_FOLDER)); // a pinned folder that is gone still shows a folder
     match source(path, &home, onedrive().as_deref()) {

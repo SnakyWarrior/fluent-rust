@@ -37,13 +37,15 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/cal_wheel.rs` | the wheel over the month: the month before or after. |
 | `fly/calendar.rs` | the month grid and reminders. |
 | `fly/rem_rows.rs` | which reminders of the picked day are in view, and the wheel over them. |
+| `fly/notes.rs` | the notification cards of the calendar panel; drawn by `fly/draw/pages/notes.rs`. |
 | `fly/draw.rs` | drawing the flyouts. |
 | `fly/hover.rs` | which rows of Start a moving pointer repaints. |
 | `fly/menus.rs` | context menus and the output device list. |
 | `fly/menu_keys.rs` | the arrows, Home, End and Enter in a menu. |
 | `fly/panel_keys.rs` | the keyboard in the quick settings, Wi-Fi and Bluetooth panels. |
+| `fly/seek.rs` | the centred Search panel of the Windows 11 styles: Start's window in another mode, with tabs for apps, files and folders; drawn by `fly/draw/pages/seek.rs`. |
 | `fly/radio/` | Wi-Fi networks, the radio and brightness. |
-| `fly/start/` | Start: the app list, groups, search scoring and pins (`mod.rs`, `catalog.rs`, `favorites.rs`, `filter.rs`, `layout.rs`, `loader.rs`, `pins_io.rs`, `start_tests.rs`). |
+| `fly/start/` | Start: the app list, groups, search scoring and pins (`mod.rs`, `catalog.rs`, `favorites.rs`, `filter.rs`, `layout.rs`, `loader.rs`, `pins_io.rs`, `start_tests.rs`). `files.rs` = files and folders for the Search panel, asked on a worker: Rust Search when installed, else the Windows index. |
 | `fly/start_bar.rs` | the scrollbar of Start's list, in all its layouts. |
 | `fly/start_pins_ui/` | Start pinned-page layout, drag-and-drop, open group overlay, inline group rename, and All-apps letter-jump grid (`mod.rs`, `drag.rs`, `drag_drop.rs`, `group.rs`, `layout.rs`, `letters.rs`, `nav.rs`, `rename.rs`). |
 | `fly/tiles.rs` | the quick settings tiles, sliders and the media card. |
@@ -68,13 +70,13 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `mac/mod.rs` | macOS dock sizing, status layout, bell, width animation, and submodule re-exports. |
 | `mac/shapes.rs` | macOS dock rounded primitives and vector glyphs. |
 | `mac/system.rs` | macOS dock welcome page, user avatar, DIB helper, and update-aware power actions. |
-| `notif.rs` | The notifications under the calendar (#126): Windows keeps them, UserNotificationListener reads and dismisses |
+| `notif.rs` | The notifications under the calendar (#126): Windows keeps them, UserNotificationListener reads and dismisses `notif/when.rs` = the age shown on a card, `notif/stamp.rs` = what tells a new list from the old one. |
 | `options.rs` | the settings files and use counters. |
 | `paint/` | drawing the bar (`mod.rs`, `bar.rs`, `icons.rs`, `logo.rs`, `side_clock.rs`, `surface.rs`, `vertical.rs`, `paint_tests.rs`). |
 | `pinmatch.rs` | Which pin a window belongs to: the rule that puts a window on a pinned button, kept apart from the Win32 code |
 | `pins.rs` | pinned apps: load, pin, unpin, drop a file on the bar. |
 | `placement/` | the work area and how windows fit around the bar. |
-| `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`bright_osd.rs`, `desk_osd.rs`, `fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`). |
+| `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`bright_osd.rs`, `desk_osd.rs`, `fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`). `toast.rs` and `toast_draw.rs` = a new notification, as Windows 11 slides it in. |
 | `power.rs` | the power button, its menus and the keys in front of the pins. |
 | `preview_material.rs` | Per-pixel background for the two window preview popups. A normal DWM window, rather than a layered window, kee |
 | `progress.rs` | an app's progress on its button (ITaskbarList3), drawn over the icon's lower edge. |

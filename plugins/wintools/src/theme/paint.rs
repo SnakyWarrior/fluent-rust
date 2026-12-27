@@ -6,9 +6,19 @@ use windows_sys::Win32::{
 };
 use winrust_common::style::{self, pal, winui};
 
-pub(super) fn draw_menu(d: &DRAWITEMSTRUCT) {
+/// Whether an item with this data is a title in the window's menu bar, not a row of a popup.
+fn in_bar(h: HWND, data: usize) -> bool {
+    let bar = unsafe { GetMenu(h) };
+    !bar.is_null() && (0..unsafe { GetMenuItemCount(bar) }).any(|i| {
+        let mut it = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, fMask: MIIM_DATA, ..Default::default() };
+        unsafe { GetMenuItemInfoW(bar, i as u32, 1, &mut it) != 0 && it.dwItemData == data }
+    })
+}
+
+pub(super) fn draw_menu(h: HWND, d: &DRAWITEMSTRUCT) {
     let p = pal();
     let (text, gutter) = MENU.with_borrow(|m| m.get(d.itemData).cloned()).unwrap_or_default();
+    if style::style().is_win11() && !in_bar(h, d.itemData) { return unsafe { style::menu_row(d, &text, gutter) }; }
     let hot = d.itemState & (ODS_SELECTED | ODS_HOTLIGHT) != 0;
     let checked = d.itemState & ODS_CHECKED != 0;
     let fluent = style::style().is_win11();
@@ -34,6 +44,10 @@ pub(super) fn draw_menu(d: &DRAWITEMSTRUCT) {
 
 pub(super) fn measure_menu(h: HWND, m: &mut MEASUREITEMSTRUCT) {
     let (text, gutter) = MENU.with_borrow(|v| v.get(m.itemData).cloned()).unwrap_or_default();
+    if style::style().is_win11() && !in_bar(h, m.itemData) {
+        (m.itemWidth, m.itemHeight) = style::menu_row_size(h, &text, gutter);
+        return;
+    }
     let expanded = text.replace('\t', "    ");
     let (cx, cy) = unsafe {
         let dc = GetDC(h);

@@ -52,7 +52,7 @@ fn icon_worker() -> &'static (Mutex<IconQueue>, Condvar) {
                 }
                 // Post for every finished icon: a single post that lands on a panel being closed (or is handled while
                 // the panel is not the current one) must not silence the worker for the rest of the session.
-                let hw = START_HW.load(Relaxed);
+                let hw = PANEL.load(Relaxed);
                 if hw != 0 {
                     PostMessageW(hw as HWND, WM_APP_ICON, 0, 0);
                 }
@@ -67,7 +67,11 @@ pub(super) fn enqueue_icon(path: Vec<u16>, px: i32) { enqueue_icon_at(path, px, 
 /// An icon on screen now: before the ones warmed in the background.
 pub(super) fn enqueue_seen_icon(path: Vec<u16>, px: i32) { enqueue_icon_at(path, px, true) }
 
+/// The panel that asked for an icon last: Start, or the calendar for its notifications.
+static PANEL: AtomicIsize = AtomicIsize::new(0);
+
 fn enqueue_icon_at(path: Vec<u16>, px: i32, first: bool) {
+    if !FH.get().is_null() { PANEL.store(FH.get() as isize, Relaxed); }
     let (lock, cvar) = icon_worker();
     let mut q = lock.lock().unwrap();
     if q.queued.insert(path.clone()) {

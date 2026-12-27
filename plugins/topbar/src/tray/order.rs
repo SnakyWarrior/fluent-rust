@@ -12,7 +12,7 @@ pub(super) fn packed_position(pt: POINT) -> usize {
     ((pt.x as u32 & 0xffff) | (pt.y as u32) << 16) as usize
 }
 
-pub(super) unsafe fn post_icon(hwnd: HWND, uid: u32, cb: u32, ver: u32, ev: u32) {
+pub(crate) unsafe fn post_icon(hwnd: HWND, uid: u32, cb: u32, ver: u32, ev: u32) {
     let mut pt = POINT::default();
     if ver >= 4 { GetCursorPos(&mut pt); }
     post_icon_at(hwnd, uid, cb, ver, ev, pt);

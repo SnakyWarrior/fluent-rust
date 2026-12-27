@@ -209,6 +209,13 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
             }
             return true;
         }
+        if crate::start_fluent() { // ours, not the one that asks the web too
+            if first_press(&WIN_HELD, k.vkCode, down0) {
+                eat_win();
+                PostMessageW(BAR.load(Relaxed) as HWND, WIN_START, 2, 0);
+            }
+            return true;
+        }
     }
     // Win+V: clipboard history is Explorer's; without it, ours (#171)
     // (a shortcut of the user's own is ours also while Explorer runs: Explorer does not know it)

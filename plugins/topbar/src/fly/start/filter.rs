@@ -90,6 +90,10 @@ fn windows_recent(all: Vec<usize>) -> (Vec<usize>, Seg) {
 }
 
 pub(in crate::fly) fn filtered() -> Vec<usize> {
+    if seek::on() {
+        SEG.set(Seg { at: 0, n: 0, new: 0 });
+        return seek::results(|| filtered_all().0);
+    }
     let (mut all, mut seg) = filtered_all();
     if !crate::start_mac() {
         (all, seg) = windows_recent(all);
@@ -172,7 +176,7 @@ fn filtered_all() -> (Vec<usize>, Seg) {
         let mut v: Vec<(u8, u32, u8, usize)> = winrust_common::usage::with(|usage_map| apps
             .iter()
             .enumerate()
-            .filter(|(_, a)| !a.is_group)
+            .filter(|(_, a)| !a.is_group && a.found == Found::No)
             .filter_map(|(i, a)| {
                 // a Chinese name's pinyin (full and initials) matches after its own letters
                 let s = score_query(&a.lower, &a.initials, &q)

@@ -32,8 +32,8 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `main.rs` | module declarations, re-exports and `fn main()`. |
 | `main_helpers.rs` | `namespace_target`, `bin_wanted`, `focus_is_text_input`, `toggle_fullscreen`. |
 | `main_tests.rs` | unit tests moved out of `main.rs`. |
-| `menu/` | WinRust menu drawing on top of native, keyboard-accessible popup menus. |
-| `menus/` | the context menus and "open terminal here". |
+| `menu/` | WinRust menu drawing on top of native, keyboard-accessible popup menus. `motion.rs` = a menu opened from a command-bar button hangs centred under it and slides out and back. `unfold.rs` = submenus open inside the menu (`style::expand`), `shell.rs` = the look of Shell menus, `pictures.rs` = the pictures of rows. |
+| `menus/` | the context menus and "open terminal here". `network.rs` = the command bar's "…" menu in Explorer's order and its network commands. |
 | `navigate/` | going to folders, the address bar, tabs and drive names; `targets.rs` = names of the places and what is above each, `typed.rs` makes a full path of what is typed there (`..`, `Sub`, `shell:startup`). |
 | `newfile/` | "New" submenu: registry ShellNew file types with their icons, plus "Shortcut…" (`shortcut.rs`, #1888) and "New file type…". |
 | `openwith.rs` | "Open with…" (#667): Windows' picker when Explorer is the shell, else our own list of the file type's programs (`IAssocHandler`) and "Choose another app…". |
@@ -55,7 +55,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `state.rs` | shared types (`Row`, `Hist`, `Tab`, `State`), constants (`MENU_*`, `BIN`) and TLS state. |
 | `thumbicons/` | asynchronous, cached placeholder icons for the thumbnail and grouped icon views (`mod.rs`, `cache.rs`: extracts high-DPI shell icons off the UI thread). |
 | `thumbq.rs` | which picture of a folder is made next: on-screen rows first, those more than a screenful away wait (pure, tested). |
-| `ui/` | window look and controls (`mod.rs`, `frame.rs`, `thumb_rename.rs`, `list_draw.rs`, `overlays.rs` = shortcut arrows and item check boxes (#2759), `groups.rs`, `columns.rs`, `column_drag.rs`, `fitted.rs` = the columns next to the names (off by default), `marquee.rs`, `list_proc.rs`, `tab_bar.rs`, `layout.rs`, `paint.rs`, `status.rs`, `tips.rs`, `chrome.rs`, `nav_pins.rs`, `drives.rs`, `nav_sections.rs` = the three folding sections of the left pane, `drive_tiles.rs`, `nav_layout.rs`, `nav_bar.rs` = the scrollbar of the left pane, `nav_paint.rs`, `nav_icons.rs` = the pane's coloured icons (off by default), `tests.rs`). |
+| `ui/` | window look and controls (`mod.rs`, `frame.rs`, `thumb_rename.rs`, `list_draw.rs`, `overlays.rs` = shortcut arrows and item check boxes (#2759), `groups.rs`, `columns.rs`, `column_drag.rs`, `fitted.rs` = the columns next to the names (off by default), `marquee.rs`, `list_proc.rs`, `list_bar.rs` = our scrollbar over the list's own, `tab_bar.rs`, `layout.rs`, `paint.rs`, `status.rs`, `tips.rs`, `chrome.rs`, `nav_pins.rs`, `drives.rs`, `nav_sections.rs` = the three folding sections of the left pane, `drive_tiles.rs`, `nav_layout.rs`, `nav_bar.rs` = the scrollbar of the left pane, `nav_paint.rs`, `nav_icons.rs` = the pane's coloured icons (off by default), `tests.rs`). `win11_quick.rs` = the folders used often and the places programs add to the left pane, read from Windows; `win11_tints.rs` = the accent part of each menu sign. |
 | `undo/` | Ctrl+Z / Ctrl+Y undo and redo of file operations; `menu.rs` = their rows in the folder's menu. |
 | `viewmode.rs` | the named views (extra large, large, medium, small icons, details) and their menu. |
 | `wall.rs` | desktop wallpaper painting. |

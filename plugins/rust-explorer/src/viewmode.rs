@@ -130,7 +130,8 @@ pub(super) fn drop_down(h: HWND) {
     let id = unsafe {
         let m = CreatePopupMenu();
         append(m);
-        menu::track_at(h, m, ui::view_menu_anchor())
+        menu::under(ui::menu_anchor(ui::VIEW));
+        menu::track(h, m)
     };
     if id as usize >= ownstyle::FIRST { ownstyle::pick(h, id as usize) } else if id > 0 { pick(h, id as usize); }
 }

@@ -18,6 +18,9 @@ pub(crate) fn fly_gap() -> i32 {
     if fluent() { 12 } else { 8 }
 }
 
+/// Width of the cell of a tray icon or of the arrow of the hidden ones, in pixels: Windows 11's is wider than it looks.
+pub(crate) fn tray_w() -> i32 { sc(if fluent() { 32 } else { 24 }) }
+
 /// The settings that follow Windows' taskbar while they have no file of their own; Off is a choice there and is written.
 const FOLLOW: [Opt; 6] = [Opt::NoSearch, Opt::SearchPill, Opt::NoTaskView, Opt::NoStore, Opt::StartFirst, Opt::NoGear];
 

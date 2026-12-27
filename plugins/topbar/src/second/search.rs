@@ -57,7 +57,7 @@ pub(super) unsafe fn tip(hwnd: HWND) {
 /// The primary bar's click. The search card opens on the monitor of the pointer by itself; Start is brought to this bar.
 pub(super) unsafe fn open(hwnd: HWND) {
     click(SEARCH, true, false);
-    let field = if search_slots() > 1 { at_monitor(hwnd, || {
+    let field = if search_slots() > 1 && !crate::start_fluent() { at_monitor(hwnd, || {
         let mut b: RECT = zeroed();
         GetWindowRect(hwnd, &mut b);
         bounds(hwnd).map(|r| b.left + r.left)

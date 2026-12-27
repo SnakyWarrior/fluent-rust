@@ -5,8 +5,10 @@ use super::*;
 
 mod launch;
 mod nav;
+mod network;
 pub(super) use launch::*;
 pub(super) use nav::*;
+pub(super) use network::*;
 
 /// The toolbar's New menu. `at`: the screen point under the button (None: at the pointer).
 pub(super) fn new_menu(h: HWND, at: Option<POINT>) {

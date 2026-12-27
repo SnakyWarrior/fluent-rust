@@ -24,7 +24,7 @@ unsafe fn menu(hwnd: HWND, lp: LPARAM) {
             GetWindowRect(hwnd,&mut r);
             ((r.left+r.right)/2,(r.top+r.bottom)/2)
         } else { xy(lp) };
-        let cmd = TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY|TPM_RIGHTBUTTON,x,y,0,hwnd,null());
+        let cmd = winrust_common::style::popup(menu, TPM_RETURNCMD|TPM_NONOTIFY|TPM_RIGHTBUTTON, x, y, hwnd);
         DestroyMenu(menu);
         if cmd > 0 && active() { run(hwnd,cmd as usize); }
     }

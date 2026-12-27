@@ -46,6 +46,7 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
                 READING.set(Some(id));
             }
         }
+        Act::SeekTab(i) => seek::pick_tab(i),
         Act::NoteClear => crate::notif::clear(),
         Act::CalToday => {
             let t = display_now();

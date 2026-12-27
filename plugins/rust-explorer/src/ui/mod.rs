@@ -19,6 +19,7 @@ mod column_drag;
 mod marquee;
 mod range_sel;
 mod empty_click;
+mod list_bar;
 mod list_proc;
 mod tab_bar;
 mod layout;
@@ -39,7 +40,9 @@ mod nav_paint;
 pub(crate) mod nav_icons;
 pub(crate) mod fitted;
 mod win11_look;
+mod win11_quick;
 mod win11_side;
+mod win11_tints;
 mod win11_tree;
 pub(crate) use win11_look::*;
 pub use win11_side::{GALLERY, nav_target};
@@ -66,7 +69,7 @@ pub use list_proc::{row_hot};
 pub(crate) use list_proc::*;
 pub use tab_bar::{over_tab_bar, reveal_active_tab};
 pub(crate) use tab_bar::*;
-pub use layout::{clear_remote_tab_drag, new_menu_anchor, place_edit, remote_tab_drag, tab_at, view_menu_anchor};
+pub use layout::{clear_remote_tab_drag, place_edit, remote_tab_drag, tab_at};
 pub(crate) use layout::*;
 pub use paint::{gdiplus_start};
 pub(crate) use paint::*;
@@ -92,7 +95,12 @@ pub use winrust_common::style::{pal, ui_face};
 // a background the user picked is used as is: darkened, a white one turned grey (#355)
 pub(crate) fn own_bg() -> bool { winrust_common::style::custom_colors().is_some_and(|c| c[0] != u32::MAX) }
 pub fn listbg() -> u32 { if own_bg() { pal().bg } else if winrust_common::style::style().light() { winrust_common::style::card() } else { mix(pal().bg, 0, 0.22) } }
-pub fn pill() -> u32 { if own_bg() { mix(pal().bg, pal().text, 0.06) } else if winrust_common::style::style().light() { mix(pal().bg, pal().text, 0.06) } else { mix(pal().bg, 0, 0.35) } }
+pub fn pill() -> u32 {
+    if win11::enabled() && !winrust_common::style::style().light() { return mix(band(), pal().text, 0.057); } // a box on the band, a step lighter
+     if own_bg() { mix(pal().bg, pal().text, 0.06) } else if winrust_common::style::style().light() { mix(pal().bg, pal().text, 0.06) } else { mix(pal().bg, 0, 0.35) }
+}
+/// The tab shown and the row under it, one surface.
+pub(crate) fn band() -> u32 { if winrust_common::style::style().light() && !own_bg() { listbg() } else { mix(pal().bg, pal().text, if own_bg() { 0.08 } else { 0.045 }) } }
 pub fn off() -> u32 { mix(pal().dim, pal().bg, 0.45) }
 
 pub const CHROME_H: i32 = 88;

@@ -32,6 +32,7 @@ fn pins_saved(h: HWND, saved: std::io::Result<()>, unfold: bool) {
 /// The short menu for a row of the left pane: WinRust's own, so it shows at once; the Shell's long menu is one click away.
 /// Returns the picked id (0: none).
 fn quick_nav_menu(h: HWND, path: &Path, pinned: bool, onedrive: Option<(u32, &str)>, at: POINT) -> u32 {
+    if ui::win11::enabled() { return explorer_nav_menu(h, path, pinned, onedrive, at); }
     let real = path.is_absolute(); // no This PC / Recycle Bin: those have no folder of their own
     unsafe {
         let m = CreatePopupMenu();
@@ -47,6 +48,34 @@ fn quick_nav_menu(h: HWND, path: &Path, pinned: bool, onedrive: Option<(u32, &st
             if wt().is_some() { add(MENU_TERM, "\u{E756}", term_label()); } else { add(MENU_CMD, "\u{E756}", cmd_label()); }
             add(MENU_PROPERTIES, "\u{E946}", properties_label());
         }
+        menu::sep(m);
+        add(MENU_MORE, "\u{E712}", more_label());
+        menu::track_at(h, m, Some(at)) as u32
+    }
+}
+
+/// The same in the Windows 11 layout: Explorer's rows in Explorer's order.
+fn explorer_nav_menu(h: HWND, path: &Path, pinned: bool, onedrive: Option<(u32, &str)>, at: POINT) -> u32 {
+    let real = path.is_absolute();
+    unsafe {
+        let m = CreatePopupMenu();
+        let add = |id: u32, glyph: &'static str, label: &str| menu::item(m, id as usize, glyph, label, false);
+        if ui::can_open_nav_in_tab(path) {
+            add(MENU_OPEN_TAB, "\u{E8A7}", open_tab_label());
+            add(MENU_NEW_WINDOW, "\u{E78B}", t!("Открыть в новом окне", "Open in new window", ar: "فتح في نافذة جديدة", ja: "新しいウィンドウで開く", pt: "Abrir em uma nova janela", zh: "在新窗口中打开", es: "Abrir en ventana nueva", de: "In neuem Fenster öffnen", fr: "Ouvrir dans une nouvelle fenêtre", tr: "Yeni pencerede aç", tw: "在新視窗中開啟", ko: "새 창에서 열기", uk: "Відкрити в новому вікні", pl: "Otwórz w nowym oknie"));
+        } else {
+            add(MENU_OPEN, "\u{E8E5}", open_label());
+        }
+        menu::sep(m);
+        if real { add(MENU_PIN, if pinned { "\u{E77A}" } else { "\u{E718}" }, if pinned { pins::Action::Unpin } else { pins::Action::Pin }.label()); }
+        if let Some((id, label)) = onedrive { add(id, "\u{E753}", label); }
+        if this_pc(path) { network_rows(m); }
+        menu::sep(m);
+        if real {
+            add(MENU_COPY_PATH, "\u{E71B}", copy_path_label());
+            if wt().is_some() { add(MENU_TERM, "\u{E756}", term_label()); }
+        }
+        if real || this_pc(path) { add(MENU_PROPERTIES, "\u{E90F}", properties_label()); }
         menu::sep(m);
         add(MENU_MORE, "\u{E712}", more_label());
         menu::track_at(h, m, Some(at)) as u32
@@ -92,7 +121,10 @@ pub(crate) fn nav_menu(h: HWND, path: PathBuf, pinned_row: bool, row: usize, at:
         Ok(sh::MenuChoice::Custom(MENU_OPEN_TAB)) => tab_open(path.clone()),
         Ok(sh::MenuChoice::Custom(MENU_LABEL)) => labels::ask(h, &path, Some(at)),
         Ok(sh::MenuChoice::Custom(id)) if labels::is_color(id) => labels::pick(h, &path, id),
-        Ok(sh::MenuChoice::Custom(MENU_PIN)) => edit_pin(h, &path, pins::Action::Unpin),
+        Ok(sh::MenuChoice::Custom(MENU_PIN)) => edit_pin(h, &path, if pinned_row { pins::Action::Unpin } else { pins::Action::Pin }),
+        Ok(sh::MenuChoice::Custom(MENU_NEW_WINDOW)) => if let Err(e) = new_window(&path) { warn(h, &e.to_string()) },
+        Ok(sh::MenuChoice::Custom(MENU_PROPERTIES)) if this_pc(&path) => winrust_common::settings::open("ms-settings:about"),
+        Ok(sh::MenuChoice::Custom(id)) if network_run(h, id as usize) => {}
         Ok(sh::MenuChoice::Custom(c @ (MENU_HIDE_ONEDRIVE | MENU_SHOW_ONEDRIVE))) => {
             if let Err(e) = ui::set_onedrive_hidden(c == MENU_HIDE_ONEDRIVE) {
                 warn(h, &tf!("Не удалось сохранить быстрый доступ: {}", "Couldn't save Quick access: {}", ar: "تعذر حفظ الوصول السريع: {}", ja: "クイック アクセスを保存できませんでした: {}", pt: "Não foi possível salvar o Acesso rápido: {}", zh: "无法保存快速访问：{}", es: "No se pudo guardar Acceso rápido: {}", tw: "無法儲存快速存取：{}", uk: "Не вдалося зберегти швидкий доступ: {}", fr: "Impossible d’enregistrer l’Accès rapide : {}", de: "Der Schnellzugriff konnte nicht gespeichert werden: {}", tr: "Hızlı erişim kaydedilemedi: {}", pl: "Nie udało się zapisać Szybkiego dostępu: {}", e));
@@ -109,7 +141,7 @@ pub(crate) fn nav_menu(h: HWND, path: PathBuf, pinned_row: bool, row: usize, at:
             // The Shell may not have a menu for a disconnected folder. Its shortcut can still be removed.
             let menu = CreatePopupMenu();
             AppendMenuW(menu, MF_STRING, MENU_PIN as usize, w(pins::Action::Unpin.label()).as_ptr());
-            let picked = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, at.x, at.y, 0, h, ptr::null());
+            let picked = winrust_common::style::popup(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, at.x, at.y, h);
             DestroyMenu(menu);
             if picked == MENU_PIN as i32 { edit_pin(h, &path, pins::Action::Unpin); }
         },

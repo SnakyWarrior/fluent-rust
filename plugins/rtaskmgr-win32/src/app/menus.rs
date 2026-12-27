@@ -1,7 +1,7 @@
 use crate::{startup, store, sys};
-use std::{collections::HashSet, ptr::{null, null_mut}};
-use winapi::shared::windef::{HMENU, HWND};
-use super::*;
+use std::collections::HashSet;
+use winapi::shared::windef::HWND;
+use super::{*, menu_signs::build_menu};
 
 impl App {
     pub(super) fn selected_row(&self) -> Option<Row> {
@@ -139,7 +139,7 @@ impl App {
         let menu = build_menu(items, &mut acts);
         let id = unsafe {
             SetForegroundWindow(hwnd);
-            TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, x, y, hwnd, null_mut())
+            winrust_common::style::popup(menu.cast(), TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, x, y, hwnd.cast())
         };
         unsafe { DestroyMenu(menu) };
         (id > 0).then(|| acts[id as usize - 1])
@@ -152,47 +152,6 @@ impl App {
 fn details(running: bool) -> MI {
     let text = t!("Перейти к подробностям", "Go to details", ja: "詳細の表示", pt: "Ir para detalhes", zh: "转到详细信息", es: "Ir a detalles", de: "Zu Details wechseln", fr: "Accéder aux détails", tr: "Ayrıntılara git", tw: "移至詳細資料", ko: "세부 정보로 이동", uk: "Перейти до подробиць", pl: "Przejdź do szczegółów");
     if running { MI::Item(text, Act::Details) } else { MI::Dim(text) }
-}
-
-fn build_menu(items: &[MI], acts: &mut Vec<Act>) -> HMENU {
-    unsafe {
-        let m = CreatePopupMenu();
-        for it in items {
-            match it {
-                MI::Item(t, a) => {
-                    acts.push(*a);
-                    AppendMenuW(m, MF_STRING, acts.len(), wide(t).as_ptr());
-                }
-                MI::Check(t, a, on) => {
-                    acts.push(*a);
-                    AppendMenuW(m, MF_STRING | if *on { MF_CHECKED } else { 0 }, acts.len(), wide(t).as_ptr());
-                }
-                MI::Radio(t, a, on) => {
-                    acts.push(*a);
-                    let mut text = wide(t);
-                    let mut mii: MENUITEMINFOW = std::mem::zeroed();
-                    mii.cbSize = size_of::<MENUITEMINFOW>() as u32;
-                    mii.fMask = MIIM_FTYPE | MIIM_STATE | MIIM_ID | MIIM_STRING;
-                    mii.fType = MFT_STRING | MFT_RADIOCHECK;
-                    mii.fState = if *on { MFS_CHECKED } else { 0 };
-                    mii.wID = acts.len() as u32;
-                    mii.dwTypeData = text.as_mut_ptr();
-                    InsertMenuItemW(m, GetMenuItemCount(m) as u32, 1, &mii);
-                }
-                MI::Dim(t) => {
-                    AppendMenuW(m, MF_STRING | MF_GRAYED, 0, wide(t).as_ptr());
-                }
-                MI::Sep => {
-                    AppendMenuW(m, MF_SEPARATOR, 0, null());
-                }
-                MI::Sub(t, sub) => {
-                    let h = build_menu(sub, acts);
-                    AppendMenuW(m, MF_POPUP, h as usize, wide(t).as_ptr());
-                }
-            }
-        }
-        m
-    }
 }
 
 /// Тёмные/светлые системные меню (недокументированные функции uxtheme: 135 — AllowDarkModeForApp / SetPreferredAppMode, 136 — FlushMenuThemes).

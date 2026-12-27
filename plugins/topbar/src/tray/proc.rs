@@ -16,13 +16,13 @@ pub(super) fn icon_query(d: &[u8]) -> Option<(u32, isize, u32, [u8; 16])> {
 pub(crate) fn tray_px() -> i32 {
     match crate::opt(Opt::TrayIconPx) {
         0 => 16,
-        v => v.clamp(16, 22) as i32, // the slot is 24 wide
+        v => v.clamp(16, 22) as i32, // the slot is at least 24 wide
     }
 }
 
 pub(crate) fn main_icon_bounds(client: RECT, along: i32) -> RECT {
     let size = sc(tray_px());
-    let offset = (sc(24) - size) / 2;
+    let offset = (tray_w() - size) / 2;
     let (left, top) = if vert() {
         (client.right / 2 - size / 2, along + offset)
     } else {
@@ -58,7 +58,7 @@ unsafe fn drawn_icon_bounds(index: usize) -> Option<RECT> {
     let main = client_bounds(bar).and_then(|client| {
         let axis = if vert() { client.bottom } else { client.right };
         let tray_start = layout(axis).apps.0;
-        let along = tray_start + sc(24) * slot.map_or(0, |i| tray_slot(i, chevron_shown()) as i32);
+        let along = tray_start + tray_w() * slot.map_or(0, |i| tray_slot(i, chevron_shown()) as i32);
         screen_bounds(bar, main_icon_bounds(client, along))
     });
     let fly = TRAYFLY.get();

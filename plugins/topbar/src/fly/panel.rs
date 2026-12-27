@@ -15,7 +15,7 @@ pub fn init(hi: HINSTANCE) {
 pub fn close() { close_with(crate::mac(), winrust_common::motion::enabled()); }
 
 fn detach_active() -> HWND {
-    unsafe { unfocused_unwatch() };
+    seek::end(); unsafe { unfocused_unwatch() };
     let h = FH.replace(null_mut());
     reset_start_wheel();
     unsafe { close_start_letters(); close_pin_group(h, true); cancel_pin_drag(true); }
@@ -187,7 +187,7 @@ pub(super) fn should_suppress_toggle_click(
 /// toggle() for a click on the panel's own bar button. The click can deactivate the panel first (closing it), and a
 /// plain toggle then opened it again with its animation (#140): a panel of this kind closed that way just now stays closed.
 pub fn toggle_click(k: Kind) {
-    let deact = DEACT.replace((None, 0));
+    let deact = if k == Kind::Start && seek::was() { (None, 0) } else { DEACT.get() }; DEACT.set((None, 0)); // Search closed is not Start closed
     // the island's month closed by this click is not this button's panel: the bar's clock opens the whole calendar
     let island_month = k == Kind::Cal && CAL_MINI.get();
     let open_alive = !FH.get().is_null() && unsafe { IsWindow(FH.get()) } != 0;
@@ -222,7 +222,7 @@ pub(crate) unsafe fn preview_type(q: &str) {
     close_start_letters();
     QUERY.set(q.to_string());
     ime::reset_query_caret();
-    QUERY_GEN.set(QUERY_GEN.get().wrapping_add(1));
+    QUERY_GEN.set(QUERY_GEN.get().wrapping_add(1)); if seek::on() { find_files(FH.get()); }
     InvalidateRect(FH.get(), null(), 0);
 }
 
@@ -239,7 +239,7 @@ pub(super) unsafe fn repaint_bar() {
 }
 
 pub fn toggle(k: Kind) {
-    if k == Kind::Cal && CAL_MINI.replace(false) && FLY.get() == Some(Kind::Cal) {
+    if k == Kind::Start && seek::on() { close_now(); } /* from Search to Start */ if k == Kind::Cal && CAL_MINI.replace(false) && FLY.get() == Some(Kind::Cal) {
         close(); // the island's month is open: the bar's clock asks for the whole calendar instead
     }
     open_panel(k, None);

@@ -46,7 +46,8 @@ unsafe fn show_inline(hwnd: HWND, target: &MenuTarget, extra: &[(u32, &str)], pt
         let msg = if crate::menu::themed_shell_active() { cm.cast::<IContextMenu3>().ok().map(MenuMessages::Themed) } else { None };
         let _guard = MenuMessagesGuard::set(msg.or_else(|| cm.cast::<IContextMenu2>().ok().map(MenuMessages::Native)));
         let _ = SetForegroundWindow(hwnd);
-        let id = TrackPopupMenuEx(menu, TPM_RETURNCMD.0 | TPM_RIGHTBUTTON.0, pt.x, pt.y, hwnd, None).0;
+        popup.unfold(hwnd.0);
+        let id = popup.picked(TrackPopupMenuEx(menu, TPM_RETURNCMD.0 | TPM_RIGHTBUTTON.0, pt.x, pt.y, hwnd, None).0);
         let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
         drop(_guard);
         if id == 0 || extra.iter().any(|e| e.0 as i32 == id) {
@@ -100,7 +101,9 @@ fn wait_menu_event(done_ev: windows_sys::Win32::Foundation::HANDLE, ready: &std:
                     return false;
                 }
             }
-            let _ = PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+            // Moves over the window left unread make Windows call it hung after 5 s. A click stays: it closes the menu and counts after that.
+            for m in [WM_MOUSEMOVE, WM_NCMOUSEMOVE, WM_MOUSEWHEEL] { while PeekMessageW(&mut msg, std::ptr::null_mut(), m, m, PM_REMOVE) != 0 {} }
+            let _ = PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_NOREMOVE);
         }
     }
 }
@@ -128,7 +131,8 @@ pub(super) fn show_target(h: *mut c_void, target: MenuTarget, extra: &[(u32, &st
         };
         let shift = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState(0x10) < 0; // VK_SHIFT
         let desktop = crate::desk();
-        let themed = desktop && crate::desktop_menu_theme().exists();
+        let modern = crate::ui::win11::enabled();
+        let themed = modern || desktop && crate::desktop_menu_theme().exists();
         if target.is_portable() {
             return show_inline(hwnd, &target, extra, pt, shift, desktop, themed, undoable);
         }
@@ -167,6 +171,7 @@ pub(super) fn show_target(h: *mut c_void, target: MenuTarget, extra: &[(u32, &st
             let ole_ok = OleInitialize(None).is_ok();
             let _ole = OleGuard(ole_ok);
             crate::ui::set_dpi(dpi);
+            if modern { crate::ui::win11::load(); } // the layout is kept by thread
             let inst = windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null());
             let cls = crate::w("RxShellMenuHost");
             MENU_HOST_REG.call_once(|| {
@@ -211,7 +216,8 @@ pub(super) fn show_target(h: *mut c_void, target: MenuTarget, extra: &[(u32, &st
 
             ready_w.store(true, Relaxed);
             let _ = SetForegroundWindow(host);
-            let id = TrackPopupMenuEx(menu, TPM_RETURNCMD.0 | TPM_RIGHTBUTTON.0, pt.x, pt.y, host, None).0;
+            popup.unfold(host.0);
+            let id = popup.picked(TrackPopupMenuEx(menu, TPM_RETURNCMD.0 | TPM_RIGHTBUTTON.0, pt.x, pt.y, host, None).0);
             let _ = PostMessageW(Some(host), WM_NULL, WPARAM(0), LPARAM(0));
             drop(_guard);
 

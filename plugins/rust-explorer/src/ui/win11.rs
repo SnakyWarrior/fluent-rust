@@ -56,8 +56,14 @@ pub(crate) unsafe fn build_sort_menu() -> HMENU {
 
 pub(crate) unsafe fn sort_menu(h: HWND) {
     let list = ST.with_borrow(|st| st.list);
-    let id = menu::track(h, build_sort_menu());
+    let (m, groups) = (build_sort_menu(), CreatePopupMenu());
+    menu::sep(m);
+    crate::group_rows(groups);
+    crate::group_menu(m, groups);
+    menu::under(menu_anchor(SORT));
+    let id = menu::track(h, m);
     match id {
+        13 | 58 => { crate::group_pick(id); reload_kept(h); }
         20..=23 => sort_column(h, list, id as usize - 20, SORT_ASC.load(Relaxed)),
         30 | 31 => sort_column(h, list, SORT_COL.load(Relaxed), id == 30),
         _ => {}

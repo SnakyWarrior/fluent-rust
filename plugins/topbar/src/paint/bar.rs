@@ -167,20 +167,20 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     // tray apps
     let has_chevron = tray::chevron_shown();
     if has_chevron {
-        glow(dc, TAPP, hot == TAPP, cell(l.apps.0, sc(24)), pal().bg, pal().hover, sc(8));
+        glow(dc, TAPP, hot == TAPP, cell(l.apps.0, tray_w()), pal().bg, pal().hover, sc(8));
         SelectObject(dc, f_glyph);
         let open_tf = IsWindowVisible(TRAYFLY.get()) != 0;
         let turn = hv(TF_KEY, open_tf); // the chevron turns over as the flyout opens, and back
-        let cc = cell(l.apps.0, sc(24));
-        chevron(dc, (cc.left + cc.right) / 2, mid, status_sc(5), if at_top() { 180.0 } else { 0.0 } + 180.0 * turn, mix(pal().text, pal().accent, turn));
+        let cc = cell(l.apps.0, tray_w());
+        chevron(dc, (cc.left + cc.right) / 2, mid, status_sc(5), if at_top() { 180.0 } else { 0.0 } + 180.0 * turn, if fluent() { pal().text } else { mix(pal().text, pal().accent, turn) });
     }
     SelectObject(dc, f_txt);
     let bar = bar_idx();
     TAPPS.with_borrow(|t| {
         for (k, &ix) in bar.iter().enumerate() {
             let (id, ti) = (k + 1, &t[ix]);
-            let x = l.apps.0 + tray::tray_slot(k, has_chevron) as i32 * sc(24);
-            glow(dc, TAPP + id as i32, hot == TAPP + id as i32, cell(x, sc(24)), pal().bg, pal().hover, sc(8));
+            let x = l.apps.0 + tray::tray_slot(k, has_chevron) as i32 * tray_w();
+            glow(dc, TAPP + id as i32, hot == TAPP + id as i32, cell(x, tray_w()), pal().bg, pal().hover, sc(8));
             if !ti.icon.is_null() {
                 let r = tray::main_icon_bounds(cr, x);
                 let size = r.right - r.left;
@@ -203,7 +203,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     let has_grp = net_slot() > 0 || vol_slot() > 0 || BAT.get().0 >= 0 || !devs.is_empty();
     let grp = RECT { left: tb.left + sc(lang_slot() + 2), top, right: tb.right, bottom: bot };
     let (tg, pg) = (hv(SYS_GRP, matches!(hot, WIFI_I | VOL_I | BAT_I | DEV_I) || matches!(fly::open_kind(), Some(fly::Kind::Quick | fly::Kind::Volume | fly::Kind::Wifi))), press_t(WIFI_I).max(press_t(VOL_I)).max(press_t(BAT_I)));
-    if has_grp && (tg > 0.01 || pg > 0.0) { fill(dc, grp, pressed(mix(pal().bg, tray::hover::color(), tg), pal().bg, pg), sc(8)); }
+    if has_grp && (tg > 0.01 || pg > 0.0) { let c = pressed(mix(pal().bg, tray::hover::color(), tg), pal().bg, pg); if fluent() { crate::material::plate(dc, grp, c, sc(8)) } else { fill(dc, grp, c, sc(8)) } }
     SelectObject(dc, if fluent() { f_small } else { f_bold });
     if lang_slot() > 0 { paint_language(dc, cell(tb.left, sc(lang_slot())), pal().text); }
     let f_stat = symbol_font(status_sc(16), f_glyph);

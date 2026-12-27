@@ -133,7 +133,9 @@ pub(super) unsafe fn glow(dc: HDC, key: i32, on: bool, r: RECT, from: u32, to: u
     let t = if tray || menu { on as u8 as f32 } else { hv(key, on) };
     let p = if fluent() { material::held(on) as u8 as f32 } else if tray && !on { 0.0 } else { press_t(key) };
     if t > 0.01 || p > 0.0 {
-        fill(dc, r, pressed(mix(from, to, t), from, p), rad);
+        let c = pressed(mix(from, to, t), from, p);
+        if fluent() && (tray || matches!(key, LANG | CLOCK | BELL)) { return material::plate(dc, r, c, rad); }
+        fill(dc, r, c, rad);
     }
 }
 

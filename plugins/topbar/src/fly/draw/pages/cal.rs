@@ -19,18 +19,19 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
         let cm = cal_metrics();
         let cy = cm.clock_h;
+        let top = if cm.show_notifs && cm.note_y == 0 { NOTES_H } else { 0 }; // the notifications are over it
         if cm.show_clock {
             let now = display_now();
             SelectObject(dc, f_big);
-            text(dc, &cal_clock_time(&now), r(18, 10, w - 18, 48), pal().text, DT_LEFT);
+            text(dc, &cal_clock_time(&now), r(18, top + 10, w - 18, top + 48), pal().text, DT_LEFT);
             SelectObject(dc, f_small);
-            text(dc, &cal_clock_date(&now), r(18, 48, w - 18, 68), pal().accent, DT_LEFT);
-            fill(dc, r(16, CAL_CLOCK_H - 2, w - 16, CAL_CLOCK_H - 1), pal().line, 0);
+            text(dc, &cal_clock_date(&now), r(18, top + 48, w - 18, top + 68), pal().accent, DT_LEFT);
+            fill(dc, r(16, top + CAL_CLOCK_H - 2, w - 16, top + CAL_CLOCK_H - 1), pal().line, 0);
         }
-        if cy == DATE_H && !cm.show_clock {
-            fluent::strip(dc, r(0, 0, w, DATE_H), sc(DATE_H) - 1);
+        if cy == top + DATE_H && !cm.show_clock {
+            fluent::strip(dc, r(0, top, w, top + DATE_H), sc(top + DATE_H) - 1);
             SelectObject(dc, f_txt);
-            text(dc, &cal_clock_date(&display_now()), r(16, 0, w - 16, DATE_H), pal().text, DT_LEFT);
+            text(dc, &cal_clock_date(&display_now()), r(16, top, w - 16, top + DATE_H), pal().text, DT_LEFT);
         }
         let (y, m) = CAL.get();
         SelectObject(dc, f_title);
@@ -123,7 +124,7 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
         }
         // notifications
         let ny = cm.note_y;
-        fill(dc, r(16, ny - 2, w - 16, ny - 1), pal().line, 0);
+        if ny > 0 { fill(dc, r(16, ny - 2, w - 16, ny - 1), pal().line, 0); }
         SelectObject(dc, f_semi);
         text(dc, t!("Уведомления", "Notifications", ar: "الإشعارات", ja: "通知", pt: "Notificações", zh: "通知", es: "Notificaciones", de: "Benachrichtigungen", tr: "Bildirimler", tw: "通知", ko: "알림", uk: "Сповіщення", fr: "Notifications", ar: "الإشعارات", de: "Benachrichtigungen", tr: "Bildirimler", pl: "Powiadomienia"), r(20, ny + 6, w - 120, ny + 34), pal().text, DT_LEFT);
         let list = &page.notes;
@@ -133,10 +134,12 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
                 g(Act::NoteClear, clear, pal().bg, pal().hover, sc(8));
                 SelectObject(dc, f_small);
                 text(dc, t!("Очистить", "Clear all", ar: "مسح الكل", ja: "すべて消去", pt: "Limpar tudo", zh: "全部清除", es: "Borrar todo", de: "Alle löschen", fr: "Tout effacer", tr: "Hepsini temizle", tw: "全部清除", uk: "Очистити", pl: "Wyczyść wszystko"), clear, pal().dim, DT_CENTER);
-                if READING.get().is_none() && page.total > crate::notif::ROWS {
-                    scroll_mark(dc, w, ny + 40, NOTES_H - 48, crate::notif::ROWS, page.first, page.total);
+                if READING.get().is_none() && page.total > crate::notif::rows() {
+                    scroll_mark(dc, w, ny + 40, NOTES_H - 48, crate::notif::rows(), page.first, page.total);
                 }
                 for (n, rect, x) in note_cards(notes, w) {
+                    if crate::fluent() && READING.get().is_none() { notes::card(dc, n, rect, x, [f_txt, f_small, f_semi, f_gs]); continue; }
+                    let body = n.whole();
                     g(Act::NoteOpen(n.id), rect, card, mix(card, pal().text, 0.06), sc(10));
                     SelectObject(dc, f_label);
                     let title = RECT { left: sc(24), top: rect.top + sc(6), right: sc(w - 56), bottom: rect.top + sc(24) };
@@ -149,7 +152,7 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
                     let area = RECT { left: title.left, top: rect.top + sc(26), right: title.right, bottom: rect.bottom - sc(6) };
                     if READING.get() == Some(n.id) {
                         let flags = DT_WORDBREAK | DT_NOPREFIX;
-                        let (_, h) = winrust_common::dwrite::measure_text(dc, &n.text, area.right - area.left, flags);
+                        let (_, h) = winrust_common::dwrite::measure_text(dc, &body, area.right - area.left, flags);
                         let offset = NOTE_SCROLL.get().min((h - (area.bottom - area.top)).max(0));
                         NOTE_SCROLL.set(offset);
                         let height = area.bottom - area.top;
@@ -158,10 +161,10 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
                             let y = area.top + (height - thumb) * offset / (h - height);
                             fill(dc, RECT { left: sc(w - 10), top: y, right: sc(w - 7), bottom: y + thumb }, pal().dim, sc(2));
                         }
-                        let body = RECT { top: area.top - offset, bottom: area.top + h - offset, ..area };
-                        winrust_common::dwrite::draw_text_clipped(dc, &n.text, body, area, pal().dim, flags);
+                        let whole = RECT { top: area.top - offset, bottom: area.top + h - offset, ..area };
+                        winrust_common::dwrite::draw_text_clipped(dc, &body, whole, area, pal().dim, flags);
                     } else {
-                        text(dc, &n.text, area, pal().dim, DT_LEFT);
+                        text(dc, &body, area, pal().dim, DT_LEFT);
                     }
                     g(Act::Note(n.id), x, card, mix(card, pal().text, 0.12), sc(14));
                     SelectObject(dc, f_gs);

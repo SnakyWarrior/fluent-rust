@@ -28,6 +28,7 @@ unsafe fn overflow(h: HWND, l: &Layout) -> i32 {
     }
     menu::sep(m);
     menu::item(m, MORE as usize, "\u{E712}", tip_text(MORE), false);
+    menu::under(menu_anchor(MORE));
     menu::track(h, m)
 }
 

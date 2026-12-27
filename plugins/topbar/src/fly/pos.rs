@@ -17,7 +17,7 @@ pub(super) fn rm(l: i32, t: i32, rr: i32, b: i32) -> RECT {
 }
 pub(super) const REM_ROWS: usize = 3; // the reminders of the picked day that fit under the month
 pub(super) const REM_H: i32 = 76 + 30 * REM_ROWS as i32 + 8; // the reminders: title, input, rows
-pub(super) const NOTES_H: i32 = 40 + 56 * crate::notif::ROWS as i32 + 8; // the notifications below it (#126)
+pub(super) const NOTES_H: i32 = 40 + 56 * 3 + 8; // 3 rows, or 2 of the Windows 11 styles' cards; the notifications below it (#126)
 
 /// Wi-Fi panel rows in logical px: (top, bottom) per network (the connected one is a taller card),
 /// y of the "Other networks" label, and the panel height.
@@ -133,7 +133,7 @@ pub(super) fn map_coord(v: i32, from_lo: i32, from_hi: i32, to_lo: i32, to_hi: i
 }
 
 /// Runs `f` in PER_MONITOR_AWARE_V2 at the main bar monitor's live DPI, passing its real physical rect and `barmon::rect()`.
-pub(super) unsafe fn at_main_bar<R>(f: impl FnOnce([i32; 4], [i32; 4]) -> R) -> R {
+pub(crate) unsafe fn at_main_bar<R>(f: impl FnOnce([i32; 4], [i32; 4]) -> R) -> R {
     use windows_sys::Win32::Graphics::Gdi::{MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint};
     use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI, SetThreadDpiAwarenessContext};
     let sys_mon = crate::barmon::rect();
@@ -200,7 +200,7 @@ pub(super) unsafe fn place_at_bar(k: Kind, bar_hwnd: HWND, bar: RECT, top: bool)
     BAR_ROOM.set(mon.map_or(0, |m| crate::second::panel_room(m, br, sc(16), edge)));
     let (w, h) = (sc(size(k).0), sc(size(k).1));
     // not `opens_at_left`: these bars keep Start with the other buttons when the main one has it alone in the corner
-    let start_left = crate::mac_dock() || i18n::style::align_left();
+    let start_left = crate::mac_dock() || !seek::on() && i18n::style::align_left();
     let start_y = if k == Kind::Start && edge.is_vert() { crate::second::start_y(bar_hwnd) } else { None };
     let (x, y) = crate::second::panel_pos(k == Kind::Start, mon, br, w, h, start_left, start_y, sc(8), edge);
     FIN.set((x, y));
@@ -274,7 +274,7 @@ pub(super) unsafe fn begin_state_reads(hw: HWND, k: Kind) {
 
 /// `flyout_x`'s `start_left` for the panel `k`: Start's button is at the bar's left end, as it always is on the Oxid dock.
 pub(super) fn opens_at_left(k: Kind) -> bool {
-    i18n::style::start_left() || i18n::style::align_left() || (k == Kind::Start && crate::mac_dock())
+    !seek::on() && (i18n::style::start_left() || i18n::style::align_left()) || (k == Kind::Start && crate::mac_dock())
 }
 
 pub(super) fn flyout_x(k: Kind, w: i32, sw: i32, bar_x: i32, bar_w: i32, start_left: bool, menu_x: i32, margin: i32) -> i32 {

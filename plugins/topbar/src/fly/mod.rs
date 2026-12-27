@@ -33,7 +33,7 @@ mod panel_keys;
 mod pos;
 mod start_bar;
 mod state;
-mod sync;
+mod notes; mod seek; mod sync;
 mod wheel;
 mod wnd;
 mod wnd_key;
@@ -46,8 +46,8 @@ use actions_panel::launch_from_start;
 use hover::*;
 use layout::*;
 use open::*;
-pub(crate) use open::{move_over_second_pill, preview_start_settings};
-use panel::*;
+pub(crate) use {pos::at_main_bar, open::{move_over_second_pill, preview_start_settings}};
+use panel::*; pub(crate) use seek::{click_search, open_search, toggle_search};
 use pos::{*, ORDER}; // ORDER: ours, not the bar's of the same name
 use state::*;
 use sync::*;
@@ -67,7 +67,7 @@ use radio::*;
 use bt::*;
 pub(crate) use radio::brightness_fast; // the island reads it for its readout
 use start_pins_ui::*;
-use calendar::*;
+use calendar::*; use notes::*;
 use cal_clock::*;
 use fluent::*;
 use tiles::*;
@@ -130,7 +130,7 @@ enum Act {
     NoteClear,
     App(usize), // index into the filtered list
     StartLetter(usize), // fixed first-letter navigation rail of the grouped All list
-    PinsAll, StartView, RecentFile(usize), // Windows 11's Start: every pin or two rows, list or grid, a file of Recent
+    SeekTab(usize), PinsAll, StartView, RecentFile(usize), // a tab of Search; Windows 11's Start: every pin or two rows, list or grid, a file of Recent
     StartScroll, // the strip of Start’s scrollbar
     LetterHeader(usize), // clickable Start All-apps letter header: opens the letter-jump grid
     JumpLetter(usize), // enabled cell in the Start letter-jump grid

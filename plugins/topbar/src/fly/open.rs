@@ -46,6 +46,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
     }
     // Close any previous flyout immediately when another replaces it so two panels never overlap.
     close_now();
+    seek::begin();
     DEACT.set((None, 0));
     crate::liquid::note("open: start");
     unsafe {

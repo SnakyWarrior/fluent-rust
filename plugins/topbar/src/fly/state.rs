@@ -206,7 +206,7 @@ pub(super) unsafe fn query_changed(hw: HWND) {
     SCROLL_Y.set(0);
     reset_start_wheel();
     SEL.set(0);
-    find_loose_exes(hw);
+    if seek::on() { find_files(hw); } else { find_loose_exes(hw); }
 }
 
 /// A row of the night light tile's menu, named as on WinRust Settings' Display page.

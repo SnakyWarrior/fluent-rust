@@ -40,7 +40,9 @@ unsafe fn try_shell_bg(h: HWND, dir: &Path, desktop: bool, at: Option<POINT>) ->
 #[allow(unsafe_op_in_unsafe_fn)]
 pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     let dir = cur_dir();
+    let short = at.is_none() && !desk() && ui::win11::enabled(); // the command bar's "…"
     if this_pc(&dir) {
+        if short { return pc_more_menu(h, &dir); }
         let menu = CreatePopupMenu();
         menu::item(menu, 1, "\u{E72C}", t!("Обновить", "Refresh", ar: "التحديث", ja: "最新の情報に更新", pt: "Atualizar", zh: "刷新", es: "Actualizar", de: "Aktualisieren", fr: "Actualiser", tr: "Yenile", tw: "重新整理", uk: "Оновити", pl: "Odśwież"), false);
         let views = CreatePopupMenu();
@@ -62,7 +64,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         return;
     }
     let menu_at = at.or_else(|| { let mut pt = POINT::default(); GetCursorPos(&mut pt); Some(pt) });
-    let m = CreatePopupMenu();
+    let mut m = CreatePopupMenu();
     let mut layouts_menu = layouts::Menu::default();
     let mut apps = super::app_menu::Menu::default();
     // One row per family: two kinds of "new", five ways to open a terminal here, six switches of how the desktop looks.
@@ -109,8 +111,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         if SHOW_HIDDEN.load(Relaxed) {
             menu::item(opts, 66, "\u{E72E}", t!("Защищённые системные файлы", "Protected operating system files", ar: "ملفات نظام التشغيل المحمية", ja: "保護されたオペレーティング システム ファイル", pt: "Arquivos protegidos do sistema operacional", zh: "受保护的操作系统文件", cs: "Chráněné soubory operačního systému", es: "Archivos protegidos del sistema operativo", de: "Geschützte Systemdateien", fr: "Fichiers protégés du système d’exploitation", tr: "Korunan işletim sistemi dosyaları", tw: "受保護的作業系統檔案", ko: "보호된 운영 체제 파일", uk: "Захищені системні файли", pl: "Chronione pliki systemu operacyjnego"), SHOW_SYSTEM.load(Relaxed));
         }
-        menu::item(groups, 13, "\u{E81C}", t!("Группировать по дате", "Group by date", ar: "تجميع حسب التاريخ", ja: "日付でグループ化", pt: "Agrupar por data", zh: "按日期分组", es: "Agrupar por fecha", de: "Nach Datum gruppieren", fr: "Grouper par date", tr: "Tarihe göre grupla", tw: "依日期分組", uk: "Групувати за датою", pl: "Grupuj według daty"), group_by(&cur_dir()) == Some(Group::Date));
-        menu::item(groups, 58, "\u{E7C3}", t!("Группировать по типу", "Group by type", ar: "تجميع حسب النوع", ja: "種類でグループ化", pt: "Agrupar por tipo", zh: "按类型分组", es: "Agrupar por tipo", de: "Nach Typ gruppieren", fr: "Grouper par type", tr: "Türe göre grupla", tw: "依類型分組", ko: "유형별로 그룹화", uk: "Групувати за типом", pl: "Grupuj według typu"), group_by(&cur_dir()) == Some(Group::Type));
+        group_rows(groups);
         menu::item(opts, 32, "\u{E737}", t!("Все папки в одном окне", "All folders in one window", ar: "كل المجلدات في نافذة واحدة", ja: "すべてのフォルダーを 1 つのウィンドウで", pt: "Todas as pastas em uma janela", zh: "所有文件夹使用同一窗口", es: "Todas las carpetas en una ventana", de: "Alle Ordner in einem Fenster", fr: "Tous les dossiers dans une seule fenêtre", tr: "Tüm klasörler tek pencerede", tw: "所有資料夾使用同一視窗", uk: "Усі теки в одному вікні", pl: "Wszystkie foldery w jednym oknie"), single_marker().exists());
         start_dir::append(opts, &cur_dir());
         smart::add_menu(opts);
@@ -121,7 +122,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         menu::item(opts, 63, "\u{E74D}", ask_delete::label(), ask_delete::on());
         menu::item(opts, 57, "\u{E712}", full_menu_label(), full_menu_marker().exists());
         if modern {
-            menu::submenu(m, "\u{E8FD}", t!("Группировка", "Group by", tw: "分組方式", de: "Gruppieren nach", fr: "Regrouper par", es: "Agrupar por", pt: "Agrupar por", uk: "Групування", pl: "Grupuj według"), groups);
+            group_menu(m, groups);
             menu::sep(m);
             menu::to_end(m, lead);
         } else {
@@ -134,10 +135,9 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         if disk.is_some() { menu::item(m, 6, "\u{EDA2}", t!("Занятое место (Fluent Rust Disk)", "Disk usage (Fluent Rust Disk)", ar: "استخدام القرص (Fluent Rust Disk)", ja: "ディスク使用量 (Fluent Rust Disk)", pt: "Uso do disco (Fluent Rust Disk)", zh: "磁盘占用（Fluent Rust Disk）", es: "Uso del disco (Fluent Rust Disk)", de: "Speicherbelegung (Fluent Rust Disk)", fr: "Utilisation du disque (Fluent Rust Disk)", tr: "Disk kullanımı (Fluent Rust Disk)", tw: "磁碟使用量（Fluent Rust Disk）", uk: "Зайняте місце (Fluent Rust Disk)", pl: "Użycie dysku (Fluent Rust Disk)"), false); }
         menu::item(m, 5, "\u{E946}", t!("Свойства", "Properties", ar: "خصائص", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", uk: "Властивості", pl: "Właściwości"), false);
         if modern {
-            menu::submenu(m, "\u{E713}", t!("Параметры", "Options", tw: "選項", de: "Optionen", fr: "Options", es: "Opciones", pt: "Opções", uk: "Параметри", pl: "Opcje"), opts);
-            menu::sep(m);
+            if short { DestroyMenu(m); m = more_menu(opts); } else { menu::submenu(m, "\u{E713}", options_label(), opts); menu::sep(m); }
         }
-        if real_dir { menu::item(m, MENU_MORE as usize, "\u{E712}", more_label(), false); }
+        if real_dir && !short { menu::item(m, MENU_MORE as usize, "\u{E712}", more_label(), false); }
     } else {
         let sort = CreatePopupMenu();
         menu::item(sort, 8, "\u{E8D2}", t!("Упорядочить значки по имени", "Sort icons by name", ar: "فرز الرموز حسب الاسم", ja: "名前順にアイコンを並べ替え", pt: "Classificar ícones por nome", zh: "按名称排列图标", es: "Ordenar íconos por nombre", de: "Symbole nach Name sortieren", fr: "Trier les icônes par nom", tr: "Simgeleri ada göre sırala", tw: "依名稱排列圖示", uk: "Упорядкувати значки за назвою", pl: "Sortuj ikony według nazwy"), false);
@@ -194,6 +194,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     }
     let id = menu::track_at(h, m, at);
     if apps.run(h, id) || choices.run_at(h, id, at) { return; }
+    if network_run(h, id as usize) { return; }
     let dir = cur_dir();
     match id {
         90 | 91 | 1000.. if desk() => return layouts_menu.run(h, id),

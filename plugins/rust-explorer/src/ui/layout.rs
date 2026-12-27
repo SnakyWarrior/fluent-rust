@@ -227,30 +227,17 @@ pub(crate) fn hit(l: &Layout, x: i32, y: i32) -> i32 {
     NONE
 }
 
-/// Screen point under the New button: where its drop-down opens.
-pub fn new_menu_anchor() -> Option<POINT> {
+/// The button `key` on the screen, for the menu that hangs from it; None: the bar has no room for it.
+pub fn menu_anchor(key: i32) -> Option<crate::menu::Anchor> {
     let (chrome, n) = ST.with_borrow(|st| (st.tab, st.tabs.len()));
     if chrome.is_null() { return None; }
     unsafe {
-        let mut wr: RECT = std::mem::zeroed();
-        let mut cr: RECT = std::mem::zeroed();
+        let (mut wr, mut cr) = (RECT::default(), RECT::default());
         GetWindowRect(chrome, &mut wr);
         GetClientRect(chrome, &mut cr);
-        let l = layout(cr.right, n);
-        (l.new.right > l.new.left).then(|| POINT { x: wr.left + l.new.left, y: wr.bottom + sc(2) })
-    }
-}
-
-/// Where the View button's menu opens.
-pub fn view_menu_anchor() -> Option<POINT> {
-    let (chrome, n) = ST.with_borrow(|st| (st.tab, st.tabs.len()));
-    if chrome.is_null() { return None; }
-    unsafe {
-        let (mut wr, mut cr): (RECT, RECT) = (std::mem::zeroed(), std::mem::zeroed());
-        GetWindowRect(chrome, &mut wr);
-        GetClientRect(chrome, &mut cr);
-        let v = layout(cr.right, n).view;
-        (v.right > v.left).then(|| POINT { x: wr.left + v.left, y: wr.bottom + sc(2) })
+        let r = key_rect(&layout(cr.right, n), key).filter(|r| r.right > r.left)?;
+        // the button of the folder menu is the last of its row: what stands at the far right is a switch
+        Some(crate::menu::Anchor { button: rc(wr.left + r.left, wr.top + r.top, wr.left + r.right, wr.top + r.bottom), window_left: wr.left + sc(4), end: key == MORE })
     }
 }
 

@@ -83,7 +83,7 @@ pub(super) fn handle_right_drop(main: isize, o: &IDataObject, dragged: &[PathBuf
 
 /// Shows a minimal right-drag action menu for non-folder targets (Recycle Bin, executables) so right-dragging never acts silently.
 pub(super) fn confirm_drop_menu(main: isize, pt: &POINTL, action: &str) -> bool {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{AppendMenuW, CreatePopupMenu, DestroyMenu, MF_STRING, SetForegroundWindow as SysSetFg, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{AppendMenuW, CreatePopupMenu, DestroyMenu, MF_STRING, SetForegroundWindow as SysSetFg, TPM_RETURNCMD, TPM_RIGHTBUTTON};
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
     let cancel = winrust_common::t!("Отмена", "Cancel", ar: "إلغاء الأمر", ja: "キャンセル", pt: "Cancelar", zh: "取消", es: "Cancelar", de: "Abbrechen", fr: "Annuler", tr: "İptal", tw: "取消", ko: "취소", uk: "Скасувати", pl: "Anuluj");
     unsafe {
@@ -92,7 +92,7 @@ pub(super) fn confirm_drop_menu(main: isize, pt: &POINTL, action: &str) -> bool 
         AppendMenuW(menu, MF_STRING, 1, wide(action).as_ptr());
         AppendMenuW(menu, MF_STRING, 0, wide(cancel).as_ptr());
         SysSetFg(main as _);
-        let cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, main as _, std::ptr::null());
+        let cmd = winrust_common::style::popup(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, main as _);
         DestroyMenu(menu);
         cmd == 1
     }

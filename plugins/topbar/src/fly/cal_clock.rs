@@ -59,6 +59,9 @@ pub(super) fn cal_metrics() -> CalMetrics {
     if crate::fluent() && !CAL_MINI.get() && !m.show_clock {
         (m.clock_h, m.rem_y, m.note_y, m.total_h) = (DATE_H, m.rem_y + DATE_H, m.note_y + DATE_H, m.total_h + DATE_H);
     }
+    if crate::fluent() && m.show_notifs {
+        (m.note_y, m.clock_h, m.rem_y) = (0, m.clock_h + NOTES_H, m.rem_y + NOTES_H); // Windows has them over the calendar
+    }
     m
 }
 

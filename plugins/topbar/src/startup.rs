@@ -125,6 +125,14 @@ pub(super) fn run() {
                 lang::preview_picker();
             } else if p == "month" {
                 fly::toggle_month(barmon::left() + barmon::width() / 2, barmon::top() + sc(40));
+            } else if p == "toast" {
+                let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+                let note = notif::Note { app: "Notepad".into(), title: "README.md".into(), text: "The file was saved. The words after this line show how a longer text wraps in the card and where it ends when there is no more room for it, which is after the fourth line of the text, however long the rest of it may be, as in the cards of Windows itself.".into(), ..Default::default() };
+                show_toasts(vec![Pop { sign: Sign::Info, silent: true, icon: Icon(apps::item_icon(r"C:\Windows\notepad.exe", 32) as isize), ..note.into() }]);
+            } else if p == "search" {
+                fly::load_apps();
+                fly::open_search();
+                if let Ok(q) = std::env::var("OXID_PREVIEW_TYPE") { fly::preview_type(&q); }
             } else if p == "start" {
                 fly::preview_start(catalog.and_then(|r| r.ok()));
                 if let Ok(q) = std::env::var("OXID_PREVIEW_TYPE") {

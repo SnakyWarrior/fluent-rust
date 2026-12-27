@@ -8,9 +8,9 @@ pub(in crate::fly) unsafe fn app_menu(hw: HWND, i: usize, x: i32, y: i32) {
 
 /// Validates a path before allowing elevated `runas` from topbar: only paths that topbar itself discovered in the
 /// Start menu catalog are eligible. A user-writable pin list (`topbar-start.txt`) is never trusted for elevation,
-/// so a tampered pin cannot launch an arbitrary planted executable with the bar's high token.
+/// nor is a file Search found, so a tampered pin cannot launch an arbitrary planted executable with the bar's high token.
 pub(in crate::fly) fn safe_admin_target(path: &str) -> Option<(Vec<u16>, String)> {
-    if lock_apps().iter().any(|a| a.path_str.eq_ignore_ascii_case(path)) {
+    if lock_apps().iter().any(|a| a.found == Found::No && a.path_str.eq_ignore_ascii_case(path)) {
         return Some((wide(path), path.to_string()));
     }
     None
@@ -58,8 +58,7 @@ unsafe fn app_menu_path_inner(hw: HWND, path: &str, app_idx: Option<usize>, x: i
     }
     let mut pt = POINT { x, y };
     ClientToScreen(hw, &mut pt);
-    i18n::style::menus();
-    let cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hw, null());
+    let cmd = winrust_common::style::popup(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, hw);
     DestroyMenu(m);
     match cmd {
         1 => {

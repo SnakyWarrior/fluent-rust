@@ -8,8 +8,8 @@
 use super::*;
 
 /// Pixels trimmed from every side of a popup. Two DIP covers thicker frames at high DPI; never fewer than the three
-/// physical pixels measured on Windows 11 26H2 at 200%.
-pub(super) fn frame_inset() -> i32 { sc(2).max(3) }
+/// physical pixels measured on Windows 11 26H2 at 200%. The Windows 11 layout trims nothing: its popups get a ground there instead.
+pub(super) fn frame_inset() -> i32 { if crate::ui::win11::enabled() { 0 } else { sc(2).max(3) } }
 
 /// Recognises the invisible spacer rows created here. Original `Entry` has no custom padding flag: an empty, disabled,
 /// glyph-less owner-draw row that is not a separator, submenu or Shell conversion is ours. No user-visible row matches.
@@ -18,12 +18,12 @@ pub(super) fn is_pad(e: &Entry) -> bool {
 }
 
 /// Height of one spacer row reported to the native menu layout through `WM_MEASUREITEM`.
-pub(super) fn pad_height() -> u32 { (frame_inset() + if crate::ui::win11::enabled() { sc(2) } else { 0 }) as u32 }
+pub(super) fn pad_height() -> u32 { frame_inset() as u32 }
 
 unsafe fn insert_pad(m: HMENU, pos: u32) {
     let mut e = Box::new(Entry {
         msaa_sig: 0xAA0D_F00D, msaa_len: 0, msaa_text: ptr::null(), label: vec![0u16; 1],
-        glyph: "", checked: false, shell: false, default: false, bitmap: ptr::null_mut(), icon: None, width: None, checkmarks: [ptr::null_mut(); 2],
+        glyph: "", checked: false, shell: false, default: false, bitmap: ptr::null_mut(), icon: None, width: None, callback: None, checkmarks: [ptr::null_mut(); 2],
         sep: false, sub: false, off: true, marks: Cell::new(false),
     });
     e.msaa_text = e.label.as_ptr();
@@ -49,12 +49,8 @@ unsafe fn pad_menu(m: HMENU) {
         let sub = GetSubMenu(m, pos as i32);
         if !sub.is_null() { pad_menu(sub); }
     }
-    let rows: Vec<_> = (0..count as u32).filter_map(|pos| {
-        let mut mi = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, fMask: MIIM_DATA, ..Default::default() };
-        (GetMenuItemInfoW(m, pos, 1, &mut mi) != 0).then(|| ours(ODT_MENU, mi.dwItemData)).flatten()
-    }).collect();
-    let marks = rows.iter().any(|e| e.checked);
-    for e in rows { e.marks.set(marks); }
+    mark_rows(m, count);
+    if crate::ui::win11::enabled() { return; } // nothing is trimmed there, and the up and down keys would stop at a spacer
     if count > 0 {
         let mut mi: MENUITEMINFOW = std::mem::zeroed();
         mi.cbSize = size_of::<MENUITEMINFOW>() as u32;
@@ -65,11 +61,42 @@ unsafe fn pad_menu(m: HMENU) {
     insert_pad(m, GetMenuItemCount(m).max(0) as u32);
 }
 
+/// Rows of a menu with a checked one all leave room for the mark; the same in its submenus.
+pub(super) unsafe fn mark(m: HMENU) {
+    let count = GetMenuItemCount(m).max(0);
+    for pos in 0..count {
+        let sub = GetSubMenu(m, pos);
+        if !sub.is_null() { mark(sub); }
+    }
+    mark_rows(m, count);
+}
+
+unsafe fn mark_rows(m: HMENU, count: i32) {
+    let rows: Vec<_> = (0..count as u32).filter_map(|pos| {
+        let mut mi = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, fMask: MIIM_DATA, ..Default::default() };
+        (GetMenuItemInfoW(m, pos, 1, &mut mi) != 0).then(|| ours(ODT_MENU, mi.dwItemData)).flatten()
+    }).collect();
+    let marks = rows.iter().any(|e| e.checked);
+    for e in rows { e.marks.set(marks); }
+}
+
+/// Whether this menu lies on glass: only one whose every row is painted here, text Windows paints would be a hole in it.
+pub(super) unsafe fn glass(m: HMENU) -> bool {
+    crate::ui::win11::enabled() && winrust_common::style::menu_glass() && (0..GetMenuItemCount(m).max(0) as u32).all(|pos| {
+        let mut mi = MENUITEMINFOW { cbSize: size_of::<MENUITEMINFOW>() as u32, fMask: MIIM_DATA, ..Default::default() };
+        GetMenuItemInfoW(m, pos, 1, &mut mi) != 0 && (ours(ODT_MENU, mi.dwItemData).is_some() || winrust_common::style::expand::is_line(mi.dwItemData))
+    })
+}
+
 /// Called before a menu is shown: reserves the pixels `trim` removes. Works for our own and themed Shell menus.
 pub(super) unsafe fn prepare(m: HMENU) { pad_menu(m); }
 
 /// Called after a popup has its final window size: trims the native light frame and rounds its corners.
 pub(super) unsafe fn trim(hwnd: HWND, w: i32, h: i32) {
+    if crate::ui::win11::enabled() {
+        SetWindowRgn(hwnd, ptr::null_mut(), TRUE);
+        return winrust_common::style::menu_rim(hwnd);
+    }
     let inset = frame_inset();
     let d = if winrust_common::style::style().square() { 0 } else { sc(16) };
     let rgn = if d == 0 {

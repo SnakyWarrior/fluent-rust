@@ -133,21 +133,27 @@ unsafe fn paint_horiz(hwnd: HWND, dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
         search::paint(dc, RECT { left, top, right: left + len, bottom: bot }, hot == SEARCH, f_glyph);
     }
 
+    let lit = |r: RECT| if fluent() { crate::material::plate(dc, r, tray::hover::color(), sc(8)) } else { fill(dc, r, tray::hover::color(), sc(8)) };
     if side.tray {
         let cell = |k: usize| {
             let left = side.tray_x(cr.right, k);
             RECT { left, top, right: left + side.cell, bottom: bot }
         };
         if hot == CHEV {
-            fill(dc, cell(0), tray::hover::color(), sc(8));
+            lit(cell(0));
         }
-        text(dc, if at_top() { "⌄" } else { "⌃" }, cell(0), pal().dim, DT_CENTER);
+        if fluent() {
+            let at = cell(0);
+            crate::status::chevron(dc, (at.left + at.right) / 2, mid, sc(5), if at_top() { 180.0 } else { 0.0 }, pal().text);
+        } else {
+            text(dc, if at_top() { "⌄" } else { "⌃" }, cell(0), pal().dim, DT_CENTER);
+        }
         let size = sc(crate::tray::tray_px());
         TAPPS.with_borrow(|t| {
             for (k, &i) in kept.iter().enumerate() {
                 let Some(app) = t.get(i) else { continue };
                 if hot == TAPP + k as i32 {
-                    fill(dc, cell(k + 1), tray::hover::color(), sc(8));
+                    lit(cell(k + 1));
                 }
                 let bounds = tray_icon_bounds(cr, &side, k, size);
                 icon_contrast::draw_tray(dc, bounds.left, bounds.top, app.icon, size);
@@ -159,7 +165,7 @@ unsafe fn paint_horiz(hwnd: HWND, dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
     if side.clock {
         let cb = RECT { left: cr.right - side.clock_w, top, right: cr.right - sc(6), bottom: bot };
         if hot == CLOCK {
-            fill(dc, cb, tray::hover::color(), sc(8));
+            lit(cb);
         }
         let (tm, dt) = clock_texts();
         SelectObject(dc, f_bold);

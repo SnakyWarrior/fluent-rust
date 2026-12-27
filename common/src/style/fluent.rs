@@ -112,10 +112,17 @@ fn over_ground(p: u32, ground: u32, tint: u8) -> u32 {
     ((p >> 24) + through) << 24 | part(ground, 16) | part(ground >> 8, 8) | part(ground >> 16, 0)
 }
 
-/// How much of a background the user picked lies over Mica, of 255.
-const OWN_TINT: u8 = 0xC4;
+/// The colour laid over the blur under a window, and how much of it, of 255: the window's own ground with some of Windows'
+/// accent in it, thin enough to see what is behind (the Translucent Windows mod for Windhawk uses about as much).
+pub fn glass_tint() -> (u32, u8) { glass_over(super::pal().bg) }
 
-/// Puts the top `strip` px of a window of the Windows 11 styles on Mica (-1: all of it, 0: only its caption) or takes it off, as Windows'
+/// The same over a ground of its own.
+pub(super) fn glass_over(bg: u32) -> (u32, u8) {
+    let light = super::style().light();
+    (windows_accent(light).map_or(bg, |a| mix(bg, a, if light { 0.12 } else { 0.24 })), if light { 0xA0 } else { 0x78 })
+}
+
+/// Puts a window of the Windows 11 styles on glass (`strip` -1: all of it, else the top `strip` px and its caption) or takes it off, as Windows'
 /// "Transparency effects" say. The tint to paint with while it is on; `caption` is its caption's colour while it is not.
 ///
 /// # Safety
@@ -123,18 +130,22 @@ const OWN_TINT: u8 = 0xC4;
 pub unsafe fn mica(hwnd: HWND, strip: i32, caption: Option<u32>) -> Option<u8> {
     use windows_sys::Win32::{Graphics::Dwm::DwmSetWindowAttribute, UI::WindowsAndMessaging::{GetPropW, RemovePropW, SetPropW}};
     let on = super::style().is_win11() && transparency() && super::atmos::current().is_none();
-    if unsafe { bare(hwnd) } { return unsafe { acrylic(hwnd, on) }; }
-    let (prop, want) = (MICA.encode_utf16().chain([0]).collect::<Vec<u16>>(), if on { strip as isize + 2 } else { 0 });
+    let ((tint, alpha), prop) = (glass_tint(), MICA.encode_utf16().chain([0]).collect::<Vec<u16>>());
+    let want = if on { (strip as isize + 2) << 32 | tint as isize | (alpha as isize) << 24 } else { 0 };
     unsafe {
         if GetPropW(hwnd, prop.as_ptr()) as isize != want {
             let set = |attr: u32, v: u32| DwmSetWindowAttribute(hwnd, attr, (&raw const v).cast(), 4);
-            extend(hwnd, if on { strip } else { 0 });
-            set(38, if on { 2 } else { 1 }); // DWMWA_SYSTEMBACKDROP_TYPE: DWMSBT_MAINWINDOW, DWMSBT_NONE
-            if on { set(35, 0xFFFF_FFFE); } else if let Some(c) = caption { set(35, c); } // DWMWA_CAPTION_COLOR: none shows the Mica
+            // controls Windows paints leave their dark text clear: a light window that has some gets Mica, only where it is bare
+            let mica = on && strip >= 0 && !bare(hwnd) && super::style().light();
+            // a frame over part of the window would hide the blur there
+            if !bare(hwnd) { extend(hwnd, if mica || on && strip < 0 { strip } else { 0 }); }
+            set(38, if mica { 2 } else { 1 }); // DWMWA_SYSTEMBACKDROP_TYPE: DWMSBT_MAINWINDOW, DWMSBT_NONE
+            super::set_glass(hwnd, tint, (on && !mica).then_some(alpha));
+            if on { set(35, 0xFFFF_FFFE); } else if let Some(c) = caption { set(35, c); } // DWMWA_CAPTION_COLOR: none shows the glass
             if on { SetPropW(hwnd, prop.as_ptr(), want as _); } else { RemovePropW(hwnd, prop.as_ptr()); }
         }
     }
-    on.then(|| if super::custom_colors().is_some_and(|c| c[0] != u32::MAX) { OWN_TINT } else { 0 })
+    on.then_some(0) // the tint is in the glass already
 }
 
 /// The frame was set up anew (a new style): the next `mica` sees to it again.
@@ -157,23 +168,10 @@ pub unsafe fn solid_child(child: HWND) {
     }
 }
 
-/// Windows gives Mica only to windows with a caption; the others get acrylic, as its own flyouts have.
+/// A window without a caption has no frame to extend.
 unsafe fn bare(hwnd: HWND) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GWL_STYLE, GetWindowLongW, WS_CAPTION};
     unsafe { GetWindowLongW(hwnd, GWL_STYLE) as u32 & WS_CAPTION != WS_CAPTION }
-}
-
-unsafe fn acrylic(hwnd: HWND, on: bool) -> Option<u8> {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetPropW, RemovePropW, SetPropW};
-    let (prop, bg) = (MICA.encode_utf16().chain([0]).collect::<Vec<u16>>(), super::pal().bg);
-    let want = if on { bg as usize + 1 } else { 0 };
-    unsafe {
-        if GetPropW(hwnd, prop.as_ptr()) as usize != want {
-            super::set_glass(hwnd, bg, on.then_some(OWN_TINT));
-            if on { SetPropW(hwnd, prop.as_ptr(), want as _); } else { RemovePropW(hwnd, prop.as_ptr()); }
-        }
-    }
-    on.then_some(0) // the tint is in the acrylic already
 }
 
 const MICA: &str = "winrust_mica";

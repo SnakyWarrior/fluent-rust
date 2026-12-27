@@ -119,9 +119,9 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     let (f_txt, f_glyph, f_small, f_chip) = (kept_font(if modern { 14 } else { 13 }, 400, ui_face()) as HFONT, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT, kept_font(12, 400, winrust_common::style::icon_face()) as HFONT, kept_font(12, 400, ui_face()) as HFONT);
     let of = SelectObject(dc, f_txt);
 
-    let band = if winrust_common::style::style().light() { listbg() } else { mix(pal().bg, pal().text, 0.045) };
+    let band = band();
     if modern {
-        if !own_bg() { fill(dc, rc(0, sc(40), cr.right, sc(88)), band, 0); }
+        fill(dc, rc(0, sc(40), cr.right, sc(88)), band, 0);
         caption(dc, hwnd, cr.right);
     }
     // tabs

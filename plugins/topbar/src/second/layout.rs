@@ -126,7 +126,7 @@ pub(super) fn right(hwnd: HWND) -> (Side, Vec<usize>) {
     let clock = crate::opt(crate::Opt::SecondNoClock) == 0;
     let clock_len = if !clock { 0 } else if vert() { vertical::clock_h() } else { clock_w() };
     let widgets = if crate::opt(crate::Opt::SecondNoWidgets) == 0 { crate::widgets::width() } else { 0 };
-    (Side::new(tray, clock, shown.len(), clock_len, sc(TRAY_W)).with_widgets(widgets), shown)
+    (Side::new(tray, clock, shown.len(), clock_len, tray_w().max(sc(TRAY_W))).with_widgets(widgets), shown)
 }
 
 /// Tray icon `slot` of `side`, `size` px square, on a bar whose client area is `client`.

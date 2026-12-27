@@ -21,7 +21,7 @@ pub(super) fn rows(dir: &Path, out: &mut Vec<NavItem>) {
 
 fn push(open: &HashMap<PathBuf, Vec<Child>>, dir: &Path, out: &mut Vec<NavItem>) {
     for (path, inner) in open.get(dir).into_iter().flatten() {
-        let title = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let title = path.file_name().map_or_else(|| path.to_string_lossy().trim_matches('\\').to_owned(), |n| n.to_string_lossy().into_owned());
         out.push(NavItem { title, path: path.clone(), glyph: if *inner { FOLDER } else { LEAF }, cap: None, sec: None });
         if *inner { push(open, path, out); }
     }
@@ -29,7 +29,10 @@ fn push(open: &HashMap<PathBuf, Vec<Child>>, dir: &Path, out: &mut Vec<NavItem>)
 
 /// How far a row stands in from This PC: a drive one step, a folder on it two.
 pub(super) fn depth(it: &NavItem) -> i32 {
-    if it.glyph == FOLDER || it.glyph == LEAF { it.path.components().count() as i32 - 1 } else { i32::from(is_drive(it)) }
+    if it.glyph != FOLDER && it.glyph != LEAF { return i32::from(is_drive(it)); }
+    let steps = it.path.components().count() as i32;
+    // a place of its own stands where This PC does; a computer of the network one step below Network
+    if it.path.to_string_lossy().starts_with(r"\\") { 1 } else { steps - win11_quick::place_of(&it.path, true).map_or(1, |p| p.path.components().count() as i32) }
 }
 
 fn is_drive(it: &NavItem) -> bool { it.glyph == win11_side::DRIVE_GLYPH }
@@ -37,7 +40,7 @@ fn is_drive(it: &NavItem) -> bool { it.glyph == win11_side::DRIVE_GLYPH }
 /// The row's arrow: open or not; None for a row without one. A network drive has none: reading it could wait for the network.
 pub(super) fn arrow(it: &NavItem) -> Option<bool> {
     let local = is_drive(it) && DRIVES.with_borrow(|d| d.iter().any(|d| Path::new(&d.root) == it.path && d.icon != SIID_DRIVENET));
-    (local || it.glyph == FOLDER).then(|| OPEN.with_borrow(|o| o.contains_key(&it.path)))
+    (local || it.glyph == FOLDER || it.glyph == win11_quick::PLACE && it.path.is_absolute() || crate::is_network(&it.path)).then(|| OPEN.with_borrow(|o| o.contains_key(&it.path)))
 }
 
 /// A press at `x` on row `i`: true when it was on the arrow, which opens or closes the row.
@@ -73,6 +76,7 @@ pub fn take() {
 }
 
 fn folders(dir: &Path) -> Vec<Child> {
+    if crate::is_network(dir) { return crate::computers().unwrap_or_default().into_iter().map(|c| (c.into(), false)).collect(); }
     let mut v: Vec<_> = subfolders(dir).map(|p| { let inner = subfolders(&p).next().is_some(); (p, inner) }).collect();
     v.sort_by_cached_key(|(p, _)| p.to_string_lossy().to_lowercase());
     v

@@ -15,6 +15,7 @@ pub(super) struct AppEntry {
     pub(super) is_store: bool,
     pub(super) is_group: bool,
     pub(super) loose: bool,
+    pub(super) found: Found, // Search brought it: a file or a folder, no app
     pub(super) group: Option<String>, // the folder row it is listed under: its Start menu folder, or Windows Tools
 }
 
@@ -68,7 +69,7 @@ impl AppEntry {
         let is_store = path_str.starts_with("shell:");
         let is_group = path_str.starts_with(GROUP);
         let group = catalog::group_of(&path_str).map(str::to_string);
-        Self { name, lower, initials, pinyin, path, path_str, path_folded, is_store, is_group, loose, group }
+        Self { name, lower, initials, pinyin, path, path_str, path_folded, is_store, is_group, loose, found: Found::No, group }
     }
 
     /// Whether this entry's path is `folded`, a path lower-cased with `to_lowercase`, without allocating.
@@ -124,6 +125,7 @@ pub fn touch_keyboard() {
 
 mod catalog;
 mod favorites;
+mod files;
 mod filter;
 mod layout;
 mod loader;
@@ -135,6 +137,7 @@ mod start_tests;
 pub use catalog::apps_folder;
 pub use loader::load_apps;
 pub(in crate::fly) use recent_files::{RecentFile, open_recent_file, recent_files};
+pub(in crate::fly) use files::{Found, files_are_for, find_files};
 pub use pins_io::{start_pin, start_pinned, start_toggle};
 pub(in crate::fly) use favorites::{FAV_H, FAV_N, FAV_ROW, fav_on, favorites, favs_lead};
 pub(in crate::fly) use filter::{EnterHover, EnterTarget, arrow_row, clear_windows_recent, enter_choice, filtered, note_windows_recent_launch};

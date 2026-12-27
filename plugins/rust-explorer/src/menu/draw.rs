@@ -1,9 +1,9 @@
 //! Owner-draw menu measuring, painting, and native popup window framing.
 #![allow(unsafe_op_in_unsafe_fn)]
-use super::{bar, bitmap_info, chrome, ours, parts, sc};
+use super::{bar, chrome, motion, ours, parts, pictures::{asked_icon, bitmap_icon}, sc};
 use crate::ui::{accent, fill, pal, text, two_tone, ui_face, win11};
 use std::{cell::Cell, ptr};
-use winrust_common::style::style;
+use winrust_common::style::{expand, style};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Controls::*, WindowsAndMessaging::*}};
 
 /// Metrics shared with the taskbar flyout menu (topbar/fly/state.rs MROW, fly/draw/pages/menu.rs).
@@ -20,7 +20,7 @@ fn metrics() -> Metrics {
 
 /// The menu's own surface, a step above the window's.
 pub(super) fn back() -> u32 {
-    if !win11::enabled() { pal().bg } else if style().light() { 0x00F9_F9F9 } else { 0x002C_2C2C }
+    if win11::enabled() { winrust_common::style::menu_ground() } else { pal().bg }
 }
 
 /// The part of a glyph painted in the accent, as on the command bar.
@@ -30,7 +30,7 @@ pub(super) unsafe fn repaint_popups() {
     let f = popups();
     for h in &f.hwnds[..f.n] { InvalidateRect(*h, ptr::null(), 0); }
 }
-const ICON_PX: i32 = 16;
+pub(super) const ICON_PX: i32 = 16;
 const GLYPH_PX: i32 = 15; // symbol glyphs follow DPI only, not text scale
 const PAD: i32 = 6;
 const HOVER_R: i32 = 8;
@@ -46,26 +46,6 @@ unsafe fn draw_text(dc: HDC, s: &[u16], r: RECT, c: u32, flags: u32) {
     SetTextColor(dc, c);
     let mut rc = r;
     DrawTextW(dc, s.as_ptr(), s.len() as i32, &mut rc, flags | DT_SINGLELINE | DT_VCENTER);
-}
-
-unsafe fn bitmap_icon(dc: HDC, bitmap: HBITMAP, r: RECT) {
-    let Some(b) = bitmap_info(bitmap) else { return };
-    let src = CreateCompatibleDC(dc);
-    let old = SelectObject(src, bitmap);
-    let target = sc(ICON_PX);
-    let k = (target as f32 / b.bmWidth.max(1) as f32).min(target as f32 / b.bmHeight.max(1) as f32);
-    let (w, h) = ((b.bmWidth as f32 * k).round().max(1.0) as i32,
-                  (b.bmHeight as f32 * k).round().max(1.0) as i32);
-    let (x, y) = ((r.left + r.right - w) / 2, (r.top + r.bottom - h) / 2);
-    if b.bmBitsPixel == 32 {
-        AlphaBlend(dc, x, y, w, h, src, 0, 0, b.bmWidth, b.bmHeight, BLENDFUNCTION {
-            BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8,
-        });
-    } else {
-        StretchBlt(dc, x, y, w, h, src, 0, 0, b.bmWidth, b.bmHeight, SRCCOPY);
-    }
-    SelectObject(src, old);
-    DeleteDC(src);
 }
 
 pub(super) unsafe fn label_width(dc: HDC, chars: &[u16]) -> i32 {
@@ -120,7 +100,7 @@ unsafe fn shape() {
         let mut r = RECT::default();
         GetWindowRect(hwnd, &mut r);
         let (w, h) = (r.right - r.left, r.bottom - r.top);
-        if w < 8 || h < 8 { continue }
+        if w < 8 || h < 8 || motion::begin(hwnd) { continue }
         if SHAPED.with(|c| c.get()).iter().any(|s| s.hwnd == hwnd as usize && s.w == w && s.h == h) { continue }
         chrome::trim(hwnd, w, h); // custom: clip the light theme frame and keep rounded corners
         SHAPED.with(|c| {
@@ -134,7 +114,9 @@ unsafe fn shape() {
 
 /// WM_MEASUREITEM / WM_DRAWITEM for our items; false: an extension or the default window proc owns it.
 pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
+    let line = win11::enabled() && winrust_common::style::expand::line_message(msg, lp);
     if msg == WM_MEASUREITEM {
+        if line { return true; }
         let mi = &mut *(lp as *mut MEASUREITEMSTRUCT);
         let Some(e) = ours(mi.CtlType, mi.itemData) else { return false };
         if chrome::is_pad(e) {
@@ -169,38 +151,67 @@ pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
         SelectObject(dc, old);
         DeleteObject(f);
         ReleaseDC(h, dc);
-        (mi.itemWidth, mi.itemHeight) = ((width + sc(76 + if e.marks.get() && win11::enabled() { 28 } else { 0 })) as u32, sc(metrics().row) as u32);
+        (mi.itemWidth, mi.itemHeight) = ((width + sc(76 + if !win11::enabled() { 0 } else { step(e) + if e.marks.get() { 28 } else { 0 } })) as u32, sc(metrics().row) as u32);
         return true;
     }
+    let di = &*(lp as *const DRAWITEMSTRUCT);
+    let glass = di.CtlType == ODT_MENU && chrome::glass(di.hwndItem as HMENU);
+    shape(); // every popup loses its frame, extension items included
+    if win11::enabled() && di.CtlType == ODT_MENU && !motion::waiting() { winrust_common::style::dress_menu(di.hwndItem as HMENU, glass); }
+    if line { return true; }
+    let Some(e) = ours(di.CtlType, di.itemData) else { return false };
+    if !win11::enabled() { row(di.hDC, di.rcItem, back(), e, di.itemState); }
+    else { winrust_common::style::on_glass(di.hDC, di.rcItem, glass, |dc, r, ground| row(dc, r, ground, e, di.itemState | if expand::unfolded(di.itemID) == Some(true) { OPEN } else { 0 })); }
+    SetBkMode(di.hDC, TRANSPARENT as i32);
+    SetBkColor(di.hDC, pal().bg);
+    if e.sub {
+        ExcludeClipRect(di.hDC, di.rcItem.left, di.rcItem.top, di.rcItem.right, di.rcItem.bottom); // keeps the system from painting its own arrow over ours
+    }
+    true
+}
+
+const OPEN: u32 = 1 << 31; // beside the ODS_ states: the row's submenu is unfolded
+
+/// The sign of a row in the middle of a rectangle.
+pub(super) unsafe fn sign(dc: HDC, at: RECT, e: &super::Entry, on: bool) {
+    let bitmap = e.icon.as_ref().map_or(e.bitmap, super::assets::Icon::bitmap);
+    if !bitmap.is_null() { return bitmap_icon(dc, bitmap, at); }
+    if let Some(c) = e.callback { return asked_icon(dc, at, c); }
+    let f = font(16, 400, winrust_common::style::icon_face()) as HFONT;
+    let old = SelectObject(dc, f);
+    two_tone(dc, e.glyph, at, tint(e.glyph), on);
+    SelectObject(dc, old);
+    DeleteObject(f);
+}
+
+/// How far the rows of an unfolded submenu stand in; the mark's column is step enough where there is one.
+fn step(e: &super::Entry) -> i32 {
+    (expand::level(&raw const *e as usize) * 16 - if e.marks.get() { 16 } else { 0 }).max(0)
+}
+
+unsafe fn row(dc: HDC, r: RECT, bg: u32, e: &super::Entry, state: u32) {
     let modern = win11::enabled();
     let Metrics { edge, slot, pad, gap, .. } = metrics();
-    let bg = back();
-    let di = &*(lp as *const DRAWITEMSTRUCT);
-    shape(); // every popup loses its frame, extension items included
-    let Some(e) = ours(di.CtlType, di.itemData) else { return false };
-    let (dc, r) = (di.hDC, di.rcItem);
     let saved = SaveDC(dc);
     SetBkMode(dc, TRANSPARENT as i32);
     SetBkColor(dc, pal().bg);
     fill(dc, r, bg, 0);
-    if chrome::is_pad(e) { RestoreDC(dc, saved); return true; }
+    if chrome::is_pad(e) { RestoreDC(dc, saved); return; }
     if e.glyph == bar::BAR {
-        bar::paint(dc, r, di.itemState & ODS_SELECTED != 0, bg);
+        bar::paint(dc, r, state & ODS_SELECTED != 0, bg);
         RestoreDC(dc, saved);
-        return true;
+        return;
     }
     if e.sep {
         let (y, pad, c) = if modern { ((r.top + r.bottom) / 2, 0, winrust_common::style::mix(bg, pal().text, 0.082)) } else { ((r.bottom - sc(5)).max(r.top), sc(PAD), pal().line) };
         fill(dc, RECT { left: r.left + pad, top: y, right: r.right - pad, bottom: y + 1 }, c, 0);
         RestoreDC(dc, saved);
-        SetBkMode(dc, TRANSPARENT as i32);
-        SetBkColor(dc, pal().bg);
-        return true;
+        return;
     }
-    if di.itemState & ODS_SELECTED != 0 && !e.off {
+    if state & ODS_SELECTED != 0 && !e.off {
         fill(dc, RECT { left: r.left + sc(pad), top: r.top + sc(gap), right: r.right - sc(pad), bottom: r.bottom - sc(gap) }, if modern { winrust_common::style::mix(bg, pal().text, 0.06) } else { pal().hover }, hover_r());
     }
-    let disabled = di.itemState & (ODS_GRAYED | ODS_DISABLED) != 0;
+    let disabled = state & (ODS_GRAYED | ODS_DISABLED) != 0;
     let (label, shortcut) = parts(e);
     let (f_txt, f_glyph) = (font(14, if e.default { 600 } else { 400 }, ui_face()) as HFONT, font(if modern { 16 } else { GLYPH_PX }, 400, winrust_common::style::icon_face()) as HFONT);
     let old = SelectObject(dc, f_glyph);
@@ -208,14 +219,15 @@ pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
     let ink = if e.off { winrust_common::style::mix(pal().bg, pal().dim, 0.55) } else { pal().text };
     // checked rows: the mark has a column of its own before the icons, as in Explorer
     let marks = if modern && e.marks.get() { 28 } else { 0 };
-    let edge = edge + marks;
+    let edge = edge + marks + if modern { step(e) } else { 0 };
     let icon = RECT { left: r.left + sc(edge), right: r.left + sc(edge + if modern { ICON_PX } else { slot }), ..r };
     let bitmap = e.icon.as_ref().map_or(e.bitmap, super::assets::Icon::bitmap);
     if !bitmap.is_null() { bitmap_icon(dc, bitmap, icon); }
+    else if let Some(c) = e.callback { asked_icon(dc, icon, c); }
     else if modern { two_tone(dc, e.glyph, icon, tint(e.glyph), !e.off); }
     else { text(dc, e.glyph, icon, if e.off { ink } else { pal().dim }, DT_CENTER); }
     let right = if modern { RECT { left: r.right - sc(15 + 16), right: r.right - sc(11), ..r } } else { RECT { left: r.right - sc(EDGE + ICON_SLOT), right: r.right - sc(EDGE), ..r } };
-    let checked = e.checked || di.itemState & ODS_CHECKED != 0;
+    let checked = e.checked || state & ODS_CHECKED != 0;
     let checkmark = e.checkmarks[checked as usize];
     if !checkmark.is_null() {
         let r = if !bitmap.is_null() && !e.sub && shortcut.is_empty() { right } else { icon };
@@ -229,7 +241,7 @@ pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
     if e.sub {
         let f_chev = font(12, 400, winrust_common::style::icon_face()) as HFONT;
         if modern { SelectObject(dc, f_chev); }
-        text(dc, if modern { "\u{E974}" } else { "\u{E76C}" }, right, quiet, DT_CENTER);
+        text(dc, if modern { if state & OPEN != 0 { "\u{E70E}" } else { "\u{E70D}" } } else { "\u{E76C}" }, right, quiet, DT_CENTER);
         SelectObject(dc, f_glyph);
         DeleteObject(f_chev);
     }
@@ -243,17 +255,11 @@ pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
         bounds.right -= label_width(dc, shortcut) + sc(12);
         SelectObject(dc, f_txt);
     }
-    let prefix = if !e.shell { DT_NOPREFIX } else if di.itemState & ODS_NOACCEL != 0 { DT_HIDEPREFIX } else { 0 };
+    let prefix = if !e.shell { DT_NOPREFIX } else if state & ODS_NOACCEL != 0 { DT_HIDEPREFIX } else { 0 };
     draw_text(dc, label, bounds, if e.off { ink } else if disabled { pal().dim } else { pal().text }, DT_END_ELLIPSIS | prefix);
     SelectObject(dc, old);
     DeleteObject(f_txt);
     DeleteObject(f_glyph);
     DeleteObject(f_small);
     RestoreDC(dc, saved);
-    SetBkMode(dc, TRANSPARENT as i32);
-    SetBkColor(dc, pal().bg);
-    if e.sub {
-        ExcludeClipRect(dc, r.left, r.top, r.right, r.bottom); // keeps the system from painting its own arrow over ours
-    }
-    true
 }

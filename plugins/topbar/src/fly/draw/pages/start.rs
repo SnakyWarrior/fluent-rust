@@ -11,9 +11,10 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     let hot = |a: Act| over == Some(a);
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
     let q = QUERY.with_borrow(|q| q.clone());
-    let foot = || if crate::start_fluent() { fluent::start_foot(dc, w, h, f_txt, f_small, f_glyph) } else { draw_start_footer(dc, w, h, f_glyph, f_small, over) };
+    let foot = || if crate::fly::seek::on() {} else if crate::start_fluent() { fluent::start_foot(dc, w, h, f_txt, f_small, f_glyph) } else { draw_start_footer(dc, w, h, f_glyph, f_small, over) };
     if crate::start_fluent() {
         if show_start_search() { fluent::start_search(dc, w, &q, f_txt, f_glyph); }
+        if crate::fly::seek::on() { seek::tabs(dc, w, f_txt, f_semi); }
     } else if show_start_search() && RectVisible(dc, &r(0, 0, w, start_top())) != 0 {
         // Search bar
         surface(dc, r(20, 20, w - 20, 56), card, sc(36));
@@ -138,7 +139,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                     let age = now_ms().saturating_sub(j.1) as f32 / 1200.0;
                     if age < 1.0 && !j.0.is_empty() && app.path == wide(&j.0) { (1.0 - age) * (1.0 - age) } else { 0.0 }
                 });
-                let sel = chosen && (layout.pin_count + *idx) == SEL.get() && OPEN_PIN_GROUP.get().is_none();
+                let sel = (chosen || crate::fly::seek::on() && !q.is_empty()) && (layout.pin_count + *idx) == SEL.get() && OPEN_PIN_GROUP.get().is_none();
                 let base = if sel { mix(pal().bg, pal().accent, 0.12) } else { pal().bg };
                 if pulse > 0.0 || sel {
                     BUSY.set(BUSY.get() || pulse > 0.0);
@@ -149,6 +150,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 if sel && !*tile {
                     fill(dc, RECT { left: rc.left, top: rc.top + sc(10), right: rc.left + sc(3), bottom: rc.bottom - sc(10) }, pal().accent, sc(3));
                 }
+                if crate::fly::seek::on() && !*tile { seek::row(dc, rc, app, *idx == 0 && crate::fly::seek::tab() == crate::fly::seek::Tab::All, [f_txt, f_small, f_semi]); continue; }
                 let recent = layout.horizontal_recent && *idx < layout.recent_count;
                 let icon_size = if recent { icons.recent.min((rc.right - rc.left - sc(8)).max(1)) } else if *tile { icons.pin } else { icons.list };
                 let folder = app.path_str.strip_prefix(GROUP);

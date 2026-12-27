@@ -58,12 +58,21 @@ fn tip_text(d: &[u8]) -> String {
 }
 
 /// What `Shell_NotifyIcon` asks to be said (NIF_INFO, a "balloon"): Windows shows it as a pop-up, and the bar is the one that
-/// got the message. `name`: whose icon it is, for a balloon without a title. An empty text takes the balloon back.
+/// got the message. `name`: whose icon it is. An empty text takes the balloon back.
 fn balloon(d: &[u8], name: &str) -> Option<notif::Note> {
     let s = |r: std::ops::Range<usize>| String::from_utf16_lossy(&d[r].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect::<Vec<u16>>());
     let (text, title) = (s(296..808), s(812..940));
-    let app = if title.is_empty() { name.trim_end_matches(".exe").to_string() } else { title };
-    (!text.is_empty()).then(|| notif::Note { id: 0, aumid: String::new(), app, text })
+    (!text.is_empty()).then(|| notif::Note { app: name.trim_end_matches(".exe").to_string(), title, text, ..Default::default() })
+}
+
+/// The pop-up of `note`, which the icon `x` says: with its icon, and the picture or sign that came along.
+unsafe fn pop(d: &[u8], note: notif::Note, x: &TIcon) -> Pop {
+    let u = |o: usize| u32::from_le_bytes(d[o..o + 4].try_into().unwrap());
+    let copy = |h: HICON| Icon(if h.is_null() { 0 } else { CopyIcon(h) as isize });
+    let info = u(940); // NIIF_*: the sign, 0x10 no sound
+    let sign = match info & 15 { 1 => Sign::Info, 2 => Sign::Warning, 3 => Sign::Error, _ => Sign::None };
+    let picture = if info & 15 == 4 { copy(u(960) as i32 as isize as HICON) } else { Icon::default() };
+    Pop { note, icon: copy(x.icon), picture, sign, silent: info & 0x10 != 0, from: Some((x.hwnd as isize, x.uid, x.cb, x.ver)) }
 }
 
 /// Any process may send this (the bar lets WM_COPYDATA through UIPI), so a short payload is dropped here as well as by the
@@ -84,7 +93,7 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
     if op == 0 && h.is_null() {
         return (false, false); // NIM_ADD without a callback window: a click would post to topbar's own message queue
     }
-    let (mut changed, mut said) = (false, None);
+    let (mut changed, mut said, mut gone) = (false, None, None);
     let ok = TAPPS.with_borrow_mut(|t| {
         // A GUID icon is identified by its GUID alone: H.NotifyIcon (Wave Link) sends modify, set version and delete
         // with hWnd = 0 and uID = 0. Without a GUID, window and id identify the icon.
@@ -98,6 +107,7 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
         }
         match (op, pos) {
             (2, Some(i)) => {
+                gone = Some((t[i].hwnd as isize, t[i].uid));
                 DestroyIcon(t.remove(i).icon);
                 changed = true;
                 true
@@ -183,7 +193,10 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
                     }
                 }
                 if flags & 0x10 != 0 {
-                    said = balloon(d, &x.key);
+                    match balloon(d, &x.key) {
+                        Some(note) => said = Some(pop(d, note, x)),
+                        None => gone = Some((x.hwnd as isize, x.uid)),
+                    }
                 }
                 if flags & 8 != 0 && u(292) & 1 != 0 {
                     let hidden = u(288) & 1 != 0; // NIS_HIDDEN
@@ -197,10 +210,12 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
             _ => true,
         }
     });
-    if let Some(note) = said.filter(|_| opt(Opt::NoToasts) == 0) {
+    if let Some((hwnd, uid)) = gone { withdraw_toast(hwnd, uid); }
+    if let Some(mut pop) = said.filter(|_| opt(Opt::NoToasts) == 0) {
         shared::spawn(move || {
             if notif::welcome() {
-                notif::FRESH.lock().unwrap().push(note);
+                if fluent() && let Some(name) = pop.from.and_then(|f| crate::apps::version_strings(&crate::apps::exe_raw(f.0 as HWND)).into_iter().next()) { pop.note.app = name; }
+                notif::FRESH.lock().unwrap().push(pop);
                 PostMessageW(BAR.load(Relaxed) as HWND, TOAST, 0, 0);
             }
         });

@@ -11,6 +11,8 @@ use windows_sys::Win32::{
 use winrust_common::style::{self, Style, pal};
 thread_local! {
     static BG: Cell<(u32, isize)> = const { Cell::new((0, 0)) };
+    static POPUP: Cell<(u32, isize)> = const { Cell::new((0, 0)) };
+    static FRAME: std::cell::OnceCell<style::MenuFrame> = const { std::cell::OnceCell::new() }; // for as long as the program runs
     static FONT: Cell<isize> = const { Cell::new(0) };
     pub(super) static MENU: RefCell<Vec<(String, bool)>> = const { RefCell::new(Vec::new()) }; // (label, checkmark gutter) of owner-drawn menu items
 }
@@ -51,6 +53,16 @@ fn brush() -> HBRUSH {
     brush
 }
 
+/// The same for popup menus, which have a surface of their own.
+fn popup_brush() -> HBRUSH {
+    let colour = if style::menu_glass() { 0 } else { style::menu_ground() };
+    let (made_for, brush) = POPUP.get();
+    if brush != 0 && made_for == colour { return brush as HBRUSH; }
+    let brush = style::menu_brush();
+    POPUP.set((colour, brush as isize));
+    brush
+}
+
 /// Whether a tab this wide has its closing cross: a narrow one would be little else, so there only the current one has it.
 pub fn tab_cross(width: i32, active: bool) -> bool {
     active || width >= px(70)
@@ -68,7 +80,7 @@ pub fn menu_bg(m: HMENU) {
     let mut mi: MENUINFO = unsafe { std::mem::zeroed() };
     mi.cbSize = size_of::<MENUINFO>() as u32;
     mi.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
-    mi.hbrBack = brush();
+    mi.hbrBack = if style::style().is_win11() { popup_brush() } else { brush() };
     unsafe { SetMenuInfo(m, &mi) };
 }
 
@@ -102,6 +114,7 @@ pub fn attach(main: HWND) {
 
 /// Before a menu is set: Windows measures its items right away.
 pub fn hook(main: HWND) {
+    if style::style().is_win11() { FRAME.with(|f| { f.get_or_init(style::MenuFrame::new); }); }
     unsafe { SetWindowSubclass(main, Some(window_proc), 1, 0) };
 }
 
@@ -183,9 +196,10 @@ fn apply(main: HWND) {
         if !bar.is_null() {
             let mut mi: MENUINFO = std::mem::zeroed();
             mi.cbSize = size_of::<MENUINFO>() as u32;
-            mi.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
+            mi.fMask = MIM_BACKGROUND;
             mi.hbrBack = brush();
             SetMenuInfo(bar, &mi);
+            for i in 0..GetMenuItemCount(bar) { menu_bg(GetSubMenu(bar, i)); }
             DrawMenuBar(main);
         }
         RedrawWindow(main, null(), null_mut(), RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
@@ -255,7 +269,7 @@ unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
                 return 1;
             }
             WM_DRAWITEM if (*(lp as *const DRAWITEMSTRUCT)).CtlType == ODT_MENU => {
-                draw_menu(&*(lp as *const DRAWITEMSTRUCT));
+                draw_menu(h, &*(lp as *const DRAWITEMSTRUCT));
                 return 1;
             }
             WM_NOTIFY if (*(lp as *const NMHDR)).code == NM_CUSTOMDRAW => {

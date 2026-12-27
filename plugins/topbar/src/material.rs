@@ -1,33 +1,26 @@
-//! What the windows of the Windows 11 styles stand on: acrylic, and Mica under the settings window. It goes on and off with
-//! Windows' own "Transparency effects". Painters keep drawing on a solid ground; it is taken out on the way to the screen.
+//! What the windows of the Windows 11 styles stand on: a blur of what is behind, thinly tinted with the ground and Windows'
+//! accent. It goes on and off with Windows' own "Transparency effects". Painters keep drawing on a solid ground; it is taken
+//! out on the way to the screen.
 use super::*;
-use winrust_common::style::{custom_colors, transparency};
+use winrust_common::style::{glass_tint, transparency};
 
-/// How much of the ground's colour lies over the blur, of 255.
-const TINT: u8 = 0xC4;
 const PROP: &str = "winrust_material";
 
 pub(crate) fn on() -> bool { fluent() && transparency() }
 
-/// Mica takes its colour from the wallpaper: a background the user picked needs acrylic, which can be tinted.
-pub(crate) fn mica(hwnd: HWND) -> bool {
-    hwnd == settings::window() && !custom_colors().is_some_and(|c| c[0] != u32::MAX)
-}
-
 /// Puts `hwnd` on its material or takes it off; does nothing while that has not changed.
 unsafe fn sync(hwnd: HWND) {
-    let mica = mica(hwnd);
-    let want = if !on() { 0 } else if mica { 1 } else { pal().bg as usize + 2 };
+    let (tint, alpha) = glass_tint();
+    let want = if on() { tint as usize + 1 } else { 0 };
     let prop = wide(PROP);
     let have = GetPropW(hwnd, prop.as_ptr()) as usize;
     if want == have { return; }
-    if want > 1 || have > 1 { i18n::style::set_glass(hwnd, pal().bg, (want > 1).then_some(TINT)); }
-    if mica || have == 1 {
+    i18n::style::set_glass(hwnd, tint, on().then_some(alpha));
+    if hwnd == settings::window() {
+        // the only one with a caption, which stands on the same
         use windows_sys::Win32::{Graphics::Dwm::DwmExtendFrameIntoClientArea, UI::Controls::MARGINS};
-        let edge = if want == 1 { -1 } else { 0 };
+        let edge = if on() { -1 } else { 0 };
         DwmExtendFrameIntoClientArea(hwnd, &MARGINS { cxLeftWidth: edge, cxRightWidth: edge, cyTopHeight: edge, cyBottomHeight: edge });
-        let kind = if want == 1 { 2i32 } else { 1 }; // DWMSBT_MAINWINDOW, DWMSBT_NONE
-        DwmSetWindowAttribute(hwnd, 38, (&raw const kind).cast(), 4); // DWMWA_SYSTEMBACKDROP_TYPE
     }
     if want == 0 { RemovePropW(hwnd, prop.as_ptr()); } else { SetPropW(hwnd, prop.as_ptr(), want as _); }
 }
@@ -58,6 +51,12 @@ pub(crate) unsafe fn ground(dc: HDC, r: RECT, edge: u32, d: i32) {
     if fluent() { return fill(dc, r, pal().bg, 0); }
     fill(dc, r, edge, d);
     fill(dc, RECT { left: r.left + 1, top: r.top + 1, right: r.right - 1, bottom: r.bottom - 1 }, pal().bg, d);
+}
+
+/// A highlight of Windows 11's notification area: the plate with a hairline a touch lighter than itself round it.
+pub(crate) unsafe fn plate(dc: HDC, r: RECT, c: u32, rad: i32) {
+    fill(dc, r, mix(c, pal().text, 0.05), rad);
+    fill(dc, RECT { left: r.left + 1, top: r.top + 1, right: r.right - 1, bottom: r.bottom - 1 }, c, rad - 2);
 }
 
 /// Whether what is under the pointer (`over`) is being held down.

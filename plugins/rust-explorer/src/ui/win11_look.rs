@@ -61,7 +61,7 @@ pub(crate) fn tint_of(glyph: &str) -> Tint {
     match glyph {
         "\u{E8CB}" => TINT_SORT,
         "\u{E72D}" => TINT_SHARE,
-        _ => CMD_GLYPHS.iter().position(|&g| g == glyph).map_or(&[], |i| TINT_CMDS[i]),
+        _ => CMD_GLYPHS.iter().position(|&g| g == glyph).map_or_else(|| win11_tints::of(glyph), |i| TINT_CMDS[i]),
     }
 }
 

@@ -2,19 +2,30 @@
 //! The calls wait, so they run in a thread; the flyout paints the last answer.
 use std::collections::{HashSet, VecDeque};
 use std::sync::{Mutex, atomic::{AtomicUsize, Ordering::{Acquire, Relaxed, Release}}};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::Instant;
 use windows::UI::Notifications::{KnownNotificationBindings, Management::UserNotificationListener, Management::UserNotificationListenerAccessStatus, NotificationKinds, UserNotification};
 
-#[derive(Clone, PartialEq)]
+mod stamp;
+mod when;
+use stamp::{Snapshot, stamp};
+
+#[derive(Clone, PartialEq, Default)]
 pub struct Note {
     pub id: u32,
     pub aumid: String,
     pub app: String,
-    pub text: String,
+    pub title: String,
+    pub text: String, // the lines under the title
+    pub time: String,
+}
+
+impl Note {
+    /// Title and text in one line.
+    pub fn whole(&self) -> String { one_line(&[self.title.clone(), self.text.clone()]) }
 }
 
 /// How many the panel shows.
-pub const ROWS: usize = 3;
+pub fn rows() -> usize { if crate::fluent() { 2 } else { 3 } }
 
 /// None: not read yet or Windows does not let us.
 pub static LIST: Mutex<Option<Vec<Note>>> = Mutex::new(None);
@@ -58,7 +69,10 @@ fn note(n: &UserNotification) -> windows::core::Result<Note> {
     let parts: Vec<String> = texts.into_iter().filter_map(|t| t.Text().ok().map(|s| s.to_string())).collect();
     let app = n.AppInfo().and_then(|a| a.DisplayInfo()).and_then(|d| d.DisplayName()).map(|s| s.to_string()).unwrap_or_default();
     let aumid = n.AppInfo().and_then(|a| a.AppUserModelId()).map(|s| s.to_string()).unwrap_or_default();
-    Ok(Note { id: n.Id()?, aumid, app, text: one_line(&parts) })
+    let mut parts = parts.iter().map(|p| one_line(std::slice::from_ref(p))).filter(|p| !p.is_empty());
+    let title = parts.next().unwrap_or_default();
+    let time = n.CreationTime().map(|t| when::text(t.UniversalTime)).unwrap_or_default();
+    Ok(Note { id: n.Id()?, aumid, app, title, text: parts.collect::<Vec<_>>().join("\n"), time })
 }
 
 fn read() -> windows::core::Result<Option<Vec<Note>>> {
@@ -70,38 +84,6 @@ fn read() -> windows::core::Result<Option<Vec<Note>>> {
     let mut v: Vec<Note> = all.into_iter().filter_map(|n| note(&n).ok()).collect();
     v.reverse(); // newest first
     Ok(Some(v))
-}
-
-// GetNotificationsAsync can make WpnUserService rewrite hundreds of MiB even
-// when no toast changed. Use timestamps and sizes as hints only, never read the DB.
-type Stamp = [Option<(SystemTime, u64)>; 2];
-
-fn stamp() -> Stamp {
-    let Some(root) = std::env::var_os("LOCALAPPDATA") else { return [None; 2] };
-    let dir = std::path::PathBuf::from(root).join(r"Microsoft\Windows\Notifications");
-    ["wpndatabase.db", "wpndatabase.db-wal"].map(|name| {
-        let file = dir.join(name).metadata().ok()?;
-        Some((file.modified().ok()?, file.len()))
-    })
-}
-
-struct Snapshot {
-    files: Stamp,
-    at: Instant,
-    delay: Duration,
-}
-
-impl Snapshot {
-    fn due(&self, files: Stamp, age: Duration) -> bool {
-        age >= Duration::from_secs(600) || (files != self.files && age >= self.delay)
-    }
-
-    fn next_delay(last: Option<&Self>, unchanged: bool) -> Duration {
-        match last {
-            Some(s) if unchanged => (s.delay * 2).min(Duration::from_secs(30)),
-            _ => Duration::from_secs(4),
-        }
-    }
 }
 
 static LAST_SNAP: Mutex<Option<Snapshot>> = Mutex::new(None);
@@ -167,7 +149,7 @@ impl Seen {
 }
 
 /// Notifications that came since the last look, for the bar's pop-up.
-pub static FRESH: Mutex<Vec<Note>> = Mutex::new(Vec::new());
+pub static FRESH: Mutex<Vec<crate::popups::Pop>> = Mutex::new(Vec::new());
 static SEEN: Mutex<Option<Seen>> = Mutex::new(None);
 
 fn record_seen(seen: &mut Option<Seen>, ids: &[u32]) {
@@ -225,7 +207,8 @@ fn fresh(seen: &mut Option<Seen>, now: &[Note]) -> Vec<Note> {
 /// Whether a pop-up may show now: not over a game, a presentation, in quiet hours or under "Do not disturb".
 pub fn welcome() -> bool {
     let mut quns = 0;
-    !crate::quiet::on() && unsafe { windows_sys::Win32::UI::Shell::SHQueryUserNotificationState(&mut quns) < 0 || quns == 5 } // QUNS_ACCEPTS_NOTIFICATIONS
+    let off = || winrust_common::reg::get_dword(r"HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications", "ToastEnabled") == Some(0);
+    !crate::quiet::on() && !(crate::fluent() && off()) && unsafe { windows_sys::Win32::UI::Shell::SHQueryUserNotificationState(&mut quns) < 0 || quns == 5 } // QUNS_ACCEPTS_NOTIFICATIONS
 }
 
 /// Looks for new notifications and, with `pop`, tells the bar; nothing pops up over a game, a presentation, in quiet hours
@@ -241,7 +224,11 @@ pub fn poll(pop: bool) {
         let new = LIST.lock().unwrap().as_ref().map(|v| fresh(&mut SEEN.lock().unwrap(), v)); // also without `pop`: what came meanwhile is no news later
         if let Some(new) = new {
             if pop && !new.is_empty() && welcome() {
-                FRESH.lock().unwrap().extend(new.into_iter().take(ROWS));
+                let new: Vec<_> = new.into_iter().take(rows()).map(|n| {
+                    let icon = if crate::fluent() && !n.aumid.is_empty() { (unsafe { crate::apps::item_icon(&format!("shell:AppsFolder\\{}", n.aumid), 32) }) as isize } else { 0 };
+                    crate::popups::Pop { icon: crate::popups::Icon(icon), ..n.into() }
+                }).collect();
+                FRESH.lock().unwrap().extend(new);
                 unsafe { windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(super::BAR.load(Relaxed) as _, super::TOAST, 0, 0) };
             }
         }
@@ -300,7 +287,7 @@ mod tests {
 
     #[test]
     fn only_what_came_since_the_last_look_is_fresh() {
-        let n = |id| super::Note { id, aumid: String::new(), app: String::new(), text: String::new() };
+        let n = |id| super::Note { id, ..Default::default() };
         let ids = |v: Vec<super::Note>| v.iter().map(|n| n.id).collect::<Vec<_>>();
         let mut seen = None;
         assert!(super::fresh(&mut seen, &[n(1), n(2)]).is_empty()); // the bar just started
@@ -310,7 +297,7 @@ mod tests {
 
     #[test]
     fn transient_empty_poll_and_reappearance_do_not_retoast() {
-        let n = |id| super::Note { id, aumid: String::new(), app: String::new(), text: String::new() };
+        let n = |id| super::Note { id, ..Default::default() };
         let ids = |v: Vec<super::Note>| v.iter().map(|n| n.id).collect::<Vec<_>>();
         let mut seen = None;
         assert!(super::fresh(&mut seen, &[n(1), n(2)]).is_empty());
@@ -322,7 +309,7 @@ mod tests {
 
     #[test]
     fn dismiss_and_clear_record_ids_only_after_initial_poll() {
-        let n = |id| super::Note { id, aumid: String::new(), app: String::new(), text: String::new() };
+        let n = |id| super::Note { id, ..Default::default() };
         let mut seen = None;
         super::record_seen(&mut seen, &[10]);
         assert!(seen.is_none());
@@ -333,7 +320,7 @@ mod tests {
 
     #[test]
     fn seen_history_is_bounded_and_preserves_live_ids() {
-        let n = |id| super::Note { id, aumid: String::new(), app: String::new(), text: String::new() };
+        let n = |id| super::Note { id, ..Default::default() };
         let mut seen = None;
         assert!(super::fresh(&mut seen, &[n(1)]).is_empty());
         // Long-lived id 1 stays live across > MAX_SEEN vanished notifications and a 1-poll gap.
@@ -359,6 +346,7 @@ mod tests {
     #[test]
     fn idle_ticks_skip_enumeration_but_changes_and_reconciliation_refresh() {
         use super::*;
+    use std::time::{Duration, SystemTime};
         let files = [Some((SystemTime::UNIX_EPOCH, 1)), None];
         let s = Snapshot { files, at: Instant::now(), delay: Duration::from_secs(4) };
         assert!(!s.due(files, Duration::from_secs(300)));
@@ -408,7 +396,7 @@ mod tests {
 
     #[test]
     fn calendar_viewed_notifications_do_not_repop_after_closing() {
-        let n = |id| super::Note { id, aumid: String::new(), app: String::new(), text: String::new() };
+        let n = |id| super::Note { id, ..Default::default() };
         let ids = |v: Vec<super::Note>| v.iter().map(|n| n.id).collect::<Vec<_>>();
         // When SEEN is already initialized (normal poll happened before Calendar opened).
         let mut seen = None;
@@ -428,7 +416,7 @@ mod tests {
 
     #[test]
     fn opened_notification_marked_seen_does_not_repop() {
-        let n = |id| super::Note { id, aumid: String::new(), app: String::new(), text: String::new() };
+        let n = |id| super::Note { id, ..Default::default() };
         let ids = |v: Vec<super::Note>| v.iter().map(|n| n.id).collect::<Vec<_>>();
         // When SEEN is initialized and a clicked notification was not in SEEN yet.
         let mut seen = None;
@@ -453,6 +441,7 @@ mod tests {
     #[test]
     fn snapshot_backoff_is_bounded_and_resets_on_change() {
         use super::*;
+    use std::time::Duration;
         let mut snap = Snapshot { files: [None; 2], at: Instant::now(), delay: Duration::from_secs(4) };
         let mut delays = Vec::new();
         for _ in 0..5 {

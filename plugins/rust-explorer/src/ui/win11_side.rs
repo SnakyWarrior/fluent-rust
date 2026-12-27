@@ -31,16 +31,18 @@ pub(super) fn rows(home_title: &str, home: PathBuf, drives: &[Drive]) -> (Vec<Na
     v.push(line());
     let (first, pinned) = (v.len(), pin_rows());
     let count = pinned.len();
+    let often = win11_quick::often(&pinned);
     v.extend(pinned);
+    v.extend(often);
     v.extend(labels::folders().into_iter().map(|p| item(crate::label(&p), p, FAVORITE_GLYPH)));
-    v.push(item(bin_label(), crate::BIN, "\u{E74D}"));
     v.push(line());
+    v.extend(win11_quick::places().into_iter().flat_map(|p| { let mut rows = vec![p]; let root = rows[0].path.clone(); win11_tree::rows(&root, &mut rows); rows }));
     v.extend(crate::sh::portable_devices().into_iter().map(|d| item(d.clone(), Path::new(crate::sh::PORTABLE).join(d), "\u{E8EA}")));
     v.push(NavItem { sec: Some(Section::Drives), ..item(pc_label(), THIS_PC, "\u{E7F4}") });
     if !section_folded(Section::Drives) { for d in drives { v.push(item(d.title.clone(), &d.root, DRIVE_GLYPH)); win11_tree::rows(Path::new(&d.root), &mut v); } }
     v.push(item(network_label(), NETWORK, "\u{E968}"));
+    win11_tree::rows(Path::new(NETWORK), &mut v);
     v.extend(wsl_distros().into_iter().map(|d| item(d.clone(), format!(r"\\wsl.localhost\{d}\"), "\u{E756}")));
-    v.push(item(map_label(), MAPDRIVE, "\u{E710}"));
     (v, first, count)
 }
 
@@ -55,7 +57,7 @@ pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, 
     let tone = if held { 0.04 } else if here { 0.055 + 0.03 * th } else { 0.055 * th } + 0.03 * p;
     if tone > 0.001 { fill(dc, rc(sc(2), y, right, y + hgt), mix(pal().bg, pal().text, tone), sc(8)); }
     if here { fill(dc, rc(sc(2), y + sc(7), sc(5), y + hgt - sc(7)), accent(), sc(3)); }
-    let (drive, room) = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(|d| (drive_icon(d), d.cap))).unzip();
+    let drive = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(drive_icon));
     let x = sc(8) * win11_tree::depth(it);
     let row = rc(x, y, right, y + hgt);
     if let Some(open) = it.sec.map(|s| !section_folded(s)).or_else(|| win11_tree::arrow(it)) {
@@ -76,5 +78,4 @@ pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, 
     if let Some(c) = labels::color(&it.path) { spot(dc, end - sc(8), y + hgt / 2, c); end -= sc(18); }
     SelectObject(dc, kept_font(12, 400, ui_face()) as HFONT);
     text(dc, &it.title, rc(x + sc(55), y, end, y + hgt), pal().text, DT_LEFT);
-    if let Some(Some(cap)) = room { usage_bar(dc, rc(x + sc(55), y + hgt - sc(6), end - sc(8), y + hgt - sc(3)), pal().bg, cap); }
 }

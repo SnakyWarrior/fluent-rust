@@ -11,7 +11,14 @@ pub use bar::bar;
 mod chrome; // custom frame padding and rounded-region trim
 
 mod draw;
-pub use draw::message;
+mod shell;
+pub use shell::{Popup, init_shell_popup, themed_shell_active};
+mod unfold;
+use unfold::expand;
+mod motion;
+pub(crate) use motion::{Anchor, under};
+mod pictures;
+pub use draw::message; use pictures::bitmap_info;
 #[repr(C)]
 struct Entry {
     msaa_sig: u32, // MSAAMENUINFO: signature, length, text
@@ -25,6 +32,7 @@ struct Entry {
     bitmap: HBITMAP,
     icon: Option<assets::Icon>,
     width: Option<i32>,
+    callback: Option<(u32, usize)>, // id and data of a Shell row whose extension paints the sign when asked
     checkmarks: [HBITMAP; 2], // unchecked, checked: borrowed from the Shell menu
     sep: bool,
     sub: bool,
@@ -34,7 +42,6 @@ struct Entry {
 
 thread_local! {
     static ITEMS: RefCell<Vec<Box<Entry>>> = const { RefCell::new(Vec::new()) }; // alive until the menu is destroyed
-    static SHELL_ROOT: Cell<HMENU> = const { Cell::new(ptr::null_mut()) };
     static POPUP_SCALE: Cell<Option<f32>> = const { Cell::new(None) };
 }
 
@@ -55,7 +62,7 @@ unsafe fn insert(m: HMENU, id: usize, label: &str, glyph: &'static str, checked:
 #[allow(clippy::too_many_arguments)]
 unsafe fn insert_as(m: HMENU, id: usize, label: &str, glyph: &'static str, checked: bool, sep: bool, sub: HMENU, off: bool) {
     let label: Vec<u16> = label.encode_utf16().chain([0]).collect();
-    let mut e = Box::new(Entry { msaa_sig: 0xAA0D_F00D, msaa_len: label.len() as u32 - 1, msaa_text: ptr::null(), label, glyph, checked, shell: false, default: false, bitmap: ptr::null_mut(), icon: None, width: None, checkmarks: [ptr::null_mut(); 2], sep, sub: !sub.is_null(), off, marks: Cell::new(false) });
+    let mut e = Box::new(Entry { msaa_sig: 0xAA0D_F00D, msaa_len: label.len() as u32 - 1, msaa_text: ptr::null(), label, glyph, checked, shell: false, default: false, bitmap: ptr::null_mut(), icon: None, width: None, callback: None, checkmarks: [ptr::null_mut(); 2], sep, sub: !sub.is_null(), off, marks: Cell::new(false) });
     e.msaa_text = e.label.as_ptr();
     let mut mi: MENUITEMINFOW = std::mem::zeroed();
     mi.cbSize = size_of::<MENUITEMINFOW>() as u32;
@@ -111,15 +118,8 @@ pub unsafe fn track(h: HWND, m: HMENU) -> i32 {
 }
 
 pub unsafe fn track_at(h: HWND, m: HMENU, at: Option<POINT>) -> i32 {
-    chrome::prepare(m);
-    let bg = CreateSolidBrush(draw::back());
-    let _watch = bar::Watch::new(m);
-    let mut info: MENUINFO = std::mem::zeroed();
-    info.cbSize = size_of::<MENUINFO>() as u32;
-    info.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
-    info.hbrBack = bg;
-    SetMenuInfo(m, &info);
-    let pt = at.unwrap_or_else(|| {
+    let button = motion::take();
+    let pt = button.map(|b| b.point()).or(at).unwrap_or_else(|| {
         let mut pt = POINT::default();
         GetCursorPos(&mut pt);
         pt
@@ -129,101 +129,26 @@ pub unsafe fn track_at(h: HWND, m: HMENU, at: Option<POINT>) -> i32 {
     let (mut dx, mut dy) = (0, 0);
     let scale = (!mon.is_null() && GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &mut dx, &mut dy) == 0 && dx != 0)
         .then_some(dx as f32 / 96.0);
-    let id = with_popup_scale(scale, || TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, h, std::ptr::null()));
+    let inside = with_popup_scale(scale, || expand(m, h));
+    chrome::prepare(m);
+    let bg = if chrome::glass(m) { winrust_common::style::menu_brush() } else { CreateSolidBrush(draw::back()) };
+    let _frame = crate::ui::win11::enabled().then(winrust_common::style::MenuFrame::new);
+    let _watch = bar::Watch::new(m);
+    let mut info: MENUINFO = std::mem::zeroed();
+    info.cbSize = size_of::<MENUINFO>() as u32;
+    info.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
+    info.hbrBack = bg;
+    SetMenuInfo(m, &info);
+    let around = button.map(|b| TPMPARAMS { cbSize: size_of::<TPMPARAMS>() as u32, rcExclude: b.button });
+    let _moving = button.map(motion::Go::new); // until this function ends: the picture goes back up
+    let id = with_popup_scale(scale, || TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | button.map_or(0, |b| b.flags()), pt.x, pt.y, h, around.as_ref().map_or(ptr::null(), |p| p as *const _)));
+    let id = inside.as_ref().map_or(id, |e| e.picked(id));
+    drop(inside); // before the menu goes
     PostMessageW(h, WM_NULL, 0, 0); // flush popup state before a chained Shell menu ("Show more options") opens
     DestroyMenu(m);
     DeleteObject(bg as _);
     ITEMS.with_borrow_mut(|v| v.clear());
     bar::picked(id)
-}
-
-/// The HMENU stays alive while the Shell invokes its verb. Keep every item payload and brush alive with it.
-pub struct Popup {
-    menu: HMENU,
-    brush: Option<HBRUSH>,
-}
-
-impl Popup {
-    pub fn new(menu: HMENU) -> Self { Self { menu, brush: None } }
-
-    pub unsafe fn apply_shell_theme(&mut self) {
-        let bg = CreateSolidBrush(draw::back());
-        if bg.is_null() { return; }
-        let info = MENUINFO {
-            cbSize: size_of::<MENUINFO>() as u32,
-            fMask: MIM_BACKGROUND,
-            hbrBack: bg,
-            ..Default::default()
-        };
-        if SetMenuInfo(self.menu, &info) != 0 {
-            self.brush = Some(bg);
-            SHELL_ROOT.set(self.menu);
-            chrome::prepare(self.menu);
-        } else {
-            DeleteObject(bg);
-        }
-    }
-}
-
-pub fn themed_shell_active() -> bool { !SHELL_ROOT.get().is_null() }
-
-impl Drop for Popup {
-    fn drop(&mut self) {
-        unsafe {
-            DestroyMenu(self.menu);
-            if let Some(bg) = self.brush {
-                DeleteObject(bg);
-                ITEMS.with_borrow_mut(Vec::clear);
-            }
-        }
-        if SHELL_ROOT.get() == self.menu { SHELL_ROOT.set(ptr::null_mut()); }
-    }
-}
-
-/// Called after the Shell's WM_INITMENUPOPUP so it can finish the menu before we restyle its ordinary rows.
-pub unsafe fn init_shell_popup(m: HMENU) {
-    if m.is_null() || m != SHELL_ROOT.get() { return; }
-    for pos in 0..GetMenuItemCount(m).max(0) as u32 {
-        let mut mi = MENUITEMINFOW {
-            cbSize: size_of::<MENUITEMINFOW>() as u32,
-            fMask: MIIM_FTYPE | MIIM_ID | MIIM_DATA | MIIM_STATE | MIIM_SUBMENU | MIIM_STRING | MIIM_BITMAP | MIIM_CHECKMARKS,
-            ..Default::default()
-        };
-        if GetMenuItemInfoW(m, pos, 1, &mut mi) == 0 { continue; }
-        // Only restyle standard rows. Owner-draw, extension data, and callback bitmaps stay with their owner.
-        if mi.fType & (MFT_OWNERDRAW | MFT_BITMAP) != 0 || mi.dwItemData != 0 { continue; }
-        let bitmaps = [mi.hbmpItem, mi.hbmpChecked, mi.hbmpUnchecked];
-        if bitmaps.into_iter().any(|b| !b.is_null() && bitmap_info(b).is_none()) { continue; }
-        let sep = mi.fType & MFT_SEPARATOR != 0;
-        if !sep && mi.cch == 0 { continue; }
-        let mut label = vec![0; mi.cch as usize + 1];
-        if !sep && GetMenuStringW(m, pos, label.as_mut_ptr(), label.len() as i32, MF_BYPOSITION) == 0 { continue; }
-        let e = Box::new(Entry { off: false, marks: Cell::new(false),
-            msaa_sig: 0xAA0D_F00D, msaa_len: label.len() as u32 - 1, msaa_text: label.as_ptr(), label,
-            glyph: match mi.wID {
-                crate::MENU_ZIP => "\u{E8B7}",
-                crate::MENU_EXTRACT => "\u{E896}",
-                crate::MENU_PIN => "\u{E718}",
-                crate::MENU_RENAME => "\u{E8AC}",
-                crate::MENU_CMD | crate::MENU_TERM => "\u{E756}",
-                crate::MENU_CODE => "\u{E943}",
-                crate::MENU_CALC_SIZE => "\u{E9D9}",
-                crate::MENU_CHECKSUM => "\u{E928}",
-                _ => "",
-            },
-            checked: false, shell: true, default: mi.fState & MFS_DEFAULT != 0,
-            bitmap: mi.hbmpItem, icon: None, width: None,
-            checkmarks: [mi.hbmpUnchecked, mi.hbmpChecked],
-            sep, sub: !mi.hSubMenu.is_null(),
-        });
-        mi.fMask = MIIM_FTYPE | MIIM_DATA | MIIM_BITMAP;
-        mi.fType |= MFT_OWNERDRAW;
-        mi.dwItemData = &*e as *const Entry as usize;
-        mi.hbmpItem = ptr::null_mut(); // our painter draws the original bitmap, not a second system copy
-        if SetMenuItemInfoW(m, pos, 1, &mi) != 0 {
-            ITEMS.with_borrow_mut(|v| v.push(e));
-        }
-    }
 }
 
 /// Moves the first `n` rows behind all the others.
@@ -281,7 +206,7 @@ pub unsafe fn menu_char(m: HMENU, pressed: u16) -> Option<LRESULT> {
         if mi.fState & MFS_HILITE != 0 { hi = Some(pos); }
         if mi.fState & MFS_DISABLED != 0 { continue; }
         let Some(e) = ours(ODT_MENU, mi.dwItemData) else { continue };
-        if e.shell && accelerator(parts(e).0).and_then(|c| char::from_u32(c as u32)).and_then(|c| c.to_lowercase().next()) == Some(key) {
+        if e.shell && !e.sub && accelerator(parts(e).0).and_then(|c| char::from_u32(c as u32)).and_then(|c| c.to_lowercase().next()) == Some(key) {
             hits.push(pos);
         }
     }
@@ -290,11 +215,6 @@ pub unsafe fn menu_char(m: HMENU, pressed: u16) -> Option<LRESULT> {
         [pos] => Some((pos | MNC_EXECUTE << 16) as LRESULT),
         _ => { let p = hits.iter().find(|&&p| hi.is_none_or(|hi| p > hi)).unwrap_or(&hits[0]); Some((p | MNC_SELECT << 16) as LRESULT) }
     }
-}
-
-unsafe fn bitmap_info(bitmap: HBITMAP) -> Option<BITMAP> {
-    let mut b = BITMAP::default();
-    (GetObjectW(bitmap, size_of::<BITMAP>() as i32, (&mut b as *mut BITMAP).cast()) != 0).then_some(b)
 }
 
 

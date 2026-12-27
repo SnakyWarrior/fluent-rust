@@ -7,8 +7,8 @@ pub(super) const ALL: usize = 67;
 pub(super) const NONE: usize = 68;
 pub(super) const INVERT: usize = 69;
 
-/// Adds the submenu to menu `m`. What would change nothing is grey.
-pub(super) unsafe fn append(m: HMENU) {
+/// Adds the three rows to menu `m`. What would change nothing is grey.
+pub(super) unsafe fn rows(m: HMENU) {
     let list = ST.with_borrow(|st| st.list);
     let any = ST.with_borrow(|st| st.rows.iter().any(|r| !r.hdr));
     let selected = put(list, LVM_GETSELECTEDCOUNT, 0, 0) > 0;
@@ -17,11 +17,16 @@ pub(super) unsafe fn append(m: HMENU) {
         (NONE, selected, "\u{E8E6}", t!("Снять выделение", "Select none", ar: "إلغاء التحديد", ja: "選択解除", pt: "Limpar seleção", zh: "全部取消", cs: "Zrušit výběr", es: "No seleccionar nada", de: "Nichts auswählen", fr: "Ne rien sélectionner", tr: "Hiçbirini seçme", tw: "全部不選", ko: "선택 안 함", uk: "Зняти виділення", pl: "Usuń zaznaczenie").to_string()),
         (INVERT, any, "\u{E8AB}", t!("Обратить выделение", "Invert selection", ar: "عكس التحديد", ja: "選択の切り替え", pt: "Inverter seleção", zh: "反向选择", cs: "Invertovat výběr", es: "Invertir selección", de: "Auswahl umkehren", fr: "Inverser la sélection", tr: "Seçimi ters çevir", tw: "反向選擇", ko: "선택 영역 반전", uk: "Обернути виділення", pl: "Odwróć zaznaczenie").to_string()),
     ];
+    for (id, live, glyph, label) in rows {
+        unsafe { if live { menu::item(m, id, glyph, &label, false) } else { menu::item_off(m, id, glyph, &label) } }
+    }
+}
+
+/// Adds them as a submenu.
+pub(super) unsafe fn append(m: HMENU) {
     unsafe {
         let sub = CreatePopupMenu();
-        for (id, live, glyph, label) in rows {
-            if live { menu::item(sub, id, glyph, &label, false) } else { menu::item_off(sub, id, glyph, &label) }
-        }
+        rows(sub);
         menu::submenu(m, "\u{E762}", t!("Выделение", "Select", ar: "تحديد", ja: "選択", pt: "Selecionar", zh: "选择", cs: "Vybrat", es: "Seleccionar", de: "Auswählen", fr: "Sélection", tr: "Seç", tw: "選取", ko: "선택", uk: "Виділення", pl: "Zaznaczanie"), sub);
     }
 }

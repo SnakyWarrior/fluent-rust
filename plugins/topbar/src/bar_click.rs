@@ -9,6 +9,7 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
         clear_toggle();
     }
     match h {
+        SEARCH if left && start_fluent() => fly::click_search(),
         // the wide pill is a search field itself: typing goes into it, the results open over it (#228)
         SEARCH if left && lead_keys().iter().filter(|&&k| k == SEARCH).count() > 1 => {
             fly::toggle_click(fly::Kind::Start);

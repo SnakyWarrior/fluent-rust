@@ -40,17 +40,6 @@ pub(super) fn weekday_initials() -> [&'static str; 7] {
     ]
 }
 
-/// Drawing and hit testing share the same rows. Expand into the existing notification area.
-pub(super) fn note_cards(list: &[crate::notif::Note], w: i32) -> impl Iterator<Item = (&crate::notif::Note, RECT, RECT)> {
-    let note_y = cal_metrics().note_y;
-    let reading = READING.get().filter(|id| list.iter().any(|n| n.id == *id));
-    list.iter().filter(move |n| reading.is_none_or(|id| id == n.id))
-        .take(crate::notif::ROWS).enumerate().map(move |(i, n)| {
-            let top = note_y + 40 + 56 * i as i32;
-            let bottom = if reading.is_some() { note_y + NOTES_H - 10 } else { top + 50 };
-            (n, r(14, top, w - 14, bottom), r(w - 48, top + 8, w - 20, top + 36))
-        })
-}
 /// Monday-first column of the 1st, and the days in month `m` of year `y`.
 pub(super) fn cal_grid(y: i32, m: i32) -> (i32, i32) {
     let t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
@@ -229,7 +218,7 @@ pub(super) fn reset_notes() {
 pub(super) fn reset_note_scroll() { NOTE_SCROLL.set(0); WHEEL.set((WHEEL.get().0, 0)); }
 
 fn note_start(first: usize, total: usize, steps: i32) -> usize {
-    first.saturating_add_signed(steps as isize).min(total.saturating_sub(crate::notif::ROWS))
+    first.saturating_add_signed(steps as isize).min(total.saturating_sub(crate::notif::rows()))
 }
 
 /// The wheel message has screen coordinates. Only the reminders and the card viewport consume it.
@@ -276,7 +265,7 @@ pub(super) fn refresh_calendar() -> bool {
                 return vec![open.clone()];
             }
             READING.set(None);
-            list.iter().skip(first).take(crate::notif::ROWS).cloned().collect()
+            list.iter().skip(first).take(crate::notif::rows()).cloned().collect()
         })
     };
     let next = CalendarPage {
@@ -329,7 +318,7 @@ mod scroll_tests {
 
     #[test]
     fn notification_page_stays_full_and_reclamps_after_dismissals() {
-        let rows = crate::notif::ROWS;
+        let rows = crate::notif::rows();
         assert_eq!(note_start(0, rows + 3, 1), 1);
         assert_eq!(note_start(1, rows + 3, 8), 3);
         assert_eq!(note_start(3, rows + 1, 0), 1);
