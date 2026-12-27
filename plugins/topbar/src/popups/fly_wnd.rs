@@ -72,9 +72,8 @@ pub(crate) unsafe extern "system" fn fly_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
             // drawn off screen first: painting every animation frame straight to the window flickered (#199)
             let (dc, bmp) = (CreateCompatibleDC(wdc), CreateCompatibleBitmap(wdc, r.right, r.bottom));
             let screen_bmp = SelectObject(dc, bmp);
-            fill(dc, r, pal().line, fly_px(12));
             let inner = RECT { left: 1, top: 1, right: r.right - 1, bottom: r.bottom - 1 };
-            fill(dc, inner, pal().bg, fly_px(12));
+            material::ground(dc, r, pal().line, fly_px(12));
             crate::paint::atmosphere::paper(dc, inner, fly_px(12));
             let over = over_idx();
             let cols = fly_cols(over.len());
@@ -107,7 +106,7 @@ pub(crate) unsafe extern "system" fn fly_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
             winrust_common::dwrite::draw_text(dc, tip, tr, pal().dim, DT_LEFT | DT_NOPREFIX | DT_WORDBREAK);
             SelectObject(dc, of);
             DeleteObject(f);
-            BitBlt(wdc, 0, 0, r.right, r.bottom, dc, 0, 0, SRCCOPY);
+            material::show(hwnd, wdc, dc, r);
             SelectObject(dc, screen_bmp);
             DeleteObject(bmp);
             DeleteDC(dc);

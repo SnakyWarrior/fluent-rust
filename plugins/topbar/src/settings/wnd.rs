@@ -39,6 +39,9 @@ pub(crate) unsafe fn bar_settings() {
     SetForegroundWindow(h);
 }
 
+/// The settings window, null while it is closed.
+pub(crate) fn window() -> HWND { WIN.get() }
+
 unsafe fn track_pointer(h: HWND, x: i32, y: i32) {
     let mut te = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 };
     TrackMouseEvent(&mut te);

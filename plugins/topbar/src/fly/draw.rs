@@ -11,6 +11,7 @@ use super::*;
 
 /// A raised rounded surface: a hairline edge (a soft shadow on the light style) around `base`.
 pub(super) unsafe fn surface(dc: HDC, rc: RECT, base: u32, rad: i32) {
+    if crate::fluent() && base == pal().bg { return; } // Windows 11's lists lie on the panel itself
     let light = style().light();
     if light {
         fill(dc, RECT { top: rc.top + sc(1), bottom: rc.bottom + sc(2), ..rc }, mix(pal().bg, pal().dim, 0.16), rad);
@@ -135,8 +136,7 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     if glass {
         crate::liquid::base(hw, bits, cr.right, cr.bottom, glass_radius(k), crate::liquid::Mat::Panel, false);
     } else {
-        fill(dc, cr, if style().light() { mix(pal().bg, pal().dim, 0.3) } else { mix(pal().bg, pal().text, 0.12) }, sc(16));
-        fill(dc, inset(cr, 1), pal().bg, sc(16));
+        crate::material::ground(dc, cr, if style().light() { mix(pal().bg, pal().dim, 0.3) } else { mix(pal().bg, pal().text, 0.12) }, sc(16));
         crate::paint::atmosphere::flyout_background(dc, inset(cr, 1), win7_start);
     }
     drop(_pb);
@@ -183,7 +183,7 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     if glass {
         crate::liquid::present(hw, dc, bits, cr.right, cr.bottom);
     } else {
-        BitBlt(wdc, 0, 0, cr.right, cr.bottom, dc, 0, 0, SRCCOPY);
+        crate::material::show(hw, wdc, dc, ps.rcPaint);
     }
     SelectObject(dc, of);
     RestoreDC(dc, clean);

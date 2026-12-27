@@ -281,7 +281,7 @@ unsafe fn paint(hw: HWND) {
         }
     }
 
-    BitBlt(hdc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
+    crate::material::show(hw, hdc, mem, rc);
     SelectObject(mem, ob);
     DeleteObject(bmp as _);
     DeleteDC(mem);

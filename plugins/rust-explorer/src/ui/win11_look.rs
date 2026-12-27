@@ -42,17 +42,9 @@ pub(super) unsafe fn key_frame(dc: HDC, list: HWND, i: usize, card: RECT, bg: u3
 }
 
 /// The accent Explorer paints with: the second lighter shade of the Windows accent on dark, the first darker one on light.
-/// shortcut: read once per window process, re-read on WM_DWMCOLORIZATIONCOLORCHANGED if a live accent change matters.
 pub(crate) fn accent() -> u32 {
-    thread_local!(static SHADES: Option<[u32; 2]> = shades(&reg::values(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent")
-        .into_iter().find(|v| v.0 == "AccentPalette")?.2));
-    SHADES.with(|s| s.map_or(pal().accent, |s| s[winrust_common::style::style().light() as usize]))
-}
-
-/// (on dark, on light) of `AccentPalette`: eight RGBA shades from light to dark.
-fn shades(palette: &[u8]) -> Option<[u32; 2]> {
-    let at = |i: usize| palette.get(i * 4..i * 4 + 3).map(|c| winrust_common::style::rgb(c[0], c[1], c[2]));
-    Some([at(1)?, at(4)?])
+    let style = winrust_common::style::style();
+    if style.is_win11() { pal().accent } else { winrust_common::style::windows_accent(style.light()).unwrap_or(pal().accent) }
 }
 
 /// Where a 16 px command glyph is painted in the accent: boxes `[left, top, right, bottom]` in its own 16 x 16 square.
@@ -103,6 +95,29 @@ pub(super) unsafe fn clear_alpha(dc: HDC, r: RECT) {
     PatBlt(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, PATTERN_AND);
     SelectObject(dc, old);
     SetDCBrushColor(dc, prev);
+}
+
+/// The style is Windows 11 light or dark: buttons light up, dim while held and act when let go, as WinUI's do.
+pub(crate) fn fluent() -> bool { winrust_common::style::style().is_win11() }
+
+/// Whether the tab strip lies on Mica: Windows' "Transparency effects" are on and the layout is Windows 11's.
+fn mica() -> bool { win11::enabled() && fluent() && winrust_common::style::transparency() }
+
+/// Puts the finished chrome on screen, the tab strip on Mica. A background the user picked is laid thinly over it.
+pub(super) unsafe fn show_chrome(bar: HWND, wdc: HDC, dc: HDC, cr: RECT) {
+    use windows_sys::Win32::{Graphics::Dwm::{DwmExtendFrameIntoClientArea, DwmSetWindowAttribute}, UI::Controls::MARGINS};
+    const TINT: u8 = 0xC4;
+    let (win, on, strip) = (GetParent(bar), mica(), sc(40));
+    let (prop, want) = (w("winrust_mica"), if on { strip as usize } else { 0 });
+    if GetPropW(win, prop.as_ptr()) as usize != want {
+        DwmExtendFrameIntoClientArea(win, &MARGINS { cxLeftWidth: 0, cxRightWidth: 0, cyTopHeight: want as i32, cyBottomHeight: 0 });
+        for (attr, v) in [(38, if on { 2 } else { 1 }), (35, if on { -2 } else { pal().bg as i32 })] { // DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_CAPTION_COLOR
+            DwmSetWindowAttribute(win, attr, (&raw const v).cast(), 4);
+        }
+        if on { SetPropW(win, prop.as_ptr(), want as _); } else { RemovePropW(win, prop.as_ptr()); }
+    }
+    let top = if on && winrust_common::style::blit_clear(wdc, dc, RECT { bottom: strip, ..cr }, pal().bg, if own_bg() { TINT } else { 0 }) { strip } else { 0 };
+    BitBlt(wdc, 0, top, cr.right, cr.bottom - top, dc, 0, top, SRCCOPY);
 }
 
 /// The tab shown: round at the top, and its foot curves outwards into the row below.
@@ -208,13 +223,6 @@ pub(crate) unsafe fn status_press(h: HWND, lp: LPARAM) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_accent_shades_are_explorer_s() {
-        let windows_blue = [0x99, 0xeb, 0xff, 0, 0x4c, 0xc2, 0xff, 0, 0, 0x91, 0xf8, 0, 0, 0x78, 0xd4, 0, 0, 0x67, 0xc0, 0];
-        assert_eq!(shades(&windows_blue), Some([0xffc24c, 0xc06700]));
-        assert_eq!(shades(&windows_blue[..18]), None, "a cut value is no palette");
-    }
 
     #[test]
     fn a_date_has_a_day_and_a_time() {

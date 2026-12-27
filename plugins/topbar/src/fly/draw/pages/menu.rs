@@ -24,6 +24,9 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                 SelectObject(dc, f_small);
                 text(dc, sub, r(56, 26, w - 14, 43), pal().dim, DT_LEFT);
                 fill(dc, r(12, mhead_h() + 4, w - 12, mhead_h() + 5), crate::mac::hair(), 0);
+            } else if let Some((ic, glyph, title, sub)) = hd.as_ref().filter(|_| crate::fluent()) {
+                if MHEAD_ACT.with_borrow(|a| a.is_some()) { g(Act::MenuHead, menu_head_rect(w), pal().bg, pal().hover, sc(8)); }
+                fluent::menu_head(dc, w, (*ic, glyph, title, sub), [f_semi, f_small, f_glyph]);
             } else if let Some((ic, glyph, title, sub)) = hd {
                 if MHEAD_ACT.with_borrow(|a| a.is_some()) {
                     g(Act::MenuHead, menu_head_rect(w), pal().bg, pal().hover, sc(8));
@@ -59,14 +62,15 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                 let col = if it.danger { BAD } else { pal().text };
                 if !it.sub.is_empty() {
                     let row = RECT { top: rc.top + sc(1), bottom: rc.bottom - sc(1), ..*rc };
-                    if it.on {
+                    if it.on && !crate::fluent() {
                         let (base, rim) = lit(card());
                         panel(dc, row, base, rim, sc(12));
                         g(*a, inset(row, 2), base, mix(base, pal().text, 0.05), sc(10));
                     } else {
-                        g(*a, row, pal().bg, pal().hover, sc(12));
+                        g(*a, row, pal().bg, pal().hover, if crate::fluent() { sc(8) } else { sc(12) });
+                        if it.on { fluent::chosen(dc, row); }
                     }
-                    let dim = if it.on { lit_dim(pal().dim, pal().text) } else { pal().dim };
+                    let dim = if it.on && !crate::fluent() { lit_dim(pal().dim, pal().text) } else { pal().dim };
                     menu_two_lines(dc, row, it, (pal().text, dim), [f_semi, f_small]);
                     continue;
                 }
@@ -88,7 +92,9 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                     }
                     rx = xr.left - sc(6);
                 }
-                if it.on {
+                if it.on && crate::fluent() {
+                    fluent::chosen(dc, *rc);
+                } else if it.on {
                     let (cy, d) = ((rc.top + rc.bottom) / 2, sc(4));
                     fill(dc, RECT { left: rx - 2 * d, top: cy - d, right: rx, bottom: cy + d }, pal().accent, 2 * d);
                     rx -= sc(18);
@@ -98,7 +104,7 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                     text(dc, &it.hint, RECT { left: lx, right: rx, ..*rc }, mix(pal().dim, pal().bg, 0.25), DT_RIGHT);
                 }
                 SelectObject(dc, f_txt);
-                text(dc, &it.label, RECT { left: lx, right: rx - match it.hint.chars().count() { 0 => 0, 1..=2 => sc(20), _ => sc(96) }, ..*rc }, if it.on { pal().accent } else { col }, DT_LEFT);
+                text(dc, &it.label, RECT { left: lx, right: rx - match it.hint.chars().count() { 0 => 0, 1..=2 => sc(20), _ => sc(96) }, ..*rc }, if it.on && !crate::fluent() { pal().accent } else { col }, DT_LEFT);
             }
         });
 }

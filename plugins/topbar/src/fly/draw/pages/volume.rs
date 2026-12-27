@@ -97,7 +97,7 @@ pub(in crate::fly::draw) unsafe fn paint_volume(dc: HDC, w: i32, h: i32, f_txt: 
     crate::status::themes::control(dc, if muted || vol == 0 { "\u{E74F}" } else { "\u{E767}" }, mute_rc, if muted { BAD } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
 
     // Interactive volume track + percentage readout
-    track(dc, vol_rc, vpct as f32 / 100.0);
+    if crate::fluent() { fluent::slider(dc, Kind::Volume, vol_rc, vpct as f32 / 100.0, hot(Act::VolSlide)); } else { track(dc, vol_rc, vpct as f32 / 100.0); }
     SelectObject(dc, f_semi);
     text(dc, &format!("{vpct}%"), RECT { left: vol_rc.right - sc(SL_PCT_W), right: vol_rc.right - sc(4), ..vol_rc }, pal().dim, DT_RIGHT);
 }

@@ -123,10 +123,11 @@ pub(crate) unsafe fn output_menu(back: bool) {
     let back_kind = FLY.get().filter(|k| matches!(k, Kind::Quick | Kind::Volume)).unwrap_or(Kind::Quick);
     MENU_ADD.set((if devices.iter().any(|d| d.name.chars().count() > 26) { 80 } else { 0 }, 0));
     let head = (null_mut(), "\u{E767}", output_title().into(), String::new());
-    let rows = output_items(&devices);
+    let mut rows = output_items(&devices);
+    if crate::fluent() { rows.push(MItem::new(t!("Другие параметры звука", "More volume settings", ar: "المزيد من إعدادات الصوت", ja: "音量の詳細設定", pt: "Mais configurações de volume", zh: "更多音量设置", es: "Más opciones de volumen", de: "Weitere Lautstärkeeinstellungen", fr: "Plus de paramètres de volume", tr: "Diğer ses ayarları", tw: "更多音量設定", uk: "Інші параметри звуку", pl: "Więcej ustawień głośności")).sep()); }
     // Keep the original IDs even if a headset disconnects while the menu is open.
     let pick = move |i: usize| {
-        let Some(dev) = devices.get(i) else { return };
+        let Some(dev) = devices.get(i) else { return open(&wide("ms-settings:sound")) };
         let current = audio::default_device(false).and_then(|d| audio::dev_id(&d));
         if current.as_ref() != Some(&dev.id) && !audio::set_default(&dev.id) {
             let msg = t!("Не удалось сменить устройство вывода", "Could not switch audio output", ar: "تعذّر تبديل إخراج الصوت", ja: "音声出力を切り替えられませんでした", pt: "Não foi possível trocar a saída de áudio", zh: "切换音频输出失败，请检查设备连接", es: "No se pudo cambiar la salida de audio", tw: "無法切換音訊輸出裝置", uk: "Не вдалося змінити пристрій виведення", fr: "Impossible de changer la sortie audio", de: "Audioausgabe konnte nicht gewechselt werden", tr: "Ses çıkışı değiştirilemedi", pl: "Nie udało się przełączyć wyjścia dźwięku");

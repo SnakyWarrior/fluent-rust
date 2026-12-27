@@ -201,8 +201,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             T0.set(now_ms());
             ICON_WAIT.set(false);
             if !glass {
-                let rgn = if w7 { start_region(w, h) } else { CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(16), rr(16)) };
-                SetWindowRgn(hw, rgn, 1);
+                if w7 { SetWindowRgn(hw, start_region(w, h), 1); } else { crate::material::round(hw, w, h, rr(16)); }
             }
             FH.set(hw);
             FLY.set(Some(k));

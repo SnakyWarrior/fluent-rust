@@ -89,6 +89,13 @@ pub(super) unsafe fn now_ms() -> u64 {
 /// Eased 0..1 hover value of one element: glides toward `on` (1) / off (0) instead of jumping. Sets BUSY while it moves,
 /// the painter then schedules another frame. With Windows' animation effects off it is there at once.
 pub(super) unsafe fn hv(key: i32, on: bool) -> f32 {
+    if fluent() { return slew(key, on, i18n::style::FASTER, i18n::style::FASTER); } // WinUI's brush transition: 83 ms, even
+    let (up, down) = if mac() { (85.0, 150.0) } else { (130.0, 180.0) };
+    ease(slew(key, on, up, down))
+}
+
+/// The value behind `hv`, not eased: 0..1 in `up` ms, back in `down` ms.
+pub(super) unsafe fn slew(key: i32, on: bool, up: f32, down: f32) -> f32 {
     let target = if on { 1.0 } else { 0.0 };
     if !winrust_common::motion::enabled() {
         return target;
@@ -98,14 +105,19 @@ pub(super) unsafe fn hv(key: i32, on: bool) -> f32 {
         let e = m.entry(key).or_insert((0.0, now));
         let dt = now.saturating_sub(e.1).min(50) as f32; // a long pause must not make the first frame jump
         e.1 = now;
-        let (up, down) = if mac() { (85.0, 150.0) } else { (130.0, 180.0) };
         e.0 = if e.0 < target { (e.0 + dt / up).min(target) } else { (e.0 - dt / down).max(target) };
         e.0
     });
     if v != target {
         BUSY.set(true);
     }
-    ease(v)
+    v
+}
+
+/// The colour `c` of a highlight whose element is pressed by `p`: Windows 11 takes a third of the highlight back while the
+/// button is held, the other styles flash in the accent.
+pub(super) fn pressed(c: u32, from: u32, p: f32) -> u32 {
+    if fluent() { mix(c, from, 0.35 * p) } else { mix(c, pal().accent, 0.5 * p) }
 }
 
 /// Rounded highlight that fades in and out; `from` is the colour it sits on. A click also flashes it in the accent colour.
@@ -116,9 +128,9 @@ pub(super) unsafe fn glow(dc: HDC, key: i32, on: bool, r: RECT, from: u32, to: u
     // a menu lights the row under the pointer at once, as Windows' menus do: a fade left a trail that looked like lag
     let menu = key >= 1_000_000 && fly::is_open(fly::Kind::Menu);
     let t = if tray || menu { on as u8 as f32 } else { hv(key, on) };
-    let p = if tray && !on { 0.0 } else { press_t(key) };
+    let p = if fluent() { material::held(on) as u8 as f32 } else if tray && !on { 0.0 } else { press_t(key) };
     if t > 0.01 || p > 0.0 {
-        fill(dc, r, mix(mix(from, to, t), pal().accent, 0.5 * p), rad);
+        fill(dc, r, pressed(mix(from, to, t), from, p), rad);
     }
 }
 
@@ -132,6 +144,10 @@ pub(super) unsafe fn press(key: i32) {
 pub(super) unsafe fn press_t(key: i32) -> f32 {
     if !winrust_common::motion::enabled() {
         return 0.0;
+    }
+    if fluent() { // down for as long as the button is held, and back
+        let t = slew(key ^ i32::MIN, material::held(HOT.get() == key), i18n::style::FAST, i18n::style::NORMAL);
+        return i18n::style::fast_out_slow_in(t);
     }
     let (k, t0) = PRESS.get();
     let t = now_ms().saturating_sub(t0) as f32 / 320.0;

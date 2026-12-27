@@ -38,6 +38,7 @@ thread_local! {
     pub(super) static SEL: Cell<usize> = const { Cell::new(0) }; // Start: the row Enter opens (arrow keys move it)
     pub(super) static CHOSEN: Cell<bool> = const { Cell::new(false) }; // Start: an arrow explicitly chose SEL; otherwise favourites lead
     pub(super) static OVER: Cell<Option<Act>> = const { Cell::new(None) };
+    pub(super) static HELD_ACT: Cell<Option<Act>> = const { Cell::new(None) }; // Windows 11 styles: the button held down, which acts when let go
     pub(super) static DRAG: Cell<u8> = const { Cell::new(0) }; // 0 none, 1 volume slider, 2 brightness slider
     pub(super) static MENU_X: Cell<i32> = const { Cell::new(0) };
     pub(super) static CAL_MINI: Cell<bool> = const { Cell::new(false) }; // the calendar shows the month alone (opened from the island's date)
@@ -162,7 +163,7 @@ pub(super) fn mw() -> i32 {
     menu_width() + MENU_ADD.get().1
 }
 pub(super) fn mrow() -> i32 { menu_row_h() }
-pub(super) fn mhead_h() -> i32 { if crate::mac() { 50 } else { MHEAD_H } }
+pub(super) fn mhead_h() -> i32 { if crate::mac() { 50 } else if crate::fluent() { 44 } else { MHEAD_H } }
 
 pub use winrust_common::power::sleep_now;
 

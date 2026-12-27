@@ -159,7 +159,7 @@ impl Frame {
                 opaque_alpha_rect(pixels, w as usize, h as usize, p);
             }
         }
-        BitBlt(dc, p.left, p.top, p.right - p.left, p.bottom - p.top, buf.color.dc, p.left, p.top, SRCCOPY);
+        if self.alpha || self.host == 0 { BitBlt(dc, p.left, p.top, p.right - p.left, p.bottom - p.top, buf.color.dc, p.left, p.top, SRCCOPY); } else { material::show(self.host as HWND, dc, buf.color.dc, p); }
     }
 }
 

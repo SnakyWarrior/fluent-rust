@@ -58,7 +58,11 @@ pub const BAD: u32 = rgb(255, 69, 58);
 pub fn pal() -> &'static Pal {
     if let Some(t) = super::atmos::current() { return &t.pal; }
     let base = if style() == Style::Mac && mac_light() { &MAC_LIGHT } else { &PALS[ALL.iter().position(|&s| s == style()).unwrap_or(0)] };
-    let Some(o) = custom_colors() else { return base };
+    let mut o = custom_colors().unwrap_or([u32::MAX; 7]);
+    if style().is_win11() && o[4] == u32::MAX { // Windows' own accent, until the user picks one here
+        o[4] = super::windows_accent(style().light()).unwrap_or(u32::MAX);
+    }
+    if o == [u32::MAX; 7] { return base; }
     // one leaked copy per (style, overrides): a handful at most, and pal() has to hand out a reference
     static CACHE: std::sync::Mutex<Vec<(usize, [u32; 7], &'static Pal)>> = std::sync::Mutex::new(Vec::new());
     let key = base as *const Pal as usize;

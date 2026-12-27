@@ -33,6 +33,9 @@ unsafe fn overflow(h: HWND, l: &Layout) -> i32 {
 
 // ---------- chrome window ----------
 
+/// WM_LBUTTONDOWN's keys when it stands for a click completed on a button (no real press has this bit).
+const LET_GO: WPARAM = 0x8000;
+
 pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let (x, y) = ((lp & 0xFFFF) as i16 as i32, ((lp >> 16) & 0xFFFF) as i16 as i32);
     let layout_now = || {
@@ -108,6 +111,15 @@ pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
             hide_tip(h);
             let l = layout_now();
             let k = hit(&l, x, y);
+            if m == WM_LBUTTONDOWN && wp != LET_GO && fluent() && !(TAB..CLOSE).contains(&k) {
+                let key = if k == NONE { crumb_at(x, y).map_or(NONE, |i| CRUMB + i as i32) } else { k };
+                if key != NONE {
+                    HELD.set(key);
+                    SetCapture(h);
+                    InvalidateRect(h, ptr::null(), 0);
+                    return 0;
+                }
+            }
             if k == NONE {
                 if let Some(i) = crumb_at(x, y) {
                     if m == WM_MBUTTONDOWN { // as on a folder in the list
@@ -180,6 +192,15 @@ pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
                 InvalidateRect(h, ptr::null(), 0);
             }
         }
+        WM_LBUTTONUP if HELD.get() != NONE => {
+            let key = HELD.replace(NONE);
+            ReleaseCapture();
+            InvalidateRect(h, ptr::null(), 0);
+            let k = hit(&layout_now(), x, y);
+            if k == key || (k == NONE && crumb_at(x, y).is_some_and(|i| CRUMB + i as i32 == key)) {
+                return SendMessageW(h, WM_LBUTTONDOWN, LET_GO, lp);
+            }
+        }
         WM_LBUTTONUP => {
             if let Some(d) = TABDRAG.take() {
                 if GetCapture() == h { ReleaseCapture(); }
@@ -218,6 +239,7 @@ pub unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
         }
         // the capture went elsewhere (Alt+Tab, a popup): the drag is called off
         WM_CAPTURECHANGED => {
+            if HELD.replace(NONE) != NONE { InvalidateRect(h, ptr::null(), 0); }
             if let Some(d) = TABDRAG.take() {
                 send_tab_leave(d.target);
                 hide_tip(h);

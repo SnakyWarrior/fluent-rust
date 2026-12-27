@@ -116,7 +116,7 @@ unsafe fn fly_layout(w: HWND, start: u64) -> (i32, i32, i32, i32) {
     let (x, y) = fly_pos(fw, fh);
     TF_ANIM.set((start, x, y));
     let radius = rr(12).min(fly_px(12));
-    SetWindowRgn(w, CreateRoundRectRgn(0, 0, fw + 1, fh + 1, radius, radius), 1);
+    material::round(w, fw, fh, radius);
     (x, y, fw, fh)
 }
 

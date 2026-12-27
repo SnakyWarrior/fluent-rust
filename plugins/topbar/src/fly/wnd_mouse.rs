@@ -80,6 +80,7 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
             if OVER.take().is_some() { InvalidateRect(hw, null(), 0); }
         }
         WM_LBUTTONDOWN => {
+            HELD_ACT.set(None);
             let hit = act_at(k, x, y);
             if k == Kind::Cal && hit.is_none() && quick_time::dismiss() {
                 InvalidateRect(hw, null(), 0);
@@ -108,6 +109,8 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
                     if let Some(og) = OPEN_PIN_GROUP.get() {
                         PIN_DRAG.set(Some(PinDrag { src: PinDragSrc::Member { group: og.idx, member }, down: (x, y), cur: (x, y), active: false, dirty: false }));
                     }
+                } else if crate::fluent() && !matches!(a, Act::VolSlide | Act::BrightSlide) {
+                    HELD_ACT.set(Some(a)); // a button of Windows 11 acts when it comes up, if the pointer is still on it
                 } else {
                     run_act(a, rc, x);
                 }
@@ -175,6 +178,11 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
         }
         WM_LBUTTONUP => {
             if start_bar::release(hw) {
+                return 0;
+            }
+            if let Some(a) = HELD_ACT.take() {
+                InvalidateRect(hw, null(), 0);
+                if let Some((rc, _)) = act_at(k, x, y).filter(|h| h.1 == a) { run_act(a, rc, x); }
                 return 0;
             }
             end_group_rename_drag();

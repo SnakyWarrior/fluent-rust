@@ -190,6 +190,7 @@ thread_local! {
     pub(crate) static HV: RefCell<HashMap<i32, (f32, u64)>> = RefCell::new(HashMap::new()); // eased hover per element: (0..1, last update)
     pub(crate) static BUSY: Cell<bool> = const { Cell::new(false) }; // something is still easing: paint another frame
     pub(crate) static HOT: Cell<i32> = const { Cell::new(NONE) };
+    pub(crate) static HELD: Cell<i32> = const { Cell::new(NONE) }; // Windows 11 styles: the button held down, which acts when let go
     pub(crate) static PRESS: Cell<(i32, u64)> = const { Cell::new((i32::MIN, 0)) };
     pub(crate) static BRUSH: Cell<isize> = const { Cell::new(0) }; // address box background
     pub(crate) static TIPWND: Cell<isize> = const { Cell::new(0) }; // the toolbar tooltip popup
@@ -239,20 +240,21 @@ pub(crate) fn hv(key: i32, on: bool) -> f32 {
         return target;
     }
     let t = now();
+    let (up, down) = if fluent() { (winrust_common::style::FASTER, winrust_common::style::FASTER) } else { (120.0, 200.0) };
     let v = HV.with_borrow_mut(|m| {
         let e = m.entry(key).or_insert((0.0, t));
         let dt = t.saturating_sub(e.1).min(50) as f32;
         e.1 = t;
-        e.0 = if e.0 < target { (e.0 + dt / 120.0).min(target) } else { (e.0 - dt / 200.0).max(target) };
+        e.0 = if e.0 < target { (e.0 + dt / up).min(target) } else { (e.0 - dt / down).max(target) };
         e.0
     });
     if v != target { BUSY.set(true); }
-    ease(v)
+    if fluent() { v } else { ease(v) }
 }
 
 /// 1.0 right after a click, easing to 0 over 320 ms. No flash when Windows' animation effects are off.
 pub(crate) fn press_t(key: i32) -> f32 {
-    if !winrust_common::motion::enabled() {
+    if fluent() || !winrust_common::motion::enabled() {
         return 0.0;
     }
     let (k, t0) = PRESS.get();

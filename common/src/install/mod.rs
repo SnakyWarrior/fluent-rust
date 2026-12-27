@@ -20,6 +20,9 @@ pub use updates::{
 };
 
 /// The "Installed apps" entry in HKLM: WinRust can be removed from Windows Settings even when the downloaded exe is gone (#178).
+/// What this fork is called on screen. Files, tasks and registry keys keep WinRust's names, so that it installs over WinRust.
+pub const NAME: &str = "Fluent Rust";
+
 pub const ARP_KEY: &str = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinRust";
 
 /// `%ProgramFiles%\WinRust`, where the installed `WinRust.exe` and its update markers live.

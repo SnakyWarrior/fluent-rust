@@ -109,6 +109,7 @@ pub(super) fn opening_opacity(now: u64) -> f32 {
         return 1.0; // there at once with Windows' animation effects off
     }
     let t = (now.saturating_sub(T0.get()) as f32 / 220.0).min(1.0);
+    if crate::fluent() { return winrust_common::style::fast_out_slow_in(t); }
     1.0 - (1.0 - t).powi(3)
 }
 

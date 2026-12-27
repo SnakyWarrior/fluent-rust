@@ -96,8 +96,7 @@ pub(crate) unsafe extern "system" fn tip_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
     if shot::notice_on() {
         paint_notice_bar(mdc, r);
     } else {
-        fill(mdc, r, pal().line, sc(8));
-        fill(mdc, RECT { left: 1, top: 1, right: r.right - 1, bottom: r.bottom - 1 }, pal().bg, sc(8));
+        material::ground(mdc, r, pal().line, sc(8));
         let f = tip_font();
         let of = SelectObject(mdc, f);
         SetBkMode(mdc, TRANSPARENT as i32);
@@ -106,7 +105,7 @@ pub(crate) unsafe extern "system" fn tip_proc(hwnd: HWND, msg: u32, wp: WPARAM, 
         SelectObject(mdc, of);
         DeleteObject(f);
     }
-    BitBlt(wdc, 0, 0, r.right, r.bottom, mdc, 0, 0, SRCCOPY);
+    material::show(hwnd, wdc, mdc, r);
     SelectObject(mdc, old);
     DeleteObject(bmp);
     DeleteDC(mdc);

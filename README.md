@@ -1,3 +1,27 @@
+# Fluent Rust
+
+The Windows 11 shell, rebuilt in Rust to look and feel like the real one: taskbar, Start, quick settings, context menus and File Explorer. No ads, no telemetry, no web views.
+
+Fluent Rust is a fork of [WinRust](https://github.com/HuhDept/WinRust) by Lemxy and its contributors, who wrote the shell this stands on. It is not made or supported by them, nor by Microsoft.
+
+**What the fork changes**
+
+- The Windows 11 styles follow WinUI 3: its colours, corners and borders, its hover, press and hold states, and its animation times.
+- The accent colour is the one set in Windows, until you pick another.
+- Acrylic under the panels and Mica under the title strip and the settings. Windows' own switch, *Settings > Personalization > Colors > Transparency effects*, turns them off and on.
+- Icons are drawn like Windows' own.
+- Automatic updates are off until you turn them on.
+
+**What it sends over the network:** no telemetry, ever. Two things happen without a click on them: while the Wi-Fi panel or the network settings are open and Windows reports no internet, it asks `msftconnecttest.com`, as Windows does, whether the network wants a sign-in; and the installer window looks on GitHub for a newer release of this fork when it opens. Updates, the mod store, wallpapers from a link, screenshot upload, lyrics and the Spotify widget reach the network only when you use them.
+
+**How it was made:** from Microsoft's open-source [WinUI](https://github.com/microsoft/microsoft-ui-xaml) (MIT) and by watching the real shell run. No Windows file was taken apart.
+
+Files, tasks and registry keys keep WinRust's names, so Fluent Rust installs over it and can be removed the same way. The licence is WinRust's: MIT or Apache-2.0.
+
+---
+
+*Below is WinRust's own README. Its downloads, releases and Discord are WinRust's, not this fork's.*
+
 <p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>

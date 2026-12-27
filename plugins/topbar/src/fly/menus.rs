@@ -114,7 +114,7 @@ pub fn menu_header(act: impl FnOnce() + 'static) {
 }
 
 pub(super) fn menu_head_rect(w: i32) -> RECT {
-    r(6, 6, w - 6, MHEAD_H)
+    r(6, 6, w - 6, mhead_h())
 }
 
 /// The × of a closable menu row, at its right end (logical px; the row runs from `t` to `b`).

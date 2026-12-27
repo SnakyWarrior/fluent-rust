@@ -51,7 +51,8 @@ pub(super) unsafe fn paint(dc: HDC, it: &NavItem, i: usize, y: i32, right: i32, 
         return fill(dc, rc(sc(9), y + hgt / 2, right - sc(7), y + hgt / 2 + sc(1).max(1)), if drop { accent() } else { mix(pal().bg, pal().text, 0.2) }, 0);
     }
     let (th, p) = (hv(5000 + i as i32, hot), press_t(5000 + i as i32));
-    let tone = if here { 0.055 + 0.03 * th } else { 0.055 * th } + 0.03 * p;
+    let held = hot && fluent() && windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState(1) < 0;
+    let tone = if held { 0.04 } else if here { 0.055 + 0.03 * th } else { 0.055 * th } + 0.03 * p;
     if tone > 0.001 { fill(dc, rc(sc(2), y, right, y + hgt), mix(pal().bg, pal().text, tone), sc(8)); }
     if here { fill(dc, rc(sc(2), y + sc(7), sc(5), y + hgt - sc(7)), accent(), sc(3)); }
     let (drive, room) = DRIVES.with_borrow(|d| d.iter().find(|d| Path::new(&d.root) == it.path).map(|d| (drive_icon(d), d.cap))).unzip();

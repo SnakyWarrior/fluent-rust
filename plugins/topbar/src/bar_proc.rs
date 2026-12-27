@@ -6,6 +6,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
     if msg == SNIP && matches!(wp, 0 | 1 | 3 | 6) { clip::hint::dismiss(); }
     if matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONUP) { drop_target::bar_press(msg == WM_LBUTTONDOWN); } // a held click of our own is no file drag
     if matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MBUTTONDOWN) { here::pressed(hwnd); }
+    if fluent() && matches!(msg, WM_LBUTTONDOWN | WM_LBUTTONUP) { InvalidateRect(hwnd, null(), 0); } // the button shows that it is held
     if winrust_common::startmenu::is_changed_message(msg) { fly::start_preferences_changed(); return 0; }
     if msg == i18n::shortcuts::msg() {
         i18n::shortcuts::reload(); // the shortcut settings changed: the keyboard hook reads the cached table
@@ -22,6 +23,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         return 0;
     }
     if msg == WM_SETTINGCHANGE {
+        i18n::style::colors_changed();
         clear_clock_date(); // regional formats can change during the day
         clear_clock_prefs();
         touchpad::setting_changed(hwnd, lp); // the touchpad swipes changed in Settings

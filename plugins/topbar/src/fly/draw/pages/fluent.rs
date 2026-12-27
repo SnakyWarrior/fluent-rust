@@ -9,11 +9,73 @@ pub(super) unsafe fn strip(dc: HDC, rc: RECT, edge: i32) {
     fill(dc, RECT { top: edge, bottom: edge + 1, ..rc }, mix(pal().bg, pal().line, 0.7), 0);
 }
 
-/// A resting button of Windows 11: a shade off the panel with a thin edge.
+/// A button of Windows 11: a shade off the panel with WinUI's ControlElevationBorder, a thin edge that is stronger on the
+/// side the light comes from (dark) or away from it (light, and on the accent).
 unsafe fn control(dc: HDC, rc: RECT, base: u32, rad: i32) {
-    fill(dc, rc, edge(base), rad);
+    let light = style().light();
+    let accent = base == pal().accent;
+    let (rim, strong) = match (accent, light) {
+        (true, _) => (mix(base, 0x00FF_FFFF, 0.08), mix(base, 0, if light { 0.4 } else { 0.14 })),
+        (false, true) => (mix(base, 0, 0.06), mix(base, 0, 0.16)),
+        (false, false) => (mix(base, 0x00FF_FFFF, 0.07), mix(base, 0x00FF_FFFF, 0.095)),
+    };
+    fill(dc, rc, rim, rad);
+    let y = if accent || light { rc.bottom - 1 } else { rc.top };
+    fill(dc, RECT { left: rc.left + rad / 2, right: rc.right - rad / 2, top: y, bottom: y + 1 }, strong, 0);
     fill(dc, inset(rc, 1), base, (rad - 2).max(2));
 }
+
+/// A menu's title: plain text, with the app's icon or a symbol before it.
+pub(super) unsafe fn menu_head(dc: HDC, w: i32, (icon, glyph, title, sub): (HICON, &str, &str, &str), [f_semi, f_small, f_glyph]: [HFONT; 3]) {
+    if icon.is_null() {
+        SelectObject(dc, f_glyph);
+        text(dc, glyph, r(14, 6, 38, 44), pal().text, DT_CENTER);
+    } else {
+        DrawIconEx(dc, sc(16), sc(15), icon, sc(20), sc(20), 0, null_mut(), DI_NORMAL);
+    }
+    SelectObject(dc, f_semi);
+    text(dc, title, if sub.is_empty() { r(48, 6, w - 14, 44) } else { r(48, 7, w - 14, 26) }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
+    if !sub.is_empty() {
+        SelectObject(dc, f_small);
+        text(dc, sub, r(48, 25, w - 14, 42), pal().dim, DT_LEFT | DT_END_ELLIPSIS);
+    }
+    fill(dc, r(0, 48, w, 49), mix(pal().bg, pal().text, 0.08), 0);
+}
+
+/// The row of the current choice: lit, with WinUI's selection indicator, an accent bar at its left (shorter while held).
+pub(super) unsafe fn chosen(dc: HDC, row: RECT) {
+    let mut pt: POINT = zeroed();
+    GetCursorPos(&mut pt);
+    ScreenToClient(FH.get(), &mut pt);
+    let over = PtInRect(&row, pt) != 0;
+    fill(dc, row, mix(pal().bg, pal().text, if over { 0.04 } else { 0.06 }), sc(8));
+    let (mid, half) = ((row.top + row.bottom) / 2, if crate::material::held(over) { sc(5) } else { sc(8) });
+    fill(dc, RECT { left: row.left, top: mid - half, right: row.left + sc(3), bottom: mid + half }, pal().accent, sc(3));
+}
+
+/// WinUI's ToggleSwitch, 40 x 20 at the right end of `rc`: the knob is 12, 14 under the pointer, 17 wide while held.
+pub(super) unsafe fn switch(dc: HDC, rc: RECT, key: i32, on: bool, over: bool) {
+    use winrust_common::style::{FAST, FASTER, fast_out_slow_in};
+    let mid = (rc.top + rc.bottom) / 2;
+    let track = RECT { left: rc.right - sc(40), top: mid - sc(10), right: rc.right, bottom: mid + sc(10) };
+    let at = fast_out_slow_in(crate::slew(key, on, FAST, FAST));
+    let near = fast_out_slow_in(crate::slew(key + 10, over, FASTER, FASTER));
+    let down = fast_out_slow_in(crate::slew(key + 20, crate::material::held(over), FASTER, FASTER));
+    let rim = mix(mix(pal().bg, pal().text, 0.55), pal().accent, at);
+    let rest = mix(pal().bg, pal().text, 0.03 * near);
+    let lit = mix(pal().accent, pal().bg, 0.1 * near + 0.1 * down);
+    fill(dc, track, rim, sc(20));
+    fill(dc, inset(track, 1), mix(rest, lit, at), sc(20) - 2);
+    let (h, wide) = (scf(12.0 + 2.0 * near), scf(12.0 + 2.0 * near + 3.0 * down));
+    // held, the knob stretches towards the middle
+    let from = track.left as f32 + scf(10.0) - scf(6.0 + near);
+    let to = track.right as f32 - scf(10.0) + scf(6.0 + near) - wide;
+    let x = (from + (to - from) * at).round() as i32;
+    let (w, h) = (wide.round() as i32, h.round() as i32);
+    fill(dc, RECT { left: x, top: mid - h / 2, right: x + w, bottom: mid - h / 2 + h }, mix(mix(pal().bg, pal().text, 0.77), on_accent(), at), h);
+}
+
+fn scf(v: f32) -> f32 { sc(1000) as f32 * v / 1000.0 }
 
 /// The search field under Start's top edge, and what is typed in it.
 pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyph: HFONT) {
@@ -31,7 +93,7 @@ pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyp
 /// "Show all" and the like at the right of a section's header.
 pub(super) unsafe fn header_button(dc: HDC, rc: RECT, act: Act, f_small: HFONT, f_gs: HFONT) {
     let lit = OVER.get() == Some(act);
-    control(dc, rc, mix(card(), pal().text, if lit { 0.05 } else { 0.0 }), sc(8));
+    control(dc, rc, winrust_common::style::control_fill(pal().bg, style().light(), lit, crate::material::held(lit)), sc(8));
     SelectObject(dc, f_small);
     text(dc, &header_button_text(act), RECT { left: rc.left + sc(8), right: rc.right - sc(20), ..rc }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
     SelectObject(dc, f_gs);
@@ -117,15 +179,21 @@ pub(super) unsafe fn start_foot(dc: HDC, w: i32, h: i32, f_txt: HFONT, f_small: 
 }
 
 /// Windows 11's slider: a thin line in the accent up to the knob, a disc with an accent dot.
-unsafe fn slider(dc: HDC, rc: RECT, frac: f32) {
-    let (g, m) = (crate::slider::track_draw(slider_span(Kind::Quick, false, rc), frac), (rc.top + rc.bottom) / 2);
+/// The dot is 0.86 of its size, whole and a sixth more under the pointer, 0.71 while held.
+pub(super) unsafe fn slider(dc: HDC, k: Kind, rc: RECT, frac: f32, over: bool) {
+    use winrust_common::style::{FAST, NORMAL, fast_out_slow_in};
+    let (g, m) = (crate::slider::track_draw(slider_span(k, false, rc), frac), (rc.top + rc.bottom) / 2);
+    let key = 1_600_000 + rc.top;
+    let near = fast_out_slow_in(crate::slew(key, over, FAST, FAST));
+    let down = fast_out_slow_in(crate::slew(key + 100_000, crate::material::held(over), NORMAL, FAST));
+    let dot = scf(6.0 * (0.86 + 0.307 * near - 0.457 * down * near)).round() as i32;
     let line = |left: i32, right: i32, c: u32| fill(dc, RECT { left, top: m - sc(2), right, bottom: m + sc(2) }, c, sc(4));
     line(g.left, g.right, mix(pal().bg, pal().text, 0.55));
     line(g.left, g.thumb_x.max(g.left + sc(4)), pal().accent);
     let disc = |d: i32, c: u32| fill(dc, RECT { left: g.thumb_x - d, top: m - d, right: g.thumb_x + d, bottom: m + d }, c, 2 * d);
     disc(sc(10) + 1, mix(pal().bg, 0, 0.25));
     disc(sc(10), if style().light() { rgb(255, 255, 255) } else { rgb(69, 69, 69) });
-    disc(sc(6), pal().accent);
+    disc(dot, pal().accent);
 }
 
 pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT; 5]) {
@@ -134,6 +202,13 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
     let rs = rects(Kind::Quick);
     let find = |act: Act| rs.iter().find(|(_, a)| *a == act).map(|x| x.0);
     let rest = card();
+    // WinUI's button states: the accent thins to 0.9 and 0.8, the plain ground goes up and then down
+    let state = |on: bool, a: Act| {
+        let over = over == Some(a);
+        let held = crate::material::held(over);
+        if !on { return winrust_common::style::control_fill(pal().bg, style().light(), over, held); }
+        mix(pal().accent, pal().bg, if held { 0.2 } else if over { 0.1 } else { 0.0 })
+    };
     let lift = |c: u32| mix(c, pal().text, 0.05);
     let (signal, states, tiles) = tile_faces();
     let drawn = tiles_drawn();
@@ -145,16 +220,18 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         let ((l, t), on) = (drawn[i], states[i]);
         let (glyph, name, sub) = &tiles[i];
         let button = r(l, t, l + TILE.0, t + TILE.1);
-        let base = if on { pal().accent } else { rest };
+        let base = if on { pal().accent } else { state(false, Act::MenuHead) };
         let ink = if on { on_accent() } else { pal().text };
         if lifted == Some(id) { winrust_common::dwrite::flush_text_frame(); }
-        control(dc, button, if over == Some(Act::Tile(id)) { lift(base) } else { base }, sc(8));
+        control(dc, button, base, sc(8));
+        let shown = state(on, Act::Tile(id));
         // a list behind it: the right half opens that
         let more = more(id);
         let face = if more.is_some() { RECT { right: (button.left + button.right) / 2, ..button } } else { button };
+        if shown != base { fill(dc, inset(face, 1), shown, sc(6)); }
         if let Some(a) = more {
             let half = RECT { left: face.right, ..button };
-            if over == Some(a) { fill(dc, inset(half, 1), lift(base), sc(8)); }
+            if over == Some(a) { fill(dc, inset(half, 1), state(on, a), sc(6)); }
             fill(dc, RECT { left: face.right, top: button.top + 1, right: face.right + 1, bottom: button.bottom - 1 }, mix(base, if on { 0 } else { pal().text }, 0.14), 0);
             SelectObject(dc, f_gs);
             text(dc, "\u{E76C}", half, ink, DT_CENTER);
@@ -178,7 +255,7 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
     if let Some(rc) = find(Act::BrightSlide) {
         SelectObject(dc, f_glyph);
         text(dc, "\u{E706}", RECT { left: sc(20), right: sc(56), ..rc }, pal().text, DT_CENTER);
-        slider(dc, rc, BRIGHT.get() as f32 / 100.0);
+        slider(dc, Kind::Quick, rc, BRIGHT.get() as f32 / 100.0, over == Some(Act::BrightSlide));
     }
     let (vol, muted) = VOL.get();
     let shown = crate::slider::shown_volume((vol, muted));
@@ -188,7 +265,7 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         let glyph = match shown { _ if muted => "\u{E74F}", 0 => "\u{E992}", 1..34 => "\u{E993}", 34..67 => "\u{E994}", _ => "\u{E995}" };
         text(dc, glyph, rc, pal().text, DT_CENTER);
     }
-    if let Some(rc) = find(Act::VolSlide) { slider(dc, rc, shown as f32 / 100.0); }
+    if let Some(rc) = find(Act::VolSlide) { slider(dc, Kind::Quick, rc, shown as f32 / 100.0, over == Some(Act::VolSlide)); }
     if let Some(rc) = find(Act::Outputs) {
         hover(Act::Outputs, rc);
         SelectObject(dc, f_glyph);
@@ -218,7 +295,7 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
     }
     let gear = Act::Settings("ms-settings:");
     if let Some(rc) = find(gear) {
-        if over == Some(gear) { fill(dc, rc, pal().hover, sc(8)); }
+        hover(gear, rc);
         SelectObject(dc, f_glyph);
         text(dc, "\u{E713}", rc, pal().text, DT_CENTER);
     }

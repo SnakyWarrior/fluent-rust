@@ -80,6 +80,7 @@ mod island; // the Dynamic Island: a collapsible pill / notch at the top of the 
 mod thumbs;
 mod fit;
 mod preview_material;
+mod material; // acrylic and Mica under the Windows 11 styles' windows
 mod wmi;
 mod grouping; // which windows share one taskbar button
 mod discord; // Discord's unread count from its window title

@@ -4,7 +4,7 @@ use super::*;
 
 #[allow(clippy::too_many_arguments)]
 pub(in crate::fly::draw) unsafe fn paint_bt(dc: HDC, k: Kind, w: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_title: HFONT, f_semi: HFONT, f_gs: HFONT) {
-    let card = card();
+    let card = if crate::fluent() { pal().bg } else { card() };
     let over = OVER.get();
     let hot = |a: Act| over == Some(a);
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
@@ -42,13 +42,15 @@ pub(in crate::fly::draw) unsafe fn paint_bt(dc: HDC, k: Kind, w: i32, f_txt: HFO
         }
     }
     let sw = r(w - 58, 18, w - 16, 42);
-    let ts = ease(hv(1_500_001, on));
-    let swh = sw.bottom - sw.top;
-    fill(dc, sw, mix(mix(card, pal().text, 0.18), pal().accent, ts), swh);
-    let kr = swh / 2 - sc(2);
-    let kx = sw.left + swh / 2 + ((sw.right - sw.left - swh) as f32 * ts) as i32;
-    let ky = (sw.top + sw.bottom) / 2;
-    fill(dc, RECT { left: kx - kr, top: ky - kr, right: kx + kr, bottom: ky + kr }, rgb(255, 255, 255), 2 * kr);
+    if crate::fluent() { fluent::switch(dc, sw, 1_500_001, on, hot(Act::BtSwitch)); } else {
+        let ts = ease(hv(1_500_001, on));
+        let swh = sw.bottom - sw.top;
+        fill(dc, sw, mix(mix(card, pal().text, 0.18), pal().accent, ts), swh);
+        let kr = swh / 2 - sc(2);
+        let kx = sw.left + swh / 2 + ((sw.right - sw.left - swh) as f32 * ts) as i32;
+        let ky = (sw.top + sw.bottom) / 2;
+        fill(dc, RECT { left: kx - kr, top: ky - kr, right: kx + kr, bottom: ky + kr }, rgb(255, 255, 255), 2 * kr);
+    }
 
     let rs = rects(k);
     let (rows, label, _) = bt_rows();
@@ -85,11 +87,13 @@ pub(in crate::fly::draw) unsafe fn paint_bt(dc: HDC, k: Kind, w: i32, f_txt: HFO
             let dev_busy = busy_state.as_ref().filter(|(id, _, _)| *id == d.id).map(|(_, want, _)| *want);
             if d.connected {
                 surface(dc, rc, card, sc(14));
+            } else if crate::fluent() {
+                // no lines between the rows
             } else if others.last() != Some(&i) {
                 fill(dc, RECT { left: rc.left + sc(48), top: rc.bottom - 1, right: rc.right - sc(14), bottom: rc.bottom }, mix(card, pal().text, 0.08), 0);
             }
             let open = hot(Act::BtDev(i)) || (d.connected && hot(Act::BtOff(i)));
-            g(Act::BtDev(i), RECT { left: rc.left + sc(4), top: rc.top + sc(4), right: rc.right - sc(4), bottom: rc.bottom - sc(4) }, card, mix(card, pal().text, 0.045), sc(10));
+            g(Act::BtDev(i), RECT { left: rc.left + sc(4), top: rc.top + sc(4), right: rc.right - sc(4), bottom: rc.bottom - sc(4) }, card, mix(card, pal().text, if crate::fluent() { 0.06 } else { 0.045 }), if crate::fluent() { sc(8) } else { sc(10) });
             let cy = (rc.top + rc.bottom) / 2;
             SelectObject(dc, f_glyph);
             let gc = if d.connected || dev_busy.is_some() { pal().accent } else { pal().text };
@@ -140,7 +144,7 @@ pub(in crate::fly::draw) unsafe fn paint_bt(dc: HDC, k: Kind, w: i32, f_txt: HFO
     if let Some(&(lr, la)) = rs.iter().find(|(_, a)| matches!(a, Act::Settings(_))) {
         g(la, lr, pal().bg, mix(pal().bg, pal().text, 0.05), sc(10));
         SelectObject(dc, f_txt);
-        text(dc, t!("Параметры Bluetooth", "Bluetooth settings", ar: "إعدادات Bluetooth", ja: "Bluetooth 設定", pt: "Configurações de Bluetooth", zh: "蓝牙设置", es: "Configuración de Bluetooth", de: "Bluetooth-Einstellungen", fr: "Paramètres Bluetooth", tr: "Bluetooth ayarları", tw: "藍牙設定", uk: "Параметри Bluetooth", pl: "Ustawienia Bluetooth"), RECT { left: lr.left + sc(8), ..lr }, pal().accent, DT_LEFT);
+        text(dc, t!("Параметры Bluetooth", "Bluetooth settings", ar: "إعدادات Bluetooth", ja: "Bluetooth 設定", pt: "Configurações de Bluetooth", zh: "蓝牙设置", es: "Configuración de Bluetooth", de: "Bluetooth-Einstellungen", fr: "Paramètres Bluetooth", tr: "Bluetooth ayarları", tw: "藍牙設定", uk: "Параметри Bluetooth", pl: "Ustawienia Bluetooth"), RECT { left: lr.left + sc(8), ..lr }, if crate::fluent() { pal().text } else { pal().accent }, DT_LEFT);
         SelectObject(dc, f_gs);
         text(dc, "\u{E76C}", RECT { left: lr.right - sc(34), ..lr }, pal().dim, DT_CENTER);
     }

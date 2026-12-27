@@ -88,6 +88,7 @@ pub(crate) fn error_red() -> u32 { mix(winrust_common::style::rgb(224, 48, 48), 
 /// A rounded highlight that eases in on hover and flashes in the accent colour on click; `base` is what it sits on.
 pub(crate) unsafe fn glow(dc: HDC, key: i32, r: RECT, base: u32, to: u32, rad: i32, on: bool) {
     let (t, p) = (hv(key, on), press_t(key));
+    let to = if on && HELD.get() == key { mix(base, to, 0.55) } else { to }; // WinUI: a held button is dimmer than one pointed at
     if t > 0.01 || p > 0.0 { fill(dc, r, mix(mix(base, to, t), pal().accent, 0.45 * p), rad); }
 }
 
@@ -291,7 +292,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     CRUMBS.set(crumbs);
 
     fill(dc, rc(0, cr.bottom - 1, cr.right, cr.bottom), pal().line, 0); // hairline under the chrome
-    FRAME.with(|f| f.show(wdc, &cr));
+    show_chrome(hwnd, wdc, dc, cr);
     SelectObject(dc, of);
     if BUSY.get() { winrust_common::frames::next(hwnd, 4); } else { KillTimer(hwnd, 4); }
     EndPaint(hwnd, &ps);

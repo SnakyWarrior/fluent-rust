@@ -207,7 +207,7 @@ pub(crate) unsafe fn present(hwnd: HWND, wdc: HDC, dc: HDC, bits: *mut u32, bg: 
             SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
         }
         if dim_amount > 0 && !bits.is_null() && cr.right > 0 && cr.bottom > 0 { GdiFlush(); crate::dim::darken_pixels(std::slice::from_raw_parts_mut(bits, (cr.right * cr.bottom) as usize), dim_amount); }
-        return BitBlt(wdc, 0, 0, cr.right, cr.bottom, dc, 0, 0, SRCCOPY) != 0;
+        return crate::material::show(hwnd, wdc, dc, cr);
     }
     GdiFlush();
     let px = std::slice::from_raw_parts_mut(bits, bg.len());

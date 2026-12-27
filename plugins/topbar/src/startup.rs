@@ -141,6 +141,9 @@ pub(super) fn run() {
                 let sub = tf!("Запущено · {}", "Running · {}", ar: "قيد التشغيل · {}", ja: "実行中 · {}", pt: "Em execução · {}", zh: "运行中 · {}", es: "En ejecución · {}", de: "Aktiv · {}", fr: "En cours · {}", tr: "Çalışıyor · {}", tw: "執行中 · {}", uk: "Запущено · {}", pl: "Uruchomione · {}", windows_ru(3));
                 fly::menu(barmon::width() / 2, Some((null_mut(), "\u{E8A5}", "Notepad".into(), sub)), items, |_| {});
                 fly::menu_closer(|_| {});
+            } else if p == "output" {
+                let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+                fly::output_menu(false);
             } else if p == "lang" {
                 lang::preview_picker();
             } else if p == "month" {

@@ -197,7 +197,7 @@ pub(super) unsafe fn paint(h: HWND) {
             InvalidateRect(h, null(), 0); // the seeked row comes into view on the next frame
         }
     }
-    BitBlt(wdc, 0, 0, cw, ch, dc, 0, 0, SRCCOPY);
+    crate::material::show(h, wdc, dc, cr);
     SelectObject(dc, of);
     CANVAS.set(canvas);
     EndPaint(h, &ps);

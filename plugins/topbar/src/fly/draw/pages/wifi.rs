@@ -23,7 +23,7 @@ pub(in crate::fly) fn empty_wifi_kind(ready: bool, denied: bool, on: bool) -> Em
 }
 
 pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_title: HFONT, f_semi: HFONT, f_gs: HFONT) {
-    let card = card();
+    let card = if crate::fluent() { pal().bg } else { card() };
     let over = OVER.get();
     let hot = |a: Act| over == Some(a);
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
@@ -70,13 +70,15 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
         }
         // switch: the track fades to the accent, a white knob glides across
         let sw = r(w - 58, 18, w - 16, 42);
-        let ts = ease(hv(1_500_000, on));
-        let swh = sw.bottom - sw.top;
-        fill(dc, sw, mix(mix(card, pal().text, 0.18), pal().accent, ts), swh);
-        let kr = swh / 2 - sc(2);
-        let kx = sw.left + swh / 2 + ((sw.right - sw.left - swh) as f32 * ts) as i32;
-        let ky = (sw.top + sw.bottom) / 2;
-        fill(dc, RECT { left: kx - kr, top: ky - kr, right: kx + kr, bottom: ky + kr }, rgb(255, 255, 255), 2 * kr);
+        if crate::fluent() { fluent::switch(dc, sw, 1_500_000, on, hot(Act::WifiSwitch)); } else {
+            let ts = ease(hv(1_500_000, on));
+            let swh = sw.bottom - sw.top;
+            fill(dc, sw, mix(mix(card, pal().text, 0.18), pal().accent, ts), swh);
+            let kr = swh / 2 - sc(2);
+            let kx = sw.left + swh / 2 + ((sw.right - sw.left - swh) as f32 * ts) as i32;
+            let ky = (sw.top + sw.bottom) / 2;
+            fill(dc, RECT { left: kx - kr, top: ky - kr, right: kx + kr, bottom: ky + kr }, rgb(255, 255, 255), 2 * kr);
+        }
         let rs = rects(k);
         let pass = PASS.with_borrow(|p| p.clone());
         if let Some((i, p, _)) = pass {
@@ -134,11 +136,13 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
                     let busy = joining.as_deref() == Some(n.ssid.as_str());
                     if n.connected {
                         surface(dc, rc, card, sc(14));
+                    } else if crate::fluent() {
+                        // no lines between the rows
                     } else if others.last() != Some(&i) {
                         fill(dc, RECT { left: rc.left + sc(48), top: rc.bottom - 1, right: rc.right - sc(14), bottom: rc.bottom }, mix(card, pal().text, 0.08), 0);
                     }
                     let open = hot(Act::Net(i)) || (n.connected && (hot(Act::NetOff(i)) || hot(Act::Portal)));
-                    g(Act::Net(i), RECT { left: rc.left + sc(4), top: rc.top + sc(4), right: rc.right - sc(4), bottom: rc.bottom - sc(4) }, card, mix(card, pal().text, 0.045), sc(10));
+                    g(Act::Net(i), RECT { left: rc.left + sc(4), top: rc.top + sc(4), right: rc.right - sc(4), bottom: rc.bottom - sc(4) }, card, mix(card, pal().text, if crate::fluent() { 0.06 } else { 0.045 }), if crate::fluent() { sc(8) } else { sc(10) });
                     // signal arcs; while joining they sweep up one after another
                     let lit = if busy { BUSY.set(true); (now / 230 % 4) as i32 } else { arcs_lit(n.q) };
                     let online = !matches!(state, Link::NoInternet(_));
@@ -220,14 +224,14 @@ pub(in crate::fly::draw) unsafe fn paint_wifi(dc: HDC, k: Kind, w: i32, f_txt: H
         if let Some(&(lr, la)) = rs.iter().find(|(_, a)| matches!(a, Act::Settings(_))) {
             g(la, lr, pal().bg, mix(pal().bg, pal().text, 0.05), sc(10));
             SelectObject(dc, f_txt);
-            text(dc, t!("Параметры сети", "Network settings", ar: "إعدادات الشبكة", ja: "ネットワーク設定", pt: "Configurações de rede", zh: "网络设置", es: "Configuración de red", de: "Netzwerkeinstellungen", fr: "Paramètres réseau", tr: "Ağ ayarları", tw: "網路設定", uk: "Параметри мережі", pl: "Ustawienia sieci"), RECT { left: lr.left + sc(8), ..lr }, pal().accent, DT_LEFT);
+            text(dc, t!("Параметры сети", "Network settings", ar: "إعدادات الشبكة", ja: "ネットワーク設定", pt: "Configurações de rede", zh: "网络设置", es: "Configuración de red", de: "Netzwerkeinstellungen", fr: "Paramètres réseau", tr: "Ağ ayarları", tw: "網路設定", uk: "Параметри мережі", pl: "Ustawienia sieci"), RECT { left: lr.left + sc(8), ..lr }, if crate::fluent() { pal().text } else { pal().accent }, DT_LEFT);
             SelectObject(dc, f_gs);
             text(dc, "\u{E76C}", RECT { left: lr.right - sc(34), ..lr }, pal().dim, DT_CENTER); // chevron right
         }
         if let Some(&(vr, va)) = rs.iter().find(|(_, a)| matches!(a, Act::Settings("ms-settings:network-vpn"))) {
             g(va, vr, pal().bg, mix(pal().bg, pal().text, 0.05), sc(10));
             SelectObject(dc, f_txt);
-            text(dc, "VPN", vr, pal().accent, DT_CENTER);
+            text(dc, "VPN", vr, if crate::fluent() { pal().text } else { pal().accent }, DT_CENTER);
         }
         // the right-click menu unfolds downward from where it was opened (drawn whole with animation effects off)
         if let Some((ssid, ag, mx, my, t0)) = CTX.with_borrow(|c| c.clone()) {
