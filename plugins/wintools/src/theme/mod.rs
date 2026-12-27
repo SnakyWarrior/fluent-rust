@@ -9,7 +9,6 @@ use windows_sys::Win32::{
     UI::Shell::{DefSubclassProc, SetWindowSubclass},
 };
 use winrust_common::style::{self, Style, pal};
-
 thread_local! {
     static BG: Cell<(u32, isize)> = const { Cell::new((0, 0)) };
     static FONT: Cell<isize> = const { Cell::new(0) };
@@ -38,7 +37,6 @@ fn face(s: Style) -> &'static str {
         _ => "Segoe UI",
     }
 }
-
 /// One brush for the colour in use. Menus keep the handle, so it is replaced only when the colour changes:
 /// the old one is not deleted (a handful per style switch), another window may still paint with it.
 fn brush() -> HBRUSH {
@@ -60,7 +58,8 @@ pub fn tab_cross(width: i32, active: bool) -> bool {
 
 pub fn strip() -> u32 {
     let p = pal();
-    crate::anim::mix(p.bg, 0, if style::style().light() { 0.06 } else { 0.3 })
+    let dark = if style::style().is_win11() { 0.18 } else { 0.3 };
+    crate::anim::mix(p.bg, 0, if style::style().light() { 0.06 } else { dark })
 }
 
 /// Popup menus opened by hand get the window colour behind their items.
@@ -78,6 +77,13 @@ pub(super) fn fill(dc: HDC, r: &RECT, colour: u32) {
         FillRect(dc, r, b);
         DeleteObject(b);
     }
+}
+
+/// Shows a part `r` of the tab strip: its bare ground is Mica where that is on.
+pub(crate) fn show_strip(h: HWND, wdc: HDC, dc: HDC, r: RECT) -> bool {
+    let main = unsafe { GetAncestor(h, GA_ROOT) };
+    let tint = unsafe { style::mica(main, px(crate::notepad::HEAD), Some(strip())) };
+    tint.is_some_and(|t| unsafe { style::blit_clear(wdc, dc, r, strip(), t) })
 }
 
 pub(super) fn label(dc: HDC, s: &str, r: RECT, colour: u32, format: u32) {
@@ -158,8 +164,9 @@ unsafe extern "system" fn style_child(h: HWND, _: LPARAM) -> i32 {
     let many = class == "edit" && unsafe { GetWindowLongW(h, GWL_STYLE) } & ES_MULTILINE != 0;
     let theme = if many && theme == "DarkMode_CFD" { "DarkMode_Explorer" } else { theme };
     unsafe { SetWindowTheme(h, w(theme).as_ptr(), null()) };
-    if many || class == "listbox" {
-        unsafe { SetWindowSubclass(h, Some(edge_proc), 2, 0) };
+    let boxed = matches!(class.as_str(), "edit" | "syslistview32" | "systreeview32") && style::style().is_win11();
+    if many || boxed || class == "listbox" {
+        unsafe { SetWindowSubclass(h, Some(edge_proc), 3, 0) };
     }
     match class.as_str() {
         "richedit50w" => colour(h),
@@ -177,7 +184,6 @@ unsafe extern "system" fn style_child(h: HWND, _: LPARAM) -> i32 {
     }
     1
 }
-
 struct Fonts {
     old: isize,
     new: isize,
@@ -201,6 +207,10 @@ fn apply(main: HWND) {
         for (attr, value) in [(20, dark as u32), (35, caption), (36, p.text)] {
             DwmSetWindowAttribute(main, attr, (&value as *const u32).cast(), 4);
         }
+        // Mica in the title, and behind Notepad's tabs under it
+        let tabs = if caption == p.bg { 0 } else { px(crate::notepad::HEAD) };
+        style::mica_again(main);
+        style::mica(main, tabs, Some(caption));
         EnumChildWindows(main, Some(style_child), 0);
         let bar = GetMenu(main);
         if !bar.is_null() {
@@ -246,7 +256,6 @@ unsafe extern "system" fn post_restyle(h: HWND, _: LPARAM) -> i32 {
 
 mod paint;
 use paint::{draw_button, draw_menu, edge_proc, header_proc, measure_menu};
-
 unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
     if msg == style::msg() {
         restyle(h);
@@ -284,6 +293,8 @@ unsafe extern "system" fn window_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM,
             }
             _ => {}
         }
-        DefSubclassProc(h, msg, wp, lp)
+        let done = DefSubclassProc(h, msg, wp, lp);
+        if matches!(msg, WM_NCPAINT | WM_NCACTIVATE) { paint::menu_line(h); }
+        done
     }
 }

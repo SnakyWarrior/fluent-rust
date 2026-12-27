@@ -231,6 +231,21 @@ pub fn menu(h: HWND, items: &[(&str, &[Item])]) {
     }
 }
 
+/// Takes the menu off the window; its commands and labels stay, for `popup` and menus opened from buttons.
+pub fn hide_menu(h: HWND) -> HMENU {
+    unsafe {
+        let bar = GetMenu(h);
+        SetPropW(h, w("wr-menu").as_ptr(), bar as HANDLE);
+        SetMenu(h, null_mut());
+        bar
+    }
+}
+
+fn bar_of(h: HWND) -> HMENU {
+    let bar = unsafe { GetMenu(h) };
+    if bar.is_null() { unsafe { GetPropW(h, w("wr-menu").as_ptr()) as HMENU } } else { bar }
+}
+
 /// A right-click menu at `pt` (screen) made of commands of the window's menu bar, with the labels they have there; 0 = separator.
 /// Returns the chosen command, or 0.
 pub fn popup(h: HWND, ids: &[usize], pt: POINT) -> usize {
@@ -244,7 +259,7 @@ pub fn popup(h: HWND, ids: &[usize], pt: POINT) -> usize {
             let mut it: MENUITEMINFOW = std::mem::zeroed();
             it.cbSize = size_of::<MENUITEMINFOW>() as u32;
             it.fMask = MIIM_DATA;
-            GetMenuItemInfoW(GetMenu(h), id as u32, 0, &mut it);
+            GetMenuItemInfoW(bar_of(h), id as u32, 0, &mut it);
             AppendMenuW(m, MF_OWNERDRAW, id, it.dwItemData as *const u16);
         }
         theme::menu_bg(m);
@@ -268,6 +283,7 @@ pub const KIND_TAB: usize = 1;
 pub const KIND_FLAT: usize = 2;
 pub const KIND_FLAT_STRIP: usize = 3; // flat, on the darker tab strip
 pub const KIND_ACCENT: usize = 4;
+pub const KIND_DIGIT: usize = 5; // a calculator's digit: lighter than its other keys
 
 pub fn set_kind(button: HWND, kind: usize) {
     unsafe { SetPropW(button, w("wr-kind").as_ptr(), kind as HANDLE) };

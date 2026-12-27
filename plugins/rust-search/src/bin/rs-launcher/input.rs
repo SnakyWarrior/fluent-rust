@@ -100,6 +100,11 @@ pub(crate) unsafe fn apply_style(main: HWND) {
     DwmSetWindowAttribute(main, 20, &dark as *const _ as _, 4);
     DwmSetWindowAttribute(main, 34, &border as *const _ as _, 4);
     st(|s| s.round_with_region = hr != 0 && !square);
+    // Mica shows through a window that is not layered only: there the card slides in without the fade
+    let ex = GetWindowLongPtrW(main, GWL_EXSTYLE);
+    let clear = style().is_win11() && winrust_common::style::transparency();
+    SetWindowLongPtrW(main, GWL_EXSTYLE, if clear { ex & !(WS_EX_LAYERED as isize) } else { ex | WS_EX_LAYERED as isize });
+    winrust_common::style::mica_again(main);
     if square {
         SetWindowRgn(main, null_mut(), 1);
     }

@@ -42,7 +42,7 @@ pub(crate) unsafe fn paint(h: HWND) {
     let bmp = CreateCompatibleBitmap(dc, w, hgt);
     let old = SelectObject(mem, bmp);
     draw(mem, w, hgt, &v);
-    BitBlt(dc, 0, 0, w, hgt, mem, 0, 0, SRCCOPY);
+    winrust_common::style::show_on_mica(h, dc, mem, rc, pal().bg, None);
     SelectObject(mem, old);
     DeleteObject(bmp);
     DeleteDC(mem);
@@ -55,8 +55,14 @@ pub(crate) unsafe fn fill(dc: HDC, l: i32, t: i32, r: i32, b: i32, c: Rgb) {
     DeleteObject(br);
 }
 
+/// WinUI's 4 px corners in the Windows 11 styles; what is round all over stays so.
+fn corner(w: f32, h: f32, r: f32) -> f32 {
+    if !style().is_win11() || r * 2.0 + 1.5 >= w.min(h) { return r; }
+    r.min(4.0 * unsafe { windows_sys::Win32::UI::HiDpi::GetDpiForSystem() } as f32 / 96.0)
+}
+
 pub(crate) unsafe fn round_rect(g: *mut GpGraphics, x: f32, y: f32, w: f32, h: f32, r: f32, c: Rgb) {
-    let r = if style().square() { 0.5 } else { r }; // a hair of a radius: zero-size arcs would drop the whole shape
+    let r = if style().square() { 0.5 } else { corner(w, h, r) }; // a hair of a radius: zero-size arcs would drop the whole shape
     let mut path: *mut GpPath = null_mut();
     GdipCreatePath(FillModeAlternate, &mut path);
     let d = r * 2.0;
@@ -70,6 +76,19 @@ pub(crate) unsafe fn round_rect(g: *mut GpGraphics, x: f32, y: f32, w: f32, h: f
     GdipFillPath(g, b as *mut GpBrush, path);
     GdipDeleteBrush(b as *mut GpBrush);
     GdipDeletePath(path);
+}
+
+/// Fills `r` with `br` and frees it; WinUI's corners in the Windows 11 styles.
+pub(crate) unsafe fn panel(dc: HDC, r: RECT, br: HBRUSH) {
+    if style().is_win11() {
+        let mut b: LOGBRUSH = zeroed();
+        GetObjectW(br, size_of::<LOGBRUSH>() as i32, (&raw mut b).cast());
+        let d = 8 * GetDeviceCaps(dc, LOGPIXELSX as i32) / 96;
+        winrust_common::style::winui::round(dc, r, b.lbColor, d);
+    } else {
+        FillRect(dc, &r, br);
+    }
+    DeleteObject(br);
 }
 
 pub(crate) unsafe fn text(dc: HDC, font: isize, c: Rgb, mut r: RECT, s: &str, flags: u32) {
@@ -95,8 +114,10 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
     GdipCreateFromHDC(dc, &mut g);
     GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
     let outline = cr(mixc(pal().bg, pal().text, if style().light() { 0.31 } else { 0.37 }));
-    round_rect(g, 0., 0., w as f32, hgt as f32, RADIUS as f32 * s, outline);
-    round_rect(g, 1., 1., (w - 2) as f32, (hgt - 2) as f32, (RADIUS as f32 * s - 1.).max(1.), c_bg());
+    if !style().is_win11() { // there DWM draws the edge
+        round_rect(g, 0., 0., w as f32, hgt as f32, RADIUS as f32 * s, outline);
+        round_rect(g, 1., 1., (w - 2) as f32, (hgt - 2) as f32, (RADIUS as f32 * s - 1.).max(1.), c_bg());
+    }
     for i in 0..v.history.len() {
         let rc = chip(i, v.history.len(), s);
         round_rect(g, rc.left as f32, rc.top as f32, (rc.right - rc.left) as f32, (rc.bottom - rc.top) as f32, 12. * s, c_sel());
@@ -104,7 +125,8 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
     if nrows > 0 && v.purge.is_none() {
         let y = rows_top as f32 + v.sel_f * row_h;
         round_rect(g, p(PAD) as f32, y + 2.0 * s, (w - 2 * p(PAD)) as f32, row_h - 4.0 * s, 10.0 * s, c_sel());
-        round_rect(g, p(PAD + 4) as f32, y + row_h / 2.0 - 10.0 * s, 3.0 * s, 20.0 * s, 1.5 * s, c_accent());
+        let (at, long) = if style().is_win11() { (PAD, 16.0) } else { (PAD + 4, 20.0) };
+        round_rect(g, p(at) as f32, y + (row_h - long * s) / 2.0, 3.0 * s, long * s, 1.5 * s, c_accent());
     }
     GdipDeleteGraphics(g);
 

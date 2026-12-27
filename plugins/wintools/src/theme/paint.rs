@@ -4,7 +4,7 @@ use windows_sys::Win32::{
     Graphics::Gdi::*,
     UI::Shell::DefSubclassProc,
 };
-use winrust_common::style::{self, pal};
+use winrust_common::style::{self, pal, winui};
 
 pub(super) fn draw_menu(d: &DRAWITEMSTRUCT) {
     let p = pal();
@@ -59,6 +59,11 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
     let mix = crate::anim::mix;
     let caption = text(h);
     unsafe { SelectObject(c.hdc, send(h, WM_GETFONT, 0, 0) as HFONT) };
+    if style::style().is_win11() {
+        let state = winui::Button { accent: kind == KIND_ACCENT, over: level, held: pressed, off: c.uItemState & CDIS_DISABLED != 0 };
+        fluent_button(c, kind, &caption, active, state);
+        return Some(CDRF_SKIPDEFAULT as LRESULT);
+    }
     match kind {
         KIND_TAB => {
             let s = strip();
@@ -107,16 +112,80 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
     Some(CDRF_SKIPDEFAULT as LRESULT)
 }
 
+/// The push buttons as WinUI draws them; those of the tab strip lie on Mica.
+fn fluent_button(c: &NMCUSTOMDRAW, kind: usize, caption: &str, active: bool, state: winui::Button) {
+    let (p, h) = (pal(), c.hdr.hwndFrom);
+    let tabs = matches!(kind, KIND_TAB | KIND_FLAT_STRIP);
+    // Notepad's menus stand under its tabs, on the same Mica
+    let on_strip = tabs || (kind == KIND_FLAT && unsafe { !GetPropW(GetParent(h), w("wr-strip").as_ptr()).is_null() });
+    let base = if tabs { strip() } else { p.bg };
+    let mix = crate::anim::mix;
+    let (r, d, one) = (c.rc, px(8), DT_NOPREFIX | DT_END_ELLIPSIS);
+    let face = send(h, WM_GETFONT, 0, 0) as HFONT;
+    draw::buffered_to(c.hdc, r, |dc, _| {
+        unsafe { SelectObject(dc, face) };
+        fill(dc, &r, base);
+        match kind {
+            KIND_TAB => {
+                let lit = if state.held { 0.45 } else { state.over * 0.7 };
+                if active || lit > 0.0 {
+                    let foot = if active { px(8) } else { -px(4) }; // the current tab runs on into the page below it
+                    unsafe { winui::round(dc, RECT { bottom: r.bottom + foot, ..r }, if active { p.bg } else { mix(base, p.bg, lit) }, px(16).min(d * 2)) };
+                }
+                let cross = tab_cross(r.right - r.left, active);
+                let ink = if active { p.text } else { mix(p.dim, p.text, state.over) };
+                label(dc, caption, RECT { left: r.left + px(12), right: r.right - px(if cross { 30 } else { 4 }), ..r }, ink, DT_LEFT | one);
+                if cross && (active || state.over > 0.0) {
+                    draw::glyph(dc, "\u{E8BB}", RECT { left: r.right - px(30), right: r.right - px(8), ..r }, p.dim, 7);
+                }
+            }
+            KIND_FLAT | KIND_FLAT_STRIP => {
+                let lit = if state.held { 0.04 } else { 0.06 * state.over };
+                if lit > 0.0 { unsafe { winui::round(dc, r, mix(base, p.text, lit), d) }; }
+                let ink = if state.off { mix(base, p.text, 0.36) } else if state.held { mix(base, p.text, 0.78) } else { p.text };
+                label(dc, caption, r, ink, DT_CENTER | one);
+            }
+            _ => {
+                let ground = if kind == KIND_DIGIT { mix(p.bg, p.text, 0.05) } else { p.bg };
+                let ink = unsafe { winui::button(dc, r, d, (ground, p.text, p.accent), state) };
+                label(dc, caption, r, ink, DT_CENTER | one);
+                if active || (c.uItemState & CDIS_FOCUS != 0 && c.uItemState & 0x200 != 0) { // CDIS_SHOWKEYBOARDCUES
+                    let foot = RECT { left: r.left + px(8), right: r.right - px(8), top: r.bottom - px(3), bottom: r.bottom - px(1) };
+                    fill(dc, &foot, p.accent);
+                }
+            }
+        }
+    }, |mem| {
+        if on_strip && super::show_strip(h, c.hdc, mem, r) { return; }
+        unsafe { BitBlt(c.hdc, r.left, r.top, r.right - r.left, r.bottom - r.top, mem, r.left, r.top, SRCCOPY) };
+    });
+}
+
+/// Windows draws a light line under a menu bar whatever its colours are: this covers it.
+pub(super) fn menu_line(h: HWND) {
+    unsafe {
+        if GetMenu(h).is_null() || IsIconic(h) != 0 { return; }
+        let (mut win, mut top) = (RECT::default(), POINT::default());
+        GetWindowRect(h, &mut win);
+        ClientToScreen(h, &mut top);
+        let (x, y) = (top.x - win.left, top.y - win.top);
+        let dc = GetWindowDC(h);
+        fill(dc, &RECT { left: x, top: y - 1, right: x + client(h).0, bottom: y }, pal().bg);
+        ReleaseDC(h, dc);
+    }
+}
+
 /// DarkMode_Explorer has no edge for an edit box or a list box and Windows draws a thick white one: this puts the grey line of the other boxes there.
 pub(super) unsafe extern "system" fn edge_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
     let done = unsafe { DefSubclassProc(h, msg, wp, lp) };
-    if msg == WM_NCPAINT && !style::style().light() && unsafe { GetWindowLongW(h, GWL_EXSTYLE) } as u32 & WS_EX_CLIENTEDGE != 0 {
+    let fluent = style::style().is_win11();
+    if msg == WM_NCPAINT && (fluent || !style::style().light()) && unsafe { GetWindowLongW(h, GWL_EXSTYLE) } as u32 & WS_EX_CLIENTEDGE != 0 {
         unsafe {
             let mut r: RECT = std::mem::zeroed();
             GetWindowRect(h, &mut r);
             OffsetRect(&mut r, -r.left, -r.top);
             let dc = GetWindowDC(h);
-            for colour in [0x9B9B9B, pal().bg] {
+            for colour in [if fluent { crate::anim::mix(pal().bg, pal().text, 0.14) } else { 0x9B9B9B }, pal().bg] {
                 let b = CreateSolidBrush(colour);
                 FrameRect(dc, &r, b);
                 DeleteObject(b);

@@ -73,7 +73,7 @@ pub(super) unsafe fn draw_sidebar(mem: HDC, a: &App, t: &Theme, on_accent: u32, 
                 shape(mem, r, if active { t.sel } else { t.hover }, rd(12));
             }
             if active {
-                shape(mem, RECT { left: r.left + p(2), top: r.top + p(7), right: r.left + p(5), bottom: r.bottom - p(7) }, t.accent, rd(4));
+                shape(mem, RECT { left: r.left + p(2), top: r.top + p(9), right: r.left + p(5), bottom: r.bottom - p(9) }, t.accent, rd(4));
             }
             let (glyph, col, label, badge) = if idx == 0 {
                 let n = customized_count(&a.table, None);
@@ -83,8 +83,9 @@ pub(super) unsafe fn draw_sidebar(mem: HDC, a: &App, t: &Theme, on_accent: u32, 
                 (tl.glyph(), tl.color(), tl.name(), customized_count(&a.table, Some(tl)))
             };
             let tile = RECT { left: r.left + p(10), top: r.top + p(6), right: r.left + p(32), bottom: r.top + p(28) };
-            shape(mem, tile, col, rd(8));
-            text(mem, f_ico, glyph, tile, contrast_on(col), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            let plain = winrust_common::style::style().is_win11(); // Windows' icons stand without a tile
+            if !plain { shape(mem, tile, col, rd(8)); }
+            text(mem, f_ico, glyph, tile, if plain { t.fg } else { contrast_on(col) }, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
             let mut right_lim = r.right - p(8);
             if badge > 0 {
                 let bs = badge.to_string();

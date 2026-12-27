@@ -20,7 +20,7 @@ pub(super) unsafe fn paint(h: HWND) {
     let bmp = CreateCompatibleBitmap(dc0, rc.right, rc.bottom);
     let old = SelectObject(dc, bmp);
     draw(dc, rc.right, rc.bottom);
-    BitBlt(dc0, 0, 0, rc.right, rc.bottom, dc, 0, 0, SRCCOPY);
+    winrust_common::style::show_on_mica(h, dc0, dc, rc, pal().bg, None);
     SelectObject(dc, old);
     DeleteObject(bmp);
     DeleteDC(dc);

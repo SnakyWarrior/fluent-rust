@@ -156,7 +156,8 @@ unsafe fn paint(h: HWND) {
     let p = |v: i32| (v as f32 * sc).round() as i32;
     let (bg, txt, dim, acc) = (c_bg(), c_text(), c_dim(), c_accent());
     fill(dc, 0, 0, rc.right, rc.bottom, bg);
-    fill(dc, 0, 0, rc.right, p(TITLE_H), HEAD);
+    let fluent = style().is_win11(); // its title is the window's own ground
+    fill(dc, 0, 0, rc.right, p(TITLE_H), if fluent { bg } else { HEAD });
     draw_text(dc, t!("Сообщить о проблеме", "Report an issue", ar: "الإبلاغ عن مشكلة", ja: "問題を報告", pt: "Reportar problema", zh: "报告问题", cs: "Nahlásit problém", es: "Informar de un problema", de: "Problem melden", fr: "Signaler un problème", tr: "Sorun bildir", tw: "回報問題", ko: "문제 신고", uk: "Повідомити про проблему", pl: "Zgłoś problem"), p(24), p(12), txt, 14, 700, sc);
     let types = [
         t!("Ошибка", "Bug", ar: "خطأ برمجي", ja: "バグ", pt: "Erro", zh: "错误", cs: "Chyba", es: "Error", de: "Fehler", fr: "Bogue", tr: "Hata", tw: "錯誤", ko: "버그", uk: "Помилка", pl: "Błąd"),
@@ -168,17 +169,17 @@ unsafe fn paint(h: HWND) {
     for i in 0..4u8 {
         let l = p(24 + i as i32 * 120); let t_ = p(100); let r = l + p(110); let b = t_ + p(32);
         let fillc = if typ == i { acc } else { c_menu_bg() };
-        let br = CreateSolidBrush(rgb(fillc)); let rr = RECT { left: l, top: t_, right: r, bottom: b }; FillRect(dc, &rr, br); DeleteObject(br);
+        let br = CreateSolidBrush(rgb(fillc)); let rr = RECT { left: l, top: t_, right: r, bottom: b }; panel(dc, rr, br);
         let fg = if typ == i { bg } else { txt };
         draw_text(dc, types[i as usize], l + p(8), t_ + p(6), fg, 12, 600, sc);
     }
     draw_text(dc, t!("Название", "Title", ar: "العنوان", ja: "タイトル", pt: "Título", zh: "标题", cs: "Název", es: "Título", de: "Titel", fr: "Titre", tr: "Başlık", tw: "標題", ko: "제목", uk: "Назва", pl: "Tytuł"), p(24), p(137), dim, 11, 400, sc);
     draw_text(dc, t!("Описание", "Description", ar: "الوصف", ja: "説明", pt: "Descrição", zh: "描述", cs: "Popis", es: "Descripción", de: "Beschreibung", fr: "Description", tr: "Açıklama", tw: "描述", ko: "설명", uk: "Опис", pl: "Opis"), p(24), p(191), dim, 11, 400, sc);
     let sb = (p(24), p(370), p(160), p(402));
-    let br = CreateSolidBrush(rgb(acc)); let rr = RECT { left: sb.0, top: sb.1, right: sb.2, bottom: sb.3 }; FillRect(dc, &rr, br); DeleteObject(br);
+    let br = CreateSolidBrush(rgb(acc)); let rr = RECT { left: sb.0, top: sb.1, right: sb.2, bottom: sb.3 }; panel(dc, rr, br);
     draw_text(dc, t!("Отправить", "Submit", ar: "إرسال", ja: "送信", pt: "Enviar", zh: "提交", cs: "Odeslat", es: "Enviar", de: "Absenden", fr: "Envoyer", tr: "Gönder", tw: "送出", ko: "제출", uk: "Надіслати", pl: "Wyślij"), sb.0 + p(8), sb.1 + p(6), bg, 12, 700, sc);
     draw_text(dc, t!("Откроет GitHub в браузере. WinRust ничего не публикует за вас.", "Opens GitHub in your browser. WinRust never posts for you.", ar: "يفتح GitHub في متصفحك. لا ينشر WinRust نيابة عنك أبدًا.", ja: "ブラウザーで GitHub を開きます。WinRust が代わりに投稿することはありません。", pt: "Abre o GitHub no navegador. A WinRust nunca publica por você.", zh: "在浏览器中打开 GitHub。WinRust 不会代你发布。", cs: "Otevře GitHub v prohlížeči. WinRust za vás nic nezveřejňuje.", es: "Abre GitHub en tu navegador. WinRust nunca publica por ti.", de: "Öffnet GitHub im Browser. WinRust veröffentlicht nie für dich.", fr: "Ouvre GitHub dans votre navigateur. WinRust ne publie jamais à votre place.", tr: "GitHub’ı tarayıcınızda açar. WinRust sizin adınıza hiçbir şey yayınlamaz.", tw: "在瀏覽器中開啟 GitHub。WinRust 不會代你發布。", ko: "브라우저에서 GitHub를 엽니다. WinRust는 대신 게시하지 않습니다.", uk: "Відкриє GitHub у браузері. WinRust ніколи не публікує за вас.", pl: "Otwiera GitHub w przeglądarce. WinRust nigdy nie publikuje za Ciebie."), p(24), p(410), dim, 10, 400, sc);
-    BitBlt(dc0, 0, 0, rc.right, rc.bottom, dc, 0, 0, SRCCOPY);
+    winrust_common::style::show_on_mica(h, dc0, dc, rc, rgb(bg), None);
     SelectObject(dc, old);
     DeleteObject(bmp);
     DeleteDC(dc);

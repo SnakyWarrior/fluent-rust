@@ -32,6 +32,12 @@ pub fn fill(dc: HDC, r: &RECT, colour: u32) {
 
 /// A rounded rectangle; `radius` is the corner's diameter, as RoundRect takes it.
 pub fn round(dc: HDC, r: &RECT, radius: i32, back: u32, border: Option<u32>) {
+    use winrust_common::style::{style, winui};
+    if style().is_win11() {
+        // WinUI's corners are 4 px; what is round all over stays so
+        let d = if radius + 1 >= (r.right - r.left).min(r.bottom - r.top) { radius } else { radius.min(px(8)) };
+        return unsafe { if let Some(edge) = border { winui::framed(dc, *r, back, edge, d) } else { winui::round(dc, *r, back, d) } };
+    }
     unsafe {
         let (pen, brush) = (CreatePen(PS_SOLID, 1, border.unwrap_or(back)), CreateSolidBrush(back));
         let (op, ob) = (SelectObject(dc, pen), SelectObject(dc, brush));
@@ -102,18 +108,31 @@ pub fn card() -> u32 {
 
 /// WM_PAINT of a whole window through a back buffer; `f` draws in client coordinates.
 pub fn paint(h: HWND, f: impl FnOnce(HDC, RECT)) {
+    paint_strip(h, 0, f);
+}
+
+/// `paint` for a window whose top `strip` px are Notepad's tab strip.
+pub fn paint_strip(h: HWND, strip: i32, f: impl FnOnce(HDC, RECT)) {
     unsafe {
         let mut ps: PAINTSTRUCT = std::mem::zeroed();
         let dc = BeginPaint(h, &mut ps);
         let mut r: RECT = std::mem::zeroed();
         GetClientRect(h, &mut r);
-        buffered(dc, r, f);
+        buffered_to(dc, r, f, |mem| {
+            let top = if strip > 0 && crate::theme::show_strip(h, dc, mem, RECT { bottom: strip, ..r }) { strip } else { 0 };
+            BitBlt(dc, 0, top, r.right, r.bottom - top, mem, 0, top, SRCCOPY);
+        });
         EndPaint(h, &ps);
     }
 }
 
 /// Draws `r` of `dc` off screen first, so nothing flickers.
 pub fn buffered(dc: HDC, r: RECT, f: impl FnOnce(HDC, RECT)) {
+    buffered_to(dc, r, f, |mem| unsafe { _ = BitBlt(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, mem, r.left, r.top, SRCCOPY) });
+}
+
+/// `buffered`, where `show` puts the finished picture on screen.
+pub fn buffered_to(dc: HDC, r: RECT, f: impl FnOnce(HDC, RECT), show: impl FnOnce(HDC)) {
     let (cx, cy) = (r.right - r.left, r.bottom - r.top);
     if cx <= 0 || cy <= 0 {
         return;
@@ -124,8 +143,7 @@ pub fn buffered(dc: HDC, r: RECT, f: impl FnOnce(HDC, RECT)) {
         let old = SelectObject(mem, bmp);
         SetViewportOrgEx(mem, -r.left, -r.top, null_mut());
         f(mem, r);
-        SetViewportOrgEx(mem, 0, 0, null_mut());
-        BitBlt(dc, r.left, r.top, cx, cy, mem, 0, 0, SRCCOPY);
+        show(mem);
         SelectObject(mem, old);
         DeleteObject(bmp);
         DeleteDC(mem);

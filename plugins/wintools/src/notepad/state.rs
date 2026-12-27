@@ -187,8 +187,9 @@ pub(super) fn drop_editor_font() {
 }
 
 // tabs on top, then the menu row, the text, the status line
-pub(super) const STRIP: i32 = 42;
+pub(crate) const STRIP: i32 = 42;
 pub(super) const ROW: i32 = 34;
+pub(crate) const HEAD: i32 = STRIP + ROW; // what lies on Mica
 pub(super) const STATUS: i32 = 28;
 pub(super) const MENUS: usize = 91; // 91..=93
 
@@ -249,7 +250,7 @@ pub(super) fn status_redraw() {
 
 pub(super) fn paint(h: HWND) {
     let parts = status_parts();
-    draw::paint(h, |dc, r| {
+    draw::paint_strip(h, px(HEAD), |dc, r| {
         let p = pal();
         draw::fill(dc, &r, p.bg);
         draw::fill(dc, &RECT { bottom: px(STRIP), ..r }, theme::strip());

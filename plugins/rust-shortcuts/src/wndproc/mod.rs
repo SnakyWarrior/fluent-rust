@@ -157,6 +157,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 DefWindowProcW(hwnd, msg, wp, lp)
             }
         }
+        WM_LBUTTONDOWN => { InvalidateRect(hwnd, null(), 0); 0 } // shown held down, acts when let go
         WM_LBUTTONUP => input::on_lbutton_up(hwnd, lp),
         WM_RBUTTONUP => input::on_rbutton_up(hwnd, lp),
         WM_CONTEXTMENU if lp == -1 => input::on_menu_key(hwnd),

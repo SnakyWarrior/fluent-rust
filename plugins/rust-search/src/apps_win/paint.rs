@@ -12,9 +12,10 @@ pub(super) unsafe fn paint(h: HWND) {
     let p = |v: i32| (v as f32 * sc).round() as i32;
     let (bg, txt, dim, acc) = (c_bg(), c_text(), c_dim(), c_accent());
     fill(dc, 0, 0, rc.right, rc.bottom, bg);
-    fill(dc, 0, 0, rc.right, p(TITLE_H), HEAD);
+    let fluent = style().is_win11(); // its title is the window's own ground
+    fill(dc, 0, 0, rc.right, p(TITLE_H), if fluent { bg } else { HEAD });
     // title
-    draw_text(dc, t!("Магазин приложений WinRust", "WinRust app store", ar: "متجر تطبيقات WinRust", ja: "WinRust アプリストア", pt: "Loja de apps da WinRust", zh: "WinRust 应用商店", cs: "Obchod s aplikacemi WinRust", es: "Tienda de apps de WinRust", de: "WinRust App-Store", fr: "Boutique d’applications WinRust", tr: "WinRust uygulama mağazası", tw: "WinRust 應用程式商店", ko: "WinRust 앱 스토어", uk: "Магазин застосунків WinRust", pl: "Sklep z aplikacjami WinRust"), p(24), p(12), HEAD_TEXT, 14, 700, sc);
+    draw_text(dc, t!("Магазин приложений WinRust", "WinRust app store", ar: "متجر تطبيقات WinRust", ja: "WinRust アプリストア", pt: "Loja de apps da WinRust", zh: "WinRust 应用商店", cs: "Obchod s aplikacemi WinRust", es: "Tienda de apps de WinRust", de: "WinRust App-Store", fr: "Boutique d’applications WinRust", tr: "WinRust uygulama mağazası", tw: "WinRust 應用程式商店", ko: "WinRust 앱 스토어", uk: "Магазин застосунків WinRust", pl: "Sklep z aplikacjami WinRust"), p(24), p(12), if fluent { txt } else { HEAD_TEXT }, 14, 700, sc);
     let hover = ss(|s| s.hover);
     if hover == Some(Hit::Close) { fill(dc, p(AW - 46), 0, rc.right, p(TITLE_H), (0xE8, 0x11, 0x23)); }
     if hover == Some(Hit::Min) { fill(dc, p(AW - 92), 0, p(AW - 46), p(TITLE_H), (60, 60, 60)); }
@@ -22,7 +23,7 @@ pub(super) unsafe fn paint(h: HWND) {
     title_glyph(dc, "\u{E8BB}", AW - 46, sc);
     // search box
     let sb = (p(SIDE), p(62), p(AW - SIDE), p(102));
-    let br = CreateSolidBrush(rgb(c_menu_bg())); let rr = RECT { left: sb.0, top: sb.1, right: sb.2, bottom: sb.3 }; FillRect(dc, &rr, br); DeleteObject(br);
+    let br = CreateSolidBrush(rgb(c_menu_bg())); let rr = RECT { left: sb.0, top: sb.1, right: sb.2, bottom: sb.3 }; panel(dc, rr, br);
     let filt = ss(|s| s.filter.clone());
     let placeholder = if filt.is_empty() { t!("Поиск проектов", "Search projects", ar: "البحث في المشاريع", ja: "プロジェクト検索", pt: "Buscar projetos", zh: "搜索项目", cs: "Hledat projekty", es: "Buscar proyectos", de: "Projekte suchen", fr: "Rechercher des projets", tr: "Proje ara", tw: "搜尋專案", ko: "프로젝트 검색", uk: "Пошук проєктів", pl: "Szukaj projektów").to_string() } else { filt };
     let col = if ss(|s| s.filter.is_empty()) { dim } else { txt };
@@ -36,7 +37,7 @@ pub(super) unsafe fn paint(h: HWND) {
         let i = rows[k];
         let e = match ss(|s| s.list.as_ref().and_then(|l| l.as_ref()).and_then(|l| l.get(i).cloned())) { Some(e) => e, None => continue };
         // card bg
-        let cb = CreateSolidBrush(rgb(c_menu_bg())); let cr_ = RECT { left: p(r.0), top: p(r.1), right: p(r.2), bottom: p(r.3) }; FillRect(dc, &cr_, cb); DeleteObject(cb);
+        let cb = CreateSolidBrush(rgb(c_menu_bg())); let cr_ = RECT { left: p(r.0), top: p(r.1), right: p(r.2), bottom: p(r.3) }; panel(dc, cr_, cb);
         let tx = p(r.0) + p(12);
         let ty = p(r.1) + p(10);
         draw_text(dc, &e.name, tx, ty, txt, 13, 700, sc);
@@ -49,7 +50,7 @@ pub(super) unsafe fn paint(h: HWND) {
         let br = button_rect(r);
         let installed = store::is_installed(&e.name);
         let label = if installed { t!("Удалить", "Remove", ar: "إزالة", ja: "削除", pt: "Remover", zh: "移除", cs: "Odebrat", es: "Quitar", de: "Entfernen", fr: "Supprimer", tr: "Kaldır", tw: "移除", ko: "제거", uk: "Видалити", pl: "Usuń").to_string() } else { t!("Установить", "Install", ar: "تثبيت", ja: "インストール", pt: "Instalar", zh: "安装", cs: "Nainstalovat", es: "Instalar", de: "Installieren", fr: "Installer", tr: "Yükle", tw: "安裝", ko: "설치", uk: "Встановити", pl: "Zainstaluj").to_string() };
-        let bb = CreateSolidBrush(rgb(if installed { (0x80,0x40,0x40) } else { acc })); let brr = RECT { left: p(br.0), top: p(br.1), right: p(br.2), bottom: p(br.3) }; FillRect(dc, &brr, bb); DeleteObject(bb);
+        let bb = CreateSolidBrush(rgb(if installed { (0x80,0x40,0x40) } else { acc })); let brr = RECT { left: p(br.0), top: p(br.1), right: p(br.2), bottom: p(br.3) }; panel(dc, brr, bb);
         let fg = if installed { txt } else { bg };
         draw_text(dc, &label, p(br.0) + p(8), p(br.1) + p(4), fg, 11, 700, sc);
     }
@@ -68,7 +69,7 @@ pub(super) unsafe fn paint(h: HWND) {
     draw_text(dc, &msg, p(SIDE), p(AH - FOOT_H - 24), dim, 11, 400, sc);
     // footer report link
     draw_text(dc, t!("Сообщить о проблеме", "Report an issue", ar: "الإبلاغ عن مشكلة", ja: "問題を報告", pt: "Reportar um problema", zh: "报告问题", cs: "Nahlásit problém", es: "Informar de un problema", de: "Problem melden", fr: "Signaler un problème", tr: "Sorun bildir", tw: "回報問題", ko: "문제 신고", uk: "Повідомити про проблему", pl: "Zgłoś problem"), p(SIDE), p(AH - FOOT_H + 12), acc, 11, 600, sc);
-    BitBlt(dc0, 0, 0, rc.right, rc.bottom, dc, 0, 0, SRCCOPY);
+    winrust_common::style::show_on_mica(h, dc0, dc, rc, rgb(bg), None);
     SelectObject(dc, old);
     DeleteObject(bmp);
     DeleteDC(dc);
@@ -96,7 +97,7 @@ unsafe fn title_glyph(dc: HDC, s: &str, x: i32, sc: f32) {
     let p = |v: i32| (v as f32 * sc).round() as i32;
     let f = CreateFontW(-p(13), 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET as _, 0, 0, CLEARTYPE_QUALITY as _, 0, wide(winrust_common::style::icon_face()).as_ptr());
     let of = SelectObject(dc, f);
-    SetTextColor(dc, rgb(HEAD_TEXT));
+    SetTextColor(dc, rgb(if style().is_win11() { c_text() } else { HEAD_TEXT }));
     SetBkMode(dc, 1);
     let mut r = RECT { left: p(x), top: 0, right: p(x + 46), bottom: p(TITLE_H) };
     DrawTextW(dc, wide(s).as_ptr(), -1, &mut r, DT_CENTER | DT_SINGLELINE | DT_VCENTER);

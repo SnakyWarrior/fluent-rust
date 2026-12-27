@@ -6,7 +6,7 @@ use windows_sys::Win32::{
     Graphics::{Dwm::DwmSetWindowAttribute, Gdi::*, GdiPlus::*},
     UI::{Controls::SetScrollInfo, WindowsAndMessaging::{GetClientRect, SB_VERT, SCROLLINFO, SIF_PAGE, SIF_POS, SIF_RANGE}},
 };
-use winrust_common::style::mix;
+use winrust_common::style::{mix, winui};
 
 pub(crate) struct Theme {
     pub bg: u32,
@@ -27,6 +27,13 @@ pub(crate) fn theme() -> Theme {
     let p = winrust_common::style::pal();
     let up = |t: f32| mix(p.bg, p.text, t);
     let card = winrust_common::style::card();
+    if winrust_common::style::style().is_win11() {
+        // WinUI: the list stands in cards on the window's own ground, and what is held down is fainter than what is lit
+        let light = winrust_common::style::style().light();
+        let fill = |over, held| winrust_common::style::control_fill(p.bg, light, over, held);
+        return Theme { bg: p.bg, side: p.bg, card: fill(false, false), sep: up(0.08), hover: fill(true, winui::held(true)), sel: up(0.07), accent: p.accent, fg: p.text, dim: p.dim,
+            warn: winrust_common::style::WARN, bad: winrust_common::style::BAD, square: false };
+    }
     Theme {
         bg: p.bg,
         side: up(0.03),
@@ -53,6 +60,9 @@ pub(super) unsafe fn shape(dc: HDC, r: RECT, color: u32, d: i32) {
         DeleteObject(b);
         return;
     }
+    let small = 8 * GetDeviceCaps(dc, LOGPIXELSX as i32) / 96;
+    let pill = d + 1 >= (r.right - r.left).min(r.bottom - r.top);
+    let d = if !pill && winrust_common::style::style().is_win11() { d.min(small) } else { d };
     let mut g = null_mut::<GpGraphics>();
     if GdipCreateFromHDC(dc, &mut g) != 0 {
         return;
@@ -102,6 +112,7 @@ pub(crate) unsafe fn frame(hwnd: HWND) {
     let bars = if winrust_common::style::style().light() { "Explorer" } else { "DarkMode_Explorer" }; // the scroll bar is Windows' own
     windows_sys::Win32::UI::Controls::SetWindowTheme(hwnd, wide(bars).as_ptr(), std::ptr::null());
     set(35, t.side);
+    winrust_common::style::mica_again(hwnd);
     set(36, t.fg);
     set(34, t.sep);
     set(33, if t.square { 1 } else { 2 });
@@ -175,7 +186,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         sections::draw_footer(mem, a, &t, cw, ch);
     });
 
-    BitBlt(hdc, 0, 0, cw, ch, mem, 0, 0, SRCCOPY);
+    winrust_common::style::show_on_mica(hwnd, hdc, mem, rc, t.bg, Some(t.side));
     SelectObject(mem, ob);
     DeleteObject(bmp);
     DeleteDC(mem);

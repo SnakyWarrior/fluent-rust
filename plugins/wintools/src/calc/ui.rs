@@ -1,4 +1,4 @@
-use super::{eval::{categories, clean, convert, calc}, history, keys::press, num::{Num, RADIANS, show}};
+use super::{eval::{categories, clean, convert, calc}, history, keys::press, names::{face, mode_label}, num::{Num, RADIANS, show}};
 use crate::gui::*;
 use std::cell::{Cell, RefCell};
 use winrust_common::t;
@@ -23,6 +23,9 @@ pub(super) const CAT: usize = 4;
 pub(super) const FROM: usize = 5;
 pub(super) const TO: usize = 6;
 pub(super) const RESULT: usize = 7;
+const MODES: usize = 300; // the button that opens the modes
+const TITLE: usize = 301;
+const SIDE: i32 = 520; // the history shows in windows at least this wide
 pub(super) const KEY0: usize = 100; // BASE, then MEMORY
 pub(super) const EXTRA0: usize = 200; // SCI or PROG
 pub(super) const ANGLE: usize = 220; // DEG or RAD, under SCI
@@ -111,6 +114,7 @@ pub(super) fn set_mode(h: HWND, mode: Mode) {
         put(&calc(&left).map_or(String::new(), Num::show));
     }
     MODE.set(mode);
+    set_text(item(TITLE), mode_label(mode).split('\t').next().unwrap_or_default());
     let visible = |id: usize, on: bool| unsafe { ShowWindow(item(id), if on { SW_SHOW } else { SW_HIDE }) };
     let keys = mode != Mode::Converter;
     for i in 0..BASE.len() + MEMORY.len() {
@@ -122,16 +126,15 @@ pub(super) fn set_mode(h: HWND, mode: Mode) {
         visible(EXTRA0 + i, mode == Mode::Scientific || mode == Mode::Programmer);
     }
     visible(ANGLE, mode == Mode::Scientific);
-    visible(HISTORY, keys);
     visible(BASES, mode == Mode::Programmer);
     for id in [CAT, FROM, TO, RESULT] {
         visible(id, !keys);
     }
     let (width, height) = match mode {
-        Mode::Standard => (560, 500),
-        Mode::Scientific => (760, 500),
-        Mode::Programmer => (760, 580),
-        Mode::Converter => (440, 260),
+        Mode::Standard => (336, 540),
+        Mode::Scientific => (760, 540),
+        Mode::Programmer => (760, 620),
+        Mode::Converter => (440, 330),
     };
     unsafe {
         SetWindowPos(h, std::ptr::null_mut(), 0, 0, px(width), px(height), SWP_NOMOVE | SWP_NOZORDER);
@@ -145,8 +148,10 @@ pub(super) fn layout(h: HWND) {
     let (cx, cy) = client(h);
     let gap = px(4);
     let mode = MODE.get();
-    place(item(FIELD), gap, gap, cx - 2 * gap, px(52));
-    let mut top = px(60);
+    place(item(MODES), gap, gap, px(40), px(36));
+    place(item(TITLE), gap + px(50), gap + px(7), cx - px(60), px(26));
+    place(item(FIELD), px(8), px(48), cx - px(16), px(56));
+    let mut top = px(112);
     if mode == Mode::Converter {
         place(item(CAT), gap, top, cx - 2 * gap, px(200));
         place(item(FROM), gap, top + px(34), cx / 2 - 2 * gap, px(240));
@@ -158,7 +163,9 @@ pub(super) fn layout(h: HWND) {
         place(item(BASES), gap, top, cx - 2 * gap, px(76));
         top += px(80);
     }
-    let history = px(170);
+    let wide = cx >= px(SIDE);
+    unsafe { ShowWindow(item(HISTORY), if wide { SW_SHOW } else { SW_HIDE }) };
+    let history = if wide { px(190) } else { 0 };
     let columns = if mode == Mode::Standard { 4 } else { 7 };
     let area = cx - history - 2 * gap;
     let (kw, kh) = (area / columns, (cy - top - gap) / 7);
@@ -180,14 +187,19 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
     match msg {
         WM_CREATE => {
             MAIN_H.set(h as isize);
-            let e = ctl(h, "EDIT", "", WS_TABSTOP | (ES_RIGHT | ES_AUTOHSCROLL) as u32, WS_EX_CLIENTEDGE, FIELD);
-            send(e, WM_SETFONT, font("Segoe UI", 20) as usize, 1);
-            ctl(h, "LISTBOX", "", WS_TABSTOP | WS_VSCROLL | (LBS_NOTIFY | LBS_NOINTEGRALHEIGHT) as u32 | WS_HSCROLL, WS_EX_CLIENTEDGE, HISTORY);
+            let e = ctl(h, "EDIT", "", WS_TABSTOP | (ES_RIGHT | ES_AUTOHSCROLL) as u32, 0, FIELD);
+            send(e, WM_SETFONT, font("Segoe UI Semibold", 28) as usize, 1);
+            ctl(h, "LISTBOX", "", WS_TABSTOP | WS_VSCROLL | (LBS_NOTIFY | LBS_NOINTEGRALHEIGHT) as u32 | WS_HSCROLL, 0, HISTORY);
+            set_kind(ctl(h, "BUTTON", "\u{E700}", WS_TABSTOP, 0, MODES), KIND_FLAT);
+            send(item(MODES), WM_SETFONT, font(winrust_common::style::icon_face(), 11) as usize, 1);
+            send(ctl(h, "STATIC", "", 0, 0, TITLE), WM_SETFONT, font("Segoe UI Semibold", 14) as usize, 1);
+            let key_font = font("Segoe UI", 12) as usize;
             let b = ctl(h, "EDIT", "", (ES_MULTILINE | ES_READONLY) as u32, 0, BASES);
             send(b, WM_SETFONT, font("Consolas", 11) as usize, 1);
             for (i, k) in BASE.iter().chain(&MEMORY).enumerate() {
-                let b = ctl(h, "BUTTON", k, WS_TABSTOP, 0, KEY0 + i);
-                set_kind(b, if *k == "=" { KIND_ACCENT } else if i >= BASE.len() { KIND_FLAT } else { 0 });
+                let b = ctl(h, "BUTTON", face(k), WS_TABSTOP, 0, KEY0 + i);
+                if i < BASE.len() { send(b, WM_SETFONT, key_font, 1); }
+                set_kind(b, if *k == "=" { KIND_ACCENT } else if i >= BASE.len() { KIND_FLAT } else if k.as_bytes()[0].is_ascii_digit() || matches!(*k, "±" | ".") { KIND_DIGIT } else { 0 });
             }
             store(Num::default());
             for i in 0..12 { ctl(h, "BUTTON", "", WS_TABSTOP, 0, EXTRA0 + i); }
@@ -200,15 +212,23 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             for id in [FROM, TO] {
                 ctl(h, "COMBOBOX", "", WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST as u32, 0, id);
             }
-            let r = ctl(h, "EDIT", "", (ES_RIGHT | ES_READONLY) as u32, WS_EX_CLIENTEDGE, RESULT);
+            let r = ctl(h, "EDIT", "", (ES_RIGHT | ES_READONLY) as u32, 0, RESULT);
             send(r, WM_SETFONT, font("Segoe UI", 20) as usize, 1);
             fill_units();
-            menu(h, &[(t!("Режим", "Mode", ja: "モード", pt: "Modo", zh: "模式", cs: "Režim", ko: "모드", tw: "模式", uk: "Режим", ar: "الوضع", es: "Modo", fr: "Mode", de: "Modus", tr: "Mod", pl: "Tryb"), &[(10, t!("Обычный\tCtrl+1", "Standard\tCtrl+1", ja: "標準\tCtrl+1", pt: "Padrão\tCtrl+1", zh: "标准\tCtrl+1", cs: "Standardní\tCtrl+1", ko: "표준\tCtrl+1", tw: "標準\tCtrl+1", uk: "Звичайний\tCtrl+1", ar: "القياسي\tCtrl+1", es: "Estándar\tCtrl+1", fr: "Standard\tCtrl+1", de: "Standard\tStrg+1", tr: "Standart\tCtrl+1", pl: "Standardowy\tCtrl+1")), (11, t!("Инженерный\tCtrl+2", "Scientific\tCtrl+2", ja: "関数電卓\tCtrl+2", pt: "Científica\tCtrl+2", zh: "科学\tCtrl+2", cs: "Vědecká\tCtrl+2", ko: "공학용\tCtrl+2", tw: "工程\tCtrl+2", uk: "Інженерний\tCtrl+2", ar: "العلمي\tCtrl+2", es: "Científica\tCtrl+2", fr: "Scientifique\tCtrl+2", de: "Wissenschaftlich\tStrg+2", tr: "Bilimsel\tCtrl+2", pl: "Naukowy\tCtrl+2")), (12, t!("Программист\tCtrl+3", "Programmer\tCtrl+3", ja: "プログラマー\tCtrl+3", pt: "Programador\tCtrl+3", zh: "程序员\tCtrl+3", cs: "Programátorská\tCtrl+3", ko: "프로그래머\tCtrl+3", tw: "程式設計師\tCtrl+3", uk: "Програміст\tCtrl+3", ar: "المبرمج\tCtrl+3", es: "Programador\tCtrl+3", fr: "Programmeur\tCtrl+3", de: "Programmierer\tStrg+3", tr: "Programcı\tCtrl+3", pl: "Programisty\tCtrl+3")), (13, t!("Конвертер\tCtrl+4", "Converter\tCtrl+4", ja: "単位変換\tCtrl+4", pt: "Conversor\tCtrl+4", zh: "单位换算\tCtrl+4", cs: "Převodník\tCtrl+4", ko: "변환기\tCtrl+4", tw: "單位轉換器\tCtrl+4", uk: "Конвертер\tCtrl+4", ar: "المحوّل\tCtrl+4", es: "Conversor\tCtrl+4", fr: "Convertisseur\tCtrl+4", de: "Umrechner\tStrg+4", tr: "Dönüştürücü\tCtrl+4", pl: "Konwerter\tCtrl+4"))]),
+            menu(h, &[(t!("Режим", "Mode", ja: "モード", pt: "Modo", zh: "模式", cs: "Režim", ko: "모드", tw: "模式", uk: "Режим", ar: "الوضع", es: "Modo", fr: "Mode", de: "Modus", tr: "Mod", pl: "Tryb"), &[(10, mode_label(Mode::Standard)), (11, mode_label(Mode::Scientific)), (12, mode_label(Mode::Programmer)), (13, mode_label(Mode::Converter))]),
                 (t!("Журнал", "History", ja: "履歴", pt: "Histórico", zh: "历史记录", tw: "歷程記錄", ko: "기록", uk: "Журнал", cs: "Historie", es: "Historial", fr: "Historique", de: "Verlauf", tr: "Geçmiş", pl: "Historia"), &[
                     (history::COPY, t!("Копировать результат", "Copy result", ja: "結果をコピー", pt: "Copiar resultado", zh: "复制结果", tw: "複製結果", ko: "결과 복사", uk: "Копіювати результат", cs: "Kopírovat výsledek", es: "Copiar resultado", fr: "Copier le résultat", de: "Ergebnis kopieren", tr: "Sonucu kopyala", pl: "Kopiuj wynik")),
                     (history::CLEAR, t!("Очистить журнал", "Clear history", ja: "履歴を消去", pt: "Limpar histórico", zh: "清除历史记录", tw: "清除歷程記錄", ko: "기록 지우기", uk: "Очистити журнал", cs: "Vymazat historii", es: "Borrar historial", fr: "Effacer l’historique", de: "Verlauf löschen", tr: "Geçmişi temizle", pl: "Wyczyść historię"))])]);
+            hide_menu(h); // it opens from the button beside the mode's name
         }
         WM_SIZE => layout(h),
+        WM_COMMAND if wp & 0xffff == MODES => {
+            let mut r = RECT::default();
+            unsafe { GetWindowRect(item(MODES), &mut r) };
+            let id = popup(h, &[10, 11, 12, 13, 0, history::CLEAR], POINT { x: r.left, y: r.bottom });
+            unsafe { SetFocus(item(FIELD)) };
+            if id != 0 { send(h, WM_COMMAND, id, 0); }
+        }
         WM_SETFOCUS => unsafe { SetFocus(item(FIELD)); },
         WM_CONTEXTMENU if wp as HWND == item(HISTORY) => history::menu(h, lp),
         WM_COMMAND => {

@@ -149,6 +149,8 @@ fn hint(i: usize) -> String {
 }
 
 fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
+    use winrust_common::style::winui;
+    if style().is_win11() { return unsafe { winui::framed(dc, r, back, border, radius) }; }
     let radius = if style().square() { 0 } else { radius };
     unsafe {
         let (pen, brush) = (CreatePen(PS_SOLID, 1, border), CreateSolidBrush(back));

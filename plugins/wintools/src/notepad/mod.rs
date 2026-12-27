@@ -18,6 +18,7 @@ mod tabs;
 mod wrap;
 
 pub use codec::{decode, write_atomic};
+pub(crate) use state::HEAD;
 
 use actions::proc;
 use session::{enabled as session_enabled, restore_session};

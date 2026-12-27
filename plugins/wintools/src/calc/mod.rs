@@ -4,6 +4,7 @@ mod eval;
 mod history;
 mod keys;
 mod last;
+mod names;
 mod num;
 mod units;
 mod ui;
