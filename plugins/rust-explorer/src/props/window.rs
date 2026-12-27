@@ -81,7 +81,7 @@ unsafe fn command(h: HWND, v: *mut Win, id: i32, code: u32) {
                 let app = facts::opens_with(&win.paths[0]).unwrap_or_default();
                 if let Some(&(_, c)) = win.values.iter().find(|x| x.0 == texts::opens_with_label()) { SetWindowTextW(c, w(&app).as_ptr()); }
             }
-            _ if (ID_TABS..ID_TABS + 3).contains(&id) => {
+            _ if (ID_TABS..ID_TABS + (*v).tabs.len() as i32).contains(&id) => {
                 (*v).show((id - ID_TABS) as usize);
                 InvalidateRect(h, ptr::null(), 0);
             }
