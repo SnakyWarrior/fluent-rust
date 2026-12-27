@@ -43,9 +43,11 @@ pub(crate) fn hint(row: Row, text: &str) -> Row { Row::Hint(Box::new(row), text.
 
 const ADVANCED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
 
-/// Values under Explorer\Advanced are read by the shell when it is told that they changed.
+/// Where the shell and our own programs keep what they read again when they are told that it changed.
+const HEARD: [&str; 3] = [ADVANCED, r"Software\Microsoft\Windows\CurrentVersion\Explorer\CabinetState", r"Software\Microsoft\Windows\CurrentVersion\Start"];
+
 pub(crate) fn announce(key: &str) {
-    if !key.starts_with(ADVANCED) { return; }
+    if !HEARD.iter().any(|k| key.starts_with(k)) { return; }
     std::thread::spawn(|| {
         let what = wide("TraySettings");
         unsafe { SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, what.as_ptr() as isize, SMTO_ABORTIFHUNG, 2000, null_mut()) };

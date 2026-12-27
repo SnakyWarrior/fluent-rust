@@ -26,6 +26,10 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         i18n::style::colors_changed();
         clear_clock_date(); // regional formats can change during the day
         clear_clock_prefs();
+        if BAR.load(Relaxed) == hwnd as isize && winrust_common::shell_opts::refresh() { // Windows' switches that the bar follows
+            refresh_buttons();
+            relook(true);
+        }
         touchpad::setting_changed(hwnd, lp); // the touchpad swipes changed in Settings
         if wp == SPI_SETNONCLIENTMETRICS as usize && BAR.load(Relaxed) == hwnd as isize { // one style notice: open plugins rebuild their fonts too
             i18n::style::broadcast();

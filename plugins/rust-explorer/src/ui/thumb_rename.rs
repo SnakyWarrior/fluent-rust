@@ -157,7 +157,9 @@ pub(crate) fn stem_utf16_len(name: &str, is_dir: bool) -> usize {
 
 /// The name to rename `from` to: a shortcut's `.lnk` / `.url` / `.pif` is never shown by Windows, so a typed name
 /// without it keeps it; the Shell's rename drops it otherwise and the shortcut no longer opens (#986).
-pub(crate) fn keep_link_ext(from: &std::path::Path, new: String) -> String {
+/// An extension that is not shown is put back after what was typed, whatever that is, as Windows does.
+pub(crate) fn keep_link_ext(from: &std::path::Path, is_dir: bool, new: String) -> String {
+    if let Some(ext) = from.to_str().and_then(|p| crate::hidden_ext(p, is_dir)).filter(|e| !["lnk", "url", "pif"].iter().any(|x| e.eq_ignore_ascii_case(x))) { return format!("{new}.{ext}"); }
     let Some(ext) = from.extension().and_then(|e| e.to_str()).filter(|e| ["lnk", "url", "pif"].iter().any(|x| e.eq_ignore_ascii_case(x))) else { return new };
     if std::path::Path::new(&new).extension().is_some_and(|e| e.eq_ignore_ascii_case(ext)) { new } else { format!("{new}.{ext}") }
 }
@@ -178,7 +180,7 @@ pub unsafe fn begin_rename(list: HWND, edit: HWND, item: usize, is_dir: bool, na
     let (drives, thumbs) = ST.with(|c| c.try_borrow().map_or((false, true), |s| (this_pc(&s.dir) && !searching(), s.thumbs)));
     if thumbs && !drives {
         // the thumbnail view hands the list a shortened label: once the list has filled the box, put the full display name back
-        let _ = crate::wm::LABEL_FULL.post(edit as isize, (w(&crate::shown_name(name, false)), stem_utf16_len(name, is_dir)));
+        let _ = crate::wm::LABEL_FULL.post(edit as isize, (w(&crate::shown_row(name, false, is_dir)), stem_utf16_len(name, is_dir)));
         return;
     }
     PostMessageW(edit, EM_SETSEL, 0, stem_utf16_len(name, is_dir) as isize);

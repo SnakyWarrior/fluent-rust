@@ -8,9 +8,23 @@ const AIR: i32 = 4;
 pub(super) const PAD: i32 = 12;
 /// The first room above the title of a card.
 pub(super) const TOP: i32 = 10;
+/// Under a closed pile: how many more there are, and the edge of the card below.
+pub(super) const FOOT: i32 = 20;
+pub(super) const EDGE: i32 = 5;
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
-pub(super) enum Key { App(String), Note(u32) }
+pub(super) enum Key { App(String), Pile(String, String), Note(u32) }
+
+impl Key {
+    /// Whether the notification goes away with this row.
+    pub(super) fn has(&self, n: &Note) -> bool {
+        match self {
+            Key::App(a) => a == whose(n),
+            Key::Pile(a, t) => a == whose(n) && t == n.title.trim(),
+            Key::Note(id) => *id == n.id,
+        }
+    }
+}
 
 /// The app a notification came from: what tells it from the others.
 pub(super) fn whose(n: &Note) -> &str { if n.aumid.is_empty() { &n.app } else { &n.aumid } }
@@ -24,6 +38,8 @@ pub(super) struct Row {
     pub(super) title: (String, i32), // its words, and how high they are
     pub(super) text: (String, i32),
     pub(super) more: bool, // there is more to read than shows
+    pub(super) open: bool,
+    pub(super) many: usize, // the notifications of a pile
 }
 
 /// The row on its way to the right or back: how far it is, and whether it goes away.
@@ -33,7 +49,7 @@ pub(super) struct Slide { pub(super) key: Key, pub(super) x: f32, pub(super) hel
 pub(super) struct List {
     pub(super) notes: Option<Vec<Note>>,
     pub(super) rows: Vec<Row>,
-    pub(super) open: std::collections::HashSet<u32>,
+    pub(super) open: std::collections::HashSet<Key>,
     pub(super) slide: Option<Slide>,
     pub(super) scroll: f32,
     pub(super) goal: f32,
@@ -42,13 +58,26 @@ pub(super) struct List {
     wide: i32,
 }
 
-/// The notifications under their apps, the app with the newest first.
-fn grouped(notes: &[Note]) -> Vec<(Key, usize)> {
+/// The notifications under their apps, the app with the newest first. Those with the same title are one pile where the newest of
+/// them stands; an open pile has them all after it.
+fn grouped(notes: &[Note], open: &std::collections::HashSet<Key>) -> Vec<(Key, usize)> {
     let mut apps: Vec<&str> = vec![];
     for n in notes { if !apps.contains(&whose(n)) { apps.push(whose(n)); } }
     apps.into_iter().flat_map(|a| {
         let own: Vec<usize> = (0..notes.len()).filter(|&i| whose(&notes[i]) == a).collect();
-        std::iter::once((Key::App(a.into()), own[0])).chain(own.into_iter().map(|i| (Key::Note(notes[i].id), i))).collect::<Vec<_>>()
+        let mut rows = vec![(Key::App(a.into()), own[0])];
+        for &i in &own {
+            let pile = Key::Pile(a.into(), notes[i].title.trim().into());
+            let same: Vec<usize> = own.iter().copied().filter(|&k| pile.has(&notes[k])).collect();
+            if same.len() < 2 || notes[i].title.trim().is_empty() {
+                rows.push((Key::Note(notes[i].id), i));
+            } else if same[0] == i {
+                let opened = open.contains(&pile);
+                rows.push((pile, i));
+                if opened { rows.extend(same.into_iter().map(|k| (Key::Note(notes[k].id), k))); }
+            }
+        }
+        rows
     }).collect()
 }
 
@@ -65,11 +94,13 @@ impl List {
         let fresh = was.is_empty();
         self.wide = wide;
         let mut y = 0;
-        for (key, note) in grouped(notes.as_deref().unwrap_or_default()) {
+        let mut pile: Option<(Key, f32)> = None; // the last one, and where it is now
+        for (key, note) in grouped(notes.as_deref().unwrap_or_default(), &self.open) {
             let n = &notes.as_ref().unwrap()[note];
-            let mut row = Row { note, goal: y, y: 0.0, h: sc(32), title: Default::default(), text: Default::default(), more: false, key };
-            if let Key::Note(id) = row.key {
-                let open = self.open.contains(&id);
+            let mut row = Row { note, goal: y, y: 0.0, h: sc(32), title: Default::default(), text: Default::default(), more: false, open: self.open.contains(&key), many: 0, key };
+            let inner = pile.as_ref().is_some_and(|p| matches!(row.key, Key::Note(_)) && p.0.has(n)); // its title is on the pile
+            if !matches!(row.key, Key::App(_)) {
+                let open = row.open && matches!(row.key, Key::Note(_));
                 let room = wide - 2 * sc(PAD) - 2 * sc(PAD);
                 let mut part = |s: &str, weight: i32, lines: i32, room: i32| {
                     let old = SelectObject(c.dc, c.font(ui_face(), sc(14), weight));
@@ -79,14 +110,21 @@ impl List {
                     SelectObject(c.dc, old);
                     (shown, h)
                 };
-                let (first, rest) = if n.title.is_empty() { (n.text.as_str(), "") } else { (n.title.as_str(), n.text.as_str()) };
+                let (first, rest) = if inner { ("", n.text.as_str()) } else if n.title.is_empty() { (n.text.as_str(), "") } else { (n.title.as_str(), n.text.as_str()) };
                 row.title = part(first, 600, 1, room - sc(72)); // the time, or the buttons, are beside it
-                row.text = part(rest, 400, 3, room);
+                row.text = part(rest, 400, 3, if inner { room - sc(72) } else { room });
                 row.more = open || row.title.0 != first || row.text.0 != rest;
-                row.h = sc(2 * TOP) + row.title.1 + row.text.1;
+                if matches!(row.key, Key::Pile(..)) {
+                    row.many = notes.iter().flatten().filter(|n| row.key.has(n)).count();
+                    if row.open { row.text = Default::default(); }
+                }
+                row.h = sc(2 * TOP) + (row.title.1 + row.text.1).max(sc(19));
+                if row.many > 0 && !row.open { row.h += sc(FOOT + EDGE); }
             }
             // a new one is there at once, the others move over for it
-            row.y = was.get(&row.key).copied().unwrap_or(y as f32);
+            // and those of a pile that opens come from under it
+            row.y = was.get(&row.key).copied().unwrap_or(match &pile { Some(p) if inner && was.contains_key(&p.0) => p.1, _ => y as f32 });
+            if matches!(row.key, Key::Pile(..)) { pile = Some((row.key.clone(), row.y)); }
             y += row.h + sc(AIR);
             self.rows.push(row);
         }
@@ -104,8 +142,9 @@ impl List {
     /// How far to the right a row is now: the notifications go with their app.
     pub(super) fn aside(&self, r: &Row) -> f32 {
         let Some(s) = &self.slide else { return 0.0 };
-        let with = |n: &Note| matches!(&s.key, Key::App(a) if a == whose(n));
-        if s.key == r.key || self.notes.as_ref().is_some_and(|n| with(&n[r.note])) { s.x } else { 0.0 }
+        // the row of an app goes only by itself, that of a pile with its app too
+        let with = !matches!(r.key, Key::App(_)) && (!matches!(s.key, Key::Note(_)) || !matches!(r.key, Key::Pile(..)));
+        if s.key == r.key || with && self.notes.as_ref().is_some_and(|n| s.key.has(&n[r.note])) { s.x } else { 0.0 }
     }
 
     /// The card of a row in the window, before it is dragged.
@@ -150,9 +189,23 @@ mod tests {
     #[test]
     fn notifications_stand_under_their_app_the_newest_first() {
         let v = [note(9, "Mail"), note(8, "Chat"), note(7, "Mail")];
-        let keys: Vec<Key> = grouped(&v).into_iter().map(|k| k.0).collect();
+        let v = v.map(|n| Note { title: n.id.to_string(), ..n });
+        let keys: Vec<Key> = grouped(&v, &Default::default()).into_iter().map(|k| k.0).collect();
         assert_eq!(keys, [Key::App("Mail".into()), Key::Note(9), Key::Note(7), Key::App("Chat".into()), Key::Note(8)]);
-        assert!(grouped(&[]).is_empty());
+        assert!(grouped(&[], &Default::default()).is_empty());
+    }
+
+    #[test]
+    fn one_title_is_one_pile_that_opens() {
+        let v = [note(9, "Chrome"), Note { title: "Other".into(), ..note(8, "Chrome") }, note(7, "Chrome"), note(6, "Mail")];
+        let pile = Key::Pile("Chrome".into(), "t".into());
+        let (app, mail) = (Key::App("Chrome".into()), [Key::App("Mail".into()), Key::Note(6)]);
+        let keys = |open: &std::collections::HashSet<Key>| grouped(&v, open).into_iter().map(|k| k.0).collect::<Vec<_>>();
+        assert_eq!(keys(&Default::default()), [vec![app.clone(), pile.clone(), Key::Note(8)], mail.to_vec()].concat());
+        assert_eq!(keys(&[pile.clone()].into()), [vec![app, pile.clone(), Key::Note(9), Key::Note(7), Key::Note(8)], mail.to_vec()].concat());
+        assert!(pile.has(&v[0]) && pile.has(&v[2]) && !pile.has(&v[1]) && !pile.has(&v[3]), "an app's title is its own");
+        let untitled = [1, 2].map(|i| Note { title: String::new(), ..note(i, "Mail") });
+        assert_eq!(grouped(&untitled, &Default::default()).len(), 3, "without a title they stay apart");
     }
 
     #[test]
@@ -163,7 +216,7 @@ mod tests {
             c.resize(dc, 330, 1, false);
             ReleaseDC(null_mut(), dc);
             let mut l = List { high: 200, ..Default::default() };
-            let total = l.set(&mut c, Some((1..20).map(|i| note(i, "Mail")).collect()), 330);
+            let total = l.set(&mut c, Some((1..20).map(|i| Note { title: i.to_string(), ..note(i, "Mail") }).collect()), 330);
             assert!(total > 200 && l.thumb().is_some());
             l.scroll_to(1e6);
             assert_eq!(l.goal, (total - 200) as f32);

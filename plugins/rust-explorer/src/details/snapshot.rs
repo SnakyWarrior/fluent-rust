@@ -118,7 +118,7 @@ pub(super) fn snapshot() -> Info {
         if !date.is_empty() { fields.push(Field { cap: if ui::recent() { opened_label() } else { modified_label() }, val: date }); }
         return Info {
             path: path.clone(),
-            name: file,
+            name: hidden_ext(&file, *is_dir).map_or(file.as_str(), |e| &file[..file.len() - e.len() - 1]).to_string(),
             fields,
             icon: if *icon >= 0 { *icon } else { info_icon(&path, *is_dir) },
             can_props: !is_special_row(name) && !in_zip() && !sh::is_portable(&dir),

@@ -65,7 +65,8 @@ pub(super) fn multitasking() -> Vec<Row> {
         toggle(t!("Группы прикреплённых окон в Alt+Tab и на панели задач", "Show my snapped windows as a group in Alt+Tab and on the taskbar", tw: "在 Alt+Tab 和工作列上將貼齊的視窗顯示為群組"), "", ADVANCED, "EnableTaskGroups", 1, 1),
     ]);
     rows.extend([
-        knobs::ALT_TAB.row(t!("Вкладки приложений при прикреплении и в Alt+Tab", "Show tabs from apps when snapping or pressing Alt+Tab", tw: "貼齊或按 Alt+Tab 時顯示應用程式的索引標籤")),
+        hint(knobs::ALT_TAB.row(t!("Вкладки приложений при прикреплении и в Alt+Tab", "Show tabs from apps when snapping or pressing Alt+Tab", tw: "貼齊或按 Alt+Tab 時顯示應用程式的索引標籤")),
+            t!("Alt+Tab Fluent показывает только окна: вкладки Edge отдаёт лишь самой Windows", "Fluent's Alt+Tab has windows only: Edge gives its tabs to Windows alone", tw: "Fluent 的 Alt+Tab 只顯示視窗：Edge 僅將索引標籤提供給 Windows")),
     ]);
     rows.extend(plain("desktops", true, t!("Рабочие столы", "Desktops", tw: "桌面"), t!("Окна на панели задач и в Alt+Tab", "Open windows on the taskbar and in Alt+Tab", tw: "工作列與 Alt+Tab 中的開啟視窗"), "\u{E7C4}", vec![
         BAR_DESKS.row(t!("Открытые окна на панели задач", "On the taskbar, show all the open windows", tw: "在工作列上顯示所有開啟的視窗")),

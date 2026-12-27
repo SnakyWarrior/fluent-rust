@@ -90,6 +90,16 @@ pub(crate) fn visible_start_power(base: &[u8], hidden_mask: u32) -> Vec<u8> {
     base.iter().copied().filter(|&id| start_power_shown(hidden_mask, id)).collect()
 }
 
+/// Start's buttons with Restart, Hibernate and Shut down in the chosen `order` (see `pill_keys`); the others stay where they are.
+pub(crate) fn order_start_power(mut buttons: Vec<u8>, order: u32) -> Vec<u8> {
+    let wanted = pill_keys(false, true, true, order).into_iter().map(|k| match k { POW_R => 2, POW_H => 4, _ => 3 });
+    let mut wanted = wanted.filter(|id| buttons.contains(id)).collect::<Vec<u8>>().into_iter();
+    for b in buttons.iter_mut().filter(|b| matches!(**b, 2..=4)) {
+        if let Some(id) = wanted.next() { *b = id; }
+    }
+    buttons
+}
+
 /// Flips the visibility bit for Start power button `id` in `hidden_mask`.
 pub(crate) fn toggle_power_bit(hidden_mask: u32, id: u8) -> u32 {
     if id < 32 { hidden_mask ^ (1u32 << id) } else { hidden_mask }
@@ -282,6 +292,15 @@ mod tests {
     fn should_ask_power_follows_confirmation_setting() {
         assert!(super::should_ask_power(true));
         assert!(!super::should_ask_power(false));
+    }
+
+    #[test]
+    fn start_follows_the_chosen_power_order() {
+        assert_eq!(order_start_power(vec![0, 5, 1, 4, 2, 3], 3), [0, 5, 1, 4, 3, 2]); // as Windows 11 has them
+        assert_eq!(order_start_power(vec![0, 5, 1, 2, 3], 5), [0, 5, 1, 3, 2]);
+        assert_eq!(order_start_power(vec![0, 5, 1, 2, 3], 0), [0, 5, 1, 2, 3]);
+        assert_eq!(order_start_power(vec![4, 3], 0), [4, 3]);
+        assert!(order_start_power(vec![], 4).is_empty());
     }
 
     #[test]

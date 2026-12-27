@@ -58,6 +58,20 @@ fn open_notepad(name: &str, template: &str) {
     let _ = winrust_common::launch::executable_args(&notepad, &[&path.to_string_lossy()]);
 }
 
+const NO_POWER: &str = "topbar-no-power.txt";
+
+/// The bar's own power buttons, as topbar reads them (its power/actions.rs): "0" has them, any other text has not, and
+/// without the file the style decides; Windows 11's bar has none.
+fn power_shown() -> bool {
+    let said = appdata_dir().and_then(|d| std::fs::read_to_string(d.join(NO_POWER)).ok());
+    said.map_or(!st::bar_style().is_win11(), |s| s.trim() == "0")
+}
+
+fn show_power(on: bool) {
+    let Some(f) = appdata_dir().map(|d| d.join(NO_POWER)) else { return };
+    let _ = if on && !st::bar_style().is_win11() { std::fs::remove_file(f) } else { std::fs::write(f, if on { "0" } else { "1" }) };
+}
+
 pub(crate) fn extra_flag_state(id: u8) -> Option<bool> {
     Some(match id {
         60 => read_opt("topbar-preview-glass.txt") != 0,
@@ -67,7 +81,7 @@ pub(crate) fn extra_flag_state(id: u8) -> Option<bool> {
         64 => st::floating(),
         65 => winrust_common::settings::native(),
         66 => winrust_common::desktop::primary_only(),
-        67 => read_opt("topbar-no-power.txt") == 0,
+        67 => power_shown(),
         68 => read_opt("topbar-primary-only.txt") == 0,
         69 => read_opt("topbar-stick.txt") != 0,
         _ => return None,
@@ -83,7 +97,7 @@ pub(crate) fn extra_toggle_flag(id: u8) {
         64 => st::set_floating(!st::floating()),
         65 => winrust_common::settings::set_native(!winrust_common::settings::native()),
         66 => winrust_common::desktop::set_primary_only(!winrust_common::desktop::primary_only()),
-        67 => write_opt("topbar-no-power.txt", (read_opt("topbar-no-power.txt") == 0) as u32, 0),
+        67 => show_power(!power_shown()),
         68 => write_opt("topbar-primary-only.txt", (read_opt("topbar-primary-only.txt") == 0) as u32, 0),
         69 => write_opt("topbar-stick.txt", (read_opt("topbar-stick.txt") == 0) as u32, 0),
         _ => return,
@@ -171,7 +185,7 @@ pub(crate) fn run_action(hwnd: HWND, id: u8) -> Option<String> {
                     "topbar-shot-color-rgb.txt", "topbar-shot-hint.txt", "topbar-shot-format.txt", "topbar-shot-quality.txt",
                     "topbar-prtsc-region.txt", "topbar-shot-no-clipboard.txt", "topbar-shot-no-file.txt", "bar-clock.txt",
                     "topbar-barmenu.txt", "topbar-preview-glass.txt", "topbar-dim-idle.txt", "topbar-dim-strength.txt",
-                    "topbar-dim-delay.txt", "topbar-no-power.txt", "topbar-primary-only.txt", "topbar-stick.txt",
+                    "topbar-dim-delay.txt", "topbar-no-power.txt", "topbar-no-kill.txt", "topbar-start-grid.txt", "topbar-primary-only.txt", "topbar-stick.txt",
                     "topbar-second-no-widgets.txt", "topbar-island-all-screens.txt", "topbar-alttab-pointer.txt",
                     "topbar-record-mic.txt", "topbar-start-program.txt", "topbar-flat.txt", "topbar-hide-start-power.txt", "topbar-start-icon.txt",
                     "topbar-island-no-open.txt",

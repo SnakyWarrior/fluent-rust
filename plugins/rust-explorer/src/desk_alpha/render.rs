@@ -5,7 +5,7 @@ use super::label::{draw_crisp_marquee, ensure_label, request_render, surface_ext
 use super::edit_box::draw_edit_text;
 use super::rename::{blink_on, blink_start, blink_stop, box_for_text};
 use std::{mem::size_of, ptr};
-use crate::{ST, WALL, desk, put, shown_name, ui, desk_icons::{self, PX_PARGB, argb, draw_rounded_rect}};
+use crate::{ST, WALL, desk, put, shown_row, ui, desk_icons::{self, PX_PARGB, argb, draw_rounded_rect}};
 
 // ---------- Dirty-Rect Compositor ----------
 
@@ -16,7 +16,7 @@ unsafe fn refresh_layout(list: HWND, cw: i32, ch: i32) {
     // Snapshot without holding ST across icon_of: SHGetFileInfoW can pump COM messages on .lnk shortcuts (#722).
     let Some((dir, mut rows_snap)) = ST.with(|c| {
         let Ok(st) = c.try_borrow() else { return None };
-        let snap: Vec<(String, String, bool, bool, i32)> = st.rows.iter().map(|r| (r.name.clone(), shown_name(&r.name, true), r.dir, r.hdr, r.icon)).collect();
+        let snap: Vec<(String, String, bool, bool, i32)> = st.rows.iter().map(|r| (r.name.clone(), shown_row(&r.name, true, r.dir), r.dir, r.hdr, r.icon)).collect();
         Some((st.dir.clone(), snap))
     }) else { RERENDER.set(true); return; };
     let mut resolved = false;

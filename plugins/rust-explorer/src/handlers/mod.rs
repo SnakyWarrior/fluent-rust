@@ -255,7 +255,7 @@ pub(super) unsafe fn show_renamed((i, name): (usize, String)) {
     let (list, grouped) = ST.with_borrow(|st| (st.list, st.grouped_icons));
     if !ST.with_borrow(|st| st.rows.get(i).is_some_and(|r| r.name == name)) { return; }
     if grouped {
-        let name = shown_name(&name, false);
+        let name = shown_row(&name, false, ST.with_borrow(|st| st.rows[i].dir));
         let mut text = w(&name);
         icon_group_label(i, name);
         let mut it: LVITEMW = std::mem::zeroed();

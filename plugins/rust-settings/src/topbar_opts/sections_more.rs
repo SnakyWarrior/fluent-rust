@@ -1,5 +1,6 @@
 //! Remaining Topbar page sections: buttons, widgets, windows/notifications, screenshots, clock, and links.
 
+use winrust_common::style as st;
 use super::{clock_format, preview, read_opt, sections::{ch, ch_h, preview_pair, sw, sw_h}};
 use crate::*;
 
@@ -78,9 +79,10 @@ fn buttons_rows() -> Vec<Row> {
         sw::<92>(t!("Перезагрузка", "Restart", ja: "再起動", pt: "Reiniciar", zh: "重启", cs: "Restartovat", es: "Reiniciar", tw: "重新啟動", ko: "다시 시작", uk: "Перезавантаження", fr: "Redémarrer", de: "Neu starten", tr: "Yeniden başlat", pl: "Uruchom ponownie")),
         sw::<93>(t!("Завершение работы", "Shut down", ja: "シャットダウン", pt: "Desligar", zh: "关机", cs: "Vypnout", es: "Apagar", tw: "關機", ko: "종료", uk: "Завершити роботу", fr: "Arrêter", de: "Herunterfahren", tr: "Kapat", pl: "Zamknij system")),
         head(t!("Кнопки панели", "Taskbar buttons", ar: "أزرار شريط المهام", zh: "任务栏按钮", tw: "工作列按鈕", es: "Botones de la barra", ja: "バーのボタン", pt: "Botões da barra", uk: "Кнопки панелі", fr: "Boutons de la barre des tâches", de: "Schaltflächen der Taskleiste", tr: "Görev çubuğu düğmeleri", pl: "Przyciski paska zadań")),
-        sw::<14>(t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisa", zh: "搜索", es: "Buscar", tw: "搜尋", uk: "Пошук", fr: "Rechercher", de: "Suchen", tr: "Ara", pl: "Szukaj")),
     ]);
-    if read_opt("topbar-no-search.txt") == 0 {
+    let fluent = st::bar_style().is_win11();
+    v.push(if fluent { ch::<32>(t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisa", zh: "搜索", es: "Buscar", tw: "搜尋", uk: "Пошук", fr: "Rechercher", de: "Suchen", tr: "Ara", pl: "Szukaj")) } else { sw::<14>(t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisa", zh: "搜索", es: "Buscar", tw: "搜尋", uk: "Пошук", fr: "Rechercher", de: "Suchen", tr: "Ara", pl: "Szukaj")) });
+    if !fluent && read_opt("topbar-no-search.txt") == 0 {
         v.push(sw::<15>(t!("Широкое поле поиска", "Wide search field", ar: "حقل بحث واسع", ja: "幅の広い検索ボックス", pt: "Campo de pesquisa largo", zh: "宽搜索框", es: "Campo de búsqueda ancho", tw: "寬搜尋方塊", uk: "Широке поле пошуку", fr: "Champ de recherche large", de: "Breites Suchfeld", tr: "Geniş arama alanı", pl: "Szerokie pole wyszukiwania")));
     }
     v.extend([

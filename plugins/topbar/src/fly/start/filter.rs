@@ -56,12 +56,31 @@ pub(super) fn select_windows_recent(history: &[String], eligible: impl Fn(&str) 
     history.iter().filter_map(|path| eligible(path)).take(WINDOWS_RECENT_MAX).collect()
 }
 
+/// "Show most used apps" of Windows' settings, in Windows 11's Start; the bar's own "Recent apps" goes before it.
+pub(in crate::fly) fn shows_most_used() -> bool {
+    crate::start_fluent() && crate::start_recent_layout() == crate::StartRecentLayout::Off && winrust_common::shell_opts::most_used()
+}
+
+/// The apps opened most, out of (times opened, app); one opened once is not "most used" yet.
+fn most_used(apps: impl Iterator<Item = (u32, usize)>) -> Vec<usize> {
+    let mut v: Vec<(u32, usize)> = apps.filter(|a| a.0 > 1).collect();
+    v.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    v.into_iter().map(|a| a.1).take(WINDOWS_RECENT_MAX).collect()
+}
+
+#[cfg(test)]
+#[test]
+fn the_most_opened_apps_come_first() {
+    assert_eq!(most_used([(1, 0), (5, 1), (0, 2), (9, 3), (5, 4)].into_iter()), [3, 1, 4]);
+}
+
 /// Prepend Recent to the visible list while keeping All complete, so all row actions share the same indices.
 fn windows_recent(all: Vec<usize>) -> (Vec<usize>, Seg) {
-    if crate::start_recent_layout() == crate::StartRecentLayout::Off || !QUERY.with_borrow(|q| q.is_empty()) {
+    let often = shows_most_used();
+    if !often && crate::start_recent_layout() == crate::StartRecentLayout::Off || !QUERY.with_borrow(|q| q.is_empty()) {
         return (all, Seg { at: 0, n: 0, new: 0 });
     }
-    if WINDOWS_RECENT.with_borrow(Vec::is_empty) {
+    if !often && WINDOWS_RECENT.with_borrow(Vec::is_empty) {
         return (all, Seg { at: 0, n: 0, new: 0 });
     }
     let pinned_key = |p: &str| {
@@ -77,13 +96,12 @@ fn windows_recent(all: Vec<usize>) -> (Vec<usize>, Seg) {
         Vec::new()
     };
     let apps = lock_apps();
-    let mut head = WINDOWS_RECENT.with_borrow(|history| select_windows_recent(history, |path| {
-        apps.iter().position(|app| {
-            !app.loose && app.path_is(path)
-                && windows_recent_candidate(app)
-                && !pins.iter().any(|(p, n)| p == path || n == &app.lower)
-        })
-    }));
+    let free = |app: &AppEntry| !app.loose && windows_recent_candidate(app) && !pins.iter().any(|(p, n)| app.path_is(p) || n == &app.lower);
+    let mut head = if often {
+        winrust_common::usage::with(|uses| most_used(apps.iter().enumerate().filter(|(_, a)| free(a)).map(|(i, a)| (uses.get(&a.lower).copied().unwrap_or(0), i))))
+    } else {
+        WINDOWS_RECENT.with_borrow(|history| select_windows_recent(history, |path| apps.iter().position(|app| app.path_is(path) && free(app))))
+    };
     let seg = Seg { at: 0, n: head.len(), new: 0 };
     head.extend(all);
     (head, seg)

@@ -166,7 +166,7 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
             Some(Act::Gallery(x, slot)) => { look::pick_style(x, col(rc.right, APP.with_borrow(|a| a.dpi)).0, col(rc.right, APP.with_borrow(|a| a.dpi)).1, slot); InvalidateRect(hwnd, null(), 0); }
             Some(Act::Swatch(x)) => { look::pick_color(hwnd, x, col(rc.right, APP.with_borrow(|a| a.dpi)).0, col(rc.right, APP.with_borrow(|a| a.dpi)).1); InvalidateRect(hwnd, null(), 0); }
             Some(Act::BarPos(x)) => { let dpi = APP.with_borrow(|a| a.dpi); let (l, r) = col(rc.right, dpi); topbar_opts::position_ui::pick_position(x, l, r, dpi); InvalidateRect(hwnd, null(), 0); }
-            Some(Act::PowerPill(x)) => { let dpi = APP.with_borrow(|a| a.dpi); let (l, r) = col(rc.right, dpi); topbar_opts::position_ui::click_power_order(x, l, r, dpi); InvalidateRect(hwnd, null(), 0); }
+            Some(Act::PowerPill(x)) => { let dpi = APP.with_borrow(|a| a.dpi); topbar_opts::position_ui::click_power_order(x, col(rc.right, dpi).1, dpi); InvalidateRect(hwnd, null(), 0); }
             Some(Act::BarMenuChip(ci, first, x)) => { let dpi = APP.with_borrow(|a| a.dpi); if topbar_opts::barmenu_ui::click_row(x, col(rc.right, dpi).1, dpi, ci, first) { refresh_page(hwnd); } }
             Some(Act::Arr(x, y)) => {
                 let started = APP.with_borrow_mut(|a| {

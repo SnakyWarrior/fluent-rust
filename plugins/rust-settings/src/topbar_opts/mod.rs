@@ -3,6 +3,7 @@
 
 use super::*;
 use std::path::PathBuf;
+use winrust_common::{bar_defaults, style as st};
 
 pub(crate) mod barmenu_ui; pub(crate) mod cards; pub(crate) mod editors;
 pub(crate) mod position_ui;
@@ -34,7 +35,6 @@ const FLAGS: &[(usize, &str, bool)] = &[
     (15, "topbar-search-pill.txt", false),
     (16, "topbar-no-taskview.txt", true),
     (17, "topbar-no-store.txt", true),
-    (18, "topbar-start-grid.txt", false),
     (19, "topbar-start-all-shortcuts.txt", true),
     (20, "topbar-no-discord-count.txt", true),
     (21, "topbar-keyboard.txt", false),
@@ -55,7 +55,6 @@ const FLAGS: &[(usize, &str, bool)] = &[
     (36, "topbar-second-no-clock.txt", true),
     (37, "topbar-menu-click.txt", true),
     (38, "topbar-wheel-window.txt", false),
-    (39, "topbar-no-kill.txt", true),
     (40, "topbar-big-alttab.txt", false),
     (41, "topbar-no-alttab-hover.txt", true),
     (42, "topbar-no-toasts.txt", true),
@@ -92,11 +91,11 @@ fn read_opt_in(dir: &std::path::Path, name: &str) -> Option<u32> {
 
 fn write_opt_in(dir: &std::path::Path, name: &str, v: u32) {
     let f = dir.join(name);
-    let _ = if v == 0 { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
+    let _ = if v == 0 && !bar_defaults::follows(name) { std::fs::remove_file(f) } else { std::fs::write(f, v.to_string()) };
 }
 
 pub(super) fn read_opt(name: &str) -> u32 {
-    appdata_dir().and_then(|d| read_opt_in(&d, name)).unwrap_or(0)
+    appdata_dir().and_then(|d| read_opt_in(&d, name)).unwrap_or_else(|| bar_defaults::unset(name))
 }
 
 pub(super) fn write_opt(name: &str, v: u32, hint: usize) {
@@ -207,6 +206,8 @@ pub(super) fn flag_state(id: u8) -> Option<bool> {
     let on = match id {
         0 => read_opt("topbar-island.txt") != 0,
         1 => island_hud_on(),
+        18 => winrust_common::startmenu::load().layout == winrust_common::startmenu::StartLayout::Grid,
+        39 => end_task(),
         47 => read_opt("topbar-prtsc-region.txt") == 1,
         49 => read_opt("topbar-shot-no-clipboard.txt") == 0,
         50 => read_opt("topbar-shot-no-file.txt") == 0,
@@ -233,6 +234,8 @@ pub(crate) fn toggle_flag(id: u8) {
         // topbar-island-quiet.txt stays as it is: 0 follows this switch, so an island switched off is silent too (#3417)
         0 => write_opt("topbar-island.txt", (read_opt("topbar-island.txt") == 0) as u32, 0),
         1 => write_opt("topbar-island-quiet.txt", if island_hud_on() { 1 } else { 2 }, 0),
+        18 => crate::startmenu_rows::flip_list(),
+        39 => flip_end_task(),
         47 => write_opt("topbar-prtsc-region.txt", if read_opt("topbar-prtsc-region.txt") == 1 { 2 } else { 1 }, 0),
         49 => {
             let next = (read_opt("topbar-shot-no-clipboard.txt") == 0) as u32;
@@ -267,6 +270,21 @@ pub(crate) fn toggle_flag(id: u8) {
             let Some(&(_, file, _)) = FLAGS.iter().find(|f| f.0 == id as usize) else { return };
             write_opt(file, (read_opt(file) == 0) as u32, 0);
         }
+    }
+}
+
+const NO_KILL: &str = "topbar-no-kill.txt";
+
+/// "End task" in the menu of an app on the bar: Windows' own switch in the Windows 11 styles, the bar's in the others.
+fn end_task() -> bool {
+    if st::bar_style().is_win11() { winrust_common::shell_opts::end_task() } else { read_opt(NO_KILL) == 0 }
+}
+
+fn flip_end_task() {
+    if st::bar_style().is_win11() {
+        if winrust_common::shell_opts::set_end_task(!end_task()) { crate::knobs::announce(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"); }
+    } else {
+        write_opt(NO_KILL, u32::from(end_task()), 0);
     }
 }
 

@@ -1,6 +1,6 @@
 //! Windows' virtual desktops: is a window on another one?
 use std::ffi::c_void;
-use winapi::shared::{guiddef::GUID, windef::HWND};
+use windows_sys::{Win32::Foundation::HWND, core::GUID};
 
 #[link(name = "ole32")]
 unsafe extern "system" {
@@ -24,17 +24,17 @@ struct Vtbl {
     is_on_current: unsafe extern "system" fn(*mut Manager, HWND, *mut i32) -> i32,
 }
 
-const CLASS: GUID = GUID { Data1: 0xaa509086, Data2: 0x5ca9, Data3: 0x4c25, Data4: [0x8f, 0x95, 0x58, 0x9d, 0x3c, 0x07, 0xb4, 0x8a] };
-const IID: GUID = GUID { Data1: 0xa5cd92ff, Data2: 0x29be, Data3: 0x454c, Data4: [0x8d, 0x04, 0xd8, 0x28, 0x79, 0xfb, 0x3f, 0x1b] };
+const CLASS: GUID = GUID { data1: 0xaa509086, data2: 0x5ca9, data3: 0x4c25, data4: [0x8f, 0x95, 0x58, 0x9d, 0x3c, 0x07, 0xb4, 0x8a] };
+const IID: GUID = GUID { data1: 0xa5cd92ff, data2: 0x29be, data3: 0x454c, data4: [0x8d, 0x04, 0xd8, 0x28, 0x79, 0xfb, 0x3f, 0x1b] };
 
 /// Asks Windows about one window after another. COM starts with the first question only: starting and stopping it takes
 /// longer than everything else the list of windows needs, and there can be a dozen Store apps.
 #[derive(Default)]
-pub(super) struct Desktops(Option<(*mut Manager, bool)>);
+pub struct Desktops(Option<(*mut Manager, bool)>);
 
 impl Desktops {
     /// false also when Windows does not say: without Explorer as the shell there are no virtual desktops.
-    pub(super) fn on_another(&mut self, h: HWND) -> bool {
+    pub fn on_another(&mut self, h: HWND) -> bool {
         static KEEP: std::sync::Once = std::sync::Once::new();
         let m = self.0.get_or_insert_with(|| unsafe {
             // each reading has a thread of its own, and COM would load everything again for it

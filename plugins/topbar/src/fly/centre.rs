@@ -1,5 +1,5 @@
 //! The notification centre of the Windows 11 styles: a card of its own over the calendar, as in Windows. The notifications stand
-//! under the app they came from; a drag to the right sends one away, the wheel, the thumb and a drag up or down scroll.
+//! under the app they came from, those of one title in one card that opens; a drag to the right sends one away, the wheel, the thumb and a drag up or down scroll.
 use super::*;
 use crate::notif::{self, Note};
 use crate::surface::Surface;
@@ -148,8 +148,8 @@ unsafe fn wake(h: HWND) {
 unsafe fn dismiss(key: &Key) {
     match key {
         Key::Note(id) => notif::dismiss(*id),
-        Key::App(app) => {
-            let ids: Vec<u32> = LIST.with_borrow(|l| l.notes.iter().flatten().filter(|n| list::whose(n) == app).map(|n| n.id).collect());
+        _ => {
+            let ids: Vec<u32> = LIST.with_borrow(|l| l.notes.iter().flatten().filter(|n| key.has(n)).map(|n| n.id).collect());
             for id in ids { notif::dismiss(id); }
         }
     }

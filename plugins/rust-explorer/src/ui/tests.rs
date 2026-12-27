@@ -615,7 +615,7 @@ mod link_ext_tests {
     use super::{empty_below_top, keep_link_ext};
     #[test]
     fn a_renamed_shortcut_stays_a_shortcut() {
-        let f = |from: &str, new: &str| keep_link_ext(std::path::Path::new(from), new.into());
+        let f = |from: &str, new: &str| keep_link_ext(std::path::Path::new(from), true, new.into());
         assert_eq!(f(r"C:\d\a.lnk", "new"), "new.lnk");
         assert_eq!(f(r"C:\d\a.LNK", "new.lnk"), "new.lnk");
         assert_eq!(f(r"C:\d\a.url", "v1.2"), "v1.2.url");

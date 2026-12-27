@@ -2,8 +2,8 @@
 
 use super::*;
 
-/// The bell's room at the right of the clock, logical px.
-pub(crate) const BELL_W: i32 = 28;
+/// The bell's room at the right of the clock, logical px; Windows' notification settings can put the bell away.
+pub(crate) fn bell_w() -> i32 { if winrust_common::shell_opts::bell() { 28 } else { 6 } }
 
 /// The focused app's button: a hint of the accent, plain grey in the Windows 11 styles.
 pub(super) fn focused_bg() -> u32 {
@@ -13,13 +13,14 @@ pub(super) fn focused_bg() -> u32 {
 
 /// The time over the date, both plain and to the right, then the bell; one button, like Windows'.
 pub(super) unsafe fn clock(dc: HDC, cell: RECT, mid: i32, (time, date): (&str, &str), f_small: HFONT, f_glyph: HFONT) {
-    let at = RECT { right: cell.right - sc(BELL_W + 2), ..cell };
+    let at = RECT { right: cell.right - sc(bell_w() + 2), ..cell };
     SelectObject(dc, f_small);
     text(dc, time, RECT { bottom: if date.is_empty() { cell.bottom } else { mid }, ..at }, pal().text, DT_RIGHT);
     text(dc, date, RECT { top: mid, ..at }, pal().text, DT_RIGHT);
+    if !winrust_common::shell_opts::bell() { return; }
     SelectObject(dc, symbol_font(status_sc(16), f_glyph));
     let bell = if crate::quiet::on() { "\u{F285}" } else { "\u{EA8F}" }; // the sleeping one under "Do not disturb"
-    text(dc, bell, RECT { left: cell.right - sc(BELL_W), ..cell }, pal().text, DT_CENTER);
+    text(dc, bell, RECT { left: cell.right - sc(bell_w()), ..cell }, pal().text, DT_CENTER);
 }
 
 /// The search box, `t` (0..1) of the way from rest to under the pointer and `p` to held down; returns where it is in the bar's cell `rc`.

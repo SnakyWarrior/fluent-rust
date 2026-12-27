@@ -18,6 +18,13 @@ pub(super) fn rows() -> Vec<Row> {
     ]
 }
 
+/// The same switch on the bar's own page of settings.
+pub(super) fn flip_list() {
+    let mut p = startmenu::load();
+    p.toggle_list();
+    if startmenu::save(p) { startmenu::broadcast(); }
+}
+
 pub(super) fn toggle(op: Op, hwnd: HWND) {
     let mut p = startmenu::load();
     match op {

@@ -215,7 +215,7 @@ pub(super) fn clock_w() -> i32 {
     if vert() {
         return paint::vert_clock_h();
     }
-    clock_width_for(mac_dock()) + if fluent() { sc(paint::BELL_W) } else { 0 }
+    clock_width_for(mac_dock()) + if fluent() { sc(paint::bell_w()) } else { 0 }
 }
 
 // Secondary bars always paint the two-line clock, even if the primary uses the dock.

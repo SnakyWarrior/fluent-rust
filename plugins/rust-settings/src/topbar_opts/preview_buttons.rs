@@ -10,7 +10,7 @@ pub(super) unsafe fn paint_buttons(dc: HDC, ink: &mut Ink, b: RECT, t: &Theme, p
     let wide = ss && read_opt("topbar-search-pill.txt") != 0;
     let (cpu, mem, gpu, net) = (read_opt("topbar-widget-cpu.txt"), read_opt("topbar-widget-memory.txt") != 0, read_opt("topbar-widget-gpu.txt") != 0, read_opt("topbar-widget-network.txt") != 0);
     let (compact, show_net, show_vol) = (read_opt("topbar-compact-stats.txt") != 0, read_opt("topbar-no-network.txt") == 0, read_opt("topbar-no-sound.txt") == 0);
-    let order = super::position_ui::POWER_ORDERS[read_opt("topbar-power-order.txt").min(5) as usize];
+    let order = super::position_ui::POWER_ORDERS[super::position_ui::power_order() as usize];
     let p_glyphs = ["\u{E777}", "\u{E823}", "\u{E7E8}"];
     let bar = RECT { left: b.left + p(20), top: b.bottom - p(48), right: b.right - p(20), bottom: b.bottom - p(12) };
     let cy = (bar.top + bar.bottom) / 2;

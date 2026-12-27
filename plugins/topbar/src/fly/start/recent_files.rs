@@ -20,6 +20,9 @@ pub(in crate::fly) fn recent_files() -> Vec<RecentFile> {
 
 /// Reads the folder again, on the caller's thread; whether anything changed.
 pub(super) fn load() -> bool {
+    if !winrust_common::shell_opts::recent_files() { // Windows' "Show recently opened items"
+        return !std::mem::take(&mut *FILES.lock().unwrap_or_else(|e| e.into_inner())).is_empty();
+    }
     let Some(dir) = std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"Microsoft\Windows\Recent")) else { return false };
     let mut links: Vec<(u64, PathBuf)> = std::fs::read_dir(dir).into_iter().flatten().flatten()
         .filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("lnk")))

@@ -55,9 +55,9 @@ pub(crate) fn base_power_order() -> &'static [u8] {
     ORDER.get_or_init(|| crate::start_power(winrust_common::power::can_hibernate(), crate::has_other_accounts()))
 }
 
-/// Start's visible power buttons, filtered live by `Opt::HideStartPower`.
+/// Start's visible power buttons (`Opt::HideStartPower`) in the chosen order (`Opt::PowerOrder`).
 pub(super) fn power_order() -> Vec<u8> {
-    crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower))
+    crate::order_start_power(crate::visible_start_power(base_power_order(), crate::opt(Opt::HideStartPower)), crate::opt(Opt::PowerOrder))
 }
 
 /// A power button's icon and what it is called.

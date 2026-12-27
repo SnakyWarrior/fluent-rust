@@ -45,10 +45,13 @@ unsafe fn window_can_snap_now(w: HWND, resizable: bool) -> bool {
     GetWindowRect(w, &mut now) != 0 && !resized(FROM.get(), t(now))
 }
 
+/// Both the bar's own switch and Windows' "Snap windows" allow it.
+fn drag_snaps() -> bool { crate::opt(crate::Opt::NoDragSnap) == 0 && winrust_common::shell_opts::snaps() }
+
 /// Fast-path preview target on a timer tick: checks cached monitor margins in memory first and only
 /// queries `w`'s geometry/state when the cursor actually lies in an active snap edge band.
 unsafe fn hover_target(w: HWND) -> Option<(Edge, RECT)> {
-    if crate::opt(crate::Opt::NoDragSnap) != 0 || !RESIZABLE.get() {
+    if !drag_snaps() || !RESIZABLE.get() {
         return None;
     }
     let _pm = Pmv2::enter();
@@ -62,7 +65,7 @@ unsafe fn hover_target(w: HWND) -> Option<(Edge, RECT)> {
 
 /// Where a drop of window `w` now would put it, in physical pixels (None: no snap).
 pub(crate) unsafe fn edge_target(w: HWND) -> Option<(Edge, RECT)> {
-    if crate::opt(crate::Opt::NoDragSnap) != 0 {
+    if !drag_snaps() {
         return None;
     }
     let _pm = Pmv2::enter();
@@ -105,7 +108,7 @@ pub(crate) unsafe fn start(w: HWND) {
     DWELL.set(Dwell::default());
     let resizable = GetWindowLongW(w, GWL_STYLE) as u32 & WS_THICKFRAME != 0;
     RESIZABLE.set(resizable);
-    let drag_snap = crate::opt(crate::Opt::NoDragSnap) == 0 && resizable;
+    let drag_snap = drag_snaps() && resizable;
     {
         let _pm = Pmv2::enter();
         let mut r: RECT = zeroed();

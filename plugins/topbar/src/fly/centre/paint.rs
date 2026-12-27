@@ -1,6 +1,6 @@
 //! The look of the notification centre, after Windows 11's own.
 use super::*;
-use super::list::{PAD, Row, TOP};
+use super::list::{EDGE, FOOT, PAD, Row, TOP};
 use super::mouse::{button, head};
 use winrust_common::dwrite::draw_text;
 
@@ -18,7 +18,7 @@ pub(super) unsafe fn all(c: &mut Surface, cr: RECT, l: &List, over: Option<&Hit>
     SetBkMode(dc, TRANSPARENT as i32);
     crate::material::ground(dc, cr, pal().line, sc(16));
     let old = SelectObject(dc, body);
-    for r in &l.rows {
+    for r in l.rows.iter().rev() { // what comes out of a pile is under it
         let mut card = l.card(r);
         if card.bottom <= sc(HEAD) || card.top >= sc(HEAD) + l.high { continue; }
         let aside = l.aside(r);
@@ -57,7 +57,7 @@ pub(super) unsafe fn all(c: &mut Surface, cr: RECT, l: &List, over: Option<&Hit>
 unsafe fn row(dc: HDC, r: &Row, n: &Note, card: RECT, gone: f32, over: Option<&Hit>, [body, semi, small, tiny]: [HFONT; 4]) {
     let bg = pal().bg;
     let ink = |c: u32| mix(c, bg, gone);
-    let inside = matches!(over, Some(Hit::Card(k) | Hit::Away(k)) if *k == r.key) || matches!((over, &r.key), (Some(Hit::More(a)), Key::Note(b)) if a == b);
+    let inside = matches!(over, Some(Hit::Card(k) | Hit::Away(k)) if *k == r.key) || matches!(over, Some(Hit::More(k)) if *k == r.key);
     let glyph = |i: i32, g: &str, lit: bool, base: u32| {
         plate(dc, button(card, i), lit, base);
         SelectObject(dc, tiny);
@@ -82,16 +82,26 @@ unsafe fn row(dc: HDC, r: &Row, n: &Note, card: RECT, gone: f32, over: Option<&H
         }
         return;
     }
+    let closed = r.many > 0 && !r.open;
     let light = style().light();
     let rest = mix(bg, if light { 0x00FF_FFFF } else { pal().text }, if light { 0.7 } else { 0.05 });
     let lit = matches!(over, Some(Hit::Card(k)) if *k == r.key);
     let face = if !lit { rest } else if crate::material::held(true) { mix(bg, rest, 0.6) } else { mix(rest, pal().text, 0.035) };
-    fill(dc, card, ink(mix(bg, pal().text, 0.09)), sc(8));
+    let line = ink(mix(bg, pal().text, 0.09));
+    let mut card = card;
+    if closed { // the edge of the card below
+        fill(dc, RECT { left: card.left + sc(8), right: card.right - sc(8), top: card.bottom - sc(20), ..card }, line, sc(8));
+        fill(dc, RECT { left: card.left + sc(8) + 1, right: card.right - sc(8) - 1, top: card.bottom - sc(20), bottom: card.bottom - 1 }, ink(mix(bg, face, 0.6)), sc(8));
+        card.bottom -= sc(EDGE);
+    }
+    fill(dc, card, line, sc(8));
     fill(dc, RECT { left: card.left + 1, top: card.top + 1, right: card.right - 1, bottom: card.bottom - 1 }, ink(face), sc(8));
     let (left, right) = (card.left + sc(PAD), card.right - sc(PAD));
     if inside {
         glyph(0, "\u{E711}", away, face);
-        if r.more { glyph(1, if r.title.0 == n.title && r.text.0 == n.text { "\u{E70E}" } else { "\u{E70D}" }, matches!(over, Some(Hit::More(_))), face); }
+        if r.more { glyph(1, if r.open { "\u{E70E}" } else { "\u{E70D}" }, matches!(over, Some(Hit::More(_))), face); }
+    } else if r.many > 0 && r.open {
+        glyph(0, "\u{E70E}", false, face);
     } else {
         SelectObject(dc, small);
         text(dc, &n.time, RECT { left: right - sc(72), top: card.top + sc(TOP - 1), right, bottom: card.top + sc(TOP + 19) }, ink(pal().dim), DT_RIGHT);
@@ -101,7 +111,15 @@ unsafe fn row(dc: HDC, r: &Row, n: &Note, card: RECT, gone: f32, over: Option<&H
     draw_text(dc, &r.title.0, RECT { left, top: y, right: right - sc(72), bottom: y + r.title.1 }, ink(pal().text), WRAP);
     SelectObject(dc, body);
     let y = y + r.title.1;
+    let right = if r.title.0.is_empty() { right - sc(72) } else { right }; // the time is beside it
     draw_text(dc, &r.text.0, RECT { left, top: y, right, bottom: y + r.text.1 }, ink(mix(pal().text, pal().dim, 0.7)), WRAP);
+    if closed {
+        let foot = RECT { left, top: card.bottom - sc(FOOT + 6), right: card.right - sc(PAD), bottom: card.bottom - sc(6) };
+        SelectObject(dc, small);
+        text(dc, &tf!("Ещё {}", "+{} more", tw: "還有 {} 則", r.many - 1), foot, ink(pal().dim), DT_LEFT);
+        SelectObject(dc, tiny);
+        text(dc, "\u{E70D}", RECT { left: foot.right - sc(12), ..foot }, ink(pal().dim), DT_RIGHT);
+    }
 }
 
 /// What an empty list says; `known`: Windows lets us read it.

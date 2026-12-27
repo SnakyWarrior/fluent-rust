@@ -27,6 +27,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             InvalidateRect(ST.with(|s| s.try_borrow().map_or(ptr::null_mut(), |s| s.tab)), ptr::null(), 0);
         }
         if m == WM_SETTINGCHANGE && icons_only::reload() { icons_only::apply(h); }
+        if m == WM_SETTINGCHANGE && shell_switched() { PostMessageW(h, WM_APP, 0, 0); }
         // Explorer can run without topbar. Desktop labels have a separate Windows font.
         let style_changed = m == winrust_common::style::msg()
             || (m == WM_SETTINGCHANGE && (wp == SPI_SETNONCLIENTMETRICS as usize || (desk() && wp == SPI_SETICONTITLELOGFONT as usize)));

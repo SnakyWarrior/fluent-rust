@@ -140,7 +140,7 @@ pub(in crate::fly) use recent_files::{RecentFile, open_recent_file, recent_files
 pub(in crate::fly) use files::{Found, files_are_for, find_files};
 pub use pins_io::{start_pin, start_pinned, start_toggle};
 pub(in crate::fly) use favorites::{FAV_H, FAV_N, FAV_ROW, fav_on, favorites, favs_lead};
-pub(in crate::fly) use filter::{EnterHover, EnterTarget, arrow_row, clear_windows_recent, enter_choice, filtered, note_windows_recent_launch};
+pub(in crate::fly) use filter::{EnterHover, EnterTarget, arrow_row, clear_windows_recent, enter_choice, filtered, note_windows_recent_launch, shows_most_used};
 pub(in crate::fly) use layout::{FOLDER_HALF_ICON, LINK_H, LINK_PAD, SIDE_W, Seg, app_rect, cap_h, fav_h, fav_y, foot, grid, is_open_folder_child, link_go, links, links_on, list_right, list_y, scroll_max, show_start_search, start_h, start_rows, start_step, start_top, start_w, store_on, win7_links};
 pub(in crate::fly) use pins_io::{find_loose_exes, on_files, pinned_load, save_pins};
 #[cfg(test)]

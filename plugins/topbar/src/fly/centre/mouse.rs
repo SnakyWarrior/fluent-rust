@@ -4,7 +4,7 @@ use super::list::Slide;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 
 #[derive(Clone, PartialEq, Debug)]
-pub(super) enum Hit { Quiet, Clear, Thumb, Card(Key), Away(Key), More(u32), Options }
+pub(super) enum Hit { Quiet, Clear, Thumb, Card(Key), Away(Key), More(Key), Options }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Way { Click, Aside, Scroll, Thumb }
@@ -35,7 +35,7 @@ fn hit(l: &List, wide: i32, at: (i32, i32)) -> Option<Hit> {
     let c = l.card(r);
     if inside(&button(c, 0), at) { return Some(Hit::Away(r.key.clone())); }
     if inside(&button(c, 1), at) {
-        match r.key { Key::Note(id) if r.more => return Some(Hit::More(id)), Key::App(_) => return Some(Hit::Options), _ => {} }
+        match r.key { Key::Note(_) if r.more => return Some(Hit::More(r.key.clone())), Key::App(_) => return Some(Hit::Options), _ => {} }
     }
     Some(Hit::Card(r.key.clone()))
 }
@@ -61,8 +61,8 @@ unsafe fn click(h: HWND, on: Hit) {
         Hit::Clear => { notif::clear(); follow(); }
         Hit::Away(key) => { LIST.with_borrow_mut(|l| l.slide = Some(Slide { key, x: 0.0, held: false, goes: true })); wake(h); }
         Hit::Card(Key::Note(id)) if go(id) => { notif::dismiss(id); close(); return; }
-        Hit::More(id) | Hit::Card(Key::Note(id)) => {
-            LIST.with_borrow_mut(|l| if !l.open.remove(&id) { l.open.insert(id); });
+        Hit::More(key) | Hit::Card(key @ (Key::Note(_) | Key::Pile(..))) => {
+            LIST.with_borrow_mut(|l| if !l.open.remove(&key) { l.open.insert(key); });
             follow();
             wake(h);
         }

@@ -94,7 +94,7 @@ fn value(name: &str) -> Option<&'static str> {
         "EnableClipboardHistory" => "\u{F0E3}", "CloudClipboardAutomaticUpload" => "\u{E753}", "TaskbarEndTask" => "\u{E90E}",
         "HideFileExt" => "\u{E8A5}", "Hidden" | "ShowSuperHidden" => "\u{E7B3}", "FullPath" => "\u{E8B7}",
         "EnableTransparency" => "\u{E81E}", "ColorPrevalence" => "\u{E90E}", "DynamicScrollbars" => "\u{E8CB}",
-        "Start_TrackDocs" => "\u{E8A5}", "IsEnabled" => "\u{E8EA}", "Start_TrackProgs" => "\u{E71D}", "ShowSecondsInSystemClock" => "\u{E823}",
+        "Start_TrackDocs" => "\u{E8A5}", "IsEnabled" => "\u{E8EA}", "Start_TrackProgs" | "ShowFrequentList" => "\u{E71D}", "ShowSecondsInSystemClock" => "\u{E823}",
         "UseNexusForGameBarEnabled" | "AutoGameModeEnabled" => "\u{E7FC}", "AppCaptureEnabled" | "HistoricalCaptureEnabled" => "\u{E714}",
         "EnableHwkbTextPrediction" | "MultilingualEnabled" | "EnableHwkbAutocorrection2" => "\u{E8D2}", "PrintScreenKeyForSnippingEnabled" => "\u{E722}",
         "HttpAcceptLanguageOptOut" => "\u{F2B7}", "Enabled" => "\u{E789}", "TailoredExperiencesWithDiagnosticDataEnabled" => "\u{E9D9}",

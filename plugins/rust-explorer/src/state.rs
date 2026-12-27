@@ -124,6 +124,15 @@ pub(crate) fn load_show_hidden() {
     load_show_hidden_from(&SHOW_SYSTEM, &show_system_marker());
 }
 
+/// Windows' own switches changed somewhere else (Settings): whether this window has to show its files anew.
+pub(crate) fn shell_switched() -> bool {
+    if !ui::by_default() { return false; }
+    let now = || (SHOW_HIDDEN.load(Relaxed), SHOW_SYSTEM.load(Relaxed));
+    let old = now();
+    load_show_hidden();
+    winrust_common::shell_opts::refresh() | (old != now())
+}
+
 pub(crate) fn toggle_show_hidden() {
     if ui::by_default() { let on = !SHOW_HIDDEN.fetch_xor(true, Relaxed); winrust_common::reg::set_dword(WINDOWS, "Hidden", if on { 1 } else { 2 }); return; }
     toggle_show_hidden_at(&SHOW_HIDDEN, &show_hidden_marker());

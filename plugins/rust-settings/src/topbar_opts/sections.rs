@@ -1,5 +1,6 @@
 //! Topbar page sections and dropdown choice tables (`Op::BarOpt(id)`).
 
+use winrust_common::bar_defaults;
 use super::{ClockFormat, appdata_dir, clock_format, flag_fn, island_rest, read_opt, reload_topbar, sections_more, set_clock_format, write_opt, write_opt_in};
 use crate::*;
 
@@ -108,7 +109,7 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("Значки в ряд", "Horizontal icons", ar: "أيقونات أفقية", zh: "横排图标", es: "Iconos horizontales", tw: "橫排圖示", uk: "Значки в ряд", fr: "Icônes en ligne", de: "Symbole nebeneinander", tr: "Yatay simgeler", pl: "Ikony w rzędzie").into(),
             t!("Список", "Vertical list", ar: "قائمة عمودية", zh: "竖排列表", es: "Lista vertical", tw: "直向清單", uk: "Список", fr: "Liste verticale", de: "Senkrechte Liste", tr: "Dikey liste", pl: "Lista pionowa").into(),
         ], Some(match read_opt("topbar-start-recent.txt") { 2 => 1, 1 => 2, _ => 0 })),
-        15 => (power_orders(), Some(read_opt("topbar-power-order.txt").min(5) as usize)),
+        15 => (power_orders(), Some(super::position_ui::power_order() as usize)),
         16 => { let d = delay_names(); (vec![d[1].clone(), d[0].clone(), d[2].clone()], Some(read_opt("topbar-preview-delay.txt").min(2) as usize)) }
         17 => (vec![
             t!("Обычно (превью)", "Default (previews)", ar: "الافتراضي (المعاينات)", ja: "既定 (プレビュー)", pt: "Padrão (prévias)", zh: "默认（预览）", es: "Por defecto (vistas previas)", tw: "預設（預覽）", uk: "Типово (прев’ю)", fr: "Par défaut (aperçus)", de: "Standard (Vorschauen)", tr: "Varsayılan (önizlemeler)", pl: "Domyślnie (podglądy)").into(),
@@ -151,6 +152,12 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("Windows 10", "Windows 10", ja: "Windows 10", pt: "Windows 10", zh: "Windows 10", cs: "Windows 10", es: "Windows 10", de: "Windows 10", fr: "Windows 10", tr: "Windows 10", tw: "Windows 10", ko: "Windows 10", uk: "Windows 10", pl: "Windows 10").into(),
             t!("Windows 11", "Windows 11", ja: "Windows 11", pt: "Windows 11", zh: "Windows 11", cs: "Windows 11", es: "Windows 11", de: "Windows 11", fr: "Windows 11", tr: "Windows 11", tw: "Windows 11", ko: "Windows 11", uk: "Windows 11", pl: "Windows 11").into(),
         ], Some(start_logo_index(read_opt("topbar-start-icon.txt")))),
+        32 => (vec![
+            t!("Скрыть", "Hide", es: "Ocultar", de: "Ausblenden", fr: "Masquer", pt: "Ocultar", zh: "隐藏", tw: "隱藏", uk: "Сховати").into(),
+            t!("Только значок", "Search icon only", es: "Solo icono", de: "Nur Symbol", fr: "Icône uniquement", pt: "Somente ícone", zh: "仅图标", tw: "僅圖示", uk: "Лише значок").into(),
+            t!("Поле поиска", "Search box", es: "Cuadro de búsqueda", de: "Suchfeld", fr: "Zone de recherche", pt: "Caixa de pesquisa", zh: "搜索框", tw: "搜尋方塊", uk: "Поле пошуку").into(),
+            t!("Значок и подпись", "Search icon and label", es: "Icono y etiqueta", de: "Symbol und Beschriftung", fr: "Icône et libellé", pt: "Ícone e rótulo", zh: "图标和标签", tw: "圖示和標籤", uk: "Значок і підпис").into(),
+        ], Some(bar_defaults::mode_of(read_opt("topbar-no-search.txt"), read_opt("topbar-search-pill.txt")) as usize)),
         _ => super::editors::extra_choices(id).unwrap_or((vec![], None)),
     }
 }
@@ -179,7 +186,7 @@ pub(super) fn choose(id: u8, i: usize) {
         12 => if let Some(&v) = TEXT_PCTS.get(i) { write_opt("topbar-font-percent.txt", if v == 100 { 0 } else { v }, 0); },
         13 => write_opt("topbar-widget-cpu.txt", i.min(2) as u32, 0),
         14 => write_opt("topbar-start-recent.txt", [0, 2, 1].get(i).copied().unwrap_or(0), 0),
-        15 => write_opt("topbar-power-order.txt", i.min(5) as u32, 0),
+        15 => super::position_ui::set_power_order(i.min(5) as u32),
         16 => write_opt("topbar-preview-delay.txt", [1, 0, 2].get(i).copied().unwrap_or(0), 0),
         17 => write_opt("topbar-group-click.txt", i.min(2) as u32, 0),
         18 => write_opt("topbar-mid-click.txt", i.min(2) as u32, 0),
@@ -192,6 +199,10 @@ pub(super) fn choose(id: u8, i: usize) {
         25 => { let f = clock_format(); set_clock_format(ClockFormat { date: i.min(3) as u8, ..f }); }
         29 => write_opt(super::HIDE_SLIDE_FILE, if i <= 2 { i as u32 } else { 0 }, 0),
         30 => write_opt("topbar-start-icon.txt", match i { 1 => 1, 2 => 2, _ => 0 }, 0),
+        32 => {
+            if i != 0 { write_opt("topbar-search-pill.txt", bar_defaults::pill_of(i as u32), 0); }
+            write_opt("topbar-no-search.txt", u32::from(i == 0), 0);
+        }
         _ => { super::editors::extra_choose(id, i); }
     }
 }

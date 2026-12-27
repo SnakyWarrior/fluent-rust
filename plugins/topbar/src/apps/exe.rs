@@ -60,6 +60,22 @@ unsafe fn owner_is_vcl_proxy(owner: HWND) -> bool {
     !owner.is_null() && is_vcl_proxy_window(&window_class(owner), GetWindowLongW(owner, GWL_EXSTYLE) as u32)
 }
 
+thread_local! {
+    /// Windows' virtual desktops, while a list with the windows of all of them is made.
+    static DESKTOPS: RefCell<Option<winrust_common::vdesk::Desktops>> = const { RefCell::new(None) };
+}
+
+/// The app windows in z-order; `everywhere`: those on the other virtual desktops too.
+pub(crate) unsafe fn app_windows(everywhere: bool) -> Vec<HWND> {
+    if everywhere { DESKTOPS.set(Some(Default::default())); }
+    let mut v: Vec<HWND> = Vec::new();
+    EnumWindows(Some(collect), &mut v as *mut _ as LPARAM);
+    DESKTOPS.set(None);
+    v
+}
+
+fn on_another_desktop(h: HWND) -> bool { DESKTOPS.with_borrow_mut(|d| d.as_mut().is_some_and(|d| d.on_another(h))) }
+
 pub(crate) unsafe extern "system" fn collect(h: HWND, lp: LPARAM) -> i32 {
     if IsWindowVisible(h) == 0 {
         return 1;
@@ -79,7 +95,7 @@ pub(crate) unsafe extern "system" fn collect(h: HWND, lp: LPARAM) -> i32 {
         style: GetWindowLongW(h, GWL_STYLE) as u32,
         owned: !owner.is_null(),
         owner_vcl_proxy: owner_is_vcl_proxy(owner),
-        cloaked: cloaked != 0,
+        cloaked: cloaked != 0 && !on_another_desktop(h),
         skipped: SKIP.with_borrow(|s| s.contains(&h)),
         iconic: IsIconic(h) != 0,
         width: 0,

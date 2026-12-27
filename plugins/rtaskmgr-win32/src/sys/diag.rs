@@ -20,7 +20,7 @@ pub fn window_titles() -> HashMap<u32, String> {
     const CORE: &str = "Windows.UI.Core.CoreWindow";
     unsafe extern "system" fn cb(h: HWND, l: LPARAM) -> BOOL {
         unsafe {
-            let (map, desktops) = &mut *(l as *mut (HashMap<u32, String>, super::desktops::Desktops));
+            let (map, desktops) = &mut *(l as *mut (HashMap<u32, String>, winrust_common::vdesk::Desktops));
             if IsWindowVisible(h) == 0 || !GetWindow(h, GW_OWNER).is_null() {
                 return 1;
             }
@@ -30,7 +30,7 @@ pub fn window_titles() -> HashMap<u32, String> {
             let frame = class == "ApplicationFrameWindow";
             let mut cloak = 0u32;
             DwmGetWindowAttribute(h, 14 /*DWMWA_CLOAKED*/, &mut cloak, 4);
-            if !is_open(cloak, GetWindowLongW(h, GWL_EXSTYLE) as u32, frame || class == CORE, || desktops.on_another(h)) {
+            if !is_open(cloak, GetWindowLongW(h, GWL_EXSTYLE) as u32, frame || class == CORE, || desktops.on_another(h as _)) {
                 return 1;
             }
             let n = GetWindowTextW(h, buf.as_mut_ptr(), 256);
@@ -44,7 +44,7 @@ pub fn window_titles() -> HashMap<u32, String> {
         }
         1
     }
-    let mut found = (HashMap::new(), super::desktops::Desktops::default());
+    let mut found = (HashMap::new(), winrust_common::vdesk::Desktops::default());
     unsafe { EnumWindows(Some(cb), &mut found as *mut _ as LPARAM) };
     found.0
 }

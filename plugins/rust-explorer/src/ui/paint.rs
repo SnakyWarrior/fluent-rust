@@ -103,7 +103,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     let snap = ST.with(|c| c.try_borrow().ok().map(|s| (s.tabs.iter().map(|t| t.dir.clone()).collect::<Vec<_>>(), s.active, s.hist.pos > 0 || searching(), s.hist.pos + 1 < s.hist.v.len(), s.edit, s.dir.clone(), s.tabs.iter().map(|t| labels::color(&t.dir)).collect::<Vec<_>>())));
     let Some((paths, active, can_back, can_fwd, edit, dir, colors)) = snap else { EndPaint(hwnd, &ps); return };
     let modern = win11::enabled();
-    let labels: Vec<_> = paths.iter().map(|p| if modern { tab_display(p) } else { (label(p), -1) }).collect();
+    let labels: Vec<_> = paths.iter().map(|p| if modern { let (name, icon) = tab_display(p); (if winrust_common::shell_opts::full_path() { address_text(p) } else { name }, icon) } else { (label(p), -1) }).collect();
     thread_local!(static FRAME: winrust_common::backbuf::BackBuffer = const { winrust_common::backbuf::BackBuffer::new() });
     let dc = FRAME.with(|f| f.get(wdc, cr.right, cr.bottom));
     if dc.is_null() { EndPaint(hwnd, &ps); return; }
@@ -188,7 +188,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     let typing = modern && focused && asking();
     let searching = SEARCHING.with_borrow(|s| s.clone());
     if modern {
-        let folder = labels.get(active).map_or_else(|| label(&dir), |t| t.0.clone());
+        let folder = tab_display(&dir).0;
         win11::commands(dc, &l, can_back, can_fwd, focused, searching.as_deref(), &folder);
     } else {
         let thumbs = ST.with_borrow(|st| st.thumbs);

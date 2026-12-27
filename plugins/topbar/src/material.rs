@@ -2,16 +2,30 @@
 //! accent. It goes on and off with Windows' own "Transparency effects". Painters keep drawing on a solid ground; it is taken
 //! out on the way to the screen.
 use super::*;
-use winrust_common::style::{glass_tint, transparency};
+use winrust_common::{shell_opts, style::{glass_tint, high_contrast, transparency, windows_accent}};
 
 const PROP: &str = "winrust_material";
 
-pub(crate) fn on() -> bool { fluent() && transparency() }
+pub(crate) fn on() -> bool { fluent() && (transparency() || accented().is_some()) }
+
+/// "Show accent color on Start and taskbar": Windows' first darker shade of it. Windows has the choice on dark only.
+fn accented() -> Option<u32> {
+    (shell_opts::accent_on_bar() && !style().light() && !high_contrast()).then(|| windows_accent(true)).flatten()
+}
+
+/// The colour under everything and how much of it covers the blur; all of it without "Transparency effects".
+fn ground_tint() -> (u32, u8) {
+    let (tint, alpha) = glass_tint();
+    match accented() {
+        Some(a) => (a, if transparency() { 0xD0 } else { 0xFF }),
+        None => (tint, alpha),
+    }
+}
 
 /// Puts `hwnd` on its material or takes it off; does nothing while that has not changed.
 unsafe fn sync(hwnd: HWND) {
-    let (tint, alpha) = glass_tint();
-    let want = if on() { tint as usize + 1 } else { 0 };
+    let (tint, alpha) = ground_tint();
+    let want = if on() { (tint as usize | (alpha as usize) << 24) + 1 } else { 0 };
     let prop = wide(PROP);
     let have = GetPropW(hwnd, prop.as_ptr()) as usize;
     if want == have { return; }

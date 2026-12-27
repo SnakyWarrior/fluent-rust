@@ -72,40 +72,63 @@ pub(crate) unsafe fn paint_position(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, 
 /// 0 Restart, 1 Hibernate, 2 Shut down, by the number the bar reads (`pill_keys` in topbar's power/actions.rs).
 pub(super) const POWER_ORDERS: [[u8; 3]; 6] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 1, 0], [2, 0, 1]];
 
-pub(super) fn shift_power_order(order_id: u32, slot: usize) -> u32 {
+const POWER_FILE: &str = "topbar-power-order.txt";
+
+/// The chosen order, or the style's own while there is none: Windows 11 has Shut down above Restart.
+pub(super) fn power_order() -> u32 { super::read_opt(POWER_FILE).min(5) }
+
+pub(super) fn set_power_order(order: u32) { super::write_opt(POWER_FILE, order, 0); }
+
+/// The buttons this PC has, in order: Hibernate only where Windows can do it.
+fn shown_power(order: u32, hibernate: bool) -> Vec<u8> {
+    POWER_ORDERS[order.min(5) as usize].into_iter().filter(|&id| hibernate || id != 1).collect()
+}
+
+fn hibernates() -> bool {
+    static CAN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *CAN.get_or_init(winrust_common::power::can_hibernate)
+}
+
+/// The order after a click on button `slot` of the shown ones: it changes places with the one after it.
+pub(super) fn shift_power_order(order_id: u32, slot: usize, hibernate: bool) -> u32 {
     let mut seq = POWER_ORDERS[order_id.min(5) as usize];
-    let s = slot.min(2);
-    seq.swap(s, (s + 1) % 3);
+    let shown = shown_power(order_id, hibernate);
+    let s = slot.min(shown.len() - 1);
+    let at = |id: u8| seq.iter().position(|&x| x == id).unwrap_or(0);
+    let (a, b) = (at(shown[s]), at(shown[(s + 1) % shown.len()]));
+    seq.swap(a, b);
     POWER_ORDERS.iter().position(|o| *o == seq).unwrap_or(0) as u32
 }
 
-fn power_pill_rect(i: usize, inner_right: i32, r: RECT, dpi: i32) -> RECT {
+const PILL_W: i32 = 116;
+const PILL_GAP: i32 = 8;
+
+/// Button `at` of `n` (a fraction while it slides), as high as Windows' buttons.
+fn power_pill_rect(at: f32, n: usize, inner_right: i32, r: RECT, dpi: i32) -> RECT {
     let p = |v: i32| v * dpi / 96;
-    let (pw, gap) = (p(96), p(8));
-    let start = inner_right - (pw * 3 + gap * 2);
-    let left = start + i as i32 * (pw + gap);
-    RECT { left, top: r.top + p(10), right: left + pw, bottom: r.bottom - p(10) }
+    let (n, mid) = (n as i32, (r.top + r.bottom) / 2);
+    let left = inner_right - p(PILL_W * n + PILL_GAP * (n - 1)) + (at * p(PILL_W + PILL_GAP) as f32).round() as i32;
+    RECT { left, top: mid - p(16), right: left + p(PILL_W), bottom: mid + p(16) }
 }
 
-pub(crate) fn click_power_order(x: i32, left: i32, right: i32, dpi: i32) {
+pub(crate) fn click_power_order(x: i32, right: i32, dpi: i32) {
     let p = |v: i32| v * dpi / 96;
     let r = RECT { left: 0, top: 0, right: 0, bottom: p(SLOT_H) };
-    if let Some(slot) = (0..3).find(|&i| { let pr = power_pill_rect(i, right - p(18), r, dpi); x >= pr.left && x < pr.right }) {
-        let next = shift_power_order(super::read_opt("topbar-power-order.txt"), slot);
-        super::write_opt("topbar-power-order.txt", next, 0);
+    let n = shown_power(0, hibernates()).len();
+    if let Some(slot) = (0..n).find(|&i| { let pr = power_pill_rect(i as f32, n, right - p(16), r, dpi); x >= pr.left && x < pr.right }) {
+        set_power_order(shift_power_order(power_order(), slot, hibernates()));
     }
-    let _ = left;
 }
 
 pub(crate) unsafe fn paint_power_order(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, dpi: i32) {
     let p = |v: i32| v * dpi / 96;
     let rd = |v: i32| if t.square { 0 } else { p(v) };
-    let inner = RECT { left: r.left + p(18), right: r.right - p(18), ..r };
-    let first_pr = power_pill_rect(0, inner.right, r, dpi);
+    let inner = RECT { left: r.left + p(56), right: r.right - p(16), ..r };
+    let seq = shown_power(power_order(), hibernates());
+    let first_pr = power_pill_rect(0.0, seq.len(), inner.right, r, dpi);
     let lr = RECT { left: inner.left, right: (first_pr.left - p(10)).max(inner.left), ..inner };
     let title = t!("Порядок кнопок питания", "Power button order", tw: "電源按鈕順序", zh: "电源按钮顺序", es: "Orden de los botones de energía", uk: "Порядок кнопок живлення", ar: "ترتيب أزرار الطاقة", fr: "Ordre des boutons d’alimentation", de: "Reihenfolge der Ein/Aus-Schaltflächen", tr: "Güç düğmelerinin sırası", pl: "Kolejność przycisków zasilania");
-    let hint = t!("Нажмите кнопку, чтобы сдвинуть", "Click a button to move it right", zh: "点击按钮向右移动", tw: "按一下按鈕向右移動", es: "Clic para mover a la derecha", ja: "クリックで右へ移動", pt: "Clique para mover à direita", uk: "Натисніть, щоб зсунути праворуч", ar: "انقر على زر لنقله إلى اليمين", fr: "Cliquez sur un bouton pour le déplacer à droite", de: "Klicken Sie auf eine Schaltfläche, um sie nach rechts zu verschieben", tr: "Sağa taşımak için bir düğmeye tıklayın", pl: "Kliknij przycisk, aby przesunąć go w prawo");
-    let seq = POWER_ORDERS[super::read_opt("topbar-power-order.txt").min(5) as usize];
+    let hint = t!("В Пуске и на панели. Нажмите кнопку, чтобы сдвинуть", "In Start and on the bar. Click a button to move it on", tw: "在開始功能表和工作列上。按一下按鈕即可移動");
     let faces = [
         ("\u{E777}", t!("Перезагр.", "Restart", ar: "إعادة التشغيل", zh: "重启", tw: "重新啟動", es: "Reiniciar", ja: "再起動", pt: "Reiniciar", uk: "Перезагр.", fr: "Redémarrer", de: "Neu starten", tr: "Y. başlat", pl: "Uruchom ponownie")),
         ("\u{E823}", t!("Гибернац.", "Hibernate", ar: "الإسبات", zh: "休眠", tw: "休眠", es: "Hibernar", ja: "休止状態", pt: "Hibernar", uk: "Гібернац.", fr: "Hiberner", de: "Ruhezust.", tr: "Beklet", pl: "Hibernuj")),
@@ -113,30 +136,27 @@ pub(crate) unsafe fn paint_power_order(dc: HDC, ink: &mut Ink, r: RECT, t: &Them
     ];
     let pill_bg = if t.light { mix(t.card, t.fg, 0.08) } else { mix(t.card, t.fg, 0.12) };
     let pill_bd = mix(t.fg, t.card, 0.65);
-    let (pw, gap) = (p(96), p(8));
-    let start = inner.right - (pw * 3 + gap * 2);
-    let mut items: Vec<(u8, f32, bool, RECT)> = (0..3u8).map(|id| {
+    let mut items: Vec<(u8, bool, RECT)> = seq.iter().map(|&id| {
         let target = seq.iter().position(|&x| x == id).unwrap_or(0) as f32;
         let cur = fx::FX.with_borrow_mut(|f| f.preview(8 + id as usize, target, 18.0));
-        let left = start + (cur * (pw + gap) as f32).round() as i32;
-        let moving = (cur - target).abs() > 0.02;
-        (id, cur, moving, RECT { left, top: r.top + p(10), right: left + pw, bottom: r.bottom - p(10) })
+        (id, (cur - target).abs() > 0.02, power_pill_rect(cur, seq.len(), inner.right, r, dpi))
     }).collect();
     // Draw moving pills last so a sliding pill passes in front cleanly.
-    items.sort_by_key(|x| x.2);
+    items.sort_by_key(|x| x.1);
     unsafe {
+        ink.icon(20.0, "\u{E7E8}", RECT { left: r.left + p(14), right: r.left + p(38), ..r }, t.fg, DT_CENTER);
         draw::row_label(ink, title, Some(hint), r, lr, t.fg, t.dim, &p);
         glass::with_canvas(dc, |g| {
-            for &(_, _, moving, pr) in &items {
+            for &(_, moving, pr) in &items {
                 let bd = if moving { mix(pill_bd, t.accent, 0.65) } else { pill_bd };
-                glass::fill_rounded_on(g, pr, bd, if moving { 0.85 } else { 0.55 }, rd(14));
-                glass::fill_rounded_on(g, RECT { left: pr.left + 1, top: pr.top + 1, right: pr.right - 1, bottom: pr.bottom - 1 }, pill_bg, 0.96, rd(12));
+                glass::fill_rounded_on(g, pr, bd, if moving { 0.85 } else { 0.55 }, rd(8));
+                glass::fill_rounded_on(g, RECT { left: pr.left + 1, top: pr.top + 1, right: pr.right - 1, bottom: pr.bottom - 1 }, pill_bg, 0.96, rd(6));
             }
         });
-        for (id, _, _, pr) in items {
+        for (id, _, pr) in items {
             let (glyph, lbl) = faces[id as usize];
-            ink.icon(11.5, glyph, RECT { left: pr.left + p(8), right: pr.left + p(24), ..pr }, if id == 2 { winrust_common::style::BAD } else { t.accent }, DT_CENTER);
-            ink.body(12.0, lbl, RECT { left: pr.left + p(25), right: pr.right - p(6), ..pr }, t.fg, DT_LEFT);
+            ink.icon(14.0, glyph, RECT { left: pr.left + p(10), right: pr.left + p(28), ..pr }, t.fg, DT_CENTER);
+            ink.body(14.0, lbl, RECT { left: pr.left + p(34), right: pr.right - p(6), ..pr }, t.fg, DT_LEFT);
         }
     }
 }
@@ -147,9 +167,20 @@ mod tests {
 
     #[test]
     fn power_order_pills_cycle_cleanly() {
+        let shift_power_order = |order, slot| super::shift_power_order(order, slot, true);
         assert_eq!(shift_power_order(0, 0), 2); // [R,H,S] -> [H,R,S]
         assert_eq!(shift_power_order(0, 1), 1); // [R,H,S] -> [R,S,H]
         assert_eq!(shift_power_order(0, 2), 4); // [R,H,S] -> [S,H,R]
         assert_eq!(shift_power_order(4, 1), 5); // [S,H,R] -> [S,R,H]
+    }
+
+    #[test]
+    fn without_hibernate_every_click_changes_what_is_seen() {
+        for order in 0..6 {
+            for slot in 0..2 {
+                let (was, now) = (shown_power(order, false), shown_power(super::shift_power_order(order, slot, false), false));
+                assert_eq!([now[1], now[0]], [was[0], was[1]]);
+            }
+        }
     }
 }

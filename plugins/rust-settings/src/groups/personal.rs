@@ -62,7 +62,7 @@ pub(super) fn start() -> Vec<Row> {
         knobs::toggle(t!("Недавно открытые файлы в «Пуске», списках переходов и Проводнике", "Show recently opened items in Start, jump lists and File Explorer", tw: "在開始、捷徑清單和檔案總管中顯示最近開啟的項目"), "", ADVANCED, "Start_TrackDocs", 1, 1),
         knobs::toggle(t!("Телефон рядом с «Пуском»", "Show mobile device in Start", tw: "在開始中顯示行動裝置"), t!("Состояние, быстрые действия и уведомления из «Связи с телефоном»", "Its state, shortcuts and notifications, from Phone Link", tw: "來自手機連結的狀態、捷徑和通知"),
             winrust_common::phone::COMPANION, "IsEnabled", 1, 1),
-        knobs::toggle(t!("Часто используемые приложения", "Show most used apps", tw: "顯示最常使用的應用程式"), "", ADVANCED, "Start_TrackProgs", 1, 1),
+        knobs::toggle(t!("Часто используемые приложения", "Show most used apps", tw: "顯示最常使用的應用程式"), "", r"Software\Microsoft\Windows\CurrentVersion\Start", "ShowFrequentList", 1, 0),
         knobs::toggle(t!("Рекомендации и советы Windows", "Show recommendations for tips, shortcuts and new apps", tw: "顯示提示、捷徑和新應用程式的建議"),
             t!("Меню «Пуск» Fluent их не показывает", "Fluent's Start never shows them", tw: "Fluent 的開始功能表不會顯示"), ADVANCED, "Start_IrisRecommendations", 1, 1),
     ]);

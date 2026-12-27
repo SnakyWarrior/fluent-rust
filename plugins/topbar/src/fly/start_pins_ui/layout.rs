@@ -56,7 +56,8 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
     let pin_count = visible_pin_count(query_empty);
     let f = filtered();
     let recent_count = SEG.get().n;
-    let horizontal_recent = crate::start_recent_layout() == crate::StartRecentLayout::Horizontal;
+    let often = shows_most_used();
+    let horizontal_recent = often || crate::start_recent_layout() == crate::StartRecentLayout::Horizontal;
     let app_count = f.len();
     let mut nodes = Vec::with_capacity(pin_count + app_count + 32);
     let mut sections: Vec<(String, i32)> = Vec::new();
@@ -101,7 +102,7 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
 
     if recent_count > 0 {
         nodes.push(StartNode::SectionHeader {
-            text: t!("Недавние", "Recent", ar: "الأخيرة", zh: "最近使用", es: "Recientes", tw: "最近使用", uk: "Нещодавні", fr: "Récentes", de: "Zuletzt verwendet", tr: "Son kullanılanlar", pl: "Ostatnie"),
+            text: if often { t!("Часто используемые", "Most used", es: "Más usados", de: "Am häufigsten verwendet", fr: "Les plus utilisées", pt: "Mais usados", zh: "最常用", tw: "最常使用", uk: "Найчастіше") } else { t!("Недавние", "Recent", ar: "الأخيرة", zh: "最近使用", es: "Recientes", tw: "最近使用", uk: "Нещодавні", fr: "Récentes", de: "Zuletzt verwendet", tr: "Son kullanılanlar", pl: "Ostatnie") },
             top: y,
             bottom: y + START_HEADER_H,
         });

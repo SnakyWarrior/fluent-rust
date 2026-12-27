@@ -124,7 +124,7 @@ unsafe fn next() {
         let n = &pop.note;
         SetWindowTextW(hw, wide(&format!("{}: {} {}", n.app, n.title, n.text)).as_ptr());
         tell(&pop, SHOWN);
-        if !pop.silent { sound(); }
+        if !pop.silent && winrust_common::shell_opts::notification_sound() { sound(); }
         SHOWS.set(Some((pop, card)));
     });
     OVER.set(None);

@@ -168,7 +168,7 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
                 }
             }
         }
-        let label = crate::shown_name(name, true);
+        let label = crate::shown_row(name, true, false);
         if big {
             // Selected icon captions are deferred to a topmost pass after every icon is drawn.
             if !selected.contains(&k) {
@@ -195,7 +195,7 @@ pub(crate) unsafe fn paint(h: HWND, i: usize) {
             let label_w = desk_alpha::label_max_width(icon_px, cw);
             let left = x + (cw - label_w) / 2;
             let tr = RECT { left, top: y + sc(4) + icon_px, right: left + label_w, bottom: y + ch };
-            wrapped_text_at(&mut surf, &crate::shown_name(name, true), tr, c.text, usize::MAX);
+            wrapped_text_at(&mut surf, &crate::shown_row(name, true, false), tr, c.text, usize::MAX);
         }
     }
     if n == 0 {
