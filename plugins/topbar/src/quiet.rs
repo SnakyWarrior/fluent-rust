@@ -28,6 +28,7 @@ pub(crate) unsafe fn reload() {
     let on = winrust_common::quiet::on() as u8;
     if ON.swap(on, Relaxed) != on {
         sync_attention(BAR.load(Relaxed) as HWND); // the marks go, or come back for what still asks
+        InvalidateRect(BAR.load(Relaxed) as HWND, null(), 0); // the bell by the clock
         fly::invalidate();
     }
 }

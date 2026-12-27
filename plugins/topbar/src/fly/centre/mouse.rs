@@ -14,8 +14,10 @@ pub(super) struct Press { hit: Hit, from: (i32, i32), scroll: f32, way: Way, las
 fn inside(r: &RECT, (x, y): (i32, i32)) -> bool { x >= r.left && x < r.right && y >= r.top && y < r.bottom }
 
 /// The two buttons of the title's row: "Do not disturb" and "Clear all".
-pub(super) fn head(wide: i32) -> (RECT, RECT) {
-    (RECT { left: wide - sc(12 + 80 + 4 + 32), top: sc(8), right: wide - sc(12 + 80 + 4), bottom: sc(40) }, RECT { left: wide - sc(12 + 80), top: sc(8), right: wide - sc(12), bottom: sc(40) })
+/// With nothing to clear only the first is there, at the edge.
+pub(super) fn head(wide: i32, any: bool) -> (RECT, RECT) {
+    let edge = wide - sc(12) - if any { sc(84) } else { 0 };
+    (RECT { left: edge - sc(32), top: sc(8), right: edge, bottom: sc(40) }, RECT { left: wide - sc(12 + 80), top: sc(8), right: wide - sc(12), bottom: sc(40) })
 }
 
 /// The small buttons at the right end of a row, the outer one first.
@@ -25,7 +27,7 @@ pub(super) fn button(card: RECT, i: i32) -> RECT {
 }
 
 fn hit(l: &List, wide: i32, at: (i32, i32)) -> Option<Hit> {
-    let (quiet, clear) = head(wide);
+    let (quiet, clear) = head(wide, !l.rows.is_empty());
     if inside(&quiet, at) { return Some(Hit::Quiet); }
     if l.rows.is_empty() || at.1 < sc(HEAD) { return (!l.rows.is_empty() && inside(&clear, at)).then_some(Hit::Clear); }
     if l.thumb().is_some_and(|t| at.0 >= t.left - sc(3) && at.1 < sc(HEAD) + l.high) { return Some(Hit::Thumb); }

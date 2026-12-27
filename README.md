@@ -40,6 +40,36 @@ Fluent Rust takes the place of the parts of Windows 11 you look at all day.
 
 **Made to be light.** Each part is a small Win32 program that sleeps until something happens. There is no .NET, no Electron and no browser inside.
 
+## The goal
+
+**Every part of Windows 11 that you see and click, rewritten in Rust with one look: WinUI 3.** Ticked lines are built, look Fluent and can be installed today. The full list, with what is missing from each part, is in [GOALS.md](docs/GOALS.md).
+
+**The shell**
+- [x] Taskbar with its previews, jump lists, tray and movements
+- [x] Start, Search, Quick settings, calendar
+- [x] Notifications and the notification centre
+- [ ] The new movements on the taskbars of other monitors
+- [ ] Task View, snap layouts, widgets, touch keyboard
+
+**File Explorer and Settings**
+- [x] File Explorer: tabs, menus, panes, Open with, Properties
+- [x] Settings: the groups and pages of Windows' own
+- [ ] The rarest Settings pages, and what is left in Control Panel
+- [ ] Permissions, quotas, and the Open and Save windows of other programs
+
+**Apps and tools**
+- [x] Task Manager, Notepad, Calculator, file search
+- [x] Registry Editor, Event Viewer, Device Manager, Disk Management, Services, Task Scheduler, Environment Variables
+- [ ] Photos, Media Player, disk space map: they work and wait for their Fluent look
+- [ ] Paint, Clock, Sound Recorder, Camera, Terminal, Windows Security
+
+**Everywhere**
+- [x] Accent colour, dark and light, Mica and acrylic, WinUI's hover, press and movement times
+- [x] One set of Fluent icons
+- [x] No ads, no telemetry, no account
+- [ ] High contrast, screen readers, Greek
+- [ ] Signed programs and a ready download
+
 ## Install
 
 There is no ready download yet: build it from the source. You need Windows 11 (x64) and stable Rust 1.95 or later with the MSVC tools.

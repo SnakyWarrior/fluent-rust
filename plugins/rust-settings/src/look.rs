@@ -112,7 +112,7 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
         7 => (vec![
             t!("A: стекло", "A: glass", ar: "A: زجاجي", ja: "A: ガラス", pt: "A: vidro", zh: "A：玻璃", es: "A: cristal", de: "A: Glas", fr: "A : verre", tr: "A: cam", tw: "A：玻璃", ko: "A: 유리", uk: "A: скло", pl: "A: szkło").into(),
             t!("B: плитки", "B: tiles", ar: "B: مربعات", ja: "B: タイル", pt: "B: blocos", zh: "B：磁贴", es: "B: mosaicos", de: "B: Kacheln", fr: "B : tuiles", tr: "B: karolar", tw: "B：磚", ko: "B: 타일", uk: "B: плитки", pl: "B: kafelki").into(),
-            t!("C: грани", "C: bevel", ar: "C: مشطوف", ja: "C: 面取り", pt: "C: chanfro", zh: "C：斜角", es: "C: bisel", de: "C: Fase", fr: "C : biseau", tr: "C: pah", tw: "C：斜角", ko: "C: 베벨", uk: "C: грані", pl: "C: fazowanie").into(),
+            "C: Fluent".to_string(),
         ], Some(winrust_common::icons::variant() as usize)),
         10 => (vec![
             t!("Fluent", "Fluent", ar: "Fluent", ja: "Fluent", pt: "Fluent", zh: "Fluent", es: "Fluent", de: "Fluent", fr: "Fluent", tr: "Fluent", tw: "Fluent", ko: "Fluent", uk: "Fluent", pl: "Fluent").into(),

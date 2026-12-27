@@ -18,7 +18,8 @@ pub(super) unsafe fn clock(dc: HDC, cell: RECT, mid: i32, (time, date): (&str, &
     text(dc, time, RECT { bottom: if date.is_empty() { cell.bottom } else { mid }, ..at }, pal().text, DT_RIGHT);
     text(dc, date, RECT { top: mid, ..at }, pal().text, DT_RIGHT);
     SelectObject(dc, symbol_font(status_sc(16), f_glyph));
-    text(dc, "\u{EA8F}", RECT { left: cell.right - sc(BELL_W), ..cell }, pal().text, DT_CENTER);
+    let bell = if crate::quiet::on() { "\u{F285}" } else { "\u{EA8F}" }; // the sleeping one under "Do not disturb"
+    text(dc, bell, RECT { left: cell.right - sc(BELL_W), ..cell }, pal().text, DT_CENTER);
 }
 
 /// The search box, `t` (0..1) of the way from rest to under the pointer and `p` to held down; returns where it is in the bar's cell `rc`.

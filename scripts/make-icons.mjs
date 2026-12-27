@@ -1,5 +1,5 @@
 // Draws the app icons: node scripts/make-icons.mjs (needs Edge, which draws the SVG). Writes
-//  - each program's exe icon (variant C, light, its own colour), and
+//  - each program's exe icon (variant C, Fluent, its own colour), and assets/logo.svg and logo.png, and
 //  - assets/icons/<app>/<a|b|c><look>.ico for the window icons that follow the style and the variant
 //    (common/src/icons.rs), listed in the app's .rc under the marker line.
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -9,7 +9,8 @@ import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const art = readFileSync(join(root, "scripts/icons/art.js"), "utf8").replace(/^module\.exports.*$/m, "");
+const art = readFileSync(join(root, "scripts/icons/art.js"), "utf8").replace(/^module\.exports.*$/m, "")
+  + readFileSync(join(root, "scripts/icons/fluent.js"), "utf8");
 
 // [id in art.js, exe icon file, .rc file, resource id of the program's icon (0: exe icon only)]
 const tool = (id, n) => [id, `plugins/wintools/icons/${id}.ico`, "plugins/wintools/app.rc", n];
@@ -41,7 +42,7 @@ const LOOKS = [
 // the prototype's "light" theme: what the exe icons are drawn in
 const PAGE_LIGHT = P(true, true, "#EEF2F7", "#C2CDD9", "#E3EAF3", "#D4E0EE", "#0F62FE", "#141D29", "#506074");
 const VARIANTS = ["A", "B", "C"];
-const EXE_SIZES = [16, 24, 32, 48, 64, 128, 256], WINDOW_SIZES = [16, 20, 24, 32, 48];
+const EXE_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256], WINDOW_SIZES = [16, 20, 24, 32, 48];
 
 const jobs = [];
 for (const [id, exe, , n] of APPS) {
@@ -54,13 +55,15 @@ const THEMES = {};
 ${art}
 (async () => {
   const out = [];
+  let logo;
   for (const j of ${JSON.stringify(jobs)}) {
     THEMES.x = j.look;
     const pal = palette("x", j.id, j.look.own ? "app" : "theme");
-    const svg = svgTemplate(j.v, j.id, "u", j.id === "app" ? "win" : null).replace(/\\{\\{(\\w+)\\}\\}/g, (_, k) => {
+    const svg = j.v === "C" ? fluentSvg(j.id, pal.acc) : svgTemplate(j.v, j.id, "u", j.id === "app" ? "win" : null).replace(/\\{\\{(\\w+)\\}\\}/g, (_, k) => {
       if (pal[k] === undefined) throw new Error("no colour " + k);
       return pal[k];
     });
+    if (j.id === "app" && j.look.own && j.v === "C") logo = svg;
     const frames = [];
     for (const s of j.sizes) {
       const img = new Image();
@@ -73,7 +76,7 @@ ${art}
     }
     out.push(frames.join(" "));
   }
-  document.getElementById("out").textContent = "BEGIN\\n" + out.join("\\n") + "\\nEND";
+  document.getElementById("out").textContent = "BEGIN\\n" + out.join("\\n") + "\\nLOGO " + btoa(logo) + "\\nEND";
 })().catch(e => { document.getElementById("out").textContent = "FAIL " + e; });
 <\/script>`;
 
@@ -85,6 +88,8 @@ const dom = execFileSync(edge, ["--headless=new", "--disable-gpu", `--user-data-
 const body = dom.match(/BEGIN\n([\s\S]*)\nEND/);
 if (!body) throw new Error("Edge drew nothing: " + dom.match(/<pre id="out">[\s\S]{0,300}/)?.[0]);
 const drawn = body[1].split("\n");
+const logo = Buffer.from(drawn.pop().slice("LOGO ".length), "base64");
+writeFileSync(join(root, "assets/logo.svg"), logo);
 if (drawn.length !== jobs.length) throw new Error(`${drawn.length} of ${jobs.length} icons drawn`);
 
 jobs.forEach((j, i) => {
@@ -107,6 +112,7 @@ jobs.forEach((j, i) => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, Buffer.concat([head, ...pngs]));
   // Oxid's window and header logo is a picture of its own
+  if (j.file === "app.ico") writeFileSync(join(root, "assets/logo.png"), pngs.at(-1));
   if (j.id === "oxid-settings") writeFileSync(join(dirname(path), "oxid.png"), pngs.at(-1));
 });
 

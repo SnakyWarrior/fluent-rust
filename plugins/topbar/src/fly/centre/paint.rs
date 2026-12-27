@@ -31,12 +31,12 @@ pub(super) unsafe fn all(c: &mut Surface, cr: RECT, l: &List, over: Option<&Hit>
     fill(dc, RECT { bottom: sc(HEAD), ..cr }, bg, 0);
     fill(dc, RECT { top: sc(HEAD) + l.high, ..cr }, bg, 0);
     SelectObject(dc, semi);
-    let (quiet, clear) = head(cr.right);
+    let (quiet, clear) = head(cr.right, !l.rows.is_empty());
     text(dc, title(), RECT { left: sc(16), top: sc(8), right: quiet.left - sc(8), bottom: sc(40) }, pal().text, DT_LEFT);
     let on = crate::quiet::on();
     if on { fill(dc, quiet, pal().accent, sc(8)); } else { plate(dc, quiet, over == Some(&Hit::Quiet), bg); }
     SelectObject(dc, sign);
-    text(dc, "\u{E7ED}", quiet, if on { bg } else { pal().text }, DT_CENTER);
+    text(dc, "\u{F285}", quiet, if on { bg } else { pal().text }, DT_CENTER);
     if l.rows.is_empty() {
         SelectObject(dc, body);
         text(dc, empty(l.notes.is_some()), RECT { top: sc(HEAD), bottom: sc(HEAD) + l.high, ..cr }, pal().dim, DT_CENTER);
