@@ -90,7 +90,7 @@ fn load() -> Result<Vec<Row>, Fail> {
             let running = st.dwCurrentState != SERVICE_STOPPED;
             let state = if running { RUNNING } else { 0 } | if st.dwControlsAccepted & SERVICE_ACCEPT_STOP != 0 { CAN_STOP } else { 0 } | if c.start == 3 { DISABLED } else { 0 };
             let id = if st.dwProcessId != 0 { format!(" · PID {}", st.dwProcessId) } else { String::new() };
-            rows.push(Row { cells: vec![shown, status_text(st.dwCurrentState).into(), kind.into(), c.account], about: format!("{}\n\n{name}{id}\n{}", c.about, c.path), key: name, state });
+            rows.push(Row { cells: vec![shown, status_text(st.dwCurrentState).into(), kind.into(), c.account], about: format!("{}\n\n{name}{id}\n{}", c.about, c.path).trim().to_string(), key: name, state });
         }
         if ok { return Ok(rows); }
     }
