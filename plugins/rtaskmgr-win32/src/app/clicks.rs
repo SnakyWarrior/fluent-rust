@@ -2,7 +2,33 @@ use std::time::{Duration, Instant};
 use winapi::shared::windef::HWND;
 use super::*;
 
+thread_local! {
+    /// Windows 11 styles: the button held down and where it was pressed; it acts when let go.
+    static HELD: std::cell::Cell<Option<(Hit, i32, i32)>> = const { std::cell::Cell::new(None) };
+}
+
 impl App {
+    /// WinUI's buttons act when the mouse lets go of them, everything else at once.
+    pub fn on_press(&self, hwnd: HWND, x: i32, y: i32) {
+        let hit = self.hit_test(&self.ui.borrow(), x, y);
+        let waits = matches!(hit, Hit::Nav(_) | Hit::NavToggle | Hit::Button(_) | Hit::Setting(_) | Hit::RunOk | Hit::RunCancel | Hit::RunBrowse);
+        if !waits || !winrust_common::style::style().is_win11() { return self.on_lbutton_down(hwnd, x, y); }
+        HELD.set(Some((hit, x, y)));
+        unsafe { SetCapture(hwnd) };
+        self.invalidate();
+    }
+
+    pub fn on_release(&self, hwnd: HWND, x: i32, y: i32) {
+        let Some((hit, px, py)) = HELD.take() else { return self.on_lbutton_up() };
+        unsafe { ReleaseCapture() };
+        self.invalidate();
+        let same = self.hit_test(&self.ui.borrow(), x, y) == hit;
+        if same { self.on_lbutton_down(hwnd, px, py); }
+    }
+
+    /// The mouse was taken away: nothing is held any more.
+    pub(super) fn let_go(&self) { HELD.set(None); }
+
     pub fn on_lbutton_down(&self, hwnd: HWND, x: i32, y: i32) {
         unsafe { SetFocus(hwnd) };
         let hit = {

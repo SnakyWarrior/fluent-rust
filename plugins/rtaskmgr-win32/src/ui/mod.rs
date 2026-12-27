@@ -74,7 +74,30 @@ pub fn theme_fixed_note() -> &'static str {
 
 /// What the window wears.
 pub fn current_theme(dark: bool) -> Theme {
-    if theme_fixed() { win98_theme() } else { theme(dark) }
+    if theme_fixed() { win98_theme() } else if winrust_common::style::style().is_win11() { fluent_theme(dark) } else { theme(dark) }
+}
+
+/// Windows 11: its greys and accent; the navigation lies on Mica, the page on a layer above it.
+fn fluent_theme(dark: bool) -> Theme {
+    use winrust_common::style::{pal, style, windows_accent};
+    let rgb = |c: u32| Rgb(c as u8, (c >> 8) as u8, (c >> 16) as u8);
+    let base = theme(dark);
+    let (ground, text) = if style().light() != dark { (rgb(pal().bg), rgb(pal().text)) }
+        else if dark { (Rgb(32, 32, 32), Rgb(255, 255, 255)) } else { (Rgb(243, 243, 243), Rgb(27, 27, 27)) };
+    let accent = if style().light() != dark { rgb(pal().accent) } else { windows_accent(!dark).map_or(base.accent, rgb) };
+    let bg = ground.lerp(Rgb(255, 255, 255), if dark { 0.03 } else { 0.5 });
+    Theme {
+        bg, text, accent,
+        nav: ground,
+        panel: bg.lerp(Rgb(255, 255, 255), if dark { 0.05 } else { 0.7 }),
+        dim: text.lerp(bg, if dark { 0.22 } else { 0.38 }),
+        border: bg.lerp(text, 0.08),
+        sel: bg.lerp(text, 0.09),
+        hover: bg.lerp(text, 0.05),
+        heat0: bg.lerp(accent, 0.13),
+        heat1: bg.lerp(accent, 0.55),
+        ..base
+    }
 }
 
 pub fn theme(dark: bool) -> Theme {

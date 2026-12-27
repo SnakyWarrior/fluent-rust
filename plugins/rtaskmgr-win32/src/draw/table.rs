@@ -1,4 +1,5 @@
 use crate::{app::*, data::*, model::*, ui::*};
+use winrust_common::style::winui;
 use super::{NAV_W, ROW_H, agg_text, agg_value, draw_vbar};
 
 fn has_icon(page: Page, row: &Row) -> bool {
@@ -19,6 +20,7 @@ impl App {
         if !g.shown(lay.nav) {
             return;
         }
+        let fluent = winrust_common::style::style().is_win11();
         g.fill(lay.nav, th.nav);
         g.glyph(lay.nav_toggle, '\u{E700}', th.text, false);
         if ui.hit == Hit::NavToggle {
@@ -30,13 +32,13 @@ impl App {
             let sel = page == ui.page;
             let hov = ui.hit == Hit::Nav(i);
             if sel || hov {
-                g.round(r.inset(g.px(3.0)), g.px(5.0), Some(if sel { th.sel } else { th.hover }), None);
+                g.round(r.inset(g.px(3.0)), g.px(5.0), Some(if hov && winui::held(true) && fluent { th.sel.lerp(th.nav, 0.4) } else if sel { th.sel } else { th.hover }), None);
             }
             if sel {
                 g.round(R::new(r.l + g.px(3.0), r.t + r.h() / 2 - g.px(8.0), r.l + g.px(6.0), r.t + r.h() / 2 + g.px(8.0)), g.px(2.0), Some(th.accent), None);
             }
             let ir = R::new(r.l, r.t, r.l + g.px(NAV_W), r.b);
-            g.glyph(ir, icon, if sel { th.accent } else { th.text }, false);
+            g.glyph(ir, icon, if sel && !fluent { th.accent } else { th.text }, false);
             if ui.nav_open {
                 g.text(R::new(r.l + g.px(NAV_W), r.t, r.r - g.px(8.0), r.b), label, Font::Ui, th.text);
             }
@@ -60,7 +62,7 @@ impl App {
             let enabled = self.btn_enabled(ui, d, *btn);
             let hov = enabled && ui.hit == Hit::Button(*btn);
             if hov {
-                g.round(*r, g.px(5.0), Some(th.hover), None);
+                g.round(*r, g.px(5.0), Some(if winui::held(true) { th.hover.lerp(th.bg, 0.4) } else { th.hover }), None);
             }
             let c = if enabled { th.text } else { th.dim.lerp(th.bg, 0.35) };
             let gr = R::new(r.l + g.px(8.0), r.t, r.l + g.px(30.0), r.b);

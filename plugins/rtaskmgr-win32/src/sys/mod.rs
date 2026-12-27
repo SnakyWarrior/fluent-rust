@@ -151,6 +151,7 @@ pub fn set_titlebar(h: winapi::shared::windef::HWND, th: crate::ui::Theme) {
     ] {
         unsafe { DwmSetWindowAttribute(h, attr, std::ptr::from_ref(&value).cast(), 4) };
     }
+    unsafe { winrust_common::style::mica_again(h as _) };
 }
 
 

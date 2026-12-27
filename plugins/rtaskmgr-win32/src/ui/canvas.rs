@@ -48,6 +48,20 @@ impl<'a> G<'a> {
     }
 
     pub fn round(&self, r: R, radius: i32, fill: Option<Rgb>, border: Option<Rgb>) {
+        if winrust_common::style::style().is_win11() {
+            use winrust_common::style::winui;
+            let rc = windows_sys::Win32::Foundation::RECT { left: r.l, top: r.t, right: r.r, bottom: r.b };
+            // WinUI's corners are 4 px; what is round all over stays so
+            let d = if radius * 2 + 1 >= r.w().min(r.h()) { radius * 2 } else { self.px(8.0).min(radius * 2) };
+            let dc = self.dc as _;
+            unsafe {
+                match (fill, border) {
+                    (Some(c), Some(b)) => return winui::framed(dc, rc, c.c(), b.c(), d),
+                    (Some(c), None) => return winui::round(dc, rc, c.c(), d),
+                    _ => {}
+                }
+            }
+        }
         let corner = if winrust_common::style::style().square() { 0 } else { radius };
         unsafe {
             let brush: HBRUSH = match fill {

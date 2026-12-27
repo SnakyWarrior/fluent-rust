@@ -115,7 +115,7 @@ fn over_ground(p: u32, ground: u32, tint: u8) -> u32 {
 /// How much of a background the user picked lies over Mica, of 255.
 const OWN_TINT: u8 = 0xC4;
 
-/// Puts the top `strip` px of a window of the Windows 11 styles on Mica (-1: all of it) or takes it off, as Windows'
+/// Puts the top `strip` px of a window of the Windows 11 styles on Mica (-1: all of it, 0: only its caption) or takes it off, as Windows'
 /// "Transparency effects" say. The tint to paint with while it is on; `caption` is its caption's colour while it is not.
 ///
 /// # Safety
@@ -123,11 +123,11 @@ const OWN_TINT: u8 = 0xC4;
 pub unsafe fn mica(hwnd: HWND, strip: i32, caption: Option<u32>) -> Option<u8> {
     use windows_sys::Win32::{Graphics::Dwm::DwmSetWindowAttribute, UI::WindowsAndMessaging::{GetPropW, RemovePropW, SetPropW}};
     let on = super::style().is_win11() && transparency() && super::atmos::current().is_none();
-    let (prop, want) = (MICA.encode_utf16().chain([0]).collect::<Vec<u16>>(), if on { strip as isize } else { 0 });
+    let (prop, want) = (MICA.encode_utf16().chain([0]).collect::<Vec<u16>>(), if on { strip as isize + 2 } else { 0 });
     unsafe {
         if GetPropW(hwnd, prop.as_ptr()) as isize != want {
             let set = |attr: u32, v: u32| DwmSetWindowAttribute(hwnd, attr, (&raw const v).cast(), 4);
-            extend(hwnd, want as i32);
+            extend(hwnd, if on { strip } else { 0 });
             set(38, if on { 2 } else { 1 }); // DWMWA_SYSTEMBACKDROP_TYPE: DWMSBT_MAINWINDOW, DWMSBT_NONE
             if on { set(35, 0xFFFF_FFFE); } else if let Some(c) = caption { set(35, c); } // DWMWA_CAPTION_COLOR: none shows the Mica
             if on { SetPropW(hwnd, prop.as_ptr(), want as _); } else { RemovePropW(hwnd, prop.as_ptr()); }

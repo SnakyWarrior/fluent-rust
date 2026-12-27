@@ -1,4 +1,5 @@
 use crate::{app::*, data::*, ui::*};
+use winrust_common::style::winui;
 use super::{SettingId, setting_on, setting_text};
 
 impl App {
@@ -44,10 +45,16 @@ impl App {
                     let on = setting_on(*id, d);
                     let enabled = !(*id == SettingId::Etw && !d.is_admin);
                     let t = R::new(ctl.r - g.px(44.0), r.t + r.h() / 2 - g.px(10.0), ctl.r, r.t + r.h() / 2 + g.px(10.0));
+                    if winrust_common::style::style().is_win11() {
+                        let rc = windows_sys::Win32::Foundation::RECT { left: t.l, top: t.t, right: t.r, bottom: t.b };
+                        let over = matches!(ui.hit, Hit::Setting(n) if lay.setting_cards[n].1 == *id);
+                        unsafe { winui::switch(g.dc as _, rc, g.px(100.0) as f32 / 100.0, (th.panel.c(), th.text.c(), th.accent.c()), on as u8 as f32, over && enabled) };
+                    } else {
                     g.round(t, g.px(10.0), Some(if on { th.accent } else { th.bg }), Some(if on { th.accent } else { th.dim }));
                     let kn = g.px(7.0);
                     let cx = if on { t.r - g.px(11.0) } else { t.l + g.px(11.0) };
                     g.round(R::new(cx - kn, t.t + g.px(10.0) - kn, cx + kn, t.t + g.px(10.0) + kn), kn, Some(if on { if th.dark { Rgb(0, 0, 0) } else { Rgb(255, 255, 255) } } else { th.dim }), None);
+                    }
                     if !enabled {
                         g.text_right(R::new(ctl.l, r.t, t.l - g.px(10.0), r.b), t!("нужен администратор", "administrator needed", ar: "يلزم المسؤول", ja: "管理者権限が必要です", pt: "requer administrador", zh: "需要管理员权限", es: "se necesita administrador", de: "Administrator erforderlich", fr: "droits d’administrateur requis", tr: "yönetici izni gerekiyor", tw: "需要系統管理員權限", uk: "потрібен адміністратор", pl: "wymagany administrator"), Font::Small, th.dim);
                     }

@@ -97,11 +97,12 @@ pub(crate) fn run_loop(app: Rc<App>, show: bool) {
             }
             WM_LBUTTONDOWN => {
                 let (x, y) = xy(l);
-                a.on_lbutton_down(hwnd, x, y);
+                a.on_press(hwnd, x, y);
                 Some(0)
             }
             WM_LBUTTONUP => {
-                a.on_lbutton_up();
+                let (x, y) = xy(l);
+                a.on_release(hwnd, x, y);
                 None
             }
             WM_CAPTURECHANGED => {

@@ -68,6 +68,7 @@ impl App {
             if let Some(h) = self.run_input.handle.hwnd() {
                 sys::place(h, s, (lg(r.l) + 2, lg(r.t) + 4), ((lg(r.w()) - 4).max(40), 22));
                 sys::cut_border(h);
+                unsafe { winrust_common::style::solid_child(h as _) };
             }
             self.run_input.set_visible(show);
         }

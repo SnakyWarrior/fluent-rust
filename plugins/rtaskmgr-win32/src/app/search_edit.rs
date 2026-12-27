@@ -73,6 +73,7 @@ pub(crate) fn new_search_edit(parent: HWND, cue: &str, font: Option<HFONT>) -> n
             0, 0, 0, 0, parent, null_mut(), null_mut(), null_mut())
     };
     assert!(!hwnd.is_null(), "could not create search edit: {}", std::io::Error::last_os_error());
+    unsafe { winrust_common::style::solid_child(hwnd as _) };
 
     let mut edit = nwg::TextInput::default();
     edit.handle = nwg::ControlHandle::Hwnd(hwnd);
