@@ -11,7 +11,7 @@ pub(super) unsafe fn strip(dc: HDC, rc: RECT, edge: i32) {
 
 /// A button of Windows 11: a shade off the panel with WinUI's ControlElevationBorder, a thin edge that is stronger on the
 /// side the light comes from (dark) or away from it (light, and on the accent).
-unsafe fn control(dc: HDC, rc: RECT, base: u32, rad: i32) {
+pub(in crate::fly) unsafe fn control(dc: HDC, rc: RECT, base: u32, rad: i32) {
     let light = style().light();
     let accent = base == pal().accent;
     let (rim, strong) = match (accent, light) {
@@ -209,7 +209,7 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         control(dc, button, base, sc(8));
         let shown = state(on, Act::Tile(id));
         // a list behind it: the right half opens that
-        let more = more(id);
+        let more = more(id).filter(|_| !quick_edit::on());
         let face = if more.is_some() { RECT { right: (button.left + button.right) / 2, ..button } } else { button };
         if shown != base { fill(dc, inset(face, 1), shown, sc(6)); }
         if let Some(a) = more {
@@ -225,7 +225,8 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
             SelectObject(dc, f_glyph);
             text(dc, glyph, face, ink, DT_CENTER);
         }
-        if let Some((rc, a)) = vpn_quit_rect(id).filter(|_| lifted != Some(id)) {
+        if quick_edit::on() { quick_edit::badge(dc, (l, t), false, over == Some(Act::Tile(id)), f_gs); }
+        if let Some((rc, a)) = vpn_quit_rect(id).filter(|_| lifted != Some(id) && !quick_edit::on()) {
             SelectObject(dc, f_gs);
             text(dc, "\u{E711}", rc, if over == Some(a) { pal().text } else { pal().dim }, DT_CENTER);
         }
@@ -233,6 +234,10 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         let label = if i <= 1 && on && !sub.is_empty() && (i != 0 || signal >= 0) && sub != on_word() { sub } else { name };
         SelectObject(dc, if label.chars().count() > 15 { f_tiny } else { f_small });
         text(dc, label, r(l - 5, t + TILE.1 + 4, l + TILE.0 + 5, t + TILE.1 + 24), pal().text, DT_CENTER | DT_END_ELLIPSIS);
+    }
+    if quick_edit::on() {
+        strip(dc, r(0, h - QUICK_FOOT, w, h), sc(h - QUICK_FOOT));
+        return quick_edit::paint(dc, &rs, &tiles, [f_small, f_glyph, f_semi, f_gs]);
     }
     let hover = |a: Act, rc: RECT| glow(dc, rc.top * 4096 + rc.left + 1_000_000, over == Some(a), rc, pal().bg, pal().hover, sc(8));
     if let Some(rc) = find(Act::BrightSlide) {
@@ -276,10 +281,10 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         SelectObject(dc, f_small);
         text(dc, &format!("{pct}%"), r(54, h - 44, 110, h - 4), pal().text, DT_LEFT);
     }
-    let gear = Act::Settings("ms-settings:");
-    if let Some(rc) = find(gear) {
-        hover(gear, rc);
+    for (a, glyph) in [(Act::QuickEdit, "\u{E70F}"), (Act::Settings("ms-settings:"), "\u{E713}")] {
+        let Some(rc) = find(a) else { continue };
+        hover(a, rc);
         SelectObject(dc, f_glyph);
-        text(dc, "\u{E713}", rc, pal().text, DT_CENTER);
+        text(dc, glyph, rc, pal().text, DT_CENTER);
     }
 }

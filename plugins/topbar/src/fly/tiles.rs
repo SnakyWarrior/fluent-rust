@@ -52,8 +52,11 @@ pub(super) fn visible_order(order: [u8; TILES as usize], caps: TileCaps) -> Vec<
 }
 
 pub(super) fn visible_tiles() -> Vec<u8> {
-    visible_order(order(), tile_caps())
+    possible_tiles().into_iter().filter(|&i| !quick_edit::is_away(i)).collect()
 }
+
+/// Every tile this PC can show, those taken away too.
+pub(super) fn possible_tiles() -> Vec<u8> { visible_order(order(), tile_caps()) }
 
 pub(super) fn tile_rows_for(visible_count: usize) -> i32 {
     visible_count.div_ceil(3).max(1) as i32
@@ -199,7 +202,7 @@ pub(super) fn set_order(o: [u8; TILES as usize]) {
     ORDER_OXID.set(Some(crate::mac()));
     let f = order_file();
     let _ = f.parent().map(std::fs::create_dir_all);
-    let _ = std::fs::write(f, o.map(|i| i.to_string()).join(" "));
+    let _ = std::fs::write(f, o.map(|i| i.to_string()).join(" ") + &quick_edit::written());
 }
 
 /// Top left of grid place `p`, in unscaled pixels.
@@ -250,7 +253,7 @@ pub(super) unsafe fn tiles_drawn() -> [(i32, i32); TILES as usize] {
         Some((t, _, (x, y))) => tile_under(x, y).map_or(order(), |u| moved(order(), t, u)),
         None => order(),
     };
-    let vis = visible_order(o, caps);
+    let vis: Vec<u8> = visible_order(o, caps).into_iter().filter(|&i| !quick_edit::is_away(i)).collect();
     let mut pos = TILE_POS.get();
     for (id, p) in pos.iter_mut().enumerate() {
         let Some(vis_pos) = vis.iter().position(|&x| x as usize == id) else {
@@ -293,5 +296,5 @@ pub(super) fn media_card(w: i32) -> RECT {
 }
 
 pub(super) fn sliders() -> i32 {
-    if BRIGHT.get() >= 0 { 2 } else { 1 }
+    if quick_edit::bright_shown() { 2 } else { 1 }
 }

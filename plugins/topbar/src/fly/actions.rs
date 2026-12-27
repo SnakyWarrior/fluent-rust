@@ -78,6 +78,9 @@ pub(super) unsafe fn launch(i: usize) -> bool {
 pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
 
     match a {
+        Act::Tile(i) if quick_edit::on() => quick_edit::set(i, true),
+        Act::QuickAdd(i) => quick_edit::set(i, false),
+        Act::QuickEdit => quick_edit::toggle(),
         Act::VolSlide | Act::BrightSlide => {
             if a == Act::BrightSlide {
                 BRIGHT_READ.with_borrow_mut(ReadSlot::invalidate);

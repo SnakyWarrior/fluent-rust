@@ -8,7 +8,7 @@ mod bt;
 mod cal_keys; mod cal_wheel;
 mod calendar; mod centre;
 mod cal_clock;
-mod quick_time; mod fluent;
+mod quick_time; mod quick_edit; mod fluent;
 mod tiles;
 pub(crate) mod menus; // the bar's right-click menu; its labels are shown in the settings' Bar menu page too
 mod admin;
@@ -58,11 +58,11 @@ pub(crate) use pos::{move_menu, move_to_bar};
 pub use state::{MItem, sleep_now};
 pub(crate) use state::{active_hwnd, menu_row_h, menu_width};
 pub(crate) use sync::{brightness_changed, bt_changed, radios_changed, wifi_changed};
+pub(crate) use quick_edit::preview as preview_quick_edit;
 use reads::ReadSlot;
 pub(crate) use appicons::*;
 pub(crate) use start::*;
-use radio::*;
-use bt::*;
+use radio::*; use bt::*;
 pub(crate) use radio::brightness_fast; // the island reads it for its readout
 use start_pins_ui::*;
 use calendar::*; use notes::*;
@@ -99,7 +99,7 @@ enum Act {
     Mute,
     WifiSwitch,
     WifiScan, // look for networks again
-    Tile(u8),
+    Tile(u8), QuickEdit, QuickAdd(u8), // the pencil of the quick settings ("Done" while choosing); a button that can be added
     WifiMore,
     NightMenu, // the night light tile's arrow: a menu of the filter's strengths
     VpnApp,  // the VPN tile's corner button: Mullvad's window, else Windows' VPN page

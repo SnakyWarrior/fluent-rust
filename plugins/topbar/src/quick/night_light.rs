@@ -15,29 +15,66 @@ fn nl_read() -> Option<Vec<u8>> {
 
 /// The night-light state the blob says (None: no blob or a layout we do not know).
 pub(super) fn night_light_of(d: &[u8]) -> Option<bool> {
-    match d.get(18)? {
-        0x15 => Some(true),
-        0x13 => Some(false),
-        _ => None,
-    }
+    let at = inner(d)?;
+    Some(d.get(at..at + 2)? == ON)
 }
 
-/// The blob switched to `on`, with its change counter bumped so Windows applies it; None when it is already so or unknown.
-pub(super) fn night_light_blob(d: &[u8], on: bool) -> Option<Vec<u8>> {
-    if night_light_of(d)? == on || d.len() < 25 {
-        return None;
-    }
-    let mut v = d.to_vec();
-    v[18] = if on { 0x15 } else { 0x13 };
-    if on {
-        v.splice(23..23, [0x10, 0x00]);
-    } else {
-        v.drain(23..25);
-    }
-    if let Some(b) = v[10..15].iter_mut().find(|b| **b != 0xff) {
-        *b += 1;
-    }
+const HEAD: [u8; 4] = [0x43, 0x42, 1, 0]; // "CB", version 1: a record of Windows' settings store starts so
+const ON: [u8; 2] = [0x10, 0]; // the record's first field, there only while the light is on
+const BY_HAND: [u8; 3] = [0xD0, 0x0A, 2]; // switched by the user, not by the schedule
+
+/// Where the fields of the inner record start: the outer one holds its length in one byte, then the record. What it holds
+/// before the time differs from PC to PC, so nothing else is taken for granted.
+fn inner(d: &[u8]) -> Option<usize> {
+    let at = d.windows(4).skip(4).position(|w| w == HEAD)? + 4;
+    let len = *d.get(at - 1)? as usize;
+    (d.starts_with(&HEAD) && len < 0x80 && len > 4 && at + len <= d.len()).then_some(at + 4)
+}
+
+/// `n` as the store writes numbers: seven bits a byte, the lowest first.
+fn varint(mut n: u64) -> Vec<u8> {
+    let mut v = vec![];
+    while n >= 0x80 { v.push(n as u8 | 0x80); n >>= 7; }
+    v.push(n as u8);
+    v
+}
+
+/// The blob switched to `on` at `now` (seconds since 1970), which tells Windows that it is newer; None when it is already so or
+/// unknown.
+pub(super) fn night_light_blob(d: &[u8], on: bool, now: u64) -> Option<Vec<u8>> {
+    if night_light_of(d)? == on { return None; }
+    let at = inner(d)?;
+    let end = at - 4 + d[at - 5] as usize;
+    let mut fields = d[at..end].to_vec();
+    if on { fields.splice(0..0, ON); } else { fields.drain(..2); }
+    let after = if on { 2 } else { 0 };
+    if fields.get(after..after + 3) != Some(&BY_HAND) { fields.splice(after..after, BY_HAND); }
+    // the outer record: head, 0A 02 01 00, 2A 06, the time, 2A 2B 0E, the length
+    let time = d.windows(2).position(|w| w == [0x2A, 0x06])? + 2;
+    let time_end = time + d[time..].iter().position(|b| b & 0x80 == 0)? + 1;
+    if time_end > at - 5 { return None; }
+    let stored = d[time..time_end].iter().rev().fold(0u64, |n, b| n << 7 | (b & 0x7F) as u64);
+    let mut v = d[..time].to_vec();
+    v.extend(varint(now.max(stored + 1)));
+    v.extend(&d[time_end..at - 5]);
+    v.push(fields.len() as u8 + 4);
+    v.extend(HEAD);
+    v.extend(fields);
+    v.extend(&d[end..]);
     Some(v)
+}
+
+/// The blob of a PC where the night light was never touched: off, long ago.
+pub(super) fn untouched() -> Vec<u8> {
+    let mut v = HEAD.to_vec();
+    v.extend([0x0A, 2, 1, 0, 0x2A, 6, 1, 0x2A, 0x2B, 0x0E, 16]);
+    v.extend(HEAD);
+    v.extend([0xC6, 0x14]);
+    v.extend(varint(133_000_000_000_000_000));
+    v.push(0);
+    v[14] = (v.len() - 15) as u8;
+    v.extend([0; 3]);
+    v
 }
 
 /// Without Explorer Windows' own night light stops working after sleep (#225): then the tile switches WinRust Settings'
@@ -99,7 +136,10 @@ pub fn set_night_light(on: bool) -> bool {
 
 fn set_windows_night_light(on: bool) -> bool {
     use windows_sys::Win32::System::Registry::*;
-    let Some(v) = nl_read().and_then(|d| night_light_blob(&d, on)) else { return false };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let blob = nl_read().filter(|d| night_light_of(d).is_some()).unwrap_or_else(untouched);
+    if night_light_of(&blob) == Some(on) { return true; }
+    let Some(v) = night_light_blob(&blob, on, now) else { return false };
     let (key, val): (Vec<u16>, Vec<u16>) = (NL_KEY.encode_utf16().chain([0]).collect(), "Data".encode_utf16().chain([0]).collect());
     unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), val.as_ptr(), REG_BINARY, v.as_ptr() as _, v.len() as u32) == 0 }
 }

@@ -95,7 +95,7 @@ impl BrightQueue {
 
 static QUEUE: Mutex<BrightQueue> = Mutex::new(BrightQueue::new());
 
-fn read_monitor_brightness(hmon: isize) -> Option<i32> {
+pub(crate) fn read_monitor_brightness(hmon: isize) -> Option<i32> {
     let wmi_read = || crate::wmi::int(r"root\WMI", "SELECT CurrentBrightness FROM WmiMonitorBrightness", "CurrentBrightness");
     match winrust_common::brightness::is_internal_monitor(hmon) {
         Some(true) => winrust_common::brightness::panel().map(i32::from).or_else(wmi_read),
@@ -107,7 +107,7 @@ fn read_monitor_brightness(hmon: isize) -> Option<i32> {
     }
 }
 
-fn write_monitor_brightness(hmon: isize, level: u8) -> bool {
+pub(crate) fn write_monitor_brightness(hmon: isize, level: u8) -> bool {
     match winrust_common::brightness::is_internal_monitor(hmon) {
         Some(true) => winrust_common::brightness::set_panel(level) || crate::wmi::set_brightness(level),
         Some(false) => winrust_common::brightness::set_monitor(hmon, level),

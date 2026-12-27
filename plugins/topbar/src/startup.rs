@@ -102,7 +102,7 @@ pub(super) fn run() {
             if let Some(file) = std::env::var_os("OXID_PREVIEW_SHOT") {
                 let _ = liquid::PICTURE.set(file.into());
             }
-            if p == "bar" || p == "bar-hover" { paint::preview_bar(p == "bar-hover"); } else if p == "previews" { thumbs::preview_previews(); } else if p == "osd" { popups::preview_osd(); } else if p == "clip" { hist::preview(); } else if p == "emoji" { emoji::show(); } else if p == "settings" {
+            if p == "bar" || p == "bar-hover" { paint::preview_bar(p == "bar-hover"); } else if p == "previews" { thumbs::preview_previews(); } else if p.starts_with("osd") { popups::preview_osd(p == "osd-fast"); } else if p == "clip" { hist::preview(); } else if p == "emoji" { emoji::show(); } else if p == "settings" {
                 settings::bar_settings();
             } else if p == "bar-menu" {
                 fly::context_menu(barmon::width() / 2);
@@ -148,6 +148,7 @@ pub(super) fn run() {
                 }
             } else {
                 fly::toggle(match p.as_str() { "wifi" => fly::Kind::Wifi, "bt" => fly::Kind::Bt, "volume" => fly::Kind::Volume, "cal" => fly::Kind::Cal, _ => fly::Kind::Quick });
+                if p == "quick-edit" { fly::preview_quick_edit(); }
             }
             let mut msg: MSG = zeroed();
             while winrust_common::msg::next(&mut msg) {

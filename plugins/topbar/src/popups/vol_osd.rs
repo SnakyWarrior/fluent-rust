@@ -73,12 +73,6 @@ pub(super) fn vol_osd_glyph(vol: i32, muted: bool) -> &'static str {
     }
 }
 
-/// Numeric readout shown in the OSD pill: `"0"` when muted, otherwise `level` clamped to `0..=100`.
-pub(super) fn vol_osd_label(level: i32, muted: bool) -> String {
-    let shown = if muted { 0 } else { level.clamp(0, 100) };
-    shown.to_string()
-}
-
 /// Computes non-overlapping icon, slider track, and numeric label rectangles inside an OSD pill of size `w`×`h`.
 pub(super) fn vol_osd_layout(w: i32, h: i32, scale: f32) -> OsdLayout {
     let s = |v: i32| (v as f32 * scale) as i32;
@@ -146,6 +140,13 @@ pub(super) unsafe fn show_osd_pill(tw: HWND, kind: OsdKind) {
 
 /// Positions and shows a `w`x`h` bottom-center OSD pill on `TIPWND`.
 pub(super) unsafe fn show_osd_pill_sized(tw: HWND, kind: OsdKind, w: i32, h: i32) {
+    // already up: only what is in it changes. Rounding the window again shows it black for a frame
+    let same = |k: OsdKind| std::mem::discriminant(&k) == std::mem::discriminant(&kind);
+    if fluent() && IsWindowVisible(tw) != 0 && TIP_OSD.get().is_some_and(same) && !osd_move::leaving() {
+        TIP_OSD.set(Some(kind));
+        InvalidateRect(tw, null(), 0);
+        return;
+    }
     shot::forget_notice();
     thumb_drop();
     TIP_BTNS.set(Vec::new());
@@ -298,7 +299,7 @@ pub(super) unsafe fn paint_vol_osd(hwnd: HWND, wdc: HDC, r: RECT, kind: OsdKind)
 
 #[cfg(test)]
 mod tests {
-    use super::{OSD_H, OSD_W, vol_osd_fill_width, vol_osd_label, vol_osd_layout};
+    use super::{OSD_H, OSD_W, vol_osd_fill_width, vol_osd_layout}; use super::super::vol_osd_label;
 
     #[test]
     fn label_formats_clamps_and_handles_mute() {

@@ -45,7 +45,7 @@ pub(crate) use source::open_source;
 pub(crate) use hdr::{hdr_key, hdr_notice};
 pub use vpn::{vpn_app, vpn_left_open, quit_vpn, vpn, has_vpn, vpn_connecting, toggle_vpn};
 #[cfg(test)]
-use night_light::{night_light_of, night_light_blob};
+use night_light::{night_light_blob, night_light_of};
 #[cfg(test)]
 use vpn::{mullvad_state};
 #[cfg(test)]
@@ -83,15 +83,24 @@ mod tests {
 
     #[test]
     fn night_light_blob_round_trip() {
-        let mut off = vec![0x43, 0x42, 0x01, 0x00, 0x0A, 0x02, 0x01, 0x00, 0x2A, 0x06, 0x10, 0x20, 0x30, 0x40, 0x50, 0x00, 0x2A, 0x2B, 0x0E, 0x10, 0x43, 0x42, 0x01, 0x00, 0xD0, 0x0A, 0x02, 0xC6, 0x14, 0x00, 0x00];
-        off[18] = 0x13;
-        assert_eq!(super::night_light_of(&off), Some(false));
-        let on = super::night_light_blob(&off, true).unwrap();
-        assert_eq!((super::night_light_of(&on), on.len(), &on[23..25], on[10]), (Some(true), off.len() + 2, &[0x10u8, 0x00][..], 0x11));
-        assert!(super::night_light_blob(&on, true).is_none()); // already on
-        let back = super::night_light_blob(&on, false).unwrap();
-        assert_eq!((super::night_light_of(&back), back.len(), back[11]), (Some(false), off.len(), 0x20)); // the counter moved on: [10] is 0x12
-        assert_eq!(back[10], 0x12);
+        use super::{night_light_blob, night_light_of};
+        let blob = |inner: &[u8]| -> Vec<u8> {
+            let outer = [0x43, 0x42, 1, 0, 0x0A, 2, 1, 0, 0x2A, 6, 0x90, 0xA0, 0xB0, 0xC0, 0x05, 0x2A, 0x2B, 0x0E, inner.len() as u8 + 4, 0x43, 0x42, 1, 0];
+            [&outer, inner, &[0, 0, 0]].concat()
+        };
+        let when = [0xC6, 0x14, 0x81, 0x82, 0x83, 0x04, 0];
+        let by_hand = [&[0xD0, 0x0A, 2][..], &when].concat();
+        // switched by hand before; by the schedule or never: there the record is three bytes shorter
+        for off in [blob(&by_hand), blob(&when), super::night_light::untouched()] {
+            assert_eq!(night_light_of(&off), Some(false));
+            assert!(night_light_blob(&off, false, 0).is_none(), "already so");
+            let on = night_light_blob(&off, true, 0).unwrap();
+            assert_eq!((night_light_of(&on), &on[on[..].windows(4).rposition(|w| w == [0x43, 0x42, 1, 0]).unwrap() + 4..][..5]), (Some(true), &[0x10, 0, 0xD0, 0x0A, 2][..]));
+            let back = night_light_blob(&on, false, 0).unwrap();
+            assert_eq!(night_light_of(&back), Some(false));
+            assert!(back[10..] > on[10..], "newer each time");
+        }
+        assert_eq!(night_light_blob(&blob(&by_hand), true, 0).unwrap()[10], 0x91);
         assert_eq!(super::night_light_of(&[0u8; 5]), None);
     }
 

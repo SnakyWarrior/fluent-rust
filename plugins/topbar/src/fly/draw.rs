@@ -1,6 +1,6 @@
 //! topbar flyouts: drawing the flyouts.
 //! (split out of fly.rs; shares its items through `super::*`).
-mod pages;
+pub(super) mod pages;
 use pages::*;
 pub(in crate::fly) use pages::{cached_icon, volume_key_delta, volume_rects, volume_size};
 mod mac;

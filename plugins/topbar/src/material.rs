@@ -43,7 +43,13 @@ pub(crate) unsafe fn show(hwnd: HWND, wdc: HDC, dc: HDC, r: RECT) -> bool {
 pub(crate) unsafe fn round(hwnd: HWND, w: i32, h: i32, d: i32) {
     let corner = if !fluent() || i18n::style::style().square() { 1i32 } else if d <= sc(8) { 3 } else { 2 }; // square, small, round
     let by_windows = DwmSetWindowAttribute(hwnd, 33, (&raw const corner).cast(), 4) == 0 && corner != 1;
-    SetWindowRgn(hwnd, if by_windows { null_mut() } else { CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d) }, 1);
+    if by_windows {
+        // taking away a region that is not there still shows the window black for a frame
+        let mut b: RECT = zeroed();
+        if GetWindowRgnBox(hwnd, &mut b) != 0 { SetWindowRgn(hwnd, null_mut(), 1); }
+        return;
+    }
+    SetWindowRgn(hwnd, CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d), 1);
 }
 
 /// The ground of a popup with its edge; Windows draws the edge of those it rounds.

@@ -103,7 +103,10 @@ pub(super) const QUICK_FOOT: i32 = 48;
 pub(super) fn quick_slot(p: usize) -> (i32, i32) {
     (QUICK_M + (TILE.0 + 12) * (p % 3) as i32, QUICK_M + TILE_DY * (p / 3) as i32)
 }
-pub(super) fn quick_sliders() -> i32 { QUICK_M + TILE_DY * tile_rows_for(visible_tiles().len()) }
+pub(super) fn quick_sliders() -> i32 {
+    let n = visible_tiles().len();
+    QUICK_M + if n == 0 { 0 } else { TILE_DY * tile_rows_for(n) } + quick_edit::extra_h()
+}
 fn quick_media() -> Option<i32> {
     crate::quick::MEDIA.lock().unwrap().is_some().then(|| quick_sliders() + 44 * sliders() + 8)
 }
@@ -112,9 +115,11 @@ pub(super) fn quick_media_card(w: i32) -> Option<RECT> {
     quick_media().map(|t| r(QUICK_M, t, w - QUICK_M, t + MEDIA_H - 8))
 }
 pub(super) fn quick_size() -> (i32, i32) {
+    if quick_edit::on() { return (360, quick_sliders() + QUICK_FOOT); }
     (360, quick_media().map_or(quick_sliders() + 44 * sliders() + 8, |t| t + MEDIA_H) + QUICK_FOOT)
 }
 pub(super) fn quick_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
+    if quick_edit::on() { return quick_edit::rects(w, h); }
     let mut v = vec![];
     for i in visible_tiles() {
         v.extend(tile_rect(i).map(|rc| (rc, Act::Tile(i))));
@@ -127,14 +132,12 @@ pub(super) fn quick_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
             (RECT { left: x, top: mc.top + sc(12), right: x + sc(36), bottom: mc.bottom - sc(12) }, Act::Media(j))
         }));
     }
-    let mut y = quick_sliders();
-    if BRIGHT.get() >= 0 {
-        v.push((quick_slider_rect(w, y, false, Act::VolSlide), Act::BrightSlide));
-        y += 44;
-    }
+    let y = quick_sliders();
     v.push((r(20, y + 2, 56, y + 38), Act::Mute));
     v.push((quick_slider_rect(w, y, false, Act::VolSlide), Act::VolSlide));
     v.push((r(w - 56, y + 2, w - 20, y + 38), Act::Outputs));
+    if quick_edit::bright_shown() { v.push((quick_slider_rect(w, y + 44, false, Act::VolSlide), Act::BrightSlide)); }
+    v.push((r(w - 100, h - 44, w - 60, h - 4), Act::QuickEdit));
     v.push((r(w - 56, h - 44, w - 16, h - 4), Act::Settings("ms-settings:")));
     v
 }

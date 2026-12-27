@@ -105,7 +105,7 @@ pub(super) unsafe fn deliver_reads(hw: HWND, k: Kind) {
     if k == Kind::Quick {
         QUICK_READ.with_borrow_mut(|slot| slot.start(generation, QuickState::read, wake));
         if DRAG.get() != 2 {
-            BRIGHT_READ.with_borrow_mut(|slot| slot.start(generation, read_brightness, wake));
+            BRIGHT_READ.with_borrow_mut(|slot| slot.start(generation, brightness_reader(), wake));
         }
     }
     if matches!(k, Kind::Quick | Kind::Wifi) && PASS.with_borrow(|p| p.is_none()) {

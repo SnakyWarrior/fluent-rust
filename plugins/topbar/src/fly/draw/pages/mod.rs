@@ -5,7 +5,7 @@ use super::*;
 
 mod bt;
 mod cal;
-mod fluent;
+pub(in crate::fly) mod fluent;
 mod menu;
 mod quick;
 mod seek;

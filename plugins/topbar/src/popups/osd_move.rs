@@ -81,22 +81,29 @@ pub(super) unsafe fn glide(level: i32, seen: bool) -> f32 {
 
 thread_local! { pub(super) static SEEN: Cell<bool> = const { Cell::new(false) }; } // the pill has been painted since it came
 
+/// Whether the pill is on its way out.
+pub(super) fn leaving() -> bool { WAY.get().is_some_and(|w| w.to == 0.0) }
+
 /// Something else takes the window, or it is hidden.
 pub(super) fn forget() { WAY.set(None); }
 
+thread_local! { static FAST_TURNS: Cell<bool> = const { Cell::new(false) }; }
+
 /// `topbar --preview osd`: the pill with the volume going up and down and off, over and over; the volume itself is left alone.
-pub(crate) unsafe fn preview_osd() {
+pub(crate) unsafe fn preview_osd(fast: bool) {
     unsafe extern "system" fn turn(_: HWND, _: u32, _: usize, _: u32) {
         thread_local!(static AT: Cell<usize> = const { Cell::new(0) });
         const STEPS: [(i32, bool); 9] = [(30, false), (36, false), (62, false), (68, false), (74, false), (66, false), (20, false), (20, true), (20, false)];
-        let k = AT.replace(AT.get() + 1) % (STEPS.len() + 4);
+        // `osd-fast`: as with the key held, and the pill stays
+        let k = AT.replace(AT.get() + 1) % (STEPS.len() + if FAST_TURNS.get() { 0 } else { 4 });
         unsafe { if let Some(&v) = STEPS.get(k) { VOL.set(v); vol_osd::show_osd_pill(TIPWND.get(), vol_osd::OsdKind::Volume); } else if k == STEPS.len() { hide_tip(null_mut()); } }
     }
     let class = wide("topbar_osd_picture");
     let hi = GetModuleHandleW(null());
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(tip_proc), hInstance: hi, lpszClassName: class.as_ptr(), ..zeroed() });
     TIPWND.set(CreateWindowExW(vol_osd::TIP_EX_STYLE, class.as_ptr(), null(), WS_POPUP, 0, 0, 1, 1, null_mut(), null_mut(), hi, null()));
-    SetTimer(null_mut(), 0, 500, Some(turn));
+    FAST_TURNS.set(fast);
+    SetTimer(null_mut(), 0, if fast { 120 } else { 500 }, Some(turn));
 }
 
 pub(crate) unsafe fn hide_tip(bar: HWND) {
@@ -122,6 +129,12 @@ pub(super) unsafe fn drop_tip() {
             ShowWindow(tw, SW_HIDE);
         }
     }
+}
+
+/// Numeric readout shown in the OSD pill: `"0"` when muted, otherwise `level` clamped to `0..=100`.
+pub(super) fn vol_osd_label(level: i32, muted: bool) -> String {
+    let shown = if muted { 0 } else { level.clamp(0, 100) };
+    shown.to_string()
 }
 
 #[cfg(test)]
