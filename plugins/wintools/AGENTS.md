@@ -20,6 +20,6 @@ registry. Do not run those paths to try a change; test pure logic only. Every re
 | `events.rs`, `events/copy.rs`, `events/message.rs`, `events/rows.rs`, `events/saved.rs` | event log viewer, an event on the clipboard and the right-click menu, the publisher's text of an event, what a row shows and sorting by a column, saved logs |
 | `board/` | the window Services, Task Scheduler and Environment Variables share: command bar, search, list and text (`mod.rs`), the form for a new or changed item (`form.rs`) |
 | `services.rs`, `tasks.rs`, `environment.rs`, `queue.rs` | what those four list and do (`queue <printer>`: the documents that wait, opened from our Settings). They start, stop, change and delete real things: test pure logic only |
-| `player/` | audio and video through Media Foundation (MFPlay): `mod.rs`, `gdip.rs`, `icons.rs`, `layout.rs`, `media.rs`, `paint.rs`, `playlist.rs`, `state.rs`, `wndproc.rs` |
+| `player/` | audio and video through Media Foundation (MFPlay): `mod.rs`, `chrome.rs` = its Windows 11 look, `art.rs` = the album's cover, `menus.rs`, `gdip.rs`, `icons.rs`, `layout.rs`, `media.rs`, `paint.rs`, `playlist.rs`, `state.rs`, `wndproc.rs` |
 | `notify/` | `notify <title> <text> [--open <file or link>]` card and history (`mod.rs`, `centre.rs`, `history.rs`, `toast.rs`, `drag.rs`) |
 | `redirect.rs` | standing in for Windows programs (IFEO) |

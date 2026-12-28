@@ -68,6 +68,20 @@ pub fn neighbour(count: usize, cur: usize, step: isize) -> Option<usize> {
 
 
 
+/// The row after or before `cur` while the list is shuffled. `order`: the rows played so far; each comes once before any comes again.
+pub fn shuffled(order: &mut Vec<usize>, count: usize, cur: usize, by: isize, dice: usize) -> Option<usize> {
+    if cur >= count { return None; }
+    if !order.contains(&cur) { order.push(cur); }
+    let at = order.iter().position(|&i| i == cur)?;
+    if by < 0 { return at.checked_sub(1).map(|i| order[i]); }
+    if let Some(&next) = order.get(at + 1) { return Some(next); }
+    if order.len() >= count { *order = vec![cur]; }
+    let left: Vec<usize> = (0..count).filter(|i| !order.contains(i)).collect();
+    let next = left.get(dice % left.len().max(1)).copied().unwrap_or(cur);
+    if next != cur { order.push(next); }
+    Some(next)
+}
+
 /// What follows the end of a file.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Repeat {

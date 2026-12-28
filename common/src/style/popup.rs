@@ -127,7 +127,9 @@ unsafe extern "system" fn created(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT 
         if code == HCBT_CREATEWND as i32 && is_popup(wp as HWND) {
             // the compositor's soft shadow is enough: the class has an old hard one beside it
             SetClassLongPtrW(wp as HWND, GCL_STYLE, GetClassLongPtrW(wp as HWND, GCL_STYLE) as isize & !(CS_DROPSHADOW as isize));
-            POPUP.set(SetWindowLongPtrW(wp as HWND, GWLP_WNDPROC, popup_proc as *const () as isize));
+            // a program may keep a frame for all its menus while `popup` brings one of its own: the second must not take the first for Windows'
+            let ours = popup_proc as *const () as isize;
+            if GetWindowLongPtrW(wp as HWND, GWLP_WNDPROC) != ours { POPUP.set(SetWindowLongPtrW(wp as HWND, GWLP_WNDPROC, ours)); }
         }
         CallNextHookEx(null_mut(), code, wp, lp)
     }
@@ -216,4 +218,20 @@ pub unsafe fn menu_rim(h: HWND) {
 pub(super) fn font(scale: f32, px: i32, face: &str) -> HFONT {
     let name: Vec<u16> = face.encode_utf16().chain([0]).collect();
     unsafe { CreateFontW(-(px as f32 * scale).round() as i32, 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET as u32, 0, 0, CLEARTYPE_QUALITY as u32, 0, name.as_ptr()) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_frames_on_one_thread_do_not_call_each_other_for_ever() {
+        let _both = (MenuFrame::new(), MenuFrame::new());
+        unsafe {
+            let h = CreateWindowExW(0, windows_sys::w!("#32768"), std::ptr::null(), WS_POPUP, 0, 0, 9, 9, null_mut(), null_mut(), null_mut(), std::ptr::null());
+            assert!(!h.is_null());
+            assert_ne!(POPUP.get(), popup_proc as *const () as isize);
+            DestroyWindow(h);
+        }
+    }
 }

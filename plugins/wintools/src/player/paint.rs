@@ -65,8 +65,7 @@ pub(super) fn paint_screen(dc: HDC, rc: RECT) {
     }
 }
 
-pub(super) fn paint_caption(dc: HDC, rect: RECT, s: &str, full: bool) {
-    let c = pal();
+pub(super) fn paint_caption(dc: HDC, rect: RECT, s: &str, full: bool, ink: u32) {
     let f = draw::Font::new(theme::ui_face(), if full { 16 } else { 11 }, 400);
     let mut box_r = inset(rect, px(24), px(4));
     let width = (box_r.right - box_r.left).max(1);
@@ -76,7 +75,7 @@ pub(super) fn paint_caption(dc: HDC, rect: RECT, s: &str, full: bool) {
         box_r.top += off;
         box_r.bottom = box_r.top + height + px(2);
     }
-    draw::text(dc, s, box_r, c.text, &f, DT_CENTER | DT_WORDBREAK | DT_EDITCONTROL);
+    draw::text(dc, s, box_r, ink, &f, DT_CENTER | DT_WORDBREAK | DT_EDITCONTROL);
 }
 
 pub(super) fn paint_playlist(dc: HDC, g: &Geom) {
@@ -140,7 +139,7 @@ pub(super) fn paint_main(dc: HDC, rc: RECT) {
     }
     let caption = SUB_LINE.with_borrow(Clone::clone);
     if g.subs.bottom > g.subs.top && !caption.is_empty() {
-        paint_caption(dc, g.subs, &caption, g.full);
+        paint_caption(dc, g.subs, &caption, g.full, c.text);
     }
     if g.full {
         return;

@@ -1,4 +1,4 @@
-use super::playlist::{after_end, folder_of, is_media, is_video, m3u, neighbour, srt, tick_repaints};
+use super::playlist::{after_end, folder_of, is_media, is_video, m3u, srt, tick_repaints};
 use windows_sys::Win32::Graphics::Gdi::InvalidateRect;
 use super::layout::layout;
 use super::state::*;
@@ -54,6 +54,7 @@ fn open(h: HWND, track: Track) {
         if SCREEN_HWND.get() != 0 {
             unsafe { InvalidateRect(SCREEN_HWND.get() as HWND, std::ptr::null(), 0) };
         }
+        layout(h);
         return info(h, &format!("{}: {e}", p.display()));
     }
     if let Some(n) = &new {
@@ -65,6 +66,7 @@ fn open(h: HWND, track: Track) {
         set_rate(RATE.get());
     }
     set_current(&track);
+    super::art::ask(h, p);
     if CURRENT.get().is_none() {
         set_list(folder_of(p));
     }
@@ -95,7 +97,7 @@ pub(super) fn open_row(h: HWND, i: usize) {
 
 pub(super) fn step(h: HWND, by: isize) {
     let Some(cur) = CURRENT.get() else { return };
-    if let Some(next) = neighbour(LIST.with_borrow(Vec::len), cur, by) {
+    if let Some(next) = beside(cur, by) {
         open_row(h, next);
     }
 }
@@ -250,7 +252,10 @@ pub(super) fn tick(h: HWND) {
         }
     } else if st == MFP_MEDIAPLAYER_STATE_STOPPED && PLAYED.take() {
         // the end: nothing else stops it. MFPlay is back at the beginning by now, so the position says nothing
-        let by = after_end(REPEAT.get(), CURRENT.get(), LIST.with_borrow(Vec::len));
+        let count = LIST.with_borrow(Vec::len);
+        // shuffled, the list ends when every row was played
+        let last = if SHUFFLE.get() { ORDER.with_borrow(Vec::len).checked_sub(1) } else { CURRENT.get() };
+        let by = after_end(REPEAT.get(), last, count);
         if by == Some(0) {
             let _ = unsafe { p.Play() };
         } else if let Some(by) = by { step(h, by) }

@@ -1,4 +1,4 @@
-use super::layout::{activate, fullscreen, hit, layout, make_menus};
+use super::{art, chrome, layout::{activate, fullscreen, hit, layout}, menus::make_menus};
 use super::media::{frac, load_subs, open_all, save_list, seek_by, seek_to, set_rate, step, tick, toggle};
 use super::paint::{paint_main, paint_screen};
 use super::state::*;
@@ -46,7 +46,11 @@ pub(super) unsafe extern "system" fn screen_proc(h: HWND, msg: u32, wp: WPARAM, 
 }
 
 pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    if let Some(r) = chrome::message(h, msg, wp, lp) {
+        return r;
+    }
     match msg {
+        art::WM_ART => art::came(h, wp, lp),
         WM_CREATE => {
             let screen = unsafe {
                 let inst = GetModuleHandleW(std::ptr::null());
@@ -77,7 +81,7 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             layout(h);
         }
         WM_PAINT => {
-            draw::paint(h, paint_main);
+            if chrome::look() { draw::paint_glass(h, |dc, rc| chrome::draw(h, dc, rc)) } else { draw::paint(h, paint_main) }
         }
         WM_ERASEBKGND => {}
         WM_TIMER => {
@@ -204,7 +208,7 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             let mut pt = POINT { x: 0, y: 0 };
             unsafe { GetCursorPos(&mut pt); ScreenToClient(h, &mut pt) };
             let g = geom();
-            if hit(&g, pt.x, pt.y) != Part::None {
+            if hit(&g, pt.x, pt.y) != Part::None && !chrome::look() {
                 draw::hand();
                 return 1;
             }

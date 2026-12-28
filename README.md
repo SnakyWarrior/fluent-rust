@@ -59,9 +59,8 @@ Fluent Rust takes the place of the parts of Windows 11 you look at all day.
 - [ ] Permissions, quotas, and the Open and Save windows of other programs
 
 **Apps and tools**
-- [x] Task Manager, Photos, Notepad, Calculator, file search, disk space map, keyboard shortcuts
+- [x] Task Manager, Photos, Media Player, Notepad, Calculator, file search, disk space map, keyboard shortcuts
 - [x] Registry Editor, Event Viewer, Device Manager, Disk Management, Services, Task Scheduler, Environment Variables, Print Queue
-- [ ] Media Player: it works and waits for its Fluent look
 - [ ] Paint, Clock, Sound Recorder, Camera, Terminal, Windows Security
 
 **Everywhere**

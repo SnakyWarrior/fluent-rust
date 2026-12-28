@@ -1,8 +1,9 @@
+use super::{chrome, menus};
 use super::media::{open_all, open_row, step, toggle};
 use super::state::*;
 use crate::{draw, gui::*, theme};
 use windows_sys::Win32::Graphics::Gdi::*;
-use winrust_common::{style, t};
+use winrust_common::style;
 
 pub(super) fn fullscreen(h: HWND, on: bool) {
     use windows_sys::Win32::Graphics::Gdi::*;
@@ -47,6 +48,8 @@ pub(super) fn layout(h: HWND) {
         let subs_h = if has_subs { px(110) } else { 0 };
         g.screen = r(0, 0, cx, cy - subs_h);
         g.subs = r(0, cy - subs_h, cx, cy);
+    } else if chrome::look() {
+        chrome::place(&mut g, cx, cy, has_subs, SCREEN.with_borrow(|s| *s == ScreenKind::Empty));
     } else {
         let bar_h = px(38);
         g.bar = r(0, 0, cx, bar_h);
@@ -106,6 +109,8 @@ pub(super) fn layout(h: HWND) {
         });
     }
     GEOM.with_borrow_mut(|x| *x = g);
+    // there the window itself paints what is no film
+    unsafe { ShowWindow(screen, if chrome::look() && SCREEN.with_borrow(|s| *s != ScreenKind::Video) { SW_HIDE } else { SW_SHOWNA }) };
     place(screen, g.screen.left, g.screen.top, g.screen.right - g.screen.left, g.screen.bottom - g.screen.top);
     // rounded picture corners on the modern styles (the screen window itself is clipped to the region)
     let rad = if g.full || sq { 0 } else { px(16) };
@@ -138,6 +143,9 @@ pub(super) fn hit(g: &Geom, x: i32, y: i32) -> Part {
                 return Part::Menu(i);
             }
         }
+    }
+    if let Some(b) = g.tools.iter().find(|b| draw::inside(&b.1, pt)) {
+        return b.0;
     }
     if draw::inside(&g.play_btn, pt) {
         return Part::Play;
@@ -175,62 +183,9 @@ pub(super) fn hit(g: &Geom, x: i32, y: i32) -> Part {
     Part::None
 }
 
-/// The drop-downs of the top bar; drawn by theme.rs like the old native menu items.
-pub(super) fn make_menus() {
-    let defs: Vec<(String, Vec<(usize, String)>)> = vec![
-        (t!("Файл", "File", tw: "檔案", uk: "Файл", ar: "ملف", es: "Archivo", fr: "Fichier", de: "Datei", tr: "Dosya", pl: "Plik").to_string(), vec![(3, t!("Открыть…\tCtrl+O", "Open…\tCtrl+O", tw: "開啟…\tCtrl+O", uk: "Відкрити…\tCtrl+O", ar: "فتح…\tCtrl+O", es: "Abrir…\tCtrl+O", fr: "Ouvrir…\tCtrl+O", de: "Öffnen…\tStrg+O", tr: "Aç…\tCtrl+O", pl: "Otwórz…\tCtrl+O").to_string()), (20, t!("Сохранить список…", "Save playlist…", tw: "儲存播放清單…", uk: "Зберегти список відтворення…", ar: "حفظ قائمة التشغيل…", es: "Guardar lista de reproducción…", fr: "Enregistrer la liste…", de: "Wiedergabeliste speichern…", tr: "Oynatma listesini kaydet…", pl: "Zapisz playlistę…").to_string())]),
-        (t!("Вид", "View", tw: "檢視", uk: "Вигляд", ar: "عرض", es: "Ver", fr: "Affichage", de: "Ansicht", tr: "Görünüm", pl: "Widok").to_string(), vec![(21, t!("Во весь экран\tF11", "Full screen\tF11", tw: "全螢幕\tF11", uk: "На весь екран\tF11", ar: "ملء الشاشة\tF11", es: "Pantalla completa\tF11", fr: "Plein écran\tF11", de: "Vollbild\tF11", tr: "Tam ekran\tF11", pl: "Pełny ekran\tF11").to_string()), (22, t!("Список воспроизведения\tL", "Playlist\tL", tw: "播放清單\tL", uk: "Список відтворення\tL", ar: "قائمة التشغيل\tL", es: "Lista de reproducción\tL", fr: "Liste de lecture\tL", de: "Wiedergabeliste\tL", tr: "Oynatma listesi\tL", pl: "Playlista\tL").to_string())]),
-        (t!("Скорость", "Speed", ar: "السرعة", tw: "速度", uk: "Швидкість", es: "Velocidad", fr: "Vitesse", de: "Geschwindigkeit", tr: "Hız", pl: "Szybkość").to_string(), vec![(30, "0.5×".to_string()), (31, "0.75×".to_string()), (32, "1×".to_string()), (33, "1.25×".to_string()), (34, "1.5×".to_string()), (35, "2×".to_string())]),
-        (t!("Повтор", "Repeat", ar: "تكرار", ja: "リピート", pt: "Repetir", zh: "重复", es: "Repetir", de: "Wiederholen", fr: "Répéter", tr: "Yinele", tw: "重複播放", uk: "Повтор", pl: "Powtarzanie").to_string(), vec![(50, t!("Выкл.", "Off", ar: "إيقاف", tw: "關閉", uk: "Вимк.", es: "Desactivado", fr: "Désactivé", de: "Aus", tr: "Kapalı", pl: "Wył.").to_string()), (51, t!("Этот файл", "This file", ar: "هذا الملف", ja: "このファイル", pt: "Este arquivo", zh: "此文件", es: "Este archivo", de: "Diese Datei", fr: "Ce fichier", tr: "Bu dosya", tw: "此檔案", uk: "Цей файл", pl: "Ten plik").to_string()), (52, t!("Весь список", "The whole list", ar: "القائمة كلها", ja: "リスト全体", pt: "A lista inteira", zh: "整个列表", es: "Toda la lista", de: "Die ganze Liste", fr: "Toute la liste", tr: "Tüm liste", tw: "整個清單", uk: "Увесь список", pl: "Cała lista").to_string())]),
-        (t!("Субтитры", "Subtitles", tw: "字幕", uk: "Субтитри", ar: "الترجمة المرئية", es: "Subtítulos", fr: "Sous-titres", de: "Untertitel", tr: "Altyazılar", pl: "Napisy").to_string(), vec![(23, t!("Загрузить .srt…", "Load .srt…", tw: "載入 .srt…", uk: "Завантажити .srt…", ar: "تحميل .srt…", es: "Cargar .srt…", fr: "Charger un .srt…", de: ".srt laden…", tr: ".srt yükle…", pl: "Wczytaj .srt…").to_string()), (24, t!("Выключить", "Off", tw: "關閉", uk: "Вимкнути", ar: "إيقاف", es: "Desactivado", fr: "Désactivés", de: "Aus", tr: "Kapalı", pl: "Wyłącz").to_string())]),
-    ];
-    unsafe {
-        for (title, sub) in defs {
-            let m = CreatePopupMenu();
-            for (id, label) in sub {
-                let kind = MF_OWNERDRAW | if id == 0 { MF_SEPARATOR } else { 0 };
-                AppendMenuW(m, kind, id, theme::add_menu_label(&label) as *const u16);
-            }
-            if [30, 50].iter().any(|&id| GetMenuState(m, id, MF_BYCOMMAND) != u32::MAX) {
-                theme::mark_checkable_menu(m); // the speeds and Repeat
-            }
-            MENUS.with_borrow_mut(|v| v.push(m as isize));
-            TITLES.with_borrow_mut(|v| v.push(title));
-        }
-    }
-}
-
-pub(super) fn open_menu(h: HWND, i: usize) {
-    let g = geom();
-    let rc = g.menu[i];
-    let mut pt = POINT { x: rc.left, y: rc.bottom + px(2) };
-    unsafe { ClientToScreen(h, &mut pt) };
-    let m = MENUS.with_borrow(|v| v.get(i).copied().unwrap_or(0)) as HMENU;
-    if m.is_null() {
-        return;
-    }
-    UI.with_borrow_mut(|u| u.open = Some(i));
-    redraw(h);
-    for (i, &rate) in RATES.iter().enumerate() {
-        let mark = if rate == RATE.get() { MF_CHECKED } else { MF_UNCHECKED };
-        unsafe { CheckMenuItem(m, 30 + i as u32, MF_BYCOMMAND | mark) }; // the other menus have no such command
-    }
-    for (id, repeat) in REPEATS {
-        let mark = if repeat == REPEAT.get() { MF_CHECKED } else { MF_UNCHECKED };
-        unsafe { CheckMenuItem(m, id as u32, MF_BYCOMMAND | mark) };
-    }
-    theme::menu_bg(m);
-    let cmd = unsafe { TrackPopupMenu(m, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD, pt.x, pt.y, 0, h, std::ptr::null()) };
-    UI.with_borrow_mut(|u| u.open = None);
-    redraw(h);
-    if cmd != 0 {
-        unsafe { PostMessageW(h, WM_COMMAND, cmd as usize, 0) };
-    }
-}
-
 pub(super) fn activate(h: HWND, part: Part) {
     match part {
-        Part::Menu(i) => open_menu(h, i),
+        Part::Menu(i) => menus::open_menu(h, i),
         Part::Open => {
             if let Some(p) = open_file(h, FILTER) {
                 open_all(h, vec![p]);
@@ -244,6 +199,18 @@ pub(super) fn activate(h: HWND, part: Part) {
             redraw(h);
         }
         Part::Row(i) => open_row(h, i),
+        Part::Shuffle => {
+            SHUFFLE.set(!SHUFFLE.get());
+            ORDER.take();
+            redraw(h);
+        }
+        Part::Repeat => {
+            REPEAT.set(chrome::next_repeat(REPEAT.get()));
+            redraw(h);
+        }
+        Part::List => _ = send(h, WM_COMMAND, 22, 0),
+        Part::Full => _ = send(h, WM_COMMAND, 21, 0),
+        Part::More => menus::more(h),
         _ => {}
     }
 }

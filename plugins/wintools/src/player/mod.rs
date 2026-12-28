@@ -1,10 +1,13 @@
 //! Audio and video through Media Foundation (MFPlay), so whatever codecs Windows has. The playlist is the file's folder,
 //! or what was dropped / loaded from .m3u. Subtitles come from .srt files and show in a strip under the picture.
 //! The window is hand-painted in the WinRust palette (draw.rs, theme.rs): it takes the style picked in the bar live.
+mod art;
+mod chrome;
 mod gdip;
 mod icons;
 mod layout;
 mod media;
+mod menus;
 mod paint;
 mod playlist;
 mod state;
@@ -49,6 +52,23 @@ mod tests {
         assert_eq!([Off, File, List].map(|r| after_end(r, Some(0), 3)), [Some(1), Some(0), Some(1)]);
         assert_eq!([Off, File, List].map(|r| after_end(r, Some(2), 3)), [None, Some(0), Some(1)]);
         assert_eq!(after_end(Off, None, 0), None);
+    }
+
+    #[test]
+    fn shuffled_every_row_plays_once_before_any_plays_again() {
+        use super::playlist::shuffled;
+        let (mut order, mut cur, mut seen) = (vec![], 2, vec![2]);
+        for dice in [7, 3, 9, 4] {
+            cur = shuffled(&mut order, 5, cur, 1, dice).unwrap();
+            seen.push(cur);
+        }
+        assert_eq!(shuffled(&mut order, 5, cur, -1, 0), Some(seen[3]));
+        assert_eq!(shuffled(&mut order, 5, seen[3], 1, 0), Some(cur), "forward again to where it was");
+        assert_eq!(shuffled(&mut order, 5, 2, -1, 0), None, "nothing played before the first");
+        assert_ne!(shuffled(&mut order, 5, cur, 1, 0), Some(cur), "the next round starts with another");
+        seen.sort();
+        assert_eq!(seen, [0, 1, 2, 3, 4]);
+        assert_eq!((shuffled(&mut vec![], 1, 0, 1, 5), shuffled(&mut vec![], 0, 0, 1, 5)), (Some(0), None));
     }
 
     #[test]

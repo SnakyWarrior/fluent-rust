@@ -1,4 +1,4 @@
-use super::playlist::{Repeat, Cue, Shown};
+use super::playlist::{Cue, Repeat, Shown, neighbour, shuffled};
 use windows_sys::Win32::Graphics::Gdi::InvalidateRect;
 use crate::gui::*;
 use std::cell::{Cell, RefCell};
@@ -23,6 +23,12 @@ pub(super) enum Part {
     Volume,
     Speaker,
     Row(usize),
+    // of the Windows 11 look (`chrome`)
+    Shuffle,
+    Repeat,
+    List,
+    Full,
+    More,
 }
 
 pub(super) const fn r(l: i32, t: i32, rr: i32, b: i32) -> RECT {
@@ -43,7 +49,10 @@ pub(super) struct Geom {
     pub(super) next_btn: RECT,
     pub(super) vol_icon: RECT,
     pub(super) vol: RECT,
-    pub(super) time: RECT,
+    pub(super) time: RECT, // in the Windows 11 look only the length
+    pub(super) clock: RECT, // there: where it is now
+    pub(super) name: RECT, // there: what plays
+    pub(super) tools: [(Part, RECT); 5], // there: the buttons only it has
     pub(super) playlist: RECT,
     pub(super) list_shown: bool,
     pub(super) full: bool,
@@ -63,6 +72,9 @@ pub(super) const EMPTY_GEOM: Geom = Geom {
     vol_icon: r(0, 0, 0, 0),
     vol: r(0, 0, 0, 0),
     time: r(0, 0, 0, 0),
+    clock: r(0, 0, 0, 0),
+    name: r(0, 0, 0, 0),
+    tools: [(Part::None, r(0, 0, 0, 0)); 5],
     playlist: r(0, 0, 0, 0),
     list_shown: false,
     full: false,
@@ -110,6 +122,8 @@ thread_local! {
     pub(super) static SUBS: RefCell<Vec<Cue>> = const { RefCell::new(Vec::new()) };
     pub(super) static SUB_LINE: RefCell<String> = const { RefCell::new(String::new()) };
     pub(super) static REPEAT: Cell<Repeat> = const { Cell::new(Repeat::List) };
+    pub(super) static SHUFFLE: Cell<bool> = const { Cell::new(false) };
+    pub(super) static ORDER: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) }; // the rows played so far while it shuffles
     pub(super) static RATE: Cell<f32> = const { Cell::new(1.0) };
     pub(super) static LIST_SHOWN: Cell<bool> = const { Cell::new(false) };
     pub(super) static FULL: Cell<Option<RECT>> = const { Cell::new(None) }; // window rect to come back to
@@ -146,6 +160,9 @@ fn refresh_current(row: Option<usize>) {
     }));
 }
 
+/// What `f` makes of the open file.
+pub(super) fn opened<T>(f: impl Fn(&std::path::Path) -> T) -> Option<T> { FILE.with_borrow(|p| p.as_deref().map(f)) }
+
 pub(super) fn set_current(track: &Track) {
     FILE.set(Some(track.path.clone()));
     refresh_current(track.row);
@@ -153,6 +170,7 @@ pub(super) fn set_current(track: &Track) {
 
 pub(super) fn set_list(files: Vec<PathBuf>) {
     LIST.set(files);
+    ORDER.take();
     refresh_current(None);
     UI.with_borrow_mut(|u| u.scroll = 0);
 }
@@ -231,4 +249,20 @@ pub(super) fn redraw(h: HWND) {
 
 pub(super) fn geom() -> Geom {
     GEOM.with_borrow(|g| *g)
+}
+
+/// The name of the open file without its ending, and which of how many it is.
+pub(super) fn playing() -> Option<(String, String)> {
+    let name = |p: &std::path::Path| p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let total = LIST.with_borrow(Vec::len);
+    if SCREEN.with_borrow(|s| *s == ScreenKind::Empty) { return None; }
+    Some((opened(name)?, CURRENT.get().filter(|_| total > 1).map_or_else(String::new, |i| format!("{} / {total}", i + 1))))
+}
+
+/// The row played after or before row `cur`.
+pub(super) fn beside(cur: usize, by: isize) -> Option<usize> {
+    let count = LIST.with_borrow(Vec::len);
+    if !SHUFFLE.get() { return neighbour(count, cur, by); }
+    let dice = std::time::UNIX_EPOCH.elapsed().map_or(0, |d| d.subsec_nanos() as usize / 100);
+    ORDER.with_borrow_mut(|o| shuffled(o, count, cur, by, dice))
 }

@@ -202,6 +202,8 @@ fn apply(main: HWND) {
             for i in 0..GetMenuItemCount(bar) { menu_bg(GetSubMenu(bar, i)); }
             DrawMenuBar(main);
         }
+        // a window with a frame of its own has it only in some looks
+        SetWindowPos(main, null_mut(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         RedrawWindow(main, null(), null_mut(), RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
     }
 }
