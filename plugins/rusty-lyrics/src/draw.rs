@@ -89,11 +89,6 @@ impl Canvas {
         }
     }
 
-    /// Into a window that is not see-through.
-    pub fn copy(&self, to: HDC) {
-        unsafe { BitBlt(to, 0, 0, self.w, self.h, self.dc, 0, 0, SRCCOPY) };
-    }
-
     pub fn show(&self, hwnd: HWND, x: i32, y: i32, seen: f32) {
         let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: (seen * 255.0) as u8, AlphaFormat: AC_SRC_ALPHA as u8 };
         let (at, size, from) = (POINT { x, y }, SIZE { cx: self.w, cy: self.h }, POINT { x: 0, y: 0 });

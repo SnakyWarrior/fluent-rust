@@ -8,19 +8,18 @@ use page::{Item, WIDE, What, layout};
 use std::cell::RefCell;
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-use windows_sys::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow};
+use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 use windows_sys::w;
-use winrust_common::{fg, launch, msg, place, style};
+use winrust_common::{fg, kit::{self, caption, strip::Type}, launch, msg, place, style};
 
 mod page; // what is in the window, and how it looks
 
 const CLASS: *const u16 = w!("rusty-lyrics-settings");
-const STYLE: u32 = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+const STYLE: u32 = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
 const LOOK: usize = 1; // timer: has the file changed?
 const WM_MOUSELEAVE: u32 = 0x02A3;
 
@@ -34,6 +33,7 @@ struct Win {
     focus: Option<usize>, // shown once a key was used
 }
 
+thread_local!(static TYPE: RefCell<Option<Type>> = const { RefCell::new(None) });
 thread_local!(static WIN: RefCell<Option<Win>> = const { RefCell::new(None) });
 
 fn win<R: Default>(f: impl FnOnce(&mut Win) -> R) -> R {
@@ -70,7 +70,11 @@ impl Win {
     fn paint(&self, to: HDC) {
         let mut r = RECT::default();
         unsafe { GetClientRect(self.hwnd, &mut r) };
-        if let Some(c) = self.picture(r.right, r.bottom) { c.copy(to); }
+        TYPE.with_borrow_mut(|t| {
+            let s = self.dpi as f32 / 96.0;
+            if t.as_ref().is_none_or(|t| t.s != s) { *t = Some(Type::new(s)); }
+            if let Some(t) = t { kit::buffered(to, r, |dc| self.draw(dc, r, t)); }
+        });
     }
 
     fn step(&mut self, down: bool) {
@@ -96,9 +100,13 @@ impl Win {
             }
             WM_LBUTTONDOWN => {
                 self.down = self.at(lp);
-                if self.focus.take().is_some() { self.redraw(); }
+                self.focus = None;
+                self.redraw();
             }
-            WM_LBUTTONUP => return self.down.take().filter(|&i| self.at(lp) == Some(i)),
+            WM_LBUTTONUP => {
+                self.redraw();
+                return self.down.take().filter(|&i| self.at(lp) == Some(i));
+            }
             WM_KEYDOWN => match wp as u16 {
                 VK_ESCAPE => unsafe { _ = PostMessageW(self.hwnd, WM_CLOSE, 0, 0) },
                 VK_TAB => self.step(unsafe { GetKeyState(VK_SHIFT as i32) } >= 0),
@@ -159,24 +167,23 @@ fn act(what: Act) {
     win(Win::look);
 }
 
-/// The title bar in the colours of the rest.
+/// The window's ground and corners in the look of now.
 unsafe fn frame(hwnd: HWND) {
-    let set = |what: i32, v: u32| unsafe { DwmSetWindowAttribute(hwnd, what as u32, (&raw const v).cast(), 4) };
-    set(DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(!style::style().light()));
-    set(DWMWA_CAPTION_COLOR, style::pal().bg);
-    set(DWMWA_TEXT_COLOR, style::pal().text);
+    kit::frame(hwnd);
+    unsafe { style::mica(hwnd, -1, Some(style::pal().bg)) };
 }
+
+unsafe fn icon() -> HICON { unsafe { LoadIconW(GetModuleHandleW(null()), 1 as _) } }
 
 /// The scale and the size of the window on its monitor. Where it would be too high at the monitor's own scale, it is smaller.
 unsafe fn size(hwnd: HWND, high: i32) -> (i32, i32, i32) {
     unsafe {
         let real = GetDpiForWindow(hwnd) as i32;
-        let mut border = RECT::default();
-        AdjustWindowRectExForDpi(&mut border, STYLE, 0, 0, real as u32);
+        let (across, down) = caption::around(hwnd);
         let work = bar::monitor(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)).1;
-        let room = work.h * 9 / 10 - (border.bottom - border.top);
+        let room = work.h * 9 / 10 - down;
         let dpi = real.min(room * 96 / high).max(48);
-        (dpi, WIDE * dpi / 96 + border.right - border.left, high * dpi / 96 + border.bottom - border.top)
+        (dpi, WIDE * dpi / 96 + across, high * dpi / 96 + down)
     }
 }
 
@@ -227,12 +234,14 @@ pub fn run() {
         }
         let Some(set) = Settings::read() else { return open_file() }; // saved in another encoding, for example: there the user can mend it
         let instance = GetModuleHandleW(null());
-        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance, hIcon: LoadIconW(instance, 1 as _), hCursor: LoadCursorW(null_mut(), IDC_ARROW), lpszClassName: CLASS, ..std::mem::zeroed() });
+        RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance, hIcon: icon(), hCursor: LoadCursorW(null_mut(), IDC_ARROW), lpszClassName: CLASS, ..std::mem::zeroed() });
         let (items, high) = layout(&set);
-        let title: Vec<u16> = format!("Rusty lyrics {}\0", env!("CARGO_PKG_VERSION")).encode_utf16().collect();
+        let title: Vec<u16> = format!("{}\0", t!("Тексты песен", "Lyrics")).encode_utf16().collect();
         let first = place::centered(WIDE, high);
         let hwnd = CreateWindowExW(0, CLASS, title.as_ptr(), STYLE, first.x, first.y, first.w, first.h, null_mut(), null_mut(), instance, null());
         if hwnd.is_null() { return; }
+        caption::join(hwnd);
+        SetWindowPos(hwnd, null_mut(), 0, 0, 400, 400, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); // large enough to tell its frame
         let (dpi, w, h) = size(hwnd, high);
         WIN.set(Some(Win { hwnd, dpi, set, items, hot: None, down: None, focus: None }));
         let at = place::centered(w, h);

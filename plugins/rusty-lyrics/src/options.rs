@@ -62,6 +62,24 @@ fn shift(ms: i64) -> String {
     }
 }
 
+/// The sign (Segoe Fluent Icons) of a setting.
+pub fn sign(key: &str) -> &'static str {
+    match key {
+        "show" => "\u{E8D6}",
+        "side" => "\u{E90C}",
+        "monitors" => "\u{E7F4}",
+        "size" => "\u{E8E9}",
+        "width" => "\u{E740}",
+        "lines" => "\u{E8FD}",
+        "offset" => "\u{E916}",
+        "hide" => "\u{E769}",
+        "hide_no_lyrics" => "\u{ED1A}",
+        "card" => "\u{E8BD}",
+        "click" => "\u{E962}",
+        _ => "",
+    }
+}
+
 /// All of them in groups, each with its title.
 pub fn all(s: &Settings) -> Vec<(&'static str, Vec<Opt>)> {
     let monitors = |name: &str, word, of| pick(name, word, s.monitors == of);

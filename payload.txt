@@ -16,5 +16,6 @@ rs-wallpaper.exe = target/release/rs-wallpaper.exe
 wintools.exe = target/release/wintools.exe
 debloat.exe = target/release/debloat.exe
 purge.exe = target/release/purge.exe
-# Left out until they have the Windows 11 look (install/topbar.rs, retire): oxid-settings, view-bar-spotify, rusty-lyrics.
+rusty-lyrics.exe = target/release/rusty-lyrics.exe
+# Left out until they have the Windows 11 look (install/topbar.rs, retire): oxid-settings, view-bar-spotify.
 # Their code stays in plugins\.

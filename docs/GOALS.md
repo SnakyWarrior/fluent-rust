@@ -84,7 +84,8 @@ what, is said beside it.
 - [x] Media Player
 - [x] Disk space map
 - [x] Keyboard shortcuts
-- [ ] Spotify and lyrics beside the taskbar (*look*)
+- [x] Lyrics of the song beside the taskbar
+- [ ] The Spotify widget beside the taskbar (*look*)
 - [ ] Calculator: graphs
 - [ ] Notepad: spelling
 - [ ] Paint

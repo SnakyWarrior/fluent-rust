@@ -66,27 +66,35 @@ pub(crate) fn shells_run(script: &str) -> Result<(), String> {
     r
 }
 
+/// Lyrics: next to the bar. It ends at once until the user switches it on (Settings, or "Lyrics: on" in the search).
+fn lyrics_install(payload: &Path) {
+    let exe = bar_dir().join("rusty-lyrics.exe");
+    let _ = run("taskkill", &["/f", "/im", "rusty-lyrics.exe"]);
+    soft("rusty-lyrics", put(&payload.join("rusty-lyrics.exe"), &exe));
+    if user_roaming_appdata().is_some_and(|d| winrust_common::launch::as_user(|| lyrics::add(&d.join(r"WinRust\mods"))) == Some(true)) {
+        let _ = winrust_common::launch::program(&exe.to_string_lossy());
+    }
+}
+
 /// Takes away what an earlier release put beside the bar and this one leaves out until it has the Windows 11 look: the Oxid
-/// settings, Rusty lyrics and the Spotify widget. What the user set in them stays for the day they come back.
+/// settings and the Spotify widget. What the user set in them stays for the day they come back.
 fn retire() {
-    for exe in ["oxid-settings.exe", "rusty-lyrics.exe"] {
-        let at = bar_dir().join(exe);
-        if at.is_file() {
-            let _ = run("taskkill", &["/f", "/im", exe]);
-            let _ = fs::remove_file(at);
-        }
+    let oxid = bar_dir().join("oxid-settings.exe");
+    if oxid.is_file() {
+        let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
+        let _ = fs::remove_file(oxid);
     }
     let (Some(exe), Some(la), Some(ra)) = (vbs_exe(), user_local_appdata(), user_roaming_appdata()) else { return };
     if exe.is_file() { let _ = run("taskkill", &["/f", "/im", "view-bar-spotify.exe"]); }
     winrust_common::launch::as_user(|| {
-        for f in [exe, ra.join(r"WinRust\mods\view-bar-spotify.txt"), ra.join(r"WinRust\mods\rusty-lyrics.txt"), la.join(r"Microsoft\WindowsApps\viewbar.cmd")] {
+        for f in [exe, ra.join(r"WinRust\mods\view-bar-spotify.txt"), la.join(r"Microsoft\WindowsApps\viewbar.cmd")] {
             let _ = fs::remove_file(f);
         }
     });
 }
 
 pub(crate) fn bar_install() -> Result<(), String> {
-    with_payload(&["topbar.exe", "rs-du.exe", "reshell.exe"], |d| {
+    with_payload(&["topbar.exe", "rs-du.exe", "reshell.exe", "rusty-lyrics.exe"], |d| {
         fs::create_dir_all(bar_dir()).map_err(|e| e.to_string())?;
         retire();
         let dst = bar_dir().join("topbar.exe");
@@ -114,6 +122,7 @@ pub(crate) fn bar_install() -> Result<(), String> {
             reg_add_str(RUN_KEY, "topbar", &format!("\"{}\"", dst.display()))?;
             let _ = winrust_common::launch::program(&dst.to_string_lossy()); // normal user token, like rs-launcher
         }
+        lyrics_install(d);
         soft(t!("профиль PowerShell не записан", "PowerShell profile was not written", ar: "لم يُكتب ملف تعريف PowerShell", ja: "PowerShell プロファイルを書き込めませんでした", pt: "o perfil do PowerShell não foi gravado", zh: "PowerShell 配置文件未写入", es: "no se escribió el perfil de PowerShell", de: "Das PowerShell-Profil wurde nicht geschrieben", fr: "le profil PowerShell n’a pas été écrit", tr: "PowerShell profili yazılamadı", tw: "未寫入 PowerShell 設定檔", uk: "профіль PowerShell не записано", pl: "nie zapisano profilu PowerShell"), profile_install()); // a shell nicety, must not fail the bar install
         Ok(())
     })

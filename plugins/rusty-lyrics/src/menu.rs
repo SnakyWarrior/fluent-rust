@@ -25,14 +25,14 @@ fn rows(set: &Settings) -> (Vec<Row>, Vec<Picked>) {
     for o in options::all(set).into_iter().flat_map(|g| g.1).filter(|o| o.menu) {
         let key = o.key;
         if o.picks.is_empty() {
-            rows.push(Row { on: o.on, ..row(o.name, add(Picked::Set(key, o.other().into()))) });
+            rows.push(Row { on: o.on, sign: options::sign(key), ..row(o.name, add(Picked::Set(key, o.other().into()))) });
         } else {
             let sub = o.picks.into_iter().map(|p| Row { on: p.on, ..row(p.name, add(Picked::Set(key, p.word))) }).collect();
-            rows.push(Row { sub, ..row(o.name, 0) });
+            rows.push(Row { sub, sign: options::sign(key), ..row(o.name, 0) });
         }
     }
     rows.push(Row::default());
-    rows.push(row(t!("Настроить…", "Customize…", ja: "カスタマイズ…", pt: "Personalizar…", zh: "自定义…", cs: "Přizpůsobit…", es: "Personalizar…", de: "Anpassen…", fr: "Personnaliser…", tr: "Özelleştir…", tw: "自訂…", ko: "사용자 지정…", uk: "Налаштувати…", pl: "Dostosuj…"), add(Picked::Customize)));
+    rows.push(Row { sign: "\u{E713}", ..row(t!("Настроить…", "Customize…", ja: "カスタマイズ…", pt: "Personalizar…", zh: "自定义…", cs: "Přizpůsobit…", es: "Personalizar…", de: "Anpassen…", fr: "Personnaliser…", tr: "Özelleştir…", tw: "自訂…", ko: "사용자 지정…", uk: "Налаштувати…", pl: "Dostosuj…"), add(Picked::Customize)) });
     rows.push(Row::default());
     let by = tf!("Rusty lyrics {} · автор: Mindus1", "Rusty lyrics {} · by Mindus1", ja: "Rusty lyrics {} · 作者 Mindus1", pt: "Rusty lyrics {} · por Mindus1", zh: "Rusty lyrics {} · 作者 Mindus1", cs: "Rusty lyrics {} · autor Mindus1", es: "Rusty lyrics {} · por Mindus1", de: "Rusty lyrics {} · von Mindus1", fr: "Rusty lyrics {} · par Mindus1", tr: "Rusty lyrics {} · yapan: Mindus1", tw: "Rusty lyrics {} · 作者 Mindus1", ko: "Rusty lyrics {} · 제작 Mindus1", uk: "Rusty lyrics {} · автор: Mindus1", pl: "Rusty lyrics {} · autor: Mindus1", env!("CARGO_PKG_VERSION"));
     rows.push(Row { dim: true, ..row(by, add(Picked::Author)) });
@@ -47,12 +47,9 @@ pub fn ask(set: &Settings, of: Area, dpi: i32) -> Option<Picked> {
 }
 
 #[cfg(test)]
-pub mod tests {
+mod tests {
     use super::*;
 
-    pub fn picture(set: &Settings, dpi: i32) -> crate::draw::Canvas {
-        popup::picture(rows(set).0, dpi, 1)
-    }
     use crate::settings::tests::FIRST;
 
     #[test]

@@ -2,7 +2,7 @@
 //! Spotify beside the lyrics. Also the list that a choice in the settings window opens.
 use crate::bar::{self, Area};
 use crate::draw::{Canvas, Font, Mask};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromPoint};
@@ -30,6 +30,7 @@ pub struct Row {
     pub on: bool,
     pub dim: bool,
     pub sub: Vec<Row>,
+    pub sign: &'static str, // Segoe Fluent Icons, in the Windows 11 look
 }
 
 struct Pane {
@@ -59,7 +60,7 @@ fn menu<R: Default>(f: impl FnOnce(&mut Menu) -> R) -> R {
 
 /// Whether `ask` still runs. A click elsewhere has closed the menu by the time the window below hears of it.
 pub fn is_here() -> bool {
-    MENU.with(|m| m.try_borrow().map_or(true, |m| m.is_some()))
+    NATIVE.get() || MENU.with(|m| m.try_borrow().map_or(true, |m| m.is_some()))
 }
 
 fn high(r: &Row) -> i32 {
@@ -224,11 +225,47 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
     }
 }
 
+thread_local!(static NATIVE: Cell<bool> = const { Cell::new(false) });
+
+/// The same in the Windows 11 look: the menu every program of ours has.
+fn native(rows: &[Row], of: Area, below: bool) -> Option<usize> {
+    unsafe fn fill(m: HMENU, rows: &[Row]) {
+        for r in rows {
+            let label: Vec<u16> = format!("{}{}\0", r.sign, r.text.replace('&', "&&")).encode_utf16().collect();
+            unsafe {
+                if r.text.is_empty() { AppendMenuW(m, MF_SEPARATOR, 0, null()); continue; }
+                if r.sub.is_empty() { AppendMenuW(m, MF_STRING | if r.on { MF_CHECKED } else { 0 }, r.id, label.as_ptr()); continue; }
+                let sub = CreatePopupMenu();
+                fill(sub, &r.sub);
+                AppendMenuW(m, MF_POPUP, sub as usize, label.as_ptr());
+            }
+        }
+    }
+    unsafe {
+        // a menu needs a window in front that gets the keys, and the text on the bar never is
+        let owner = CreateWindowExW(WS_EX_TOOLWINDOW, w!("rusty-lyrics-menu"), null(), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), GetModuleHandleW(null()), null());
+        let m = CreatePopupMenu();
+        fill(m, rows);
+        let front = GetForegroundWindow();
+        ShowWindow(owner, SW_SHOWNA);
+        fg::force(owner);
+        NATIVE.set(true);
+        let (flags, y) = if below { (TPM_TOPALIGN, of.y + of.h) } else { (TPM_BOTTOMALIGN, of.y) };
+        let picked = style::popup(m, TPM_RETURNCMD | TPM_NONOTIFY | flags, of.x, y, owner);
+        NATIVE.set(false);
+        DestroyMenu(m);
+        if GetForegroundWindow() == owner { SetForegroundWindow(front); }
+        DestroyWindow(owner);
+        usize::try_from(picked).ok().filter(|&id| id > 0)
+    }
+}
+
 /// Opens the menu above `of` (or below it, then at least as wide as that, on the row that is on) and waits for the user: the id of
 /// the row they picked. Messages are still handled meanwhile.
 pub fn ask(rows: Vec<Row>, of: Area, dpi: i32, below: bool) -> Option<usize> {
     unsafe {
         RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: GetModuleHandleW(null()), hCursor: LoadCursorW(null_mut(), IDC_ARROW), lpszClassName: w!("rusty-lyrics-menu"), ..std::mem::zeroed() });
+        if style::style().is_win11() { return native(&rows, of, below); }
         let screen = bar::monitor(MonitorFromPoint(POINT { x: of.x + of.w / 2, y: of.y + of.h / 2 }, MONITOR_DEFAULTTONEAREST)).0;
         let mut panes = [Pane::new(true), Pane::new(false)];
         let windows = [panes[0].hwnd, panes[1].hwnd];
@@ -255,15 +292,6 @@ pub fn ask(rows: Vec<Row>, of: Area, dpi: i32, below: bool) -> Option<usize> {
         for h in windows { DestroyWindow(h); }
         (picked > 0).then_some(picked)
     }
-}
-
-/// How a menu with these rows looks, with the mouse on one of them.
-#[cfg(test)]
-pub fn picture(rows: Vec<Row>, dpi: i32, hot: usize) -> Canvas {
-    let mut p = Pane { hwnd: null_mut(), rows: vec![], masks: vec![], at: (0, 0), size: (0, 0), hot: None, open: None };
-    p.fill(rows, dpi, 0);
-    p.hot = Some(hot);
-    p.picture(dpi).unwrap()
 }
 
 #[cfg(test)]

@@ -126,6 +126,11 @@ fn buttons_rows() -> Vec<Row> {
         sw_h::<30>(t!("CPU и RAM в одной кнопке", "Compact CPU and RAM", ar: "CPU وRAM مضغوطان", ja: "CPU と RAM を 1 枚に", pt: "CPU e RAM compactos", zh: "CPU 与 RAM 合并", es: "CPU y RAM compactos", tw: "CPU 與 RAM 合併", uk: "CPU і RAM в одній кнопці", fr: "CPU et RAM compacts", de: "CPU und RAM kompakt", tr: "Kompakt CPU ve RAM", pl: "Kompaktowe CPU i RAM"),
             t!("Одна кнопка: процессор над памятью", "One button: CPU stacked over RAM", ar: "زر واحد: CPU فوق RAM", zh: "合并为一个按钮：CPU 在上，RAM 在下", tw: "合併為單一按鈕：CPU 在上，RAM 在下", es: "Un botón: CPU sobre RAM", ja: "1つのボタンにCPUとRAMを上下表示", pt: "Um botão: CPU acima da RAM", uk: "Одна кнопка: процесор над пам'яттю", fr: "Un seul bouton : CPU au-dessus de la RAM", de: "Eine Schaltfläche: CPU über RAM", tr: "Tek düğme: RAM'in üstünde CPU", pl: "Jeden przycisk: CPU nad RAM")),
     ]);
+    if default_apps::installed(r"topbar\rusty-lyrics.exe") {
+        let exe = format!(r"{}\topbar\rusty-lyrics.exe", winrust_common::launch::program_files_dir());
+        v.push(Row::Hint(Box::new(Row::Item(t!("Тексты песен", "Lyrics").into(), String::new(), Cmd::Open(exe, "--settings".into()))),
+            t!("Строки песни из Spotify рядом с треем", "The lines of the song in Spotify, beside the tray").into()));
+    }
     v
 }
 

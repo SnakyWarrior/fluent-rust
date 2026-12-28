@@ -54,7 +54,12 @@ pub struct Look {
 
 impl Look {
     fn now() -> Look {
-        let &Pal { bg, line, hover, text, dim, .. } = style::pal();
+        let &Pal { mut bg, mut line, mut hover, text, mut dim, .. } = style::pal();
+        if style::menu_glass() {
+            // the bar lies on glass: the same colours as there, made of what the glass is tinted with
+            bg = style::glass_tint().0;
+            (line, hover, dim) = (style::mix(bg, text, 0.12), style::mix(bg, text, 0.08), style::mix(bg, text, 0.65));
+        }
         Look { bg, line, hover, text, dim, square: style::style().square(), face: style::ui_face() }
     }
 }
@@ -253,6 +258,14 @@ pub fn raise(hwnd: HWND, bar: HWND) {
             if above == hwnd || SetWindowPos(hwnd, above, 0, 0, 0, 0, STAY) != 0 { return; }
         }
         SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, STAY); // the bar is on top of all
+    }
+}
+
+#[cfg(test)]
+impl Spot {
+    /// On a bar at the bottom, in the look of now.
+    pub fn sample(bar: Area) -> Spot {
+        Spot { area: Area { x: 1200, w: 360, ..bar }, dpi: 96, left: false, top: false, look: Look::now(), size: 100, one: false }
     }
 }
 

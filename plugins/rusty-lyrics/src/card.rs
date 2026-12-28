@@ -19,7 +19,7 @@ const BETWEEN: i32 = 9; // two lines of the lyrics, and before the first and aft
 const FADE: i32 = 36; // the lyrics fade out where they go on
 const GAP: i32 = 6; // from the card to the text's frame
 const RISE: i32 = 8;
-const ROUND: i32 = 10;
+const ROUND: i32 = 8; // OverlayCornerRadius
 
 pub struct Card {
     hwnd: HWND,
@@ -147,6 +147,22 @@ fn scrolled(middle: f32, total: f32, view: f32) -> f32 {
 mod tests {
     use super::*;
     use std::ptr::null_mut;
+
+    #[test]
+    #[ignore = "writes a picture to look at into %SHOTS%, in the style of %WINRUST_STYLE%"]
+    fn how_it_looks() {
+        let bar = Area { x: 0, y: 1032, w: 1920, h: 48 };
+        let spot = Spot::sample(bar);
+        let mut card = Card::new(null_mut());
+        card.track = Track { title: "Slow river".into(), artist: "The Lanterns".into(), ..Track::default() };
+        card.verses = (1..=9).map(|i| format!("This is line {i} of the song, and it goes on")).collect();
+        card.now = Anim::at(4.0);
+        card.write(&spot);
+        let mut c = Canvas::new(spot.frame(spot.room()).w, spot.px(HEAD + VIEW + BELOW)).unwrap();
+        card.blank(&mut c, &spot);
+        card.paint(&mut c, &spot);
+        c.save(&std::path::PathBuf::from(std::env::var_os("SHOTS").unwrap()).join("card.bmp"));
+    }
 
     #[test]
     fn the_current_line_is_in_the_middle_but_the_ends_leave_no_hole() {
