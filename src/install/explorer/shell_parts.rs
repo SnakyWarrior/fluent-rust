@@ -31,6 +31,6 @@ pub(super) fn give_back() -> Result<(), String> {
 
 /// What the question before the install adds: what goes with Explorer, the way back, and the programs that stop working.
 pub(crate) fn rx_notes() -> String {
-    let own = tf!("Вместе с Проводником выключаются меню «Пуск» и мини-приложения Windows; удаление их возвращает. {} в любой момент возвращает Проводник Windows.", "Windows' Start menu and widgets go off together with Explorer; removing brings them back. {} brings Windows' Explorer back at any time.", tw: "Windows 的開始功能表與小工具會與檔案總管一併關閉；移除後即會還原。隨時可按 {} 還原 Windows 檔案總管。", "Ctrl + Alt + Shift + E");
+    let own = tf!("Проводник Windows уходит при следующем входе. Вместе с ним выключаются меню «Пуск» и мини-приложения Windows; удаление их возвращает. {} в любой момент возвращает Проводник Windows.", "Windows' Explorer goes at your next sign-in. Its Start menu and widgets go off with it; removing brings them back. {} brings Windows' Explorer back at any time.", tw: "Windows 檔案總管會在下次登入時停用。Windows 的開始功能表與小工具會與檔案總管一併關閉；移除後即會還原。隨時可按 {} 還原 Windows 檔案總管。", "Ctrl + Alt + Shift + E");
     match super::rx_guests_note() { Some(guests) => format!("{own}\n{guests}"), None => own }
 }
