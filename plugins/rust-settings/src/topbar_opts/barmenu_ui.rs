@@ -42,7 +42,7 @@ pub(super) fn rows() -> Vec<Row> {
     }
     v.extend([
         Row::Header(t!("По умолчанию", "Defaults", ar: "الافتراضيات", ja: "既定値", pt: "Padrões", zh: "默认值", es: "Valores predeterminados", tw: "預設值", uk: "За замовчуванням", fr: "Valeurs par défaut", de: "Standardwerte", tr: "Varsayılanlar", pl: "Domyślne").into()),
-        Row::Item(t!("Сбросить меню к порядку Windows 10", "Reset bar menu to Windows 10 order", ar: "إعادة تعيين قائمة الشريط إلى ترتيب Windows 10", ja: "Windows 10 の順序に戻す", pt: "Restaurar menu do Windows 10", zh: "恢复 Windows 10 菜单顺序", es: "Restablecer menú a Windows 10", tw: "重設為 Windows 10 順序", uk: "Скинути меню до Windows 10", fr: "Remettre le menu dans l’ordre de Windows 10", de: "Leistenmenü auf Windows-10-Reihenfolge zurücksetzen", tr: "Çubuk menüsünü Windows 10 sırasına döndür", pl: "Przywróć kolejność menu paska z Windows 10").into(), String::new(), Cmd::BarAction(0)),
+        Row::Item(t!("Сбросить меню панели", "Reset the bar menu", tw: "重設工作列選單").into(), String::new(), Cmd::BarAction(0)),
     ]);
     v
 }

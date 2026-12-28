@@ -154,7 +154,7 @@ pub(crate) fn run_action(id: u8) -> Option<String> {
     match id {
         0 => {
             if let Some(d) = appdata_dir() { let _ = std::fs::remove_file(d.join("topbar-barmenu.txt")); }
-            Some(t!("Меню панели сброшено к порядку Windows 10", "Bar menu reset to Windows 10 order", ar: "أُعيد تعيين قائمة الشريط إلى ترتيب Windows 10", zh: "任务栏菜单已恢复 Windows 10 顺序", tw: "工作列選單已恢復 Windows 10 順序", es: "Menú de la barra restablecido al orden de Windows 10", ja: "バーメニューを Windows 10 の順序に戻しました", pt: "Menu da barra restaurado para a ordem do Windows 10", uk: "Меню панелі скинуто до порядку Windows 10", fr: "Menu de la barre remis dans l’ordre de Windows 10", de: "Leistenmenü auf Windows-10-Reihenfolge zurückgesetzt", tr: "Çubuk menüsü Windows 10 sırasına döndürüldü", pl: "Przywrócono kolejność menu paska z Windows 10").into())
+            Some(t!("Меню панели сброшено", "The bar menu was reset", tw: "已重設工作列選單").into())
         }
         30..=45 => { super::barmenu_ui::restore((id - 30) as usize); None }
         5 => {
