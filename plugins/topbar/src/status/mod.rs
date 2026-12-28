@@ -79,18 +79,19 @@ fn the_chevrons_turn_has_a_fade_of_its_own() {
 
 /// A chevron of half-width `s` around (cx, cy), drawn with round line ends; `deg` 0 points up, 180 down.
 pub(crate) unsafe fn chevron(dc: HDC, cx: i32, cy: i32, s: i32, deg: f32, c: u32) {
+    let s = s as f32 * if crate::fluent() { 0.92 } else { 1.0 }; // Windows' own (E971 at 16 px) is 10.7 x 6 px with its ends
     let mut g: *mut GpGraphics = null_mut();
     if GdipCreateFromHDC(dc, &mut g) != 0 || g.is_null() {
         return;
     }
     GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
     let mut p: *mut GpPen = null_mut();
-    GdipCreatePen1(0xFF00_0000 | (c & 255) << 16 | (c & 0xFF00) | (c >> 16 & 255), (s as f32 * 0.32).max(1.4), UnitPixel, &mut p);
+    GdipCreatePen1(0xFF00_0000 | (c & 255) << 16 | (c & 0xFF00) | (c >> 16 & 255), (s * 0.32).max(1.4), UnitPixel, &mut p);
     GdipSetPenStartCap(p, LineCapRound);
     GdipSetPenEndCap(p, LineCapRound);
     let (sn, cs) = deg.to_radians().sin_cos();
     let pt = |x: f32, y: f32| (cx as f32 + x * cs - y * sn, cy as f32 + x * sn + y * cs);
-    let (sf, h) = (s as f32, s as f32 * 0.5);
+    let (sf, h) = (s, s * 0.5);
     let (a, b, d) = (pt(-sf, h), pt(0.0, -h), pt(sf, h));
     GdipDrawLine(g, p, a.0, a.1, b.0, b.1);
     GdipDrawLine(g, p, b.0, b.1, d.0, d.1);

@@ -100,6 +100,7 @@ pub(crate) unsafe fn preview_bar(hover: bool, full: bool) {
     let class = wide("topbar_picture");
     let hi = GetModuleHandleW(null());
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(picture), hInstance: hi, lpszClassName: class.as_ptr(), ..zeroed() });
+    let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); // as the bar: without it the pins get the shortcut's arrow
     load_pins();
     refresh_buttons();
     quick::refresh();
