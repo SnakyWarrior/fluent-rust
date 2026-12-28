@@ -11,6 +11,12 @@ foreach ($path in ($Names | Select-Object -Unique)) {
     try {
         $link = $sh.CreateShortcut($probe)
         if ($link.TargetPath -ne $Exe -or $link.Arguments -cne $Tool) { continue }
+        # An icon of ours follows the choice, one the person gave it stays.
+        if (!$Remove -and $link.IconLocation -ne $Icon -and ($link.IconLocation -like "$Exe,*" -or $link.IconLocation -like '*\WinRust\icons\wintools-*.ico,0')) {
+            $link.IconLocation = $Icon
+            $link.Save()
+            [IO.File]::Copy($probe, $path, $true)
+        }
     } finally {
         [IO.File]::Delete($probe)
     }
@@ -25,7 +31,7 @@ try {
     $link = $sh.CreateShortcut($tmp)
     $link.TargetPath = $Exe
     $link.Arguments = $Tool
-    $link.IconLocation = "$Exe,$Icon"
+    $link.IconLocation = $Icon
     $link.Save()
     [IO.File]::Move($tmp, $Preferred)
 } finally {

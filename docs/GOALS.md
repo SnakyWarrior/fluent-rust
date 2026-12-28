@@ -147,6 +147,8 @@ Only a program of Microsoft's, or one that replaces parts of the system's securi
 - [x] Mica and acrylic, switched by Windows' *Transparency effects*; one choice each for how see-through it is and how much accent it takes
 - [x] WinUI's hover, press and movement times, switched off with Windows' *Animation effects*
 - [x] Icons in Fluent style, one set for all programs
+- [x] Windows' own icons on the programs that take a Windows program's place (read from the PC at install, never shipped)
+- [x] The desktop's menus are Explorer's: icons, submenus that open downwards in place, scrolling
 - [x] No ads, no telemetry, no account
 - [ ] High contrast themes
 - [ ] Screen readers read every window (UI Automation)

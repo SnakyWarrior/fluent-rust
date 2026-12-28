@@ -157,6 +157,7 @@ fn fluent(name: &str) -> String { name.replace("WinRust", "Fluent") }
 fn wt_sync_links(selected: WtSelection) {
     let exe = wt_dir().join("wintools.exe");
     for (i, (ru, en, tool)) in WT_LINKS.into_iter().enumerate() {
+        let icon = winrust_common::icons::native::file(&exe, i as u16 + 1).map_or_else(|| format!("{},{i}", exe.display()), |f| format!("{},0", f.display()));
         let remove = !selected.has_id(tool);
         let preferred = start_lnk(&fluent(i18n::tables::extra(en, t!(ru, en))));
         let old = wintools_links::names(ru, en);
@@ -165,7 +166,7 @@ fn wt_sync_links(selected: WtSelection) {
         for (paths, remove) in [(old.into_iter().map(start_lnk).collect(), true), (ours, remove)] {
             if remove && !paths.iter().any(|p: &PathBuf| p.exists()) { continue; }
             let names = paths.iter().map(|p| quoted(p)).collect::<Vec<_>>().join(",");
-            let script = format!("& {{\n{}\n}} {} '{tool}' {i} {} @({names}) ${remove}", include_str!("../wintools-link.ps1"), quoted(&exe), quoted(&preferred));
+            let script = format!("& {{\n{}\n}} {} '{tool}' {} {} @({names}) ${remove}", include_str!("../wintools-link.ps1"), quoted(&exe), quoted(Path::new(&icon)), quoted(&preferred));
             soft(en, run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &script]));
         }
     }

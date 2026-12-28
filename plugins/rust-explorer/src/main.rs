@@ -147,7 +147,7 @@ fn main() {
     if !bin { pins::import_explorer_once(&pins::known_folders()); }
     unsafe {
         // DPI awareness is declared in the manifest. The screen DPI is just the startup default.
-        ui::init_scale(); if !desktop && !bin { ui::win11::load(); }
+        ui::init_scale(); ui::win11::load();
         ui::gdiplus_start(); ownstyle::load(); icons_only::reload();
         ui::dark_mode();
         InitCommonControlsEx(&INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_LISTVIEW_CLASSES });

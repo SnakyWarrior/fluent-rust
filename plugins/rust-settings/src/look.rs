@@ -97,11 +97,12 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("A: стекло", "A: glass", ar: "A: زجاجي", ja: "A: ガラス", pt: "A: vidro", zh: "A：玻璃", es: "A: cristal", de: "A: Glas", fr: "A : verre", tr: "A: cam", tw: "A：玻璃", ko: "A: 유리", uk: "A: скло", pl: "A: szkło").into(),
             t!("B: плитки", "B: tiles", ar: "B: مربعات", ja: "B: タイル", pt: "B: blocos", zh: "B：磁贴", es: "B: mosaicos", de: "B: Kacheln", fr: "B : tuiles", tr: "B: karolar", tw: "B：磚", ko: "B: 타일", uk: "B: плитки", pl: "B: kafelki").into(),
             "C: Fluent".to_string(),
-        ], Some(winrust_common::icons::variant() as usize)),
+            like_windows(),
+        ], Some(winrust_common::icons::choice() as usize)),
         10 => (vec![
             t!("Fluent", "Fluent", ar: "Fluent", ja: "Fluent", pt: "Fluent", zh: "Fluent", es: "Fluent", de: "Fluent", fr: "Fluent", tr: "Fluent", tw: "Fluent", ko: "Fluent", uk: "Fluent", pl: "Fluent").into(),
             t!("Синяя папка", "Blue folder", ar: "مجلد أزرق", ja: "青いフォルダー", pt: "Pasta azul", zh: "蓝色文件夹", es: "Carpeta azul", de: "Blauer Ordner", fr: "Dossier bleu", tr: "Mavi klasör", tw: "藍色資料夾", ko: "파란 폴더", uk: "Синя тека", pl: "Niebieski folder").into(),
-            t!("Как в Windows", "Like Windows", ar: "مثل Windows", ja: "Windows と同じ", pt: "Como no Windows", zh: "与 Windows 相同", es: "Como en Windows", de: "Wie Windows", fr: "Comme Windows", tr: "Windows gibi", tw: "與 Windows 相同", ko: "Windows처럼", uk: "Як у Windows", pl: "Jak w Windows").into(),
+            like_windows(),
         ], Some(winrust_common::icons::explorer_look() as usize)),
         8 => (vec![
             t!("Как в стиле", "As in the style", ar: "كما في النمط", ja: "スタイルに合わせる", pt: "Conforme o estilo", zh: "跟随风格", es: "Según el estilo", de: "Wie im Stil", fr: "Selon le style", tr: "Stile göre", tw: "依風格", ko: "스타일에 따름", uk: "Як у стилі", pl: "Jak w stylu").into(),
@@ -116,6 +117,8 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
     }
 }
 
+fn like_windows() -> String { t!("Как в Windows", "Like Windows", ar: "مثل Windows", ja: "Windows と同じ", pt: "Como no Windows", zh: "与 Windows 相同", es: "Como en Windows", de: "Wie Windows", fr: "Comme Windows", tr: "Windows gibi", tw: "與 Windows 相同", ko: "Windows처럼", uk: "Як у Windows", pl: "Jak w Windows").into() }
+
 pub(super) fn choose(id: u8, i: usize) {
     let res = match id {
         0 => SIDES.get(i).copied().map_or(Ok(()), st::try_set_side),
@@ -125,7 +128,7 @@ pub(super) fn choose(id: u8, i: usize) {
         4 => OPACITIES.get(i).copied().map_or(Ok(()), st::try_set_bar_opacity),
         5 => st::try_set_align_left(i == 1),
         6 => st::try_set_start_left(i == 1),
-        7 => winrust_common::icons::try_set_variant(i as u8),
+        7 => winrust_common::icons::try_set_choice(i as u8),
         10 => winrust_common::icons::try_set_explorer_look(i as u8),
         8 => CORNERS.get(i).copied().map_or(Ok(()), st::try_set_corners),
         9 => TOOLS_STYLES.get(i).copied().map_or(Ok(()), st::try_set_tools_style),

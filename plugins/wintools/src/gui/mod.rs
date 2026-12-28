@@ -143,10 +143,10 @@ fn set_identity(h: HWND) {
 
 /// PKEY_AppUserModel_RelaunchIconResource: the tool's own icon for the taskbar, also after a style change.
 fn set_relaunch_icon(h: HWND, id: u16) {
-    let Some(exe) = std::env::current_exe().ok() else { return };
+    let Some((file, index)) = winrust_common::icons::source(id) else { return };
     if let Some(s) = store(h) {
         unsafe {
-            set_prop(&s, 3, &format!("{},-{}", exe.display(), winrust_common::icons::resource(id)));
+            set_prop(&s, 3, &format!("{file},{index}"));
             let _ = s.Commit();
         }
     }

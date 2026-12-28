@@ -4,6 +4,7 @@ $dir = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($dir)
 $script = Join-Path $PSScriptRoot '..\src\install\wintools-link.ps1'
 $exe = Join-Path $dir 'wintools.exe'
+$icon = "$exe,0"
 $names = @(
     'WinRust Notepad', 'WinRust 記事本', 'Блокнот WinRust', 'WinRust メモ帳',
     'WinRust Bloco de Notas', 'WinRust 记事本', 'WinRust Poznámkový blok', 'WinRust Bloc de notas',
@@ -12,7 +13,7 @@ $names = @(
 $stage = Join-Path $dir 'fixture.lnk'
 $sh = New-Object -ComObject WScript.Shell
 function Set-TestLink($preferred, [bool]$remove) {
-    & $script $exe notepad 0 $preferred $names $remove
+    & $script $exe notepad $icon $preferred $names $remove
 }
 function New-Fixture($path, $target, $argument) {
     $item = $sh.CreateShortcut($stage)
@@ -35,6 +36,13 @@ try {
         if ((Get-FileHash -LiteralPath $path).Hash -ne $hash -or @(Get-ChildItem -LiteralPath $dir -Force).Count -ne 1) {
             throw "Pin changed on reinstall or language switch $path"
         }
+        # Windows' icon takes the place of ours; one the person chose stays.
+        $icon = 'C:\ProgramData\WinRust\icons\wintools-1.ico,0'
+        Set-TestLink $path $false
+        [IO.File]::Copy($path, $stage)
+        if ($sh.CreateShortcut($stage).IconLocation -ne $icon) { throw "Icon not changed $path" }
+        [IO.File]::Delete($stage)
+        $icon = "$exe,0"
         Set-TestLink $names[0] $true
         if (Test-Path -LiteralPath $path) { throw "Uninstall left $path" }
     }
