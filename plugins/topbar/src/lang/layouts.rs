@@ -177,7 +177,18 @@ pub(super) fn lang_short_of(lang: u32) -> String {
     let mut b = [0u16; 16];
     let n = unsafe { GetLocaleInfoW(lang, 3, b.as_mut_ptr(), 16) }.max(1) as usize - 1; // LOCALE_SABBREVLANGNAME
     let s = String::from_utf16_lossy(&b[..n]).to_uppercase();
-    if s == "ENU" { "ENG".into() } else { s }
+    match s.as_str() { "ENU" => "ENG".into(), "ELL" => "ΕΛ".into(), _ => s }
+}
+
+/// The country of the keyboard, the second line of Windows 11's language label ("IN" of English (India)): a layout that stands in for
+/// another counts as that one. After Rusty Windows (MIT, docs/licenses/rusty-windows.txt).
+pub(super) fn region(layout: usize) -> Option<String> {
+    let swapped = |name: String| winrust_common::reg::get_text(r"HKCU\Keyboard Layout\Substitutes", &name).and_then(|v| u32::from_str_radix(v.trim(), 16).ok());
+    let lang = layout as u32 & 0xFFFF;
+    let lcid = swapped(format!("{:08x}", layout as u32)).or_else(|| swapped(format!("d001{lang:04x}"))).map_or(lang, |v| v & 0xFFFF);
+    let mut b = [0u16; 16];
+    let n = unsafe { GetLocaleInfoW(lcid, 0x5A, b.as_mut_ptr(), 16) }.max(1) as usize - 1; // LOCALE_SISO3166CTRYNAME
+    (n > 0).then(|| String::from_utf16_lossy(&b[..n]))
 }
 
 /// The language's name as Windows' own switcher says it: by the tag it has in the user's language list, where a language

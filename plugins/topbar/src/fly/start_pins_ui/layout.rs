@@ -31,6 +31,7 @@ fn folder_indent() -> i32 {
 
 // Keep the six columns aligned with Pinned and the optional All grid, even for one shortcut.
 fn recent_column(w: i32, idx: usize) -> (i32, i32) {
+    if crate::start_fluent() { let cw = col_w(w, 0); return (pad() + idx as i32 * cw, pad() + (idx as i32 + 1) * cw); }
     let pad = (w / 4).clamp(0, 12);
     let span = (w - 2 * pad).max(0);
     let edge = |i| pad + span * i as i32 / GRID_COLS as i32;
@@ -80,33 +81,33 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
                 ko: "고정됨", uk: "Закріплені", pl: "Przypięte"
             ),
             top: y,
-            bottom: y + START_HEADER_H,
+            bottom: y + header_h(),
         });
         if crate::start_fluent() && lock_pins().items.len() > 2 * cols() { nodes.push(header_button(w, y, Act::PinsAll)); }
-        y += START_HEADER_H;
+        y += header_h();
         let cw = col_w(content_w, 0);
         for idx in 0..pin_count {
             let (c, row) = ((idx % cols()) as i32, (idx / cols()) as i32);
             nodes.push(StartNode::PinTile {
                 idx,
                 left: pad() + c * cw,
-                top: y + row * PIN_H,
+                top: y + row * pin_h(),
                 right: pad() + (c + 1) * cw,
-                bottom: y + (row + 1) * PIN_H,
+                bottom: y + (row + 1) * pin_h(),
             });
         }
         let pin_rows = pin_count.div_ceil(cols()) as i32;
-        y += pin_rows * PIN_H;
-        y += SECTION_GAP;
+        y += pin_rows * pin_h();
+        y += pins_gap();
     }
 
     if recent_count > 0 {
         nodes.push(StartNode::SectionHeader {
             text: if often { t!("Часто используемые", "Most used", es: "Más usados", de: "Am häufigsten verwendet", fr: "Les plus utilisées", pt: "Mais usados", zh: "最常用", tw: "最常使用", uk: "Найчастіше") } else { t!("Недавние", "Recent", ar: "الأخيرة", zh: "最近使用", es: "Recientes", tw: "最近使用", uk: "Нещодавні", fr: "Récentes", de: "Zuletzt verwendet", tr: "Son kullanılanlar", pl: "Ostatnie") },
             top: y,
-            bottom: y + START_HEADER_H,
+            bottom: y + header_h(),
         });
-        y += START_HEADER_H;
+        y += header_h();
         for idx in 0..recent_count {
             let (left, right, height) = if horizontal_recent {
                 let (left, right) = recent_column(content_w, idx);
@@ -122,7 +123,7 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
         if horizontal_recent {
             y += RECENT_H;
         }
-        y += SECTION_GAP;
+        y += pins_gap();
     }
 
     if query_empty {
@@ -144,9 +145,9 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
                 ko: "모두", uk: "Усі", pl: "Wszystkie"
             ),
             top: y,
-            bottom: y + START_HEADER_H,
+            bottom: y + header_h(),
         });
-        y += START_HEADER_H;
+        y += header_h();
     }
 
     let all_cols = if grouped_grid {
@@ -187,7 +188,7 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
         let indent = folder_indent();
         let mut last_bucket: Option<String> = None;
         for (idx, &ai) in f.iter().enumerate().skip(recent_count) {
-            let mut left = pad();
+            let mut left = list_pad();
             if let Some(app) = apps.get(ai) {
                 if is_open_folder_child(app, &open_folder) {
                     left = list_row_left(left, indent, true);
@@ -201,7 +202,7 @@ pub(in crate::fly) fn start_layout(w: i32) -> StartLayout {
                     }
                 }
             }
-            nodes.push(StartNode::AppRow { idx, left, top: y, right: content_w - pad(), bottom: y + LIST_H, tile: false });
+            nodes.push(StartNode::AppRow { idx, left, top: y, right: content_w - list_pad(), bottom: y + LIST_H, tile: false });
             y += LIST_H;
         }
         1

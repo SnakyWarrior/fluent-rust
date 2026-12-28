@@ -33,18 +33,23 @@ static AT: AtomicU64 = AtomicU64::new(0);
 /// What the user chose for the material.
 pub(super) fn chosen() -> super::material::Chosen { seen().2 }
 
-/// (accent on dark and on light, transparency, the material's choices), read from the registry at most once a second.
-fn seen() -> ([u32; 2], bool, super::material::Chosen) {
+/// Settings > Personalization > Colors > Show accent color on Start and taskbar.
+pub(super) fn on_bar() -> bool { seen().3 }
+
+type Seen = ([u32; 2], bool, super::material::Chosen, bool);
+
+/// (accent on dark and on light, transparency, the material's choices, accent on the bar), read from the registry at most once a second.
+fn seen() -> Seen {
     use windows_sys::Win32::System::SystemInformation::GetTickCount64;
-    static SEEN: std::sync::Mutex<([u32; 2], bool, super::material::Chosen)> = std::sync::Mutex::new(([u32::MAX; 2], true, (None, super::material::Accent::Windows)));
+    static SEEN: std::sync::Mutex<Seen> = std::sync::Mutex::new(([u32::MAX; 2], true, (None, super::material::Accent::Windows), false));
     let now = unsafe { GetTickCount64() };
     let at = AT.load(Relaxed);
     let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
     if at == 0 || now.saturating_sub(at) >= 1000 {
         AT.store(now.max(1), Relaxed);
         let accents = crate::reg::values(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent");
-        let on = crate::reg::get_dword(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency");
-        *seen = (accents.iter().find(|v| v.0 == "AccentPalette").and_then(|v| shades(&v.2)).unwrap_or([u32::MAX; 2]), on != Some(0), super::material::read());
+        let on = |name| crate::reg::get_dword(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", name);
+        *seen = (accents.iter().find(|v| v.0 == "AccentPalette").and_then(|v| shades(&v.2)).unwrap_or([u32::MAX; 2]), on("EnableTransparency") != Some(0), super::material::read(), on("ColorPrevalence") == Some(1));
     }
     *seen
 }
@@ -133,7 +138,8 @@ pub(super) fn glass_over(bg: u32) -> (u32, u8) {
     let light = super::style().light();
     let (see, accent) = chosen();
     let bg = if bg == 0 && accent == super::material::Accent::None { rgb(32, 32, 32) } else { bg }; // Windows' Mica is grey, not black
-    (windows_accent(light).map_or(bg, |a| mix(bg, a, super::material::share(accent, light))), super::material::alpha(see, light))
+    let tint = super::material::accented().unwrap_or_else(|| windows_accent(light).map_or(bg, |a| mix(bg, a, super::material::share(accent, light))));
+    (tint, super::material::alpha(see, light))
 }
 
 /// Puts a window of the Windows 11 styles on glass (`strip` -1: all of it, else the top `strip` px and its caption) or takes it off, as Windows'

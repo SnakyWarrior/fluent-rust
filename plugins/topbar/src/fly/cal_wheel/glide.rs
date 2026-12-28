@@ -60,14 +60,14 @@ pub(in crate::fly) fn glide(pos: f64, to: f64, dt: f64) -> f64 {
     if left.abs() < 0.01 { to } else { to - left }
 }
 
-/// The week the month's grid begins with: Monday first, counted from the one of 1970-01-01.
+/// The week the month's grid begins with: on the weekday the user's weeks begin with, counted from the one of 1970-01-01.
 pub(in crate::fly) fn top_week((y, m): (i32, i32)) -> i32 {
-    (crate::lunar::days_from_civil(y, m as u32, 1) + 3).div_euclid(7)
+    (crate::lunar::days_from_civil(y, m as u32, 1) + 3 - cal11::first_day()).div_euclid(7)
 }
 
-/// The day number (days since 1970-01-01) of the Monday of `week`.
+/// The day number (days since 1970-01-01) of the first day of `week`.
 pub(in crate::fly) fn week_day(week: i32) -> i32 {
-    week * 7 - 3
+    week * 7 - 3 + cal11::first_day()
 }
 
 /// The date of a day number.

@@ -43,7 +43,7 @@ fn picture() -> Vec<Row> {
 fn solid() -> Vec<Row> {
     let mut rows = vec![Row::Caption(t!("Выберите цвет фона", "Choose your background color", tw: "選擇您的背景色彩").into())];
     rows.extend(themes::grid(themes::DESK));
-    rows.push(push(t!("Другие цвета", "Custom colors", tw: "自訂色彩"), t!("Показать цвета", "View colors", tw: "檢視色彩"), Cmd::Ask(Ask::Desk)));
+    rows.push(push(t!("Другие цвета", "Custom colors", tw: "自訂色彩"), t!("Показать цвета", "View colors", tw: "檢視色彩"), Cmd::Run(ask::desk)));
     rows
 }
 

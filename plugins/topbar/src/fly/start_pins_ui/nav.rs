@@ -134,7 +134,7 @@ pub(super) unsafe fn activate_pin_item(w: i32, idx: usize) -> bool {
             true
         }
         Some(crate::start_pins::StartItem::Group { .. }) => {
-            let from = pin_tile_rect(w, idx).unwrap_or_else(|| r(w / 2 - 44, list_y(), w / 2 + 44, list_y() + PIN_H));
+            let from = pin_tile_rect(w, idx).unwrap_or_else(|| r(w / 2 - 44, list_y(), w / 2 + 44, list_y() + pin_h()));
             open_pin_group_at(idx, from);
             false
         }

@@ -292,7 +292,7 @@ mod tests {
         for scale in [1.0f32, 1.25, 1.5] {
             let s = start_icon_sizes_at(scale);
             let px = |v: i32| (v as f32 * scale).round() as i32;
-            assert!(px(10) + s.pin + px(4) + px(24) <= px(PIN_H));
+            assert!(px(10) + s.pin + px(4) + px(24) <= px(pin_h()));
             assert!(px(7) + s.recent + px(4) + px(14) <= px(RECENT_H));
             assert!(s.list + px(8) <= px(LIST_H));
         }

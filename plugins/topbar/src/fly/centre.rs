@@ -7,6 +7,7 @@ use crate::surface::Surface;
 mod list;
 mod mouse;
 mod paint;
+pub(super) use list::near;
 use list::{Key, List};
 pub(crate) use mouse::thrown;
 use mouse::{Hit, Press};
@@ -15,8 +16,9 @@ const FRAME: usize = 1;
 const LOOK: usize = 2;
 /// From the calendar and from the top of the screen.
 const GAP: i32 = 12;
-/// The title's row.
-const HEAD: i32 = 48;
+/// The title's row, and under it the words about "Do not disturb" while that is on.
+fn head() -> i32 { if crate::quiet::on() { 48 + QUIET } else { 48 } }
+const QUIET: i32 = 116;
 const OUT_MS: f32 = 150.0;
 
 thread_local! {
@@ -78,7 +80,7 @@ pub(super) unsafe fn follow() -> bool {
     let scale = SCALE.replace(if dpi == 0 { SCALE.get() } else { dpi as f32 / 96.0 });
     let ((x, y), w) = (FIN.get(), c.right);
     let room = if FIN_TOP.get() { mi.rcMonitor.bottom - y - c.bottom } else { y - mi.rcMonitor.top } - 2 * sc(GAP);
-    let fits = room >= sc(HEAD + 72);
+    let fits = room >= sc(head() + 72);
     if fits {
         let notes = notif::LIST.lock().unwrap().clone();
         let content = CANVAS.with_borrow_mut(|c| {
@@ -87,10 +89,10 @@ pub(super) unsafe fn follow() -> bool {
             ReleaseDC(h, dc);
             LIST.with_borrow_mut(|l| l.set(c, notes, w))
         });
-        let high = (sc(HEAD + 12) + content.max(sc(96))).min(room);
+        let high = (sc(head() + 12) + content.max(sc(96))).min(room);
         AT.set((x, if FIN_TOP.get() { y + c.bottom + sc(GAP) } else { y - sc(GAP) - high }, w, high));
         if HIGH.get() == 0.0 { HIGH.set(high as f32); }
-        LIST.with_borrow_mut(|l| l.high = HIGH.get() as i32 - sc(HEAD + 12));
+        LIST.with_borrow_mut(|l| l.high = HIGH.get() as i32 - sc(head() + 12));
         wake(h);
         InvalidateRect(h, null(), 0);
     }
@@ -168,7 +170,7 @@ unsafe fn step(h: HWND) {
     let grown = (was.right, was.bottom) != (w, now);
     SetWindowPos(h, null_mut(), x, top + ((1.0 - shown) * sc(far) as f32) as i32, w, now, SWP_NOZORDER | SWP_NOACTIVATE);
     let (list, sent) = LIST.with_borrow_mut(|l| {
-        l.high = now - sc(HEAD + 12);
+        l.high = now - sc(head() + 12);
         l.scroll_to(l.goal);
         l.step(dt)
     });

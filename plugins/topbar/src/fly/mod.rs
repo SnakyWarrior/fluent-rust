@@ -7,8 +7,8 @@ mod radio;
 mod bt;
 mod cal_keys; mod cal_wheel;
 mod calendar; mod centre;
-mod cal_clock;
-mod quick_time; mod quick_edit; mod fluent;
+mod cal_clock; mod cal11;
+mod quick_time; mod quick_edit; mod pager; mod fluent;
 mod tiles;
 pub(crate) mod menus; // the bar's right-click menu; its labels are shown in the settings' Bar menu page too
 mod admin;
@@ -101,7 +101,7 @@ enum Act {
     Mute,
     WifiSwitch,
     WifiScan, // look for networks again
-    Tile(u8), QuickEdit, QuickAdd(u8), // the pencil of the quick settings ("Done" while choosing); a button that can be added
+    Tile(u8), QuickEdit, QuickAdd(u8), QuickPage(bool), // the pencil of the quick settings ("Done" while choosing); a button that can be added; the next or last page
     WifiMore,
     NightMenu, // the night light tile's arrow: a menu of the filter's strengths
     VpnApp,  // the VPN tile's corner button: Mullvad's window, else Windows' VPN page
@@ -122,6 +122,7 @@ enum Act {
     CalNext,
     CalToday,
     CalDay(i32), // a day counted from the shown month's 1st, the grey days around it too: the reminders below are for it
+    CalFold, Focus, FocusLonger(bool), // the calendar of Windows 11: folds the month, starts or ends a focus session, more or fewer minutes
     RemEvery, // the reminder being typed: once, every day, week or month
     RemAdd,
     RemTime(Option<usize>), // clock button, or one of its presets

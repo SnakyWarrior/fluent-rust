@@ -83,7 +83,7 @@ fn grouped(notes: &[Note], open: &std::collections::HashSet<Key>) -> Vec<(Key, u
 }
 
 /// `v` on its way to `to`: most of it in the first tenth of a second.
-pub(super) fn near(v: f32, to: f32, dt: f32) -> f32 {
+pub(in crate::fly) fn near(v: f32, to: f32, dt: f32) -> f32 {
     let next = if winrust_common::motion::enabled() { v + (to - v) * (1.0 - (-dt / 45.0).exp()) } else { to };
     if (next - to).abs() < 0.5 { to } else { next }
 }
@@ -157,7 +157,7 @@ impl List {
 
     /// The card of a row in the window, before it is dragged.
     pub(super) fn card(&self, r: &Row) -> RECT {
-        let top = sc(HEAD) + (r.y - self.scroll).round() as i32;
+        let top = sc(head()) + (r.y - self.scroll).round() as i32;
         RECT { left: sc(PAD), top, right: self.wide - sc(PAD), bottom: top + r.h }
     }
 
@@ -165,7 +165,7 @@ impl List {
     pub(super) fn thumb(&self) -> Option<RECT> {
         if self.furthest() <= 0.0 { return None; }
         let long = (self.high * self.high / self.total).max(sc(24));
-        let top = sc(HEAD) + (self.scroll / self.furthest() * (self.high - long) as f32) as i32;
+        let top = sc(head()) + (self.scroll / self.furthest() * (self.high - long) as f32) as i32;
         Some(RECT { left: self.wide - sc(9), top, right: self.wide - sc(3), bottom: top + long })
     }
 

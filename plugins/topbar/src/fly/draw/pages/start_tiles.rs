@@ -138,7 +138,7 @@ pub(super) unsafe fn draw_drag_ghost(dc: HDC, d: PinDrag, pin_items: &[crate::st
     if GetCursorPos(&mut cur) == 0 || ScreenToClient(FH.get(), &mut cur) == 0 {
         cur = POINT { x: d.cur.0, y: d.cur.1 };
     }
-    let (gw, gh) = (sc(86), sc(PIN_H));
+    let (gw, gh) = (sc(86), sc(pin_h()));
     let ghost = RECT { left: cur.x - gw / 2, top: cur.y - gh / 2, right: cur.x + gw / 2, bottom: cur.y + gh / 2 };
     winrust_common::dwrite::flush_text_frame();
     fill_alpha(dc, RECT { left: ghost.left - sc(2), top: ghost.top + sc(4), right: ghost.right + sc(2), bottom: ghost.bottom + sc(8) }, 0x5500_0000, sc(12));

@@ -27,6 +27,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `discord.rs` | Discord's unread count, read from its window title ("(3) Discord \| Friends"). Under Explorer the app's own ove |
 | `emoji.rs` | Win+. / Win+; without Explorer (#581): borderless Windows 11 Fluent emoji & symbol picker. Captures the foregr |
 | `emoji/recent.rs` | the emoji used last, saved for the next start of the bar. |
+| `emoji/tab.rs`, `emoji/kaomoji.rs` | the three pages (emoji, symbols, kaomoji) and the faces of the third. |
 | `emoji/font.rs` | leaves out the emoji that the font of this Windows does not have. |
 | `emoji_data.rs` | Generated from Unicode emoji-test.txt (fully-qualified, base emojis). |
 | `events.rs` | window events and the keyboard hook helpers. |
@@ -37,6 +38,8 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/cal_keys.rs` | the arrows, PageUp, PageDown and Home in the calendar. |
 | `fly/cal_wheel.rs` | the wheel over the month: the month before or after. |
 | `fly/calendar.rs` | the month grid and reminders. |
+| `fly/cal11.rs` | the calendar of the Windows 11 styles: its measures, folding it to the date alone, and the row with the focus session (`focus.rs` keeps the session and its quiet). |
+| `fly/pager.rs` | the pages of the quick settings: two rows of tiles each, their dots and arrows. |
 | `fly/rem_rows.rs` | which reminders of the picked day are in view, and the wheel over them. |
 | `fly/notes.rs` | the notification rows of the calendar panel in the other styles. |
 | `fly/centre.rs` + `fly/centre/` | the notification centre of the Windows 11 styles, a window of its own over the calendar, as wide as a pop-up (`TOAST_WIDTH`); while it shows (`SHOWS`) new notifications slide into it (`look`) and nothing pops up: `list.rs` = rows by app (notes of one title share a card that opens), scroll and the dragged card, `mouse.rs`, `paint.rs`. Look at it with `topbar --preview notes` (made-up ones). |

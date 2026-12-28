@@ -134,8 +134,8 @@ pub(super) fn layout(w: i32) -> StartLayout {
     let mut nodes = Vec::with_capacity(f.len() + 6);
     let mut y = 0;
     let header = |nodes: &mut Vec<StartNode>, text: &'static str, y: &mut i32| {
-        nodes.push(StartNode::SectionHeader { text, top: *y, bottom: *y + START_HEADER_H });
-        *y += START_HEADER_H;
+        nodes.push(StartNode::SectionHeader { text, top: *y, bottom: *y + header_h() });
+        *y += header_h();
     };
     if empty {
         if !f.is_empty() {

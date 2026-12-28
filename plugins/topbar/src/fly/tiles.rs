@@ -112,7 +112,7 @@ pub(super) fn round_rows(visible_count: usize) -> i32 {
 
 /// The first slider's row.
 pub(super) fn sl_top() -> i32 {
-    if crate::mac() { Q_ROUND_Y + Q_ROUND.1 * round_rows(visible_tiles().len()) + 6 } else if crate::fluent() { quick_sliders() } else { 16 + TILE_DY * tile_rows_for(visible_tiles().len()) + 4 }
+    if crate::mac() { Q_ROUND_Y + Q_ROUND.1 * round_rows(visible_tiles().len()) + 6 } else if crate::fluent() { quick_row(0) } else { 16 + TILE_DY * tile_rows_for(visible_tiles().len()) + 4 }
 }
 
 /// Width and height of the tile in grid place `p`, unscaled.
@@ -134,7 +134,7 @@ pub(super) fn place_of(id: u8) -> usize {
 pub(super) fn tile_rect(id: u8) -> Option<RECT> {
     let p = visible_tiles().iter().position(|&x| x == id)?;
     let ((l, t), (w, h)) = (slot(p), slot_size(p));
-    Some(r(l, t, l + w, t + h))
+    pager::shows(t).then(|| r(l, t, l + w, t + h))
 }
 
 /// Where the arrow to a tile's list or settings page is, if it has one in this place.

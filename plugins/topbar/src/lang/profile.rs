@@ -116,6 +116,22 @@ pub(crate) fn has_icon() -> bool {
     CURRENT.with_borrow(|i| i.as_ref().is_some_and(|i| !i.icon.is_null()))
 }
 
+/// That of the layout the label is of, looked up once for each.
+fn country() -> Option<String> {
+    thread_local!(static LAST: RefCell<(isize, Option<String>)> = const { RefCell::new((0, None)) });
+    let layout = super::worker::LANG_SOURCE.get()?.1;
+    LAST.with_borrow_mut(|l| {
+        if l.0 != layout { *l = (layout, super::layouts::region(layout as usize)); }
+        l.1.clone()
+    })
+}
+
+/// English (United States), for `--preview bar-full`.
+pub(crate) fn preview_label() {
+    LANG_LABEL.set("ENG".into());
+    super::worker::LANG_SOURCE.set(Some((0, 0x0409_0409)));
+}
+
 pub(crate) unsafe fn paint_language(dc: HDC, mut rc: RECT, color: u32) {
     let icon = CURRENT.with_borrow(|i| i.as_ref().map_or(null_mut(), |i| i.icon));
     LANG_LABEL.with_borrow(|label| {
@@ -128,7 +144,12 @@ pub(crate) unsafe fn paint_language(dc: HDC, mut rc: RECT, color: u32) {
             if !mode { return }
             rc.left = x + size;
         }
-        text(dc, &label, rc, color, DT_CENTER);
+        // Windows 11 puts the keyboard's country under a Latin tag
+        let (mid, line) = ((rc.top + rc.bottom) / 2, sc(16));
+        let country = (crate::fluent() && icon.is_null() && rc.bottom - rc.top >= 2 * line && label.len() == 3 && label.is_ascii()).then(country).flatten();
+        let Some(country) = country else { return text(dc, &label, rc, color, DT_CENTER) };
+        text(dc, &label, RECT { top: mid - line, bottom: mid, ..rc }, color, DT_CENTER);
+        text(dc, &country, RECT { top: mid, bottom: mid + line, ..rc }, color, DT_CENTER);
     });
 }
 

@@ -21,7 +21,7 @@ pub(super) fn colors() -> Vec<Row> {
     let mut inside = vec![Row::Caption(t!("Недавние цвета", "Recent colors", tw: "最近使用的色彩").into()), Row::Accents(0), Row::Caption(t!("Цвета Windows", "Windows colors", tw: "Windows 色彩").into())];
     inside.extend(themes::grid(0));
     inside.extend([
-        folds::push(t!("Другие цвета", "Custom colors", tw: "自訂色彩"), t!("Показать цвета", "View colors", tw: "檢視色彩"), Cmd::Ask(Ask::Accent)),
+        folds::push(t!("Другие цвета", "Custom colors", tw: "自訂色彩"), t!("Показать цвета", "View colors", tw: "檢視色彩"), Cmd::Run(ask::accent)),
         knobs::toggle(t!("Цвет элементов в «Пуске» и на панели задач", "Show accent color on Start and taskbar", tw: "在開始和工作列上顯示輔色"), "", PREVALENCE, "ColorPrevalence", 1, 0),
         toggle_row(t!("Акцентный цвет на заголовках окон", "Accent color on title bars", ar: "لون التمييز على أشرطة العناوين", ja: "タイトル バーにアクセント カラーを表示", pt: "Cor de destaque nas barras de título", zh: "标题栏上的强调色", es: "Color de énfasis en las barras de título", de: "Akzentfarbe auf Titelleisten", fr: "Couleur d’accentuation des barres de titre", tr: "Başlık çubuklarında vurgu rengi", tw: "標題列上的輔色", uk: "Колір акценту на заголовках вікон", pl: "Kolor akcentu na paskach tytułu"), r"Software\Microsoft\Windows\DWM", "ColorPrevalence", 1, 0),
     ]);

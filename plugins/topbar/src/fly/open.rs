@@ -63,7 +63,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         CHOSEN.set(false);
         PASS.set(None);
         NOTE.set(String::new());
-        CONFIRM.set(-1); quick_edit::done();
+        CONFIRM.set(-1); quick_edit::done(); pager::first();
         POWER_MENU.set(false);
         close_start_letters();
         OVER.set(None);
@@ -104,7 +104,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             }
             Kind::Volume => read_volume(),
             Kind::Cal => {
-                reset_notes();
+                reset_notes(); cal11::opened();
                 if cal_notifs_on() { crate::notif::opened(); }
                 crate::days::refresh();
             }

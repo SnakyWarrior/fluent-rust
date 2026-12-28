@@ -14,6 +14,8 @@ pub enum Kind {
     Accent,
     /// Flat until the pointer is over it; its text starts on the left, after an icon when it begins with "<glyph>\t".
     Flat,
+    /// Flat, with "<arrow>\t" before its words, which stands after them: it folds something open.
+    Fold,
     Check,
     Switch,
     /// A choice on a card, with an arrow.
@@ -233,6 +235,16 @@ unsafe fn draw(h: HWND, dc: HDC, r: RECT, k: f32, bg: u32, s: &State) {
             }
             line(dc, font, words, at, ink, DT_LEFT | keys);
         }
+        Kind::Fold => {
+            let lit = if held { 0.04 } else { 0.06 * s.level };
+            if lit > 0.0 { unsafe { winui::round(dc, inner, mix(bg, p.text, lit), d) }; }
+            let (arrow, words) = text.split_once('\t').unwrap_or(("", &text));
+            let at = inset(inner, dip(k, 11));
+            let icon = unsafe { CreateFontW(-dip(k, 12), 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET as u32, 0, 0, CLEARTYPE_QUALITY as u32, 0, wide(style::icon_face()).as_ptr()) };
+            line(dc, icon, arrow, at, ink, DT_RIGHT | DT_NOPREFIX);
+            unsafe { DeleteObject(icon) };
+            line(dc, font, words, RECT { right: at.right - dip(k, 20), ..at }, ink, DT_RIGHT | keys);
+        }
         Kind::Link => {
             let ink = unsafe { winui::button(dc, inner, d, (bg, p.text, p.accent), look) };
             line(dc, font, &text, RECT { right: inner.right - dip(k, 40), ..inset(inner, dip(k, 16)) }, ink, DT_LEFT | keys);
@@ -252,21 +264,8 @@ unsafe fn draw(h: HWND, dc: HDC, r: RECT, k: f32, bg: u32, s: &State) {
         Kind::Check => {
             let (side, mid) = (dip(k, 20), (inner.top + inner.bottom) / 2);
             let at = RECT { left: inner.left, top: mid - side / 2, right: inner.left + side, bottom: mid - side / 2 + side };
-            let on = state & 3 != 0;
-            let empty = mix(bg, p.text, if held { 0.08 } else { 0.05 * s.level });
-            let (body, edge) = match (on, off) {
-                (true, true) => (mix(bg, p.text, 0.16), mix(bg, p.text, 0.16)),
-                (true, false) => { let c = mix(p.accent, bg, if held { 0.2 } else { 0.1 * s.level }); (c, c) }
-                (false, true) => (bg, mix(bg, p.text, 0.16)),
-                (false, false) => (empty, mix(bg, p.text, if held { 0.3 } else { 0.55 })),
-            };
-            unsafe { winui::framed(dc, at, body, edge, d) };
-            if on {
-                let icon = unsafe { CreateFontW(-dip(k, 12), 0, 0, 0, 700, 0, 0, 0, DEFAULT_CHARSET as u32, 0, 0, CLEARTYPE_QUALITY as u32, 0, wide(style::icon_face()).as_ptr()) };
-                let glyph = if state & 3 == 2 { "\u{E738}" } else { "\u{E73E}" }; // some of the files: a dash
-                line(dc, icon, glyph, at, winui::on_color(body), DT_CENTER);
-                unsafe { DeleteObject(icon) };
-            }
+            let on = match state & 3 { 0 => None, 2 => Some(false), _ => Some(true) }; // 2: some of the files
+            unsafe { winui::check(dc, at, (bg, p.text, p.accent), on, s.level, held, off) };
             line(dc, font, &text, RECT { left: at.right + dip(k, 8), ..inner }, ink, DT_LEFT | keys);
         }
         Kind::Switch => {

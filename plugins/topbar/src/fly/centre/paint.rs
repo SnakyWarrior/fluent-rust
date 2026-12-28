@@ -1,7 +1,7 @@
 //! The look of the notification centre, after Windows 11's own.
 use super::*;
 use super::list::{EDGE, FOOT, PAD, Row, TOP};
-use super::mouse::{button, head};
+use super::mouse::{button, buttons, rules};
 use winrust_common::dwrite::draw_text;
 
 const WRAP: u32 = DT_WORDBREAK | DT_NOPREFIX;
@@ -20,7 +20,7 @@ pub(super) unsafe fn all(c: &mut Surface, cr: RECT, l: &List, over: Option<&Hit>
     let old = SelectObject(dc, body);
     for r in l.rows.iter().rev() { // what comes out of a pile is under it
         let mut card = l.card(r);
-        if card.bottom <= sc(HEAD) || card.top >= sc(HEAD) + l.high { continue; }
+        if card.bottom <= sc(head()) || card.top >= sc(head()) + l.high { continue; }
         let aside = l.aside(r);
         (card.left, card.right) = (card.left + aside as i32, card.right + aside as i32);
         let gone = (aside / cr.right as f32).clamp(0.0, 1.0); // it fades as it goes
@@ -28,18 +28,32 @@ pub(super) unsafe fn all(c: &mut Surface, cr: RECT, l: &List, over: Option<&Hit>
         row(dc, r, n, card, gone, over, [body, semi, small, tiny]);
     }
     // the title's row and the foot over the cards that scroll under them
-    fill(dc, RECT { bottom: sc(HEAD), ..cr }, bg, 0);
-    fill(dc, RECT { top: sc(HEAD) + l.high, ..cr }, bg, 0);
-    SelectObject(dc, semi);
-    let (quiet, clear) = head(cr.right, !l.rows.is_empty());
+    fill(dc, RECT { bottom: sc(head()), ..cr }, bg, 0);
+    fill(dc, RECT { top: sc(head()) + l.high, ..cr }, bg, 0);
+    SelectObject(dc, body);
+    let (quiet, clear) = buttons(cr.right, !l.rows.is_empty());
     text(dc, title(), RECT { left: sc(16), top: sc(8), right: quiet.left - sc(8), bottom: sc(40) }, pal().text, DT_LEFT);
     let on = crate::quiet::on();
     if on { fill(dc, quiet, pal().accent, sc(8)); } else { plate(dc, quiet, over == Some(&Hit::Quiet), bg); }
     SelectObject(dc, sign);
-    text(dc, "\u{F285}", quiet, if on { bg } else { pal().text }, DT_CENTER);
+    text(dc, "\u{F285}", quiet, if on { on_accent() } else { pal().text }, DT_CENTER);
+    if on {
+        let line = |top: i32| RECT { left: sc(16), top: sc(top), right: cr.right - sc(16), bottom: sc(top + 20) };
+        SelectObject(dc, sign);
+        text(dc, "\u{F285}", line(60), pal().text, DT_LEFT);
+        SelectObject(dc, semi);
+        text(dc, t!("Режим «Не беспокоить» включён", "Do not disturb is on", tw: "勿擾模式已開啟"), RECT { left: sc(38), ..line(60) }, pal().text, DT_LEFT);
+        SelectObject(dc, body);
+        draw_text(dc, t!("Вы увидите баннеры только приоритетных уведомлений и будильников.", "You'll only see banners for priority notifications and alarms.", tw: "您只會看到優先通知和鬧鐘的橫幅。"), RECT { bottom: sc(122), ..line(80) }, mix(pal().text, pal().dim, 0.4), WRAP);
+        let (link, at) = (t!("Параметры уведомлений", "Notification settings", tw: "通知設定"), rules(cr.right));
+        let ink = if over == Some(&Hit::Rules) { mix(pal().accent, pal().text, 0.3) } else { pal().accent };
+        text(dc, link, at, ink, DT_LEFT);
+        let wide = winrust_common::dwrite::measure_text(dc, link, 0, 0).0;
+        fill(dc, RECT { top: at.bottom - sc(2), right: at.left + wide, bottom: at.bottom - sc(1), ..at }, ink, 0);
+    }
     if l.rows.is_empty() {
         SelectObject(dc, body);
-        text(dc, empty(l.notes.is_some()), RECT { top: sc(HEAD), bottom: sc(HEAD) + l.high, ..cr }, pal().dim, DT_CENTER);
+        text(dc, empty(l.notes.is_some()), RECT { top: sc(head()), bottom: sc(head()) + l.high, ..cr }, pal().dim, DT_CENTER);
     } else {
         fill(dc, clear, mix(bg, pal().text, 0.1), sc(8));
         fill(dc, RECT { left: clear.left + 1, top: clear.top + 1, right: clear.right - 1, bottom: clear.bottom - 1 }, mix(bg, pal().text, if over != Some(&Hit::Clear) { 0.06 } else if crate::material::held(true) { 0.04 } else { 0.09 }), sc(8));

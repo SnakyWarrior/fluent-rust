@@ -12,18 +12,22 @@ pub(super) fn cols() -> usize { if crate::start_fluent() { 8 } else { GRID_COLS 
 pub(super) fn pad() -> i32 { if crate::start_fluent() { 33 } else { 12 } }
 /// Width of one of `cols` columns; `taken`: what the letter rail keeps.
 pub(super) fn col_w(w: i32, taken: i32) -> i32 { (w - 2 * pad() - taken) / cols() as i32 }
+/// The same of its lists, where the words over the sections begin, and the air under the pins.
+pub(super) fn list_pad() -> i32 { if crate::start_fluent() { 52 } else { pad() } }
+pub(super) fn head_x() -> i32 { if crate::start_fluent() { 63 } else { pad() + 12 } }
+pub(super) fn pins_gap() -> i32 { if crate::start_fluent() { 33 } else { SECTION_GAP } }
 pub(super) fn letter_h() -> i32 { if crate::start_fluent() { 36 } else { LETTER_H } }
 /// How many pins Start shows at most.
 pub(super) fn pin_cap() -> usize {
     if crate::start_fluent() && opt(Opt::StartPinsAll) == 0 { PINS_SHUT } else { usize::MAX }
 }
-pub(super) fn start_search_rect(w: i32) -> RECT { r(32, 24, w - if phone::there() { 76 } else { 32 }, 56) }
+pub(super) fn start_search_rect(w: i32) -> RECT { r(32, 17, w - if phone::there() { 76 } else { 32 }, 47) }
 /// The button that brings the phone beside Start.
-pub(super) fn phone_rect(w: i32) -> RECT { r(w - 68, 22, w - 32, 58) }
+pub(super) fn phone_rect(w: i32) -> RECT { r(w - 68, 14, w - 32, 50) }
 
 /// The button at the right end of a section's header.
 pub(super) fn header_button(w: i32, y: i32, act: Act) -> StartNode {
-    let right = w - pad() - 12;
+    let right = w - list_pad();
     StartNode::HeaderButton { act, left: right - if act == Act::StartView { 108 } else { 88 }, top: y + 3, right, bottom: y + 27 }
 }
 pub(super) fn header_button_text(act: Act) -> String {
@@ -40,15 +44,14 @@ fn start_grid_view() -> bool { crate::start_prefs::grid() }
 pub(super) fn recent_nodes(w: i32, mut y: i32, n: usize, nodes: &mut Vec<StartNode>) -> i32 {
     const ROW: i32 = 56;
     if n == 0 { return y; }
-    nodes.push(StartNode::SectionHeader { text: t!("Недавние", "Recent", ar: "الأخيرة", zh: "最近使用", es: "Recientes", tw: "最近使用", uk: "Нещодавні", fr: "Récentes", de: "Zuletzt verwendet"), top: y, bottom: y + START_HEADER_H });
+    nodes.push(StartNode::SectionHeader { text: t!("Недавние", "Recent", ar: "الأخيرة", zh: "最近使用", es: "Recientes", tw: "最近使用", uk: "Нещодавні", fr: "Récentes", de: "Zuletzt verwendet"), top: y, bottom: y + header_h() });
     nodes.push(header_button(w, y, Act::Settings("shell:Recent")));
-    y += START_HEADER_H;
-    let cw = (w - 2 * pad()) / 3;
+    y += header_h();
     for idx in 0..n {
         let (c, row) = ((idx % 3) as i32, (idx / 3) as i32);
-        nodes.push(StartNode::RecentFile { idx, left: pad() + c * cw, top: y + row * ROW, right: pad() + (c + 1) * cw, bottom: y + (row + 1) * ROW });
+        nodes.push(StartNode::RecentFile { idx, left: 48 + c * 256, top: y + row * ROW, right: 304 + c * 256, bottom: y + (row + 1) * ROW });
     }
-    y + n.div_ceil(3) as i32 * ROW + SECTION_GAP
+    y + n.div_ceil(3) as i32 * ROW + 27
 }
 
 /// The folders beside the power button that Windows' own Start shows, as places in `START_LINKS`, in Windows' order.
@@ -101,14 +104,15 @@ pub(super) const TILE: (i32, i32) = (96, 48); // the button; its name is under i
 const QUICK_M: i32 = 24;
 pub(super) const QUICK_FOOT: i32 = 48;
 pub(super) fn quick_slot(p: usize) -> (i32, i32) {
-    (QUICK_M + (TILE.0 + 12) * (p % 3) as i32, QUICK_M + TILE_DY * (p / 3) as i32)
+    (QUICK_M + (TILE.0 + 12) * (p % 3) as i32, pager::row_top((p / 3) as i32))
 }
 pub(super) fn quick_sliders() -> i32 {
-    let n = visible_tiles().len();
-    QUICK_M + if n == 0 { 0 } else { TILE_DY * tile_rows_for(n) } + quick_edit::extra_h()
+    QUICK_M + pager::DY * pager::rows() + quick_edit::extra_h()
 }
+/// The top of a slider's row, of 40 px; the line over the first is 16 px higher.
+pub(super) fn quick_row(i: i32) -> i32 { quick_sliders() + 14 + 52 * i }
 fn quick_media() -> Option<i32> {
-    crate::quick::MEDIA.lock().unwrap().is_some().then(|| quick_sliders() + 44 * sliders() + 8)
+    crate::quick::MEDIA.lock().unwrap().is_some().then(|| quick_row(sliders()) - 4)
 }
 /// The player's card, only while there is something to play.
 pub(super) fn quick_media_card(w: i32) -> Option<RECT> {
@@ -116,13 +120,14 @@ pub(super) fn quick_media_card(w: i32) -> Option<RECT> {
 }
 pub(super) fn quick_size() -> (i32, i32) {
     if quick_edit::on() { return (360, quick_sliders() + QUICK_FOOT); }
-    (360, quick_media().map_or(quick_sliders() + 44 * sliders() + 8, |t| t + MEDIA_H) + QUICK_FOOT)
+    (360, quick_media().map_or(quick_row(sliders()) + 3, |t| t + MEDIA_H) + QUICK_FOOT)
 }
 pub(super) fn quick_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
     if quick_edit::on() { return quick_edit::rects(w, h); }
     let mut v = vec![];
     for i in visible_tiles() {
-        v.extend(tile_rect(i).map(|rc| (rc, Act::Tile(i))));
+        let Some(rc) = tile_rect(i) else { continue }; // on another page
+        v.push((rc, Act::Tile(i)));
         v.extend(more_rect(i));
         v.extend(vpn_quit_rect(i));
     }
@@ -132,13 +137,15 @@ pub(super) fn quick_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
             (RECT { left: x, top: mc.top + sc(12), right: x + sc(36), bottom: mc.bottom - sc(12) }, Act::Media(j))
         }));
     }
-    let y = quick_sliders();
-    v.push((r(20, y + 2, 56, y + 38), Act::Mute));
-    v.push((quick_slider_rect(w, y, false, Act::VolSlide), Act::VolSlide));
-    v.push((r(w - 56, y + 2, w - 20, y + 38), Act::Outputs));
-    if quick_edit::bright_shown() { v.push((quick_slider_rect(w, y + 44, false, Act::VolSlide), Act::BrightSlide)); }
-    v.push((r(w - 100, h - 44, w - 60, h - 4), Act::QuickEdit));
-    v.push((r(w - 56, h - 44, w - 16, h - 4), Act::Settings("ms-settings:")));
+    v.extend(pager::rects());
+    let y = quick_row(0);
+    let slider = |y: i32| r(47, y, w - 49, y + 40);
+    v.push((r(17, y + 4, 49, y + 36), Act::Mute));
+    v.push((slider(y), Act::VolSlide));
+    v.push((r(w - 50, y + 4, w - 10, y + 36), Act::Outputs));
+    if quick_edit::bright_shown() { v.push((slider(quick_row(1)), Act::BrightSlide)); }
+    v.push((r(w - 88, h - 40, w - 56, h - 8), Act::QuickEdit));
+    v.push((r(w - 48, h - 40, w - 16, h - 8), Act::Settings("ms-settings:")));
     v
 }
 

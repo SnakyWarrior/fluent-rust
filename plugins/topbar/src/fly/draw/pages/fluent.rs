@@ -4,7 +4,7 @@
 use super::*;
 
 /// The strip at the foot (or the head) of a panel, darker than the panel, with a line at its `edge`.
-pub(super) unsafe fn strip(dc: HDC, rc: RECT, edge: i32) {
+pub(in crate::fly) unsafe fn strip(dc: HDC, rc: RECT, edge: i32) {
     fill(dc, rc, mix(pal().bg, 0, if style().light() { 0.04 } else { 0.18 }), 0);
     fill(dc, RECT { top: edge, bottom: edge + 1, ..rc }, mix(pal().bg, pal().line, 0.7), 0);
 }
@@ -76,7 +76,7 @@ pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyp
 /// "Show all" and the like at the right of a section's header.
 pub(super) unsafe fn header_button(dc: HDC, rc: RECT, act: Act, f_small: HFONT, f_gs: HFONT) {
     let lit = OVER.get() == Some(act);
-    control(dc, rc, winrust_common::style::control_fill(pal().bg, style().light(), lit, crate::material::held(lit)), sc(8));
+    glow(dc, 6_000_000 + rc.top, lit, rc, pal().bg, start_tiles::subtle_hover(), sc(8));
     SelectObject(dc, f_small);
     text(dc, &header_button_text(act), RECT { left: rc.left + sc(8), right: rc.right - sc(20), ..rc }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
     SelectObject(dc, f_gs);
@@ -90,8 +90,8 @@ pub(super) unsafe fn recent_file(dc: HDC, rc: RECT, idx: usize, file: &RecentFil
     glow(dc, 4_000_000 + idx as i32, OVER.get() == Some(Act::RecentFile(idx)), rc, pal().bg, start_tiles::subtle_hover(), sc(8));
     let (px, mid) = (sc(32), (rc.top + rc.bottom) / 2);
     let icon = cached_icon(&file.path, px);
-    if !icon.is_null() { crate::mac::draw_icon(dc, icon, (rc.left + sc(8)) as f32, (mid - px / 2) as f32, px as f32, 0.0); }
-    let at = RECT { left: rc.left + sc(50), right: rc.right - sc(8), ..rc };
+    if !icon.is_null() { crate::mac::draw_icon(dc, icon, (rc.left + sc(14)) as f32, (mid - px / 2) as f32, px as f32, 0.0); }
+    let at = RECT { left: rc.left + sc(56), right: rc.right - sc(8), ..rc };
     SelectObject(dc, f_txt);
     text(dc, &file.name, RECT { top: mid - sc(18), bottom: mid, ..at }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
     SelectObject(dc, f_small);
@@ -179,8 +179,8 @@ pub(super) unsafe fn slider(dc: HDC, k: Kind, rc: RECT, frac: f32, over: bool) {
     disc(dot, pal().accent);
 }
 
-pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT; 5]) {
-    let [f_small, f_glyph, f_semi, f_gs, f_tiny] = fonts;
+pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT; 6]) {
+    let [f_small, f_glyph, f_semi, f_gs, f_tiny, f_arrow] = fonts;
     let over = OVER.get();
     let rs = rects(Kind::Quick);
     let find = |act: Act| rs.iter().find(|(_, a)| *a == act).map(|x| x.0);
@@ -197,10 +197,13 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
     let drawn = tiles_drawn();
     let vis = visible_tiles();
     let lifted = TILE_GRAB.get().filter(|&g| dragging(g) && vis.contains(&g.0)).map(|g| g.0);
+    let line_top = quick_sliders() - 2;
+    let line = sc(line_top);
     // the dragged tile last, over the others
     for id in vis.iter().copied().filter(|&i| Some(i) != lifted).chain(lifted) {
         let i = id as usize;
         let ((l, t), on) = (drawn[i], states[i]);
+        if lifted != Some(id) && !quick_edit::on() && !(-60..line_top - 48).contains(&t) { continue; } // GDI+ paints past the clip
         let (glyph, name, sub) = &tiles[i];
         let button = r(l, t, l + TILE.0, t + TILE.1);
         let base = if on { pal().accent } else { state(false, Act::MenuHead) };
@@ -223,7 +226,9 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
             wifi_glyph(dc, (face.left + face.right) / 2, (face.top + face.bottom) / 2 - sc(1), sc(16), if signal >= 0 { arcs_lit(signal) } else { 0 }, ink, mix(ink, base, 0.55), if signal < 0 { 1 } else { 0 });
         } else {
             SelectObject(dc, f_glyph);
-            text(dc, glyph, face, ink, DT_CENTER);
+            let list = id == 3 && !quick_edit::on(); // accessibility's click opens a list
+            text(dc, glyph, if list { RECT { right: face.right - sc(16), ..face } } else { face }, ink, DT_CENTER);
+            if list { SelectObject(dc, f_gs); text(dc, "\u{E76C}", RECT { left: face.left + sc(18), ..face }, ink, DT_CENTER); }
         }
         if quick_edit::on() { quick_edit::badge(dc, (l, t), false, over == Some(Act::Tile(id)), f_gs); }
         if let Some((rc, a)) = vpn_quit_rect(id).filter(|_| lifted != Some(id) && !quick_edit::on()) {
@@ -233,16 +238,18 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         // a connected one is called by what it is connected to, as Windows does
         let label = if i <= 1 && on && !sub.is_empty() && (i != 0 || signal >= 0) && sub != on_word() { sub } else { name };
         SelectObject(dc, if label.chars().count() > 15 { f_tiny } else { f_small });
-        text(dc, label, r(l - 5, t + TILE.1 + 4, l + TILE.0 + 5, t + TILE.1 + 24), pal().text, DT_CENTER | DT_END_ELLIPSIS);
+        text(dc, label, r(l - 5, t + TILE.1 + 7, l + TILE.0 + 5, t + TILE.1 + 27), pal().text, DT_CENTER | DT_END_ELLIPSIS);
     }
     if quick_edit::on() {
         strip(dc, r(0, h - QUICK_FOOT, w, h), sc(h - QUICK_FOOT));
         return quick_edit::paint(dc, &rs, &tiles, [f_small, f_glyph, f_semi, f_gs]);
     }
+    fill(dc, RECT { left: 0, top: line, right: sc(w), bottom: line + 1 }, mix(pal().bg, pal().line, 0.7), 0);
+    pager::paint(dc, f_arrow);
     let hover = |a: Act, rc: RECT| glow(dc, rc.top * 4096 + rc.left + 1_000_000, over == Some(a), rc, pal().bg, pal().hover, sc(8));
     if let Some(rc) = find(Act::BrightSlide) {
         SelectObject(dc, f_glyph);
-        text(dc, "\u{E706}", RECT { left: sc(20), right: sc(56), ..rc }, pal().text, DT_CENTER);
+        text(dc, "\u{E706}", RECT { left: sc(17), right: sc(49), ..rc }, pal().text, DT_CENTER);
         slider(dc, Kind::Quick, rc, BRIGHT.get() as f32 / 100.0, over == Some(Act::BrightSlide));
     }
     let (vol, muted) = VOL.get();
@@ -257,7 +264,9 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
     if let Some(rc) = find(Act::Outputs) {
         hover(Act::Outputs, rc);
         SelectObject(dc, f_glyph);
-        text(dc, "\u{F4C3}", rc, pal().text, DT_CENTER);
+        text(dc, "\u{F4C3}", RECT { right: rc.right - sc(14), ..rc }, pal().text, DT_CENTER);
+        SelectObject(dc, f_gs);
+        text(dc, "\u{E76C}", RECT { left: rc.right - sc(18), ..rc }, pal().text, DT_CENTER);
     }
     let media = crate::quick::MEDIA.lock().unwrap().clone();
     if let (Some(mc), Some(m)) = (quick_media_card(w), media) {
@@ -277,9 +286,9 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
     let (pct, ac) = BAT.get();
     if pct >= 0 {
         SelectObject(dc, f_glyph);
-        text(dc, if ac { "\u{E83E}" } else { "\u{E83F}" }, r(20, h - 44, 48, h - 4), battery_color(pct, ac, SAVER.load(Relaxed), pal().text), DT_CENTER);
+        text(dc, if ac { "\u{E83E}" } else { "\u{E83F}" }, r(22, h - 44, 48, h - 4), battery_color(pct, ac, SAVER.load(Relaxed), pal().text), DT_CENTER);
         SelectObject(dc, f_small);
-        text(dc, &format!("{pct}%"), r(54, h - 44, 110, h - 4), pal().text, DT_LEFT);
+        text(dc, &format!("{pct}%"), r(50, h - 44, 110, h - 4), pal().text, DT_LEFT);
     }
     for (a, glyph) in [(Act::QuickEdit, "\u{E70F}"), (Act::Settings("ms-settings:"), "\u{E713}")] {
         let Some(rc) = find(a) else { continue };

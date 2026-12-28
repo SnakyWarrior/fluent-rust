@@ -129,7 +129,7 @@ Fluent Rust stands on [WinRust](https://github.com/HuhDept/WinRust) by Lemxy and
 
 The look comes from Microsoft's open-source [WinUI](https://github.com/microsoft/microsoft-ui-xaml) (MIT) and from watching the real shell run. No Windows file was taken apart.
 
-The snap layouts and the choice of the second window follow [Rusty Windows](https://github.com/shawshanker18/rusty-windows) by shawshanker18 and its contributors ([MIT](docs/licenses/rusty-windows.txt)).
+The snap layouts, the choice of the second window, the sizes of the panels and the clock corner of the bar (with its battery and keyboard country) follow [Rusty Windows](https://github.com/shawshanker18/rusty-windows) by shawshanker18 and its contributors ([MIT](docs/licenses/rusty-windows.txt)).
 
 This project is not made, supported or endorsed by WinRust's authors or by Microsoft. Windows is a trademark of Microsoft.
 

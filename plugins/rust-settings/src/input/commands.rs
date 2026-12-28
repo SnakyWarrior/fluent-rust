@@ -105,7 +105,6 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
         Cmd::Open(file, args) => if let Some(m) = groups::run_file(hwnd, &file, &args) { say(m) },
         Cmd::Printer(name) => if let Some(m) = groups::set_printer(&name) { say(m) },
         Cmd::Write(key, name, v) => _ = sys::set_hkcu_dword(&key, name, v),
-        Cmd::Ask(what) => open_prompt(hwnd, Prompt::Ask(what)),
         Cmd::Rename => if let Some(m) = groups::rename(hwnd) { say(m) },
         Cmd::Theme(i) => if !themes::apply(i) { say(t!("Не удалось применить тему", "Could not apply the theme", tw: "無法套用佈景主題").into()) },
         Cmd::Accent(c) => if !themes::set_accent(c) { say(t!("Не удалось изменить цвет", "Could not change the color", tw: "無法變更色彩").into()) },

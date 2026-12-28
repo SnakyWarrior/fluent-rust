@@ -4,7 +4,7 @@ use super::list::Slide;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 
 #[derive(Clone, PartialEq, Debug)]
-pub(super) enum Hit { Quiet, Clear, Thumb, Card(Key), Away(Key), More(Key), Options }
+pub(super) enum Hit { Quiet, Rules, Clear, Thumb, Card(Key), Away(Key), More(Key), Options }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Way { Click, Aside, Scroll, Thumb }
@@ -15,10 +15,13 @@ fn inside(r: &RECT, (x, y): (i32, i32)) -> bool { x >= r.left && x < r.right && 
 
 /// The two buttons of the title's row: "Do not disturb" and "Clear all".
 /// With nothing to clear only the first is there, at the edge.
-pub(super) fn head(wide: i32, any: bool) -> (RECT, RECT) {
-    let edge = wide - sc(12) - if any { sc(84) } else { 0 };
-    (RECT { left: edge - sc(32), top: sc(8), right: edge, bottom: sc(40) }, RECT { left: wide - sc(12 + 80), top: sc(8), right: wide - sc(12), bottom: sc(40) })
+pub(super) fn buttons(wide: i32, any: bool) -> (RECT, RECT) {
+    let edge = wide - sc(16) - if any { sc(62 + 8) } else { 0 };
+    (RECT { left: edge - sc(24), top: sc(12), right: edge, bottom: sc(36) }, RECT { left: wide - sc(16 + 62), top: sc(12), right: wide - sc(16), bottom: sc(36) })
 }
+
+/// The link under the words about "Do not disturb".
+pub(super) fn rules(wide: i32) -> RECT { RECT { left: sc(16), top: sc(132), right: wide - sc(16), bottom: sc(152) } }
 
 /// The small buttons at the right end of a row, the outer one first.
 pub(super) fn button(card: RECT, i: i32) -> RECT {
@@ -27,10 +30,11 @@ pub(super) fn button(card: RECT, i: i32) -> RECT {
 }
 
 fn hit(l: &List, wide: i32, at: (i32, i32)) -> Option<Hit> {
-    let (quiet, clear) = head(wide, !l.rows.is_empty());
+    let (quiet, clear) = buttons(wide, !l.rows.is_empty());
     if inside(&quiet, at) { return Some(Hit::Quiet); }
-    if l.rows.is_empty() || at.1 < sc(HEAD) { return (!l.rows.is_empty() && inside(&clear, at)).then_some(Hit::Clear); }
-    if l.thumb().is_some_and(|t| at.0 >= t.left - sc(3) && at.1 < sc(HEAD) + l.high) { return Some(Hit::Thumb); }
+    if crate::quiet::on() && inside(&rules(wide), at) { return Some(Hit::Rules); }
+    if l.rows.is_empty() || at.1 < sc(head()) { return (!l.rows.is_empty() && inside(&clear, at)).then_some(Hit::Clear); }
+    if l.thumb().is_some_and(|t| at.0 >= t.left - sc(3) && at.1 < sc(head()) + l.high) { return Some(Hit::Thumb); }
     let r = l.rows.iter().find(|r| inside(&l.card(r), at))?;
     let c = l.card(r);
     if inside(&button(c, 0), at) { return Some(Hit::Away(r.key.clone())); }
@@ -57,7 +61,7 @@ unsafe fn go(id: u32) -> bool {
 
 unsafe fn click(h: HWND, on: Hit) {
     match on {
-        Hit::Quiet => crate::quiet::toggle(),
+        Hit::Quiet => { crate::quiet::toggle(); follow(); }
         Hit::Clear => { notif::clear(); follow(); }
         Hit::Away(key) => { LIST.with_borrow_mut(|l| l.slide = Some(Slide { key, x: 0.0, held: false, goes: true })); wake(h); }
         Hit::Card(Key::Note(id)) if go(id) => { notif::dismiss(id); close(); return; }
@@ -66,7 +70,7 @@ unsafe fn click(h: HWND, on: Hit) {
             follow();
             wake(h);
         }
-        Hit::Options => { open(&wide("ms-settings:notifications")); close(); return; }
+        Hit::Options | Hit::Rules => { open(&wide("ms-settings:notifications")); close(); return; }
         Hit::Card(Key::App(_)) | Hit::Thumb => {}
     }
     InvalidateRect(h, null(), 0);
@@ -154,7 +158,7 @@ pub(crate) fn thrown(x: f32, speed: f32) -> bool { x > sc(72) as f32 || x > sc(1
 fn page_to(l: &mut List, y: i32) {
     let Some(t) = l.thumb().filter(|t| y < t.top || y >= t.bottom) else { return };
     let long = t.bottom - t.top;
-    l.scroll_to((y - sc(HEAD) - long / 2) as f32 * l.furthest() / (l.high - long).max(1) as f32);
+    l.scroll_to((y - sc(head()) - long / 2) as f32 * l.furthest() / (l.high - long).max(1) as f32);
     l.scroll = l.goal;
 }
 

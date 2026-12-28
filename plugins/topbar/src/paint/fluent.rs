@@ -3,7 +3,9 @@
 use super::*;
 
 /// The bell's room at the right of the clock, logical px; Windows' notification settings can put the bell away.
-pub(crate) fn bell_w() -> i32 { if winrust_common::shell_opts::bell() { 28 } else { 6 } }
+pub(crate) fn bell_w() -> i32 { if winrust_common::shell_opts::bell() { 32 } else { 6 } }
+
+const LINE: i32 = 16; // from the time to the date
 
 /// The focused app's button: a hint of the accent, plain grey in the Windows 11 styles.
 pub(super) fn focused_bg() -> u32 {
@@ -15,12 +17,47 @@ pub(super) fn focused_bg() -> u32 {
 pub(super) unsafe fn clock(dc: HDC, cell: RECT, mid: i32, (time, date): (&str, &str), f_small: HFONT, f_glyph: HFONT) {
     let at = RECT { right: cell.right - sc(bell_w() + 2), ..cell };
     SelectObject(dc, f_small);
-    text(dc, time, RECT { bottom: if date.is_empty() { cell.bottom } else { mid }, ..at }, pal().text, DT_RIGHT);
-    text(dc, date, RECT { top: mid, ..at }, pal().text, DT_RIGHT);
+    text(dc, time, if date.is_empty() { at } else { RECT { top: mid - sc(LINE), bottom: mid, ..at } }, pal().text, DT_RIGHT);
+    text(dc, date, RECT { top: mid, bottom: mid + sc(LINE), ..at }, pal().text, DT_RIGHT);
     if !winrust_common::shell_opts::bell() { return; }
     SelectObject(dc, symbol_font(status_sc(16), f_glyph));
     let bell = if crate::quiet::on() { "\u{F285}" } else { "\u{EA8F}" }; // the sleeping one under "Do not disturb"
-    text(dc, bell, RECT { left: cell.right - sc(bell_w()), ..cell }, pal().text, DT_CENTER);
+    text(dc, bell, RECT { left: cell.right - sc(28), ..cell }, pal().text, DT_CENTER);
+}
+
+/// The PC's battery as Windows 11 has it: a white outline, green inside while it is plugged in, and a thin bolt over it. Place, sizes and
+/// the bolt's corners are Rusty Windows' (MIT, docs/licenses/rusty-windows.txt). `ground` is what it stands on.
+pub(super) unsafe fn battery(dc: HDC, cx: i32, mid: i32, k: f32, (pct, ac, col, ground): (i32, bool, u32, u32)) {
+    let p = |v: f32| (v * k).round() as i32;
+    let (x, y, w, h) = (cx - p(10.0), mid - p(5.5), p(18.0), p(11.0));
+    let (ink, one) = (if ac { pal().text } else { col }, p(1.0).max(1));
+    let body = RECT { left: x, top: y, right: x + w, bottom: y + h };
+    let within = |by: i32| RECT { left: body.left + by, top: body.top + by, right: body.right - by, bottom: body.bottom - by };
+    fill(dc, body, ink, p(5.0));
+    fill(dc, within(one), ground, p(3.0));
+    fill(dc, RECT { left: body.right + one / 2, top: y + p(3.5), right: body.right + p(2.0), bottom: body.bottom - p(3.5) }, ink, one);
+    let inside = within(2 * one);
+    let full = inside.right - inside.left;
+    let green = if style().light() { rgb(0x0F, 0x7B, 0x0F) } else { rgb(0x8B, 0xD4, 0x8A) };
+    fill(dc, RECT { right: inside.left + (full * pct.clamp(0, 100) + 50) / 100, ..inside }, if ac { green } else { ink }, p(2.0));
+    if ac { thin_bolt(dc, x as f32 + 9.0 * k, y as f32 + 1.5 * k, k, ground); }
+}
+
+/// The charging bolt round (`cx`, `cy`), with an edge of the ground's colour.
+unsafe fn thin_bolt(dc: HDC, cx: f32, cy: f32, k: f32, ground: u32) {
+    use windows_sys::Win32::Graphics::GdiPlus::*;
+    let at = [(1.2, -4.8), (-2.4, 0.6), (-0.2, 0.6), (-1.2, 4.8), (2.4, -0.6), (0.2, -0.6)].map(|(x, y): (f32, f32)| PointF { X: cx + x * k, Y: cy + y * k });
+    let argb = |c: u32| 0xFF00_0000 | (c & 255) << 16 | (c & 0xFF00) | (c >> 16 & 255);
+    let (mut g, mut pen, mut brush): (*mut GpGraphics, *mut GpPen, *mut GpSolidFill) = (null_mut(), null_mut(), null_mut());
+    if GdipCreateFromHDC(dc, &mut g) != 0 || g.is_null() { return; }
+    GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+    GdipCreatePen1(argb(ground), 2.5 * k, UnitPixel, &mut pen);
+    GdipCreateSolidFill(argb(pal().text), &mut brush);
+    GdipDrawPolygon(g, pen, at.as_ptr(), at.len() as i32);
+    GdipFillPolygon(g, brush.cast(), at.as_ptr(), at.len() as i32, FillModeAlternate);
+    GdipDeletePen(pen);
+    GdipDeleteBrush(brush.cast());
+    GdipDeleteGraphics(g);
 }
 
 /// The search box, `t` (0..1) of the way from rest to under the pointer and `p` to held down; returns where it is in the bar's cell `rc`.
@@ -34,8 +71,8 @@ pub(crate) unsafe fn search_pill(dc: HDC, rc: RECT, t: f32, p: f32) -> RECT {
 }
 
 /// `topbar --preview bar`: the bar as a picture over the taskbar. It opens nothing, hides nothing and hooks nothing.
-/// `bar-hover`: with the highlight going from button to button by itself.
-pub(crate) unsafe fn preview_bar(hover: bool) {
+/// `bar-hover`: with the highlight going from button to button by itself. `bar-full`: with a language and a battery that charges.
+pub(crate) unsafe fn preview_bar(hover: bool, full: bool) {
     unsafe extern "system" fn picture(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         match msg {
             WM_PAINT => unsafe { paint(hwnd) },
@@ -57,6 +94,7 @@ pub(crate) unsafe fn preview_bar(hover: bool) {
     load_pins();
     refresh_buttons();
     quick::refresh();
+    if full { crate::lang::preview_label(); BAT.set((80, true)); }
     let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED;
     let hwnd = CreateWindowExW(ex, class.as_ptr(), null(), WS_POPUP, barmon::left(), barmon::top() + barmon::height() - 3 * bar_h(), barmon::width(), bar_h(), null_mut(), null_mut(), hi, null());
     if bar_alpha() == 255 { SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA); }

@@ -7,6 +7,7 @@ use super::*;
 pub(crate) unsafe fn fill(dc: HDC, r: RECT, c: u32, rad: i32) {
     fill_flat(dc, r, c, rad);
     winrust_common::style::finish(dc, r, c, rad);
+    if crate::fluent() && c == pal().accent { winrust_common::style::keep_solid(dc, r, rad); }
 }
 
 unsafe fn fill_flat(dc: HDC, r: RECT, c: u32, rad: i32) {

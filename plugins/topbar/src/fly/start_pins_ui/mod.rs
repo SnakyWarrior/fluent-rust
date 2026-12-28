@@ -3,8 +3,9 @@
 
 use super::*;
 
-pub(super) const START_HEADER_H: i32 = 34;
-pub(super) const PIN_H: i32 = 86;
+/// A section's header, and a row of pins.
+pub(super) fn header_h() -> i32 { if crate::start_fluent() { 42 } else { 34 } }
+pub(super) fn pin_h() -> i32 { if crate::start_fluent() { 84 } else { 86 } }
 pub(super) const LIST_H: i32 = 40;
 const RECENT_H: i32 = 64;
 pub(super) const LETTER_H: i32 = 24;

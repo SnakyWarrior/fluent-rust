@@ -12,7 +12,7 @@ unsafe fn scroll_mark(dc: HDC, w: i32, top: i32, height: i32, rows: usize, first
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_title: HFONT, f_big: HFONT, f_semi: HFONT, f_gs: HFONT, f_label: HFONT, f_tiny: HFONT) {
+pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, bottom: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_title: HFONT, f_big: HFONT, f_semi: HFONT, f_gs: HFONT, f_label: HFONT, f_tiny: HFONT) {
     let card = card();
     let over = OVER.get();
     let hot = |a: Act| over == Some(a);
@@ -29,14 +29,14 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
             fill(dc, r(16, top + CAL_CLOCK_H - 2, w - 16, top + CAL_CLOCK_H - 1), pal().line, 0);
         }
         if cy == top + DATE_H && !cm.show_clock {
-            fluent::strip(dc, r(0, top, w, top + DATE_H), sc(top + DATE_H) - 1);
-            SelectObject(dc, f_txt);
-            text(dc, &cal_clock_date(&display_now()), r(16, top, w - 16, top + DATE_H), pal().text, DT_LEFT);
+            cal11::paint_date(dc, w, f_txt, f_gs);
         }
+        if cal11::folded() && !cal11::growing() { return cal11::paint_foot(dc, w, bottom, f_txt, f_semi, f_small, f_gs); }
+        let (lm, win11) = (cal11::month(), cal11::on());
         let (y, m) = CAL.get();
         SelectObject(dc, f_title);
         // the month is laid out for cal_w() and zoomed by rm()/mz(): larger in the island's month alone
-        text(dc, &month_title(y, m), rm(16, cy + 10, cal_w() - 100, cy + 42), pal().text, DT_LEFT);
+        text(dc, &month_title(y, m), rm(16, cy + lm.title.0, cal_w() - 100, cy + lm.title.1), pal().text, DT_LEFT);
         if let Some(tw) = lunar_ui() {
             if let Some(lt) = lunar_today(y, m, tw) {
                 SelectObject(dc, f_small);
@@ -45,22 +45,25 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
             }
         }
         SelectObject(dc, f_glyph);
-        text(dc, "\u{E70E}", rm(cal_w() - 84, cy + 10, cal_w() - 52, cy + 42), pal().text, DT_CENTER);
-        text(dc, "\u{E70D}", rm(cal_w() - 48, cy + 10, cal_w() - 16, cy + 42), pal().text, DT_CENTER);
-        SelectObject(dc, f_small);
+        let (ink, down) = (if win11 { mix(pal().bg, pal().text, 0.6) } else { pal().text }, rm(0, cy, 0, cy).top);
+        for (rc, sign) in cal11::arrows().into_iter().zip(if win11 { ["\u{EDDB}", "\u{EDDC}"] } else { ["\u{E70E}", "\u{E70D}"] }) {
+            text(dc, sign, RECT { top: rc.top + down, bottom: rc.bottom + down, ..rc }, ink, DT_CENTER);
+        }
+        SelectObject(dc, if win11 { f_label } else { f_small });
         let n = crate::rem::now();
         let picked = pick_day();
         if (picked.0, picked.1) == (y, m) {
             if let Some(label) = day_distance((n.0, n.1, n.2), picked) {
-                text(dc, &label, rm(18, cy + 37, cal_w() - 18, cy + 55), pal().accent, DT_LEFT);
+                text(dc, &label, if win11 { rm(18, cy + lm.title.0, cal_w() - 90, cy + lm.title.1) } else { rm(18, cy + 37, cal_w() - 18, cy + 55) }, pal().accent, if win11 { DT_RIGHT } else { DT_LEFT });
             }
         }
         for (i, d) in weekday_initials().iter().enumerate() {
-            text(dc, d, rm(day_x(i as i32).0, cy + 54, day_x(i as i32).1, cy + 78), pal().dim, DT_CENTER);
+            text(dc, d, rm(day_x(i as i32).0, cy + lm.names.0, day_x(i as i32).1, cy + lm.names.1), if win11 { pal().text } else { pal().dim }, DT_CENTER);
         }
         SelectObject(dc, f_txt);
         weeks::paint(dc, cy, &g, picked, f_txt, f_tiny);
         let page = calendar_page();
+        if win11 { cal11::paint_foot(dc, w, bottom, f_txt, f_semi, f_small, f_gs); }
         if !cm.show_rem && !cm.show_notifs {
             return;
         }

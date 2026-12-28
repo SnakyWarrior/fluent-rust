@@ -24,8 +24,9 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
     if moving {
         BUSY.set(true); // another frame, at the screen's pace
     }
-    let area = rm(0, cy + 82, cal_w(), cy + 326);
-    let off = (go.left * sc(mz(40)) as f64).round() as i32;
+    let lm = cal11::month();
+    let area = rm(0, cy + lm.top - 2, cal_w(), cy + lm.top + 5 * lm.pitch + lm.cell + if cal11::on() { 1 } else { 6 });
+    let off = (go.left * sc(mz(lm.pitch)) as f64).round() as i32;
     let at = |l: i32, t: i32, r: i32, b: i32| {
         let c = rm(l, t, r, b);
         RECT { top: c.top + off, bottom: c.bottom + off, ..c }
@@ -36,13 +37,14 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
     let from = -(go.left.ceil() as i32) - 1;
     let rows = if go.left == 0.0 { 0..6 } else { from..from + 9 };
     let (page, lunar_ui, rule) = (calendar_page(), lunar_ui(), week_rule());
-    // week numbers left of the rows, with the clock's; a row is one week only where weeks start on Monday
-    let weeks = settings::clock_format::shows_week() && rule.first_day == 0;
+    // week numbers left of the rows, with the clock's; a row is one week only where weeks start on its first day
+    let weeks = settings::clock_format::shows_week() && rule.first_day == cal11::first_day();
     let grey = mix(p.dim, p.bg, 0.35);
     let red = mix(crate::paint::atmosphere::signal(BAD), p.text, 0.2); // a day off, readable on the light and the dark ground
-    let round = sc(mz(18));
+    let p_on = if crate::fluent() { on_accent() } else { p.bg };
+    let round = sc(mz(lm.cell / 2));
     for row in rows {
-        let (top, bottom) = (cy + 84 + 40 * row, cy + 120 + 40 * row);
+        let (top, bottom) = (cy + lm.top + lm.pitch * row, cy + lm.top + lm.cell + lm.pitch * row);
         let band = at(0, top, cal_w(), bottom);
         if band.bottom <= area.top || band.top >= area.bottom {
             continue;
@@ -72,7 +74,7 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
             }
             if (date.0, date.1) != (y, m) {
                 // a day of the month before or after; the one just left fades to grey
-                let ink = if today { p.bg } else if (date.0, date.1) == go.was { mix(grey, p.text, 1.0 - go.lit) } else { grey };
+                let ink = if today { p_on } else if (date.0, date.1) == go.was { mix(grey, p.text, 1.0 - go.lit) } else { grey };
                 label(dc, &date.2.to_string(), cell, area, ink);
                 continue;
             }
@@ -81,7 +83,7 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
             // the user's own name for the day, else its lunar day
             let small = mark.map(|x| x.label.clone()).filter(|l| !l.is_empty()).or_else(|| lunar_ui.and_then(|tw| lunar_day(y, m, d, tw)));
             let off_day = mark.is_some_and(|x| x.off);
-            let ink = if today { p.bg } else { mix(grey, if off_day { red } else { p.text }, go.lit) };
+            let ink = if today { p_on } else { mix(grey, if off_day { red } else { p.text }, go.lit) };
             if whole && mark.is_some() && !off_day {
                 // a working day: a short bar above the number
                 let (cx, t) = ((cell.left + cell.right) / 2, cell.top + sc(mz(2)));
@@ -104,7 +106,7 @@ pub(super) unsafe fn paint(dc: HDC, cy: i32, g: &dyn Fn(Act, RECT, u32, u32, i32
                     ((cell.left + cell.right) / 2, cell.bottom - sc(mz(5)))
                 };
                 let dot = sc(mz(2));
-                fill(dc, RECT { left: cx - dot, top: cy_dot - dot, right: cx + dot, bottom: cy_dot + dot }, if today { p.bg } else { p.accent }, 2 * dot);
+                fill(dc, RECT { left: cx - dot, top: cy_dot - dot, right: cx + dot, bottom: cy_dot + dot }, if today { p_on } else { p.accent }, 2 * dot);
             }
         }
     }

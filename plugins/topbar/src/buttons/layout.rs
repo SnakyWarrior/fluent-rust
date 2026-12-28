@@ -28,7 +28,7 @@ pub(crate) fn layout_with_inset(w: i32, inset: i32) -> Layout {
     // Keep Show Desktop at the screen edge. Only the clock and the groups to its left move.
     let (pad, sliver) = if win7() && !vert() { (sc(6), sc(showdesk_w())) } else { (sc(6), 0) };
     let showdesk_x = w - pad - sliver;
-    let end = showdesk_x - inset;
+    let end = showdesk_x - inset - if fluent() { sc(8) } else { 0 }; // Windows keeps 14 px at the edge for "Show desktop"
     let clock = (end - clock_w(), end);
     let power = if power_keys().is_empty() {
         (clock.0, clock.0)

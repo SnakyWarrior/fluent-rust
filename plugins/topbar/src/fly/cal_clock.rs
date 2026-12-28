@@ -47,22 +47,15 @@ pub(super) fn cal_metrics_for(show_clock_opt: bool, hide_rem: bool, hide_notifs:
     CalMetrics { clock_h, rem_y, note_y, total_h, show_clock: clock_h > 0, show_rem, show_notifs }
 }
 
-pub(super) const DATE_H: i32 = 48; // Windows 11's strip with today's date over the month
+pub(super) const DATE_H: i32 = 49; // Windows 11's strip with today's date over the month
 
 pub(super) fn cal_metrics() -> CalMetrics {
-    let mut m = cal_metrics_for(
+    cal11::metrics(cal_metrics_for(
         crate::opt(Opt::CalClock) != 0,
         crate::opt(Opt::CalNoReminders) != 0,
         crate::opt(Opt::CalNoNotifs) != 0,
         CAL_MINI.get(),
-    );
-    if crate::fluent() && !CAL_MINI.get() && !m.show_clock {
-        (m.clock_h, m.rem_y, m.note_y, m.total_h) = (DATE_H, m.rem_y + DATE_H, m.note_y + DATE_H, m.total_h + DATE_H);
-    }
-    if crate::fluent() && m.show_notifs {
-        (m.show_notifs, m.total_h) = (false, m.total_h - NOTES_H); // Windows has them in a window over the calendar (`centre`)
-    }
-    m
+    ))
 }
 
 pub(super) fn cal_clock_on() -> bool { cal_metrics().show_clock }

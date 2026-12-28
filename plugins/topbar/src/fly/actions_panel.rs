@@ -59,9 +59,13 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
             let (y, m) = CAL.get();
             let day = super::cal_wheel::glide::day_date(crate::lunar::days_from_civil(y, m as u32, 1) + d - 1);
             CAL.set((day.0, day.1));
+            cal11::clicked(day == pick_day());
             SELDAY.set(day);
             REM_PAST.set(false);
         }
+        Act::CalFold => cal11::fold(),
+        Act::Focus => crate::focus::toggle(),
+        Act::FocusLonger(more) => crate::focus::longer(more),
         Act::RemEvery => {
             use crate::rem::Every;
             REM_PAST.set(false);

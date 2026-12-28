@@ -27,9 +27,9 @@ pub(super) fn month_title(y: i32, m: i32) -> String {
     }
 }
 
-/// Weekday initials of the calendar's first row, Monday first.
+/// Weekday initials of the calendar's first row.
 pub(super) fn weekday_initials() -> [&'static str; 7] {
-    [
+    let mut names = [
         t!("Пн", "Mo", ar: "ا", ja: "月", pt: "seg", zh: "一", es: "Lu", fr: "Lu", tr: "Pt", tw: "一", uk: "Пн", de: "Mo", pl: "pn"),
         t!("Вт", "Tu", ar: "ث", ja: "火", pt: "ter", zh: "二", es: "Ma", de: "Di", fr: "Ma", tr: "Sa", tw: "二", uk: "Вт", pl: "wt"),
         t!("Ср", "We", ar: "ر", ja: "水", pt: "qua", zh: "三", es: "Mi", de: "Mi", fr: "Me", tr: "Ça", tw: "三", uk: "Ср", pl: "śr"),
@@ -37,7 +37,9 @@ pub(super) fn weekday_initials() -> [&'static str; 7] {
         t!("Пт", "Fr", ar: "ج", ja: "金", pt: "sex", zh: "五", es: "Vi", fr: "Ve", tr: "Cu", tw: "五", uk: "Пт", de: "Fr", pl: "pt"),
         t!("Сб", "Sa", ar: "س", ja: "土", pt: "sáb", zh: "六", es: "Sá", tr: "Ct", tw: "六", uk: "Сб", de: "Sa", pl: "so"),
         t!("Вс", "Su", ar: "أ", ja: "日", pt: "dom", zh: "日", es: "Do", de: "So", fr: "Di", tr: "Pz", tw: "日", uk: "Нд", pl: "nd"),
-    ]
+    ];
+    names.rotate_left(cal11::first_day() as usize);
+    names
 }
 
 /// Monday-first column of the 1st, and the days in month `m` of year `y`.
@@ -184,7 +186,7 @@ pub(super) struct CalendarPage {
     today: (i32, i32, i32),
     picked: (i32, i32, i32),
     mini: bool,
-    layout: (i32, bool, bool),
+    layout: (i32, i32, bool, bool, bool),
     scale: i32,
     every: crate::rem::Every,
     pub(super) marks: u32,
@@ -269,9 +271,9 @@ pub(super) fn refresh_calendar() -> bool {
         })
     };
     let next = CalendarPage {
-        month, today: (n.0, n.1, n.2), picked, mini, layout: (cm.clock_h, cm.show_rem, cm.show_notifs), scale: sc(96),
+        month, today: (n.0, n.1, n.2), picked, mini, layout: (cm.clock_h, cm.note_y, cm.show_rem, cm.show_notifs, crate::focus::left().is_some()), scale: sc(96),
         every: REM_EVERY.get(),
-        marks: if !cm.show_rem && !mini { 0 } else { crate::rem::marked_days(month) },
+        marks: if crate::opt(Opt::CalNoReminders) != 0 && !mini { 0 } else { crate::rem::marked_days(month) },
         days: crate::days::of_month(month),
         picked_day: crate::days::on(picked),
         reminders: if !cm.show_rem { Default::default() } else { rem_rows::in_view(picked) },

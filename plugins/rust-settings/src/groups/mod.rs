@@ -34,7 +34,6 @@ mod system;
 mod tongues;
 mod users;
 pub(crate) use names::name;
-pub(crate) use ask::Ask;
 pub(crate) use frames::framed;
 pub(crate) use machines::set_printer;
 pub(crate) use apps::set_startup;

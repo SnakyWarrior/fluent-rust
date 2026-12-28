@@ -16,18 +16,18 @@ use emoji_tw::{EMOJIS_TW, SYMBOLS_TW};
 
 mod font;
 mod input;
+mod kaomoji;
 mod keys;
 mod recent;
 mod state;
 mod symbols;
+mod tab;
 use state::*;
+use kaomoji::KAOMOJI;
 use symbols::SYMBOLS;
+use tab::{Tab, labels_tw};
 pub use keys::{forward_key, is_open, wants_key};
 pub use state::{close_picker as close, show};
-
-fn labels_tw(sym_mode: bool) -> &'static [(&'static str, &'static str, &'static str)] {
-    if sym_mode { SYMBOLS_TW } else { EMOJIS_TW }
-}
 
 const W_DP: i32 = 340;
 const H_DP: i32 = 428;
@@ -92,7 +92,8 @@ unsafe fn paint(hw: HWND) {
     };
 
     let hov = HOVER.get();
-    let sym_mode = SYM_MODE.get();
+    let tab = TAB.get();
+    let cols = tab.cols();
     let cat = CAT.get();
     let sel = SEL.get();
     let scroll = SCROLL.get();
@@ -115,17 +116,20 @@ unsafe fn paint(hw: HWND) {
     // Mode tabs: Emoji (color icon via Direct2D) / Symbols
     let tab_y = sc(24);
     let tab_h = sc(28);
-    let tab_w = sc(92);
-    let t1 = RECT { left: w / 2 - tab_w - sc(4), top: tab_y, right: w / 2 - sc(4), bottom: tab_y + tab_h };
-    let t2 = RECT { left: w / 2 + sc(4), top: tab_y, right: w / 2 + tab_w + sc(4), bottom: tab_y + tab_h };
-    for (r, is_sym) in [(t1, false), (t2, true)] {
-        let active = sym_mode == is_sym;
+    let tab_w = sc(96);
+    let left = (w - 3 * tab_w - 2 * sc(8)) / 2;
+    for (i, page) in [Tab::Emoji, Tab::Symbols, Tab::Kaomoji].into_iter().enumerate() {
+        let x = left + i as i32 * (tab_w + sc(8));
+        let r = RECT { left: x, top: tab_y, right: x + tab_w, bottom: tab_y + tab_h };
+        let active = tab == page;
         let col = if active { p.text } else { p.dim };
-        if hov == Some(Hit::Mode(is_sym)) {
+        if hov == Some(Hit::Mode(page)) {
             fill(mem, r, p.hover, sc(6));
         }
         SelectObject(mem, f_ui as _);
-        if !is_sym {
+        if page == Tab::Kaomoji {
+            text(mem, t!("Каомодзи", "Kaomoji", zh: "颜文字", tw: "顏文字"), RECT { bottom: r.bottom - sc(2), ..r }, col, DT_CENTER);
+        } else if page == Tab::Emoji {
             let icon_r = RECT { left: r.left + sc(14), top: r.top, right: r.left + sc(34), bottom: r.bottom - sc(2) };
             let txt_r = RECT { left: r.left + sc(36), top: r.top, right: r.right - sc(8), bottom: r.bottom - sc(2) };
             color_draws.push(("😊", icon_r, true, col));
@@ -137,7 +141,7 @@ unsafe fn paint(hw: HWND) {
             let pill = RECT { left: (r.left + r.right) / 2 - sc(10), top: r.bottom - sc(3), right: (r.left + r.right) / 2 + sc(10), bottom: r.bottom };
             fill(mem, pill, p.accent, sc(3));
         }
-        push_hit(r, Hit::Mode(is_sym));
+        push_hit(r, Hit::Mode(page));
     }
 
     // WinUI 3 Search Box (subtle hairline + 2px accent bottom stroke + caret/selection)
@@ -153,7 +157,7 @@ unsafe fn paint(hw: HWND) {
         let caret_top = sr.top + sc(6);
         let caret_bot = sr.bottom - sc(7);
         if q.is_empty() {
-            let ph = if sym_mode { t!("Поиск символов", "Search symbols", ar: "البحث في الرموز", zh: "搜索符号", es: "Buscar símbolos", tw: "搜尋符號", uk: "Пошук символів", fr: "Rechercher un symbole", de: "Symbole suchen", tr: "Simge ara", pl: "Szukaj symboli") } else { t!("Поиск эмодзи", "Search emoji", ar: "البحث في الرموز التعبيرية", zh: "搜索表情", es: "Buscar emoji", tw: "搜尋表情符號", uk: "Пошук емодзі", fr: "Rechercher un emoji", de: "Emoji suchen", tr: "Emoji ara", pl: "Szukaj emoji") };
+            let ph = if tab == Tab::Kaomoji { t!("Поиск каомодзи", "Search kaomoji", zh: "搜索颜文字", tw: "搜尋顏文字") } else if tab == Tab::Symbols { t!("Поиск символов", "Search symbols", ar: "البحث في الرموز", zh: "搜索符号", es: "Buscar símbolos", tw: "搜尋符號", uk: "Пошук символів", fr: "Rechercher un symbole", de: "Symbole suchen", tr: "Simge ara", pl: "Szukaj symboli") } else { t!("Поиск эмодзи", "Search emoji", ar: "البحث في الرموز التعبيرية", zh: "搜索表情", es: "Buscar emoji", tw: "搜尋表情符號", uk: "Пошук емодзі", fr: "Rechercher un emoji", de: "Emoji suchen", tr: "Emoji ara", pl: "Szukaj emoji") };
             text(mem, ph, txt_r, p.dim, DT_LEFT);
             fill(mem, RECT { left: txt_r.left, top: caret_top, right: txt_r.left + sc(1).max(1), bottom: caret_bot }, p.text, 0);
         } else {
@@ -173,14 +177,14 @@ unsafe fn paint(hw: HWND) {
     // Content area
     let mut y = sc(98);
     let status_h = sc(20);
-    let strip_top = if sym_mode { h } else { h - sc(40) };
+    let strip_top = if tab != Tab::Emoji { h } else { h - sc(40) };
     let footer_top = strip_top - status_h;
     let pad_x = sc(12);
-    let cell_w = (w - pad_x * 2) / COLS as i32;
+    let cell_w = (w - pad_x * 2) / cols as i32;
     let cell_h = sc(38);
     let query_empty = QUERY.with_borrow(|q| q.is_empty());
 
-    if !sym_mode && query_empty && cat != 0 {
+    if tab == Tab::Emoji && query_empty && cat != 0 {
         SelectObject(mem, f_sec as _);
         text(mem, t!("Недавно использованные", "Most recently used", ar: "الأحدث استخدامًا", zh: "最近使用", es: "Usados recientemente", tw: "最近使用", uk: "Нещодавно використані", fr: "Utilisés récemment", de: "Zuletzt verwendet", tr: "Son kullanılanlar", pl: "Ostatnio używane"), RECT { left: pad_x + sc(4), top: y, right: w - pad_x, bottom: y + sc(18) }, p.dim, DT_LEFT);
         y += sc(20);
@@ -200,7 +204,9 @@ unsafe fn paint(hw: HWND) {
 
     let sec_title = if !query_empty {
         t!("Результаты поиска", "Search results", ar: "نتائج البحث", zh: "搜索结果", es: "Resultados de la búsqueda", tw: "搜尋結果", uk: "Результати пошуку", fr: "Résultats de la recherche", de: "Suchergebnisse", tr: "Arama sonuçları", pl: "Wyniki wyszukiwania")
-    } else if sym_mode {
+    } else if tab == Tab::Kaomoji {
+        t!("Каомодзи", "Kaomoji", zh: "颜文字", tw: "顏文字")
+    } else if tab == Tab::Symbols {
         t!("Общая пунктуация и символы", "General punctuation & symbols", ar: "علامات الترقيم والرموز العامة", zh: "常用标点与符号", es: "Puntuación y símbolos generales", tw: "常用標點與符號", uk: "Загальна пунктуація та символи", fr: "Ponctuation générale et symboles", de: "Allgemeine Satzzeichen und Symbole", tr: "Genel noktalama ve simgeler", pl: "Interpunkcja i symbole ogólne")
     } else {
         let category = CATS[cat as usize].1;
@@ -213,23 +219,23 @@ unsafe fn paint(hw: HWND) {
     let items = current_items();
     let max_rows = ((footer_top - y) / cell_h).max(1) as usize;
     VISIBLE_ROWS.set(max_rows);
-    let start_idx = scroll * COLS;
-    SelectObject(mem, if sym_mode { f_sym } else { f_emoji } as _);
+    let start_idx = scroll * cols;
+    SelectObject(mem, match tab { Tab::Emoji => f_emoji, Tab::Symbols => f_sym, Tab::Kaomoji => f_ui } as _);
     if items.is_empty() {
         SelectObject(mem, f_ui as _);
         text(mem, t!("Ничего не найдено", "No results", ar: "لا توجد نتائج", zh: "未找到匹配项", es: "Sin resultados", tw: "找不到符合的項目", uk: "Немає результатів", fr: "Aucun résultat", de: "Keine Ergebnisse", tr: "Sonuç yok", pl: "Brak wyników"), RECT { left: pad_x, top: y + sc(16), right: w - pad_x, bottom: y + sc(44) }, p.dim, DT_CENTER);
     } else {
-        for (slot, ch) in items.iter().skip(start_idx).take(max_rows * COLS).enumerate() {
+        for (slot, ch) in items.iter().skip(start_idx).take(max_rows * cols).enumerate() {
             let idx = start_idx + slot;
-            let row = slot / COLS;
-            let col = slot % COLS;
+            let row = slot / cols;
+            let col = slot % cols;
             let cx = pad_x + col as i32 * cell_w;
             let cy = y + row as i32 * cell_h;
             let cr = RECT { left: cx, top: cy, right: cx + cell_w, bottom: cy + cell_h };
             if idx == sel || hov == Some(Hit::Pick(idx)) {
                 fill(mem, cr, p.hover, sc(6));
             }
-            if sym_mode {
+            if tab != Tab::Emoji {
                 text(mem, ch, cr, p.text, DT_CENTER);
             } else {
                 color_draws.push((ch, cr, false, p.text));
@@ -245,7 +251,7 @@ unsafe fn paint(hw: HWND) {
         _ => items.get(sel).copied(),
     };
     if let Some(ch) = active_ch {
-        let label = entry_name(sym_mode, ch);
+        let label = entry_name(tab, ch);
         if !label.is_empty() {
             SelectObject(mem, f_sec as _);
             text(mem, label, RECT { left: pad_x + sc(4), top: footer_top, right: w - pad_x, bottom: strip_top }, p.dim, DT_LEFT);
@@ -253,7 +259,7 @@ unsafe fn paint(hw: HWND) {
     }
 
     // Bottom category strip (Emoji mode)
-    if !sym_mode {
+    if tab == Tab::Emoji {
         let strip = RECT { left: 0, top: strip_top, right: w, bottom: h };
         fill(mem, strip, mix(p.bg, p.text, 0.03), 0);
         let cw = (w - sc(16)) / CATS.len() as i32;
@@ -298,19 +304,20 @@ mod tests {
     #[test]
     fn filter_matches_keywords_and_names() {
         let mru = ["🔥", "👍"];
-        let r = filter_items(false, 1, "crab", &mru);
+        let r = filter_items(Tab::Emoji, 1, "crab", &mru);
         assert_eq!(r, vec!["🦀"]);
-        assert_eq!(filter_items(false, 0, "", &mru), vec!["🔥", "👍"]);
-        assert!(filter_items(true, 0, "arrow", &mru).contains(&"→"));
+        assert_eq!(filter_items(Tab::Emoji, 0, "", &mru), vec!["🔥", "👍"]);
+        assert!(filter_items(Tab::Symbols, 0, "arrow", &mru).contains(&"→"));
+        assert_eq!(filter_items(Tab::Kaomoji, 0, "shrug", &mru), vec!["¯\\_(ツ)_/¯"]);
     }
 
     #[test]
     fn the_words_of_a_search_match_in_any_order() {
         for q in ["red heart", "heart red", "  Red   HEART "] {
-            assert_eq!(filter_items(false, 1, q, &[]), vec!["❤\u{FE0F}"], "{q}");
+            assert_eq!(filter_items(Tab::Emoji, 1, q, &[]), vec!["❤\u{FE0F}"], "{q}");
         }
-        assert!(filter_items(false, 1, "heart eyes", &[]).contains(&"😍"));
-        assert!(filter_items(false, 1, "heart pizza", &[]).is_empty());
+        assert!(filter_items(Tab::Emoji, 1, "heart eyes", &[]).contains(&"😍"));
+        assert!(filter_items(Tab::Emoji, 1, "heart pizza", &[]).is_empty());
     }
 
     #[test]
@@ -322,10 +329,10 @@ mod tests {
                 assert!(!label.1.is_empty());
             }
         }
-        assert!(filter_localized(false, 0, "螃蟹", &[], true).contains(&"🦀"));
-        assert!(filter_localized(false, 0, "crab", &[], true).contains(&"🦀"));
-        assert!(filter_localized(false, 0, "螃蟹", &[], false).is_empty());
-        assert!(filter_localized(true, 0, "箭頭", &[], true).contains(&"→"));
+        assert!(filter_localized(Tab::Emoji, 0, "螃蟹", &[], true).contains(&"🦀"));
+        assert!(filter_localized(Tab::Emoji, 0, "crab", &[], true).contains(&"🦀"));
+        assert!(filter_localized(Tab::Emoji, 0, "螃蟹", &[], false).is_empty());
+        assert!(filter_localized(Tab::Symbols, 0, "箭頭", &[], true).contains(&"→"));
     }
 
     #[test]
@@ -350,7 +357,7 @@ mod tests {
             (VK_DOWN, (14, 6), (21, 3)),
             (VK_DOWN, (28, 0), (35, 1)),
         ] {
-            assert_eq!(arrow(key, from.0, from.1, 5, 200), to, "key {key:#x} from {from:?}");
+            assert_eq!(arrow(key, from.0, from.1, 5, 200, COLS), to, "key {key:#x} from {from:?}");
         }
     }
 

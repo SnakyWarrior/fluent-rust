@@ -32,6 +32,12 @@ pub(super) fn share(a: Accent, light: bool) -> f32 {
     if light { bright } else { dark }
 }
 
+/// "Show accent color on Start and taskbar" with the accent left to Windows: the material is its first darker shade, and not only
+/// there but in every window and menu, so that all of them are the same Mica. Windows has the choice on dark only.
+pub fn accented() -> Option<u32> {
+    (accent() == Accent::Windows && super::fluent::on_bar() && !super::style().light() && !super::high_contrast()).then(|| super::windows_accent(true)).flatten()
+}
+
 /// The nearest of `SEE` to what is in use.
 pub fn see_through() -> usize {
     let now = super::fluent::chosen().0.unwrap_or(SEE_THROUGH[0]);

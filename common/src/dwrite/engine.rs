@@ -179,6 +179,11 @@ pub(super) fn with_engine<R>(f: impl FnOnce(&mut Option<Engine>) -> R) -> R {
         if slot.is_none() {
             *slot = unsafe { Engine::new() };
         }
+        if let Some(e) = slot.as_ref() {
+            // Windows 11's own panels have no coloured edges on their letters; the style can change while we run
+            let mode = if crate::style::style().is_win11() { D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE } else { D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE };
+            unsafe { e.rt_opaque.SetTextAntialiasMode(mode) };
+        }
         f(slot)
     })
 }

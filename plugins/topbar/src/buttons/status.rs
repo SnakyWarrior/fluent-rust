@@ -108,6 +108,7 @@ pub(crate) fn refresh_status() {
     let n = TICK.get();
     TICK.set(n + 1);
     unsafe { quiet::reload() }; // Windows turns it too, and tells nobody
+    unsafe { focus::tick() };
     if !quiet::on() {
         rem::check(); // a reminder that fell due pops up; with "Do not disturb" on it waits
     }

@@ -16,7 +16,7 @@ pub(in crate::fly) fn show_start_search() -> bool {
     seek::on() || search_visible(opt(Opt::NoStartSearch) != 0, QUERY.with_borrow(|s| s.is_empty()), ime::composing())
 }
 
-pub(in crate::fly) fn start_top() -> i32 { if seek::on() { seek::TOP } else if show_start_search() { if crate::start_fluent() { 72 } else { 66 } } else { 14 } }
+pub(in crate::fly) fn start_top() -> i32 { if seek::on() { seek::TOP } else if show_start_search() { if crate::start_fluent() { 88 } else { 66 } } else { 14 } }
 
 pub(in crate::fly) fn store_on() -> bool {
     if seek::on() { return false; }

@@ -170,7 +170,8 @@ pub(super) unsafe fn on_key(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kind)
             let Some(c) = typed_char(wp as u16) else { return 0 };
             if c == 27 {
                 return 0; // handled in WM_KEYDOWN(VK_ESCAPE)
-            } else if k == Kind::Cal && cal_reminders_on() {
+            } else if k == Kind::Cal && (cal_reminders_on() || cal11::on() && c >= 32 && !cal11::folded() && crate::opt(Opt::CalNoReminders) == 0) {
+                cal11::show_reminders();
                 // typing in the calendar goes to the reminder field (the month alone has none)
                 quick_time::dismiss();
                 REM_PAST.set(false);

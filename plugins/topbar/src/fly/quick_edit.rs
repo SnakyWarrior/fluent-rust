@@ -41,7 +41,7 @@ pub(super) fn bright_shown() -> bool { BRIGHT.get() >= 0 && !is_away(BRIGHTNESS)
 /// The tiles this PC can show that were taken away.
 fn spare() -> Vec<u8> { possible_tiles().into_iter().filter(|&i| is_away(i)).collect() }
 
-fn shown_h() -> i32 { let n = visible_tiles().len(); if n == 0 { 0 } else { TILE_DY * tile_rows_for(n) } }
+fn shown_h() -> i32 { let n = visible_tiles().len(); if n == 0 { 0 } else { pager::DY * tile_rows_for(n) } }
 
 /// How much the panel grows for what can be added.
 pub(super) fn extra_h() -> i32 {
@@ -49,7 +49,7 @@ pub(super) fn extra_h() -> i32 {
     spare_h() + if BRIGHT.get() >= 0 { ROW } else { 0 }
 }
 
-fn spare_h() -> i32 { let n = spare().len(); if n == 0 { 0 } else { HEAD + TILE_DY * tile_rows_for(n) } }
+fn spare_h() -> i32 { let n = spare().len(); if n == 0 { 0 } else { HEAD + pager::DY * tile_rows_for(n) } }
 
 fn spare_slot(p: usize) -> (i32, i32) { let (x, y) = quick_slot(p); (x, y + shown_h() + HEAD) }
 
@@ -127,7 +127,7 @@ pub(super) unsafe fn paint(dc: HDC, rs: &[(RECT, Act)], faces: &[(&'static str, 
                 SelectObject(dc, f_glyph);
                 text(dc, glyph, button, pal().text, DT_CENTER);
                 SelectObject(dc, f_small);
-                text(dc, name, RECT { left: rc.left - sc(5), top: button.bottom + sc(4), right: rc.right + sc(5), bottom: button.bottom + sc(24) }, pal().dim, DT_CENTER | DT_END_ELLIPSIS);
+                text(dc, name, RECT { left: rc.left - sc(5), top: button.bottom + sc(7), right: rc.right + sc(5), bottom: button.bottom + sc(27) }, pal().dim, DT_CENTER | DT_END_ELLIPSIS);
                 let p = rs.iter().filter(|x| matches!(x.1, Act::QuickAdd(_))).position(|x| x.1 == a).unwrap_or(0);
                 badge(dc, spare_slot(p), true, over == Some(a), f_mark);
             }

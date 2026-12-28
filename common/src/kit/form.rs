@@ -28,10 +28,12 @@ pub enum What {
     Pick(Vec<String>, usize),
     /// A colour to point at; its value is "#RRGGBB".
     Color,
+    /// A flat button with its label on it, at the right end; `Event::Pressed` when it is.
+    Press,
 }
 
 #[derive(Default)]
-pub struct Field { pub label: String, pub text: String, pub hint: String, pub what: What, /** A button at its end. */ pub browse: Option<String> }
+pub struct Field { pub label: String, pub text: String, pub hint: String, pub what: What, /** A button at its end. */ pub browse: Option<String>, /** How wide it is, its label after it; 0: all across, under its label. */ pub short: i32, /** At the right end of the row before. */ pub beside: bool }
 
 #[derive(Default)]
 pub struct Form {
@@ -47,7 +49,7 @@ pub struct Form {
     pub read: bool,
 }
 
-pub enum Event { Shown, Changed, Tab(usize), Browse(usize), Ok, /** A message from WM_APP on that was sent to the window. */ Posted(u32, WPARAM, LPARAM) }
+pub enum Event { Shown, Changed, Pressed, Tab(usize), Browse(usize), Ok, /** A message from WM_APP on that was sent to the window. */ Posted(u32, WPARAM, LPARAM) }
 
 /// A field of many lines keeps every key: Tab, Esc and Ctrl+Enter go to the window.
 unsafe extern "system" fn lines(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
@@ -112,6 +114,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     IDCANCEL => { o.closed.set(true); PostMessageW(h, WM_NULL, 0, 0); }
                     _ if id >= TAB => o.tell(Event::Tab((id - TAB) as usize)),
                     _ if id >= BROWSE => o.tell(Event::Browse((id - BROWSE) as usize)),
+                    _ if id >= FIELD && o.shape[(id - FIELD) as usize].2 => if code == BN_CLICKED as usize { o.tell(Event::Pressed) },
                     _ if id >= FIELD && (code == EN_CHANGE || code == CBN_SELCHANGE && o.whats[(id - FIELD) as usize]) => o.tell(Event::Changed),
                     _ => {}
                 }
@@ -144,7 +147,7 @@ pub fn run(owner: HWND, form: Form, on: &mut dyn FnMut(&Open, Event) -> bool) ->
         let tabs = sheet::tabs(h, s, fonts.body, &names, TAB);
         let (mut labels, mut fields, mut browse, mut whats, mut high) = (vec![], vec![], vec![], vec![], vec![]);
         for (i, f) in form.fields.iter().enumerate() {
-            labels.push(label(h, &f.label, fonts.body));
+            labels.push(label(h, if matches!(f.what, What::Press) { "" } else { &f.label }, fonts.body));
             let id = FIELD + i as i32;
             if let What::Pick(all, now) = &f.what {
                 let c = child(h, "COMBOBOX", "", WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST as u32, id, fonts.body);
@@ -155,6 +158,8 @@ pub fn run(owner: HWND, form: Form, on: &mut dyn FnMut(&Open, Event) -> bool) ->
             } else if matches!(f.what, What::Color) {
                 super::color::register();
                 fields.push(child(h, super::color::CLASS, &f.text, WS_TABSTOP, id, fonts.body));
+            } else if matches!(f.what, What::Press) {
+                fields.push(button(h, Kind::Fold, &f.label, id, fonts.body));
             } else {
                 let Some(c) = text_field(h, f, id, &fonts, mono) else { DestroyWindow(h); DeleteObject(mono); return false };
                 fields.push(c);
@@ -167,7 +172,7 @@ pub fn run(owner: HWND, form: Form, on: &mut dyn FnMut(&Open, Event) -> bool) ->
         let list = form.list.as_ref().map(|l| sheet::list(place, RECT::default(), &l.0));
         let wrong = child(h, "STATIC", "", 0x4000 | 0x80, -1, fonts.body); // an ellipsis, `&` as it is
         let top = dip(s, sheet::top(!tabs.is_empty()));
-        let o = Box::new(Open { window: h, labels, fields, browse, whats, high, list, tabs, wrong, s, wide: form.wide, fonts, spots: Default::default(), strip: 0.into(), top, listed: form.list.map_or(0, |l| l.1), events: Default::default(), closed: false.into() });
+        let o = Box::new(Open { window: h, labels, fields, browse, whats, high, shape: form.fields.iter().map(|f| (f.short, f.beside, matches!(f.what, What::Press))).collect(), list, tabs, wrong, s, wide: form.wide, fonts, spots: Default::default(), strip: 0.into(), top, listed: form.list.map_or(0, |l| l.1), events: Default::default(), closed: false.into() });
         let strip = o.arrange(0);
         if let Some(&t) = o.tabs.first() { set_current(t, true); }
         let ok = if form.ok.is_empty() { button_text(if form.read { IDCLOSE } else { IDOK }) } else { form.ok };

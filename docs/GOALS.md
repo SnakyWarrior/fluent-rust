@@ -35,7 +35,7 @@ what, is said beside it.
 - [ ] Widgets board
 - [x] A keyboard on the screen, in the language in use
 - [ ] Handwriting, voice typing
-- [ ] Emoji panel (*part*: emoji and symbols; no GIFs, no kaomoji)
+- [ ] Emoji panel (*part*: no GIFs)
 - [ ] The candidate window of Japanese, Chinese and Korean typing
 - [x] The language and keyboard switch beside the clock
 - [x] The Win+X menu
@@ -44,7 +44,7 @@ what, is said beside it.
 - [ ] Windows' own gestures: swipes from the screen's edges, three and four fingers
 - [ ] The screen that shuts down, the window that asks what to do with open programs
 - [ ] Safe mode and the first sign-in of a new user with our shell alone
-- [ ] A way back: Explorer returns by itself when our shell fails, and with one key
+- [ ] A way back: Explorer returns by itself when our shell fails, and with one key (*part*: the one key is missing)
 
 ## File Explorer
 

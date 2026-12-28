@@ -2,13 +2,7 @@
 
 use super::*;
 
-/// The calendar's width, which the month is laid out in; under the notification centre that of a notification.
-pub(super) fn cal_w() -> i32 { if centre::on() { crate::popups::TOAST_WIDTH } else { 330 } }
-/// The left and right end of the month's column `col`.
-pub(super) fn day_x(col: i32) -> (i32, i32) {
-    let wide = if centre::on() { 46 } else { 42 };
-    ((cal_w() - 7 * wide) / 2 + wide * col, (cal_w() - 7 * wide) / 2 + wide * (col + 1))
-}
+pub(super) use super::cal11::{cal_w, day_x};
 pub(super) const CAL_H: i32 = 340; // the month
 const MONTH_PCT: i32 = 115; // the island's month alone is a little larger than the bar's calendar
 
@@ -248,7 +242,10 @@ unsafe fn place_menu(cx: i32, bar: RECT, top: bool) {
 
 /// Preserve the monitor and the edge the flyout was attached to, including during its slide-in.
 pub(super) unsafe fn resize_state_panel(hw: HWND, k: Kind) {
-    let (w, h) = (sc(size(k).0), sc(size(k).1));
+    resize_to(hw, k, sc(size(k).1));
+}
+pub(super) unsafe fn resize_to(hw: HWND, k: Kind, h: i32) {
+    let w = sc(size(k).0);
     let mut r: RECT = zeroed();
     if GetClientRect(hw, &mut r) == 0 || (r.right, r.bottom) == (w, h) { return; }
     let (x, y) = FIN.get();

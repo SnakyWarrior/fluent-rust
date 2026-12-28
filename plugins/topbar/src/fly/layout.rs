@@ -50,17 +50,17 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
         Kind::Cal => {
             let cm = cal_metrics();
             let cy = cm.clock_h;
-            let mut v = vec![
-                (rm(cal_w() - 84, cy + 10, cal_w() - 52, cy + 42), Act::CalPrev),
-                (rm(cal_w() - 48, cy + 10, cal_w() - 16, cy + 42), Act::CalNext),
-                (rm(16, cy + 10, cal_w() - 100, cy + 42), Act::CalToday),
-            ];
+            let (mut v, lm) = (cal11::rects(), cal11::month());
+            if cal11::folded() { return v; }
+            let ([prev, next], down) = (cal11::arrows(), rm(0, cy, 0, cy).top);
+            let low = |r: RECT| RECT { top: r.top + down, bottom: r.bottom + down, ..r };
+            v.extend([(low(prev), Act::CalPrev), (low(next), Act::CalNext), (rm(16, cy + lm.title.0, cal_w() - 100, cy + lm.title.1), Act::CalToday)]);
             let (y, m) = CAL.get();
             // six weeks: the grey days around the month count on from its 1st, before (< 1) and after it (past its last)
-            let first = cal_grid(y, m).0;
+            let first = (cal_grid(y, m).0 - cal11::first_day()).rem_euclid(7);
             v.extend((1 - first..=42 - first).map(|d| {
                 let (col, row) = ((first + d - 1) % 7, (first + d - 1) / 7);
-                (rm(day_x(col).0, cy + 84 + 40 * row, day_x(col).1, cy + 120 + 40 * row), Act::CalDay(d))
+                (rm(day_x(col).0, cy + lm.top + lm.pitch * row, day_x(col).1, cy + lm.top + lm.cell + lm.pitch * row), Act::CalDay(d))
             }));
             if !cm.show_rem && !cm.show_notifs { return v; }
             let page = calendar_page();

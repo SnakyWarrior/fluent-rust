@@ -5,7 +5,7 @@ use std::ptr::{null, null_mut};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
 
 /// The open window, for the answers to its events.
-pub struct Open { pub window: HWND, pub(super) labels: Vec<HWND>, pub(super) fields: Vec<HWND>, pub(super) browse: Vec<HWND>, pub(super) whats: Vec<bool>, pub(super) high: Vec<i32>, pub(super) list: Option<HWND>, pub(super) tabs: Vec<HWND>, pub(super) wrong: HWND, pub(super) s: f32, pub(super) wide: i32, pub(super) fonts: Fonts, pub(super) spots: std::cell::RefCell<Vec<RECT>>, pub(super) strip: std::cell::Cell<i32>, pub(super) top: i32, pub(super) listed: i32, pub(super) events: std::cell::RefCell<Vec<Event>>, pub(super) closed: std::cell::Cell<bool> }
+pub struct Open { pub window: HWND, pub(super) labels: Vec<HWND>, pub(super) fields: Vec<HWND>, pub(super) browse: Vec<HWND>, pub(super) whats: Vec<bool>, pub(super) high: Vec<i32>, pub(super) shape: Vec<(i32, bool, bool)>, pub(super) list: Option<HWND>, pub(super) tabs: Vec<HWND>, pub(super) wrong: HWND, pub(super) s: f32, pub(super) wide: i32, pub(super) fonts: Fonts, pub(super) spots: std::cell::RefCell<Vec<RECT>>, pub(super) strip: std::cell::Cell<i32>, pub(super) top: i32, pub(super) listed: i32, pub(super) events: std::cell::RefCell<Vec<Event>>, pub(super) closed: std::cell::Cell<bool> }
 
 impl Open {
     pub fn values(&self) -> Vec<String> {
@@ -49,6 +49,30 @@ impl Open {
         self.arrange(self.strip.get());
     }
 
+    /// The window as high as the fields shown now need it.
+    pub fn fit(&self) {
+        let by = -self.strip.get() + self.arrange(0);
+        for id in [IDOK, IDCANCEL] {
+            unsafe {
+                let b = GetDlgItem(self.window, id);
+                let mut r = RECT::default();
+                if b.is_null() || GetWindowRect(b, &mut r) == 0 { continue; }
+                MapWindowPoints(null_mut(), self.window, (&raw mut r).cast(), 2);
+                SetWindowPos(b, null_mut(), r.left, r.top + by, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+        }
+        unsafe {
+            let mut r = RECT::default();
+            GetWindowRect(self.window, &mut r);
+            // it stays on its screen
+            let mut m = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..std::mem::zeroed() };
+            GetMonitorInfoW(MonitorFromWindow(self.window, MONITOR_DEFAULTTONEAREST), &mut m);
+            let (high, screen) = (r.bottom - r.top + by, m.rcWork);
+            let top = r.top.min(screen.bottom - high).max(screen.top);
+            SetWindowPos(self.window, null_mut(), r.left, top, r.right - r.left, high, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+
     /// Puts everything in its place; `end`: where the strip is, 0 to find it. Hidden fields take no room.
     pub(super) fn arrange(&self, end: i32) -> i32 {
         let p = |v: i32| dip(self.s, v);
@@ -58,6 +82,16 @@ impl Open {
         for (i, &f) in self.fields.iter().enumerate() {
             unsafe {
                 if GetWindowLongW(f, GWL_STYLE) as u32 & WS_VISIBLE == 0 { continue; }
+                let (short, beside, press) = self.shape[i];
+                if short > 0 {
+                    let (w, high) = (p(short), p(if self.whats[i] { 32 } else { self.high[i] }));
+                    if beside { y -= high + p(14); }
+                    let at = if beside || press { x + across - w } else { x };
+                    if press { place_button(f, self.s, at, y, w, high) } else { place(f, at, y, w, p(self.high[i])) }
+                    if !beside && !press { place(self.labels[i], x + w + p(12), y + p(6), across - w - p(12), p(20)); }
+                    y += high + p(14);
+                    continue;
+                }
                 if GetWindowTextLengthW(self.labels[i]) > 0 {
                     place(self.labels[i], x, y, across, p(20));
                     y += p(24);

@@ -147,13 +147,9 @@ pub(crate) mod checks {
     }
 
     pub(crate) unsafe fn draw(dc: HDC, r: RECT, checked: bool) {
-        fill(dc, r, if !checked { if win11::enabled() { mix(listbg(), pal().text, 0.3) } else { pal().dim } } else if win11::enabled() { accent() } else { pal().accent }, sc(4));
-        if !checked { return fill(dc, rc(r.left + 1, r.top + 1, r.right - 1, r.bottom - 1), if win11::enabled() { mix(listbg(), pal().text, 0.09) } else { listbg() }, sc(3)); }
-        let f = kept_font(if win11::enabled() { 9 } else { 11 }, 400, winrust_common::style::icon_face()) as HFONT;
-        let old = SelectObject(dc, f);
-        SetBkMode(dc, TRANSPARENT as i32);
-        text(dc, "\u{E73E}", r, listbg(), DT_CENTER);
-        SelectObject(dc, old);
+        let accent = if win11::enabled() { accent() } else { pal().accent };
+        let paint = |dc, r| winrust_common::style::winui::check(dc, r, (listbg(), pal().text, accent), checked.then_some(true), 0.0, false, false);
+        if checked && win11::enabled() { winrust_common::style::paint_solid(dc, r, accent, (r.bottom - r.top) * 2 / 5, paint) } else { paint(dc, r) }
     }
 
     /// The boxes of the icon views, once the list painted its items.

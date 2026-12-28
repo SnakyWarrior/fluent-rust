@@ -43,7 +43,7 @@ pub(crate) const BELL: i32 = -30; // the macOS style's notification bell, left o
 // percentage. layout() adds these up and paint() draws them at the same offsets, so the group is as wide as it draws.
 pub(crate) const SYS_LANG: i32 = 42; // the language label's slot
 pub(crate) const SYS_WIFI: i32 = 32; // the wifi icon's slot
-pub(crate) const SYS_VOL: i32 = 22; // the volume glyph
+pub(crate) const SYS_VOL: i32 = 24; // the volume glyph
 pub(crate) const SYS_BAT_W: i32 = 22; // the battery itself
 pub(crate) const SYS_BAT_PCT: i32 = 40; // the percentage next to it
 pub(crate) const SYS_BAT: i32 = SYS_BAT_W + 8 + SYS_BAT_PCT; // 70: the battery and the percentage
