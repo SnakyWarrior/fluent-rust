@@ -50,7 +50,8 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/panel_keys.rs` | the keyboard in the quick settings, Wi-Fi and Bluetooth panels. |
 | `fly/project.rs` | Win+P: how the displays work together. |
 | `fly/phone.rs` + `fly/phone/` | the phone beside Start in the Windows 11 styles, a window of its own: `card.rs` = what Phone Link writes for Windows' Start (`StartMenuCompanion.json`), `place.rs` = where its parts stand, `paint.rs`. Clicks go to Phone Link; the switch in Settings is Windows' own. |
-| `fly/seek.rs` | the centred Search panel of the Windows 11 styles: Start's window in another mode, with tabs for apps, files and folders; drawn by `fly/draw/pages/seek.rs`. |
+| `fly/player.rs` + `fly/player/` | what plays now, over quick settings in the Windows 11 styles, a window of its own: the app, the track and three buttons; `cover.rs` = the cover, the app's name and icon, read off the thread. With nothing playing `topbar --preview quick` shows a made-up track. |
+| `fly/seek.rs` | the centred Search panel of the Windows 11 styles: Start's window in another mode, with tabs, the best match, groups and a pane for the chosen result; typing in Start gives the same. Drawn by `fly/draw/pages/seek.rs`; the Settings pages it finds are in `fly/start/pages.rs`. |
 | `fly/radio/` | Wi-Fi networks, the radio and brightness. |
 | `fly/start/` | Start: the app list, groups, search scoring and pins (`mod.rs`, `catalog.rs`, `favorites.rs`, `filter.rs`, `layout.rs`, `loader.rs`, `pins_io.rs`, `start_tests.rs`). `files.rs` = files and folders for the Search panel, asked on a worker: Rust Search when installed, else the Windows index. |
 | `fly/start_bar.rs` | the scrollbar of Start's list, in all its layouts. |
@@ -113,12 +114,12 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `start_program.rs` | the program that Start and the Win key open instead of our Start (a setting). |
 | `status/` | volume, battery, network and other status readings |
 | `swipes.rs` | Windows' own three-finger swipe setting and the directions the bar takes over from Explorer; the backup file and how a run that was killed is recovered (pure, tested). |
-| `switcher.rs` | the Alt+Tab grid. `switcher/tasks.rs` = Task View (Win+Tab): the same grid over the whole work area, with the virtual desktops along its foot. |
+| `switcher.rs` | the Alt+Tab grid. `switcher/tasks.rs` = Task View (Win+Tab): the same grid over the whole work area, with the virtual desktops along its foot. The Windows 11 styles have the cards of `thumbs/deck.rs`. Look at them with `topbar --preview alttab` and `tasks`. |
 | `keyboard.rs` | the keyboard on the screen; it never takes the focus. |
 | `magnify.rs` | the magnifier: Win+Plus, Win+Minus, Win+Esc and its small window. |
 | `system_theme.rs` | syncs Windows `SystemUsesLightTheme` with the bar theme and restores it on exit. |
 | `taskbar.rs` | hiding the stock Windows taskbar and bringing it back. |
-| `thumbs/` | window cards with live DWM previews for Alt+Tab and app-button hover (#92) (`mod.rs`, `cards.rs`, `icons.rs`, `preview_click.rs`, `preview_draw.rs`, `preview_move.rs` = how the previews come, glide to the next app and go (`topbar --preview previews`), `preview_state.rs`, `preview_wnd.rs`, `thumbs_tests.rs`). |
+| `thumbs/` | window cards with live DWM previews for Alt+Tab and app-button hover (#92) (`mod.rs`, `cards.rs`, `deck.rs` = the cards of Alt+Tab and Task View in the Windows 11 styles, each with the shape of its window, `icons.rs`, `preview_click.rs`, `preview_draw.rs`, `preview_move.rs` = how the previews come, glide to the next app and go (`topbar --preview previews`), `preview_state.rs`, `preview_wnd.rs`, `thumbs_tests.rs`). |
 | `touchpad/` | the swipes taken over from Explorer (`mod.rs`, `setting.rs`, `input.rs`): while the bar runs it sets those directions to "Nothing" in Windows' setting and tells Explorer (its settings cache, as Settings does), the user's values come back on exit / `--restore`; Raw Input, frames, acting on a swipe. `live_swipe_setting` (ignored; two tests, one with a hidden window in the bar's place) tests the close, kill and restore paths against the real registry and Explorer. |
 | `tray/appbar.rs` | third-party AppBar registry, `APPBARDATAV2` wire handling, and work-area stacking when Explorer is absent (#2706). |
 | `tray/hover.rs` | tray icon hover tooltip state and delayed refresh. |

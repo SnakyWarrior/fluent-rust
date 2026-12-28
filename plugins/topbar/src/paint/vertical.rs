@@ -112,7 +112,7 @@ pub(super) unsafe fn paint_vert(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
     let y1 = y0 + sc(net_slot());
     if vol_slot() > 0 && !crate::status::themes::speaker(dc, cx, y1 + sc(SYS_VOL)/2, status_sc(19).min(sc(SYS_VOL)), pal().text) && !super::speaker::draw(dc, cell(y1, sc(SYS_VOL)), status_sc(16), super::speaker::Place::Bar, VOL.get(), pal().text) {
         let (vol, muted) = VOL.get();
-        let vg = if muted || vol == 0 { "\u{E74F}" } else if vol < 34 { "\u{E993}" } else if vol < 67 { "\u{E994}" } else { "\u{E995}" };
+        let vg = if muted || vol == 0 && !fluent() { "\u{E74F}" } else if vol == 0 { "\u{E992}" } else if vol < 34 { "\u{E993}" } else if vol < 67 { "\u{E994}" } else { "\u{E995}" };
         text(dc, vg, cell(y1, sc(SYS_VOL)), if muted { BAD } else { pal().text }, DT_CENTER);
     }
     let (pct, ac) = BAT.get();
@@ -121,7 +121,7 @@ pub(super) unsafe fn paint_vert(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
         let (bw, bh) = (status_sc(SYS_BAT_W).min(sc(SYS_BAT_W)), status_sc(11).min(sc(11)));
         let (bx, by) = (cx - bw / 2 - sc(1), y1 + sc(vol_slot()));
         if fluent() {
-            super::fluent::battery(dc, cx, by + bh / 2, status_sc(16) as f32 / 16.0, (pct, ac, col, mix(pal().bg, pal().hover, tg)));
+            super::fluent::thin_battery(dc, cx, by + bh / 2, status_sc(16) as f32 / 16.0, (pct, ac, col, mix(pal().bg, pal().hover, tg)));
         } else if !crate::status::themes::battery(dc, cx, by + bw/2, bw + sc(1), col) {
             fill(dc, RECT { left: bx, top: by, right: bx + bw, bottom: by + bh }, col, sc(4));
             fill(dc, RECT { left: bx + sc(1), top: by + sc(1), right: bx + bw - sc(1), bottom: by + bh - sc(1) }, mix(pal().bg, pal().hover, tg), sc(3));

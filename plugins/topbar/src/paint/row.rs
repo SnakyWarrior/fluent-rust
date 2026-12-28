@@ -45,7 +45,10 @@ pub(super) unsafe fn paint_row(dc: HDC, l: &Layout, h: i32, hot: i32, fg: HWND, 
             let (mark, wide) = look.map_or((1.0, ta), |k| (k.mark, k.wide));
             if th > 0.01 || ta > 0.01 || tp > 0.0 {
                 let base = if labeled { mix(pal().bg, pal().text, 0.05) } else { pal().bg };
-                fill(dc, r, pressed(mix(mix(base, pal().hover, th), active_bg, ta), base, tp), rad);
+                let over = if fluent() && !style().light() { mix(base, pal().text, 0.045) } else { pal().hover };
+                let plate = pressed(mix(mix(base, over, th), active_bg, ta), base, tp);
+                // an app's button has a hairline round it in Windows 11, Start's has none
+                if fluent() && i > 0 { crate::material::plate(dc, r, plate, rad) } else { fill(dc, r, plate, rad) }
             } else if labeled || win98 || (win7_aero() && !b.wins.is_empty()) {
                 // 98 buttons are always raised; 7 puts a glass tile under every running app
                 let base = if win98 { pal().bg } else { mix(pal().bg, pal().text, 0.05) };
@@ -68,7 +71,7 @@ pub(super) unsafe fn paint_row(dc: HDC, l: &Layout, h: i32, hot: i32, fg: HWND, 
                 let isz = (icon_px().min(labeled_icon_cap()).min((bot - top - sc(8)).max(sc(12))) as f32 * small) as i32;
                 let (pl, gl) = bar_label_pad();
                 let ix = x + pl;
-                task_icon(dc, ic, ix, mid - isz / 2 - sc(1) - up, isz, att, &b.wins);
+                task_icon(dc, ic, ix, mid - isz / 2 - if fluent() { 0 } else { sc(1) } - up, isz, att, &b.wins);
                 motion::drew(i, ic, (ix + isz / 2, mid, isz));
                 let min = b.wins.iter().all(|&w| IsIconic(w) != 0);
                 let tc = if act || att { pal().text } else if min { mix(pal().dim, pal().text, 0.3) } else { mix(pal().text, pal().dim, 0.15) };
@@ -81,13 +84,13 @@ pub(super) unsafe fn paint_row(dc: HDC, l: &Layout, h: i32, hot: i32, fg: HWND, 
                 // squeezes a little on click, lifts a pixel on hover; the size itself never changes
                 let want = bar_compact_icon();
                 let isz = (want.min(bw - sc(6)).min(bot - top - sc(4)) as f32 * small) as i32;
-                task_icon(dc, ic, x + (bw - isz) / 2, mid - isz / 2 - sc(2) - up, isz, att, &b.wins);
-                motion::drew(i, ic, (x + bw / 2, mid - sc(2), isz));
+                task_icon(dc, ic, x + (bw - isz) / 2, mid - isz / 2 - if fluent() { 0 } else { sc(2) } - up, isz, att, &b.wins);
+                motion::drew(i, ic, (x + bw / 2, mid - if fluent() { 0 } else { sc(2) }, isz));
                 if !b.wins.is_empty() {
                     let min = b.wins.iter().all(|&w| IsIconic(w) != 0);
                     let pw = ((sc(6) as f32 + sc(if fluent() { 10 } else { 12 }) as f32 * wide) * mark) as i32; // the running-app pill stretches when its window is active
                     let py = bot - mark_gap;
-                    let col = if act || att { pal().accent } else if min { mix(pal().dim, pal().bg, 0.45) } else { pal().dim };
+                    let col = if act || att { pal().accent } else if fluent() { mix(pal().bg, pal().text, 0.49) } else if min { mix(pal().dim, pal().bg, 0.45) } else { pal().dim };
                     app_pill(dc, RECT { left: x + (bw - pw) / 2, top: py, right: x + (bw + pw) / 2, bottom: py + sc(3) }, bw, &b.wins, col, act || att);
                 }
             }

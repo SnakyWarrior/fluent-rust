@@ -116,21 +116,19 @@ pub(super) unsafe fn sw_layout(sw: HWND) {
     SW_PT.set(Some(pt));
     let mon = SW_MON.get();
     let (scr, sch) = (mon.right - mon.left, mon.bottom - mon.top);
-    let pad = sc(thumbs::GAP) + sc(4);
     let wins = SW.with_borrow(|(v, _)| v.clone());
-    let k = if opt(Opt::BigAltTab) != 0 { 5 } else { 3 }; // halves: bigger than the hover previews (#190)
-    let high = if tasks::OPEN.get() { tasks::area(mon).1 - 2 * sc(32) } else { sch * 8 / 10 - 2 * pad };
-    let grid = |k: i32| thumbs::grid(wins.len(), scr * 9 / 10 - 2 * pad, high, sc(thumbs::CARD_W * k / 2), sc(thumbs::CARD_H * k / 2), sc(thumbs::GAP));
-    let (mut rects, tw, th) = grid(if tasks::OPEN.get() { tasks::biggest(k, grid) } else { k });
-    rects.iter_mut().for_each(|r| *r = RECT { left: r.left + pad, top: r.top + pad, right: r.right + pad, bottom: r.bottom + pad });
-    let (tasks, (a, room)) = if tasks::OPEN.get() { (true, tasks::area(mon)) } else { (false, (mon, 0)) };
-    let (w, h) = if tasks { (a.right - a.left, a.bottom - a.top) } else { (tw + 2 * pad, th + 2 * pad) };
-    if tasks {
-        let (dx, dy) = ((w - tw) / 2 - pad, ((room - th) / 2).max(sc(16)) - pad);
-        rects.iter_mut().for_each(|r| *r = RECT { left: r.left + dx, top: r.top + dy, right: r.right + dx, bottom: r.bottom + dy });
-    }
+    let (tasks, big) = (tasks::OPEN.get(), opt(Opt::BigAltTab) != 0); // bigger than the hover previews (#190)
+    let (a, room) = if tasks { tasks::area(mon) } else { (mon, 0) };
+    let (rects, w, h) = if tasks {
+        (thumbs::deck::tasks(&wins, a.right - a.left, room), a.right - a.left, a.bottom - a.top)
+    } else if fluent() { thumbs::deck::switcher(&wins, scr, sch, big) } else {
+        let (pad, k) = (sc(thumbs::GAP) + sc(4), if big { 5 } else { 3 }); // halves
+        let (mut v, tw, th) = thumbs::grid(wins.len(), scr * 9 / 10 - 2 * pad, sch * 8 / 10 - 2 * pad, sc(thumbs::CARD_W * k / 2), sc(thumbs::CARD_H * k / 2), sc(thumbs::GAP));
+        v.iter_mut().for_each(|r| *r = RECT { left: r.left + pad, top: r.top + pad, right: r.right + pad, bottom: r.bottom + pad });
+        (v, tw + 2 * pad, th + 2 * pad)
+    };
     SW_CARDS.with_borrow_mut(|(_, ids)| thumbs::unregister(sw, ids));
-    material::round(sw, w, h, if tasks { 0 } else { rr(18) });
+    material::round(sw, w, h, if tasks { 0 } else { rr(if fluent() { 16 } else { 18 }) });
     let (x, y) = if tasks { (a.left, a.top) } else { (mon.left + (scr - w) / 2, mon.top + (sch - h) / 2) };
     SetWindowPos(sw, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     if tasks { tasks::show(a); }
@@ -231,10 +229,10 @@ pub(super) unsafe extern "system" fn sw_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
     let (x, y) = ((lp & 0xffff) as i16 as i32, (lp >> 16) as i16 as i32);
     let at = || SW_CARDS.with_borrow(|(r, _)| thumbs::card_at(r, x, y));
     let close_at = |k| SW_CARDS.with_borrow(|(r, _)| {
-        let c = thumbs::close_rect(&r[k]);
+        let c = if fluent() { thumbs::deck::close(&r[k]) } else { thumbs::close_rect(&r[k]) };
         x >= c.left && x < c.right && y >= c.top && y < c.bottom
     });
-    let close_shown = |k| SW_HOVER.get() == Some(k) || SW.with_borrow(|(_, i)| *i == k);
+    let close_shown = |k| SW_HOVER.get() == Some(k) || !fluent() && SW.with_borrow(|(_, i)| *i == k);
     match msg {
         WM_PAINT => SW.with_borrow(|(v, sel)| SW_CARDS.with_borrow(|(r, ids)| thumbs::paint(hwnd, v, r, ids, Some(*sel), SW_HOVER.get()))),
         WM_ERASEBKGND => return 1,

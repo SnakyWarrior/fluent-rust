@@ -13,8 +13,8 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     let q = QUERY.with_borrow(|q| q.clone());
     let foot = || if crate::fly::seek::on() {} else if crate::start_fluent() { fluent::start_foot(dc, w, h, f_txt, f_small, f_glyph) } else { draw_start_footer(dc, w, h, f_glyph, f_small, over) };
     if crate::start_fluent() {
-        if show_start_search() { fluent::start_search(dc, w, &q, f_txt, f_glyph); }
-        if crate::fly::seek::on() { seek::tabs(dc, w, f_txt, f_semi); }
+        if show_start_search() && crate::fly::seek::field() { fluent::start_search(dc, w, &q, f_txt, f_glyph); }
+        if crate::fly::seek::on() { seek::head(dc, w, [f_txt, f_small, f_glyph]); }
     } else if show_start_search() && RectVisible(dc, &r(0, 0, w, start_top())) != 0 {
         // Search bar
         surface(dc, r(20, 20, w - 20, 56), card, sc(36));
@@ -91,6 +91,10 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                     SelectObject(dc, f_txt);
                 }
             }
+            StartNode::SeekHeader { text: words, left, top, bottom, more } => {
+                let rc = start_node_rect(*left, *top, crate::fly::seek::LEFT.1, *bottom, sy);
+                if RectVisible(dc, &rc) != 0 { seek::group(dc, rc, words, more.map(|i| over == Some(Act::SeekTab(i))), [f_txt, f_semi, f_gs]); }
+            }
             StartNode::HeaderButton { act, left, top, right, bottom } => {
                 let rc = start_node_rect(*left, *top, *right, *bottom, sy);
                 if RectVisible(dc, &rc) != 0 { fluent::header_button(dc, rc, *act, f_small, f_gs); }
@@ -134,12 +138,13 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                     continue; // scrolled away, or not part of this frame
                 }
                 let Some(app) = f.get(*idx).and_then(|&ai| apps.get(ai)) else { continue };
+                if crate::fly::seek::shows() { seek::row(dc, rc, app, *idx, [f_txt, f_small, f_glyph]); continue; }
                 let box_rc = if *tile { tile_inset(rc) } else { rc };
                 let pulse = JUST.with_borrow(|j| {
                     let age = now_ms().saturating_sub(j.1) as f32 / 1200.0;
                     if age < 1.0 && !j.0.is_empty() && app.path == wide(&j.0) { (1.0 - age) * (1.0 - age) } else { 0.0 }
                 });
-                let sel = (chosen || crate::fly::seek::on() && !q.is_empty()) && (layout.pin_count + *idx) == SEL.get() && OPEN_PIN_GROUP.get().is_none();
+                let sel = (chosen || crate::fly::seek::typed()) && (layout.pin_count + *idx) == SEL.get() && OPEN_PIN_GROUP.get().is_none();
                 let base = if sel { mix(pal().bg, pal().accent, 0.12) } else { pal().bg };
                 if pulse > 0.0 || sel {
                     BUSY.set(BUSY.get() || pulse > 0.0);
@@ -150,7 +155,6 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 if sel && !*tile {
                     fill(dc, RECT { left: rc.left, top: rc.top + sc(10), right: rc.left + sc(3), bottom: rc.bottom - sc(10) }, pal().accent, sc(3));
                 }
-                if crate::fly::seek::on() && !*tile { seek::row(dc, rc, app, *idx == 0 && crate::fly::seek::tab() == crate::fly::seek::Tab::All, [f_txt, f_small, f_semi]); continue; }
                 let recent = layout.horizontal_recent && *idx < layout.recent_count;
                 let icon_size = if recent { icons.recent.min((rc.right - rc.left - sc(8)).max(1)) } else if *tile { icons.pin } else { icons.list };
                 let folder = app.path_str.strip_prefix(GROUP);
@@ -187,6 +191,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     }
 
     RestoreDC(dc, saved);
+    if crate::fly::seek::typed() { seek::pane(dc, w, h, f.get(SEL.get()).and_then(|&i| apps.get(i)), [f_txt, f_small, f_semi, f_glyph, f_gs]); }
     draw_start_letter_rail(dc, &layout, sy, vp_top, vp_bot, card, f_txt, f_semi, f_small, over);
     if RectVisible(dc, &r(0, vp_bot, w, h)) != 0 {
         foot();

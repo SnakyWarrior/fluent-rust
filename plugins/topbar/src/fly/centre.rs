@@ -17,8 +17,8 @@ const LOOK: usize = 2;
 /// From the calendar and from the top of the screen.
 const GAP: i32 = 12;
 /// The title's row, and under it the words about "Do not disturb" while that is on.
-fn head() -> i32 { if crate::quiet::on() { 48 + QUIET } else { 48 } }
-const QUIET: i32 = 116;
+fn head() -> i32 { if crate::quiet::on() { 53 + QUIET } else { 53 } }
+const QUIET: i32 = 110;
 const OUT_MS: f32 = 150.0;
 
 thread_local! {
@@ -89,7 +89,7 @@ pub(super) unsafe fn follow() -> bool {
             ReleaseDC(h, dc);
             LIST.with_borrow_mut(|l| l.set(c, notes, w))
         });
-        let high = (sc(head() + 12) + content.max(sc(96))).min(room);
+        let high = (sc(head() + 12) + content.max(sc(64))).min(room);
         AT.set((x, if FIN_TOP.get() { y + c.bottom + sc(GAP) } else { y - sc(GAP) - high }, w, high));
         if HIGH.get() == 0.0 { HIGH.set(high as f32); }
         LIST.with_borrow_mut(|l| l.high = HIGH.get() as i32 - sc(head() + 12));

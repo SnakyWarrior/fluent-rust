@@ -16,17 +16,18 @@ fn inside(r: &RECT, (x, y): (i32, i32)) -> bool { x >= r.left && x < r.right && 
 /// The two buttons of the title's row: "Do not disturb" and "Clear all".
 /// With nothing to clear only the first is there, at the edge.
 pub(super) fn buttons(wide: i32, any: bool) -> (RECT, RECT) {
-    let edge = wide - sc(16) - if any { sc(62 + 8) } else { 0 };
-    (RECT { left: edge - sc(24), top: sc(12), right: edge, bottom: sc(36) }, RECT { left: wide - sc(16 + 62), top: sc(12), right: wide - sc(16), bottom: sc(36) })
+    let edge = wide - sc(17) - if any { sc(62 + 8) } else { 0 };
+    (RECT { left: edge - sc(24), top: sc(13), right: edge, bottom: sc(37) }, RECT { left: wide - sc(17 + 62), top: sc(13), right: wide - sc(17), bottom: sc(37) })
 }
 
 /// The link under the words about "Do not disturb".
-pub(super) fn rules(wide: i32) -> RECT { RECT { left: sc(16), top: sc(132), right: wide - sc(16), bottom: sc(152) } }
+pub(super) fn rules(wide: i32) -> RECT { RECT { left: sc(17), top: sc(131), right: wide - sc(17), bottom: sc(151) } }
 
 /// The small buttons at the right end of a row, the outer one first.
 pub(super) fn button(card: RECT, i: i32) -> RECT {
-    let right = card.right - sc(4) - i * sc(28);
-    RECT { left: right - sc(28), top: card.top + sc(3), right, bottom: card.top + sc(31) }
+    let right = card.right - sc(4) - i * sc(32);
+    let top = card.top + sc(if card.bottom - card.top > sc(super::list::APP) { 3 } else { 8 }); // an app's row has only one line
+    RECT { left: right - sc(32), top, right, bottom: top + sc(24) }
 }
 
 fn hit(l: &List, wide: i32, at: (i32, i32)) -> Option<Hit> {
@@ -39,7 +40,7 @@ fn hit(l: &List, wide: i32, at: (i32, i32)) -> Option<Hit> {
     let c = l.card(r);
     if inside(&button(c, 0), at) { return Some(Hit::Away(r.key.clone())); }
     if inside(&button(c, 1), at) {
-        match r.key { Key::Note(_) if r.more => return Some(Hit::More(r.key.clone())), Key::App(_) => return Some(Hit::Options), _ => {} }
+        match r.key { Key::Note(_) | Key::Pile(..) if r.more || r.many > 0 => return Some(Hit::More(r.key.clone())), Key::App(_) => return Some(Hit::Options), _ => {} }
     }
     Some(Hit::Card(r.key.clone()))
 }

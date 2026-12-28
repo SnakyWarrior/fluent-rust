@@ -4,7 +4,7 @@ use super::*;
 use std::{collections::HashSet, sync::{OnceLock, mpsc}};
 use windows_sys::Win32::{
     Foundation::SIZE,
-    Graphics::Dwm::{DWM_THUMBNAIL_PROPERTIES, DWM_TNP_RECTDESTINATION, DWM_TNP_SOURCECLIENTAREAONLY, DWM_TNP_VISIBLE, DwmQueryThumbnailSourceSize, DwmRegisterThumbnail, DwmUnregisterThumbnail, DwmUpdateThumbnailProperties},
+    Graphics::Dwm::{DWM_THUMBNAIL_PROPERTIES, DWM_TNP_RECTDESTINATION, DWM_TNP_RECTSOURCE, DWM_TNP_SOURCECLIENTAREAONLY, DWM_TNP_VISIBLE, DwmQueryThumbnailSourceSize, DwmRegisterThumbnail, DwmUnregisterThumbnail, DwmUpdateThumbnailProperties},
 };
 
 /// Card size and spacing before scaling (sc()).
@@ -75,12 +75,11 @@ unsafe fn close_glyph(mem: HDC, x: RECT, paint: RECT, color: u32) {
     DeleteObject(f);
 }
 
-/// The pointer is on the close box of card `c`.
-unsafe fn close_hot(host: HWND, c: &RECT) -> bool {
+/// The pointer is on `x`, the close box of a card.
+unsafe fn close_hot(host: HWND, x: &RECT) -> bool {
     let mut pt = POINT { x: 0, y: 0 };
     GetCursorPos(&mut pt);
     windows_sys::Win32::Graphics::Gdi::ScreenToClient(host, &mut pt);
-    let x = close_rect(c);
     pt.x >= x.left && pt.x < x.right && pt.y >= x.top && pt.y < x.bottom
 }
 
@@ -127,6 +126,7 @@ pub(crate) fn card_at(rects: &[RECT], x: i32, y: i32) -> Option<usize> {
     rects.iter().position(|r| x >= r.left && x < r.right && y >= r.top && y < r.bottom)
 }
 mod cards;
+pub(crate) mod deck;
 mod dirty;
 mod icons;
 mod preview_draw;

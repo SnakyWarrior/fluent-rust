@@ -24,7 +24,7 @@ what, is said beside it.
 - [x] The volume pill that the volume keys bring up, with a speaker whose waves come out of it and go back in
 - [x] Clipboard history (Win+V), emoji and symbols (Win+.), screen capture (PrtSc, Win+Shift+S)
 - [ ] Taskbars on other monitors, or at the left or right edge (*part*: without the new movements of the apps)
-- [ ] Alt+Tab (*part*: it works, not yet compared with Windows' side by side)
+- [ ] Alt+Tab (*part*: each card has its window's shape, measures from Rusty Windows; not yet compared with Windows' side by side)
 - [ ] The brightness pill (*part*: ours only when Explorer is not running)
 - [x] Pop-up notifications, over the bar; those with buttons of their own stay Windows', lifted off the bar
 - [ ] Buttons and pictures inside notifications (*part*: Windows gives other programs only the text)

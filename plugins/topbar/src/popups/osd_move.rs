@@ -137,6 +137,12 @@ pub(super) fn vol_osd_label(level: i32, muted: bool) -> String {
     shown.to_string()
 }
 
+/// What stands where in Windows 11's pill of 192 x 48, `h` px high here. Measures are Rusty Windows'.
+pub(super) fn layout(h: i32) -> vol_osd::OsdLayout {
+    let at = |l: i32, r: i32| RECT { left: sc(l), top: 0, right: sc(r), bottom: h };
+    vol_osd::OsdLayout { icon: at(12, 28), track: RECT { top: sc(22), bottom: sc(26), ..at(41, 152) }, track_h: sc(4), label: at(162, 190) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -56,7 +56,7 @@ pub(super) unsafe fn fill_alpha(dc: HDC, rc: RECT, argb: u32, rad: i32) {
 }
 
 /// Fills and/or outlines a rounded rect with semi-transparent ARGB colours through GDI+.
-pub(super) unsafe fn fill_outline_alpha(dc: HDC, rc: RECT, fill_argb: u32, stroke_argb: u32, stroke_w: f32, rad: i32) {
+pub(crate) unsafe fn fill_outline_alpha(dc: HDC, rc: RECT, fill_argb: u32, stroke_argb: u32, stroke_w: f32, rad: i32) {
     let rad = if style().square() { 0 } else { rad };
     let (w, h) = ((rc.right - rc.left) as f32, (rc.bottom - rc.top) as f32);
     if w <= 0.0 || h <= 0.0 {
@@ -144,8 +144,8 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     SetBkMode(dc, TRANSPARENT as i32);
     let (face, gface) = (ui_face(), winrust_common::style::icon_face());
     let mut font = |f, px, wt| canvas.font(f, sc(if k == Kind::Cal { mz(px) } else { px }), wt);
-    let (f_txt, f_small, f_glyph, f_title, f_big) = (font(face, 13 + (k == Kind::Cal && cal11::on()) as i32, 400), font(face, 12, 400), font(gface, 16, 400), font(face, 15 - (k == Kind::Cal && cal11::on()) as i32, 600), font(face, 30, 600));
-    let (f_semi, f_arrow, f_gs, f_label, f_tiny) = (font(face, 13, 600), font(gface, 8, 400), font(gface, 11, 400), font(face, 12, 600), font(face, 11, 400));
+    let (f_txt, f_small, f_glyph, f_title, f_big) = (font(face, 13 + (k == Kind::Cal && cal11::on() || k == Kind::Start && crate::start_fluent()) as i32, 400), font(face, 12, 400), font(gface, 16, 400), font(face, 15 - (k == Kind::Cal && cal11::on()) as i32, 600), font(face, 30, 600));
+    let (f_semi, f_arrow, f_gs, f_label, f_tiny) = (font(face, 13 + (k == Kind::Start && crate::start_fluent()) as i32, 600), font(gface, 8, 400), font(gface, 11, 400), font(face, 12, 600), font(face, 11, 400));
     let of = SelectObject(dc, f_txt);
     let (w, h) = size(k);
     // hover highlight that fades; the key is the element's position (flyout keys start at 1_000_000)
@@ -250,7 +250,7 @@ unsafe fn tile_faces() -> (i32, [bool; TILES as usize], [(&'static str, String, 
         ("\u{E702}", t!("Bluetooth", "Bluetooth", ar: "Bluetooth", ja: "Bluetooth", pt: "Bluetooth", zh: "蓝牙", es: "Bluetooth", tw: "藍牙", uk: "Bluetooth", de: "Bluetooth", pl: "Bluetooth").to_string(), bt_sub),
         ("\u{E709}", t!("Авиарежим", "Airplane mode", ar: "وضع الطيران", ja: "機内モード", pt: "Modo avião", zh: "飞行模式", es: "Modo avión", de: "Flugzeugmodus", fr: "Mode avion", tr: "Uçak modu", tw: "飛航模式", uk: "Режим польоту", pl: "Tryb samolotowy").to_string(), onoff(air)),
         ("\u{E776}", t!("Спец. возможности", "Accessibility", ar: "إمكانية الوصول", ja: "アクセシビリティ", pt: "Acessibilidade", zh: "辅助功能", es: "Accesibilidad", de: "Barrierefreiheit", fr: "Accessibilité", tr: "Erişilebilirlik", tw: "協助工具", uk: "Спец. можливості", pl: "Ułatwienia dostępu").to_string(), onoff(Some(acc))),
-        (if fluent() { "\u{EBBA}" } else { "\u{E945}" }, t!("Экономия энергии", "Energy saver", ar: "موفّر الطاقة", ja: "省エネ", pt: "Economia de energia", zh: "节能模式", es: "Modo ahorro", de: "Energiesparmodus", fr: "Économiseur d’énergie", tr: "Enerji tasarrufu", tw: "省電模式", uk: "Енергозбереження", pl: "Oszczędzanie energii").to_string(), onoff(Some(eco))),
+        (if fluent() { "\u{E863}" } else { "\u{E945}" }, t!("Экономия энергии", "Energy saver", ar: "موفّر الطاقة", ja: "省エネ", pt: "Economia de energia", zh: "节能模式", es: "Modo ahorro", de: "Energiesparmodus", fr: "Économiseur d’énergie", tr: "Enerji tasarrufu", tw: "省電模式", uk: "Енергозбереження", pl: "Oszczędzanie energii").to_string(), onoff(Some(eco))),
         (if fluent() { "\u{ED1E}" } else { "\u{E7F0}" }, t!("Субтитры", "Live captions", ar: "التسميات التوضيحية المباشرة", ja: "ライブ キャプション", pt: "Legendas ao vivo", zh: "实时字幕", es: "Subtítulos", de: "Live-Untertitel", fr: "Sous-titres en direct", tr: "Canlı altyazılar", tw: "即時字幕", uk: "Субтитри наживо", pl: "Napisy na żywo").to_string(), String::new()),
         ("\u{E704}", t!("Точка доступа", "Mobile hotspot", ar: "نقطة اتصال محمولة", ja: "モバイル ホットスポット", pt: "Hotspot móvel", zh: "移动热点", es: "Zona Wi-Fi", de: "Mobiler Hotspot", fr: "Point d’accès mobile", tr: "Mobil erişim noktası", tw: "行動熱點", uk: "Мобільна точка доступу", pl: "Hotspot mobilny").to_string(), onoff(hot)),
         ("\u{E708}", t!("Ночной свет", "Night light", ar: "الإضاءة الليلية", ja: "夜間モード", pt: "Luz noturna", zh: "去蓝光模式", cs: "Noční osvětlení", es: "Luz nocturna", de: "Nachtlicht", fr: "Éclairage nocturne", tr: "Gece ışığı", tw: "夜間光線", ko: "야간 모드", uk: "Нічне світло", pl: "Tryb nocny").to_string(), if night == Some(true) && night_k > 0 { format!("{night_k} K") } else { onoff(night) }),

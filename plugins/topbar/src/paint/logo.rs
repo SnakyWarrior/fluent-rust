@@ -83,7 +83,7 @@ pub(crate) fn auto_app_icon() -> i32 { app_icon::logical(i18n::style::bar_size()
 /// Use the same scaled size on each bar without changing hit targets.
 pub(crate) fn navigation_px(r: RECT) -> Option<i32> {
     if fluent() && opt(Opt::NavigationIconPx) == 0 {
-        return Some(sc(22 * auto_app_icon() / 24)); // the Windows sign grows and shrinks with the app icons beside it
+        return Some(sc(auto_app_icon())); // the Windows sign grows and shrinks with the app icons beside it
     }
     app_icon::navigation_px(opt(Opt::NavigationIconPx), display_scale(), (r.right - r.left).min(r.bottom - r.top))
 }
@@ -113,11 +113,37 @@ unsafe fn win11_logo(dc: HDC, r: RECT, hover: f32, press: f32) {
     let x0 = (r.left + r.right - total) / 2;
     let y0 = (r.top + r.bottom - total) / 2;
     let step = t + gap;
+    if fluent() { return unsafe { blue_logo(dc, (x0, y0), t, step) }; }
     let tint = [mix(pal().accent, pal().text, 0.35), mix(pal().accent, pal().text, 0.15), mix(pal().accent, pal().text, 0.15), pal().accent];
     for (k, (dx, dy)) in [(0, 0), (1, 0), (0, 1), (1, 1)].into_iter().enumerate() {
         let (px, py) = (x0 + dx * step, y0 + dy * step);
         unsafe { fill(dc, RECT { left: px, top: py, right: px + t, bottom: py + t }, tint[k], sc(3)) };
     }
+}
+
+/// Windows' own sign: four tiles in one blue, light at the top left and deep at the bottom right. The two blues are the ones Rusty Windows
+/// measured on the real one (MIT, docs/licenses/rusty-windows.txt).
+unsafe fn blue_logo(dc: HDC, (x0, y0): (i32, i32), t: i32, step: i32) {
+    use windows_sys::Win32::Graphics::GdiPlus::*;
+    let (mut g, mut brush): (*mut GpGraphics, *mut GpLineGradient) = (null_mut(), null_mut());
+    if GdipCreateFromHDC(dc, &mut g) != 0 || g.is_null() { return; }
+    GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+    GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
+    let (from, to) = (Point { X: x0, Y: y0 }, Point { X: x0 + step + t, Y: y0 + step + t });
+    if GdipCreateLineBrushI(&from, &to, 0xFF81FBFF, 0xFF0A9DFF, WrapModeTileFlipXY, &mut brush) == 0 && !brush.is_null() {
+        let d = sc(2).min(t) as f32;
+        for (dx, dy) in [(0, 0), (step, 0), (0, step), (step, step)] {
+            let (x, y, far) = ((x0 + dx) as f32, (y0 + dy) as f32, t as f32 - d);
+            let mut path = null_mut();
+            if GdipCreatePath(FillModeAlternate, &mut path) != 0 { continue; }
+            for (ax, ay, turn) in [(x, y, 180.0), (x + far, y, 270.0), (x + far, y + far, 0.0), (x, y + far, 90.0)] { GdipAddPathArc(path, ax, ay, d, d, turn, 90.0); }
+            GdipClosePathFigure(path);
+            GdipFillPath(g, brush.cast(), path);
+            GdipDeletePath(path);
+        }
+        GdipDeleteBrush(brush.cast());
+    }
+    GdipDeleteGraphics(g);
 }
 
 /// The Windows 10 Start logo: four light panes in a gentle perspective (the right side a little taller), growing on

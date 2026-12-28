@@ -3,14 +3,17 @@ use super::*;
 use winrust_common::dwrite::measure_text;
 
 const WRAP: u32 = DT_WORDBREAK | DT_NOPREFIX;
-/// Between the rows, and round the words in a card.
-const AIR: i32 = 4;
+/// Measures of Rusty Windows' (MIT, docs/licenses/rusty-windows.txt). Between the rows, beside them, and beside the words in a card.
+const AIR: i32 = 7;
+const SIDE: i32 = 5;
 pub(super) const PAD: i32 = 12;
-/// The first room above the title of a card.
-pub(super) const TOP: i32 = 10;
-/// Under a closed pile: how many more there are, and the edge of the card below.
-pub(super) const FOOT: i32 = 20;
-pub(super) const EDGE: i32 = 5;
+/// Over the title of a card, where the time and the buttons are, and under its text.
+pub(super) const TOP: i32 = 40;
+const UNDER: i32 = 16;
+/// An app's row.
+pub(super) const APP: i32 = 37;
+/// Under a closed pile: the button that says how many more there are.
+pub(super) const FOOT: i32 = 36;
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub(super) enum Key { App(String), Pile(String, String), Note(u32) }
@@ -98,11 +101,11 @@ impl List {
         let mut pile: Option<(Key, f32)> = None; // the last one, and where it is now
         for (key, note) in grouped(notes.as_deref().unwrap_or_default(), &self.open) {
             let n = &notes.as_ref().unwrap()[note];
-            let mut row = Row { note, goal: y, y: 0.0, come: 0.0, h: sc(32), title: Default::default(), text: Default::default(), more: false, open: self.open.contains(&key), many: 0, key };
+            let mut row = Row { note, goal: y, y: 0.0, come: 0.0, h: sc(APP), title: Default::default(), text: Default::default(), more: false, open: self.open.contains(&key), many: 0, key };
             let inner = pile.as_ref().is_some_and(|p| matches!(row.key, Key::Note(_)) && p.0.has(n)); // its title is on the pile
             if !matches!(row.key, Key::App(_)) {
                 let open = row.open && matches!(row.key, Key::Note(_));
-                let room = wide - 2 * sc(PAD) - 2 * sc(PAD);
+                let room = wide - 2 * sc(SIDE) - 2 * sc(PAD);
                 let mut part = |s: &str, weight: i32, lines: i32, room: i32| {
                     let old = SelectObject(c.dc, c.font(ui_face(), sc(14), weight));
                     let line = measure_text(c.dc, "Ag", 0, 0).1;
@@ -112,15 +115,15 @@ impl List {
                     (shown, h)
                 };
                 let (first, rest) = if inner { ("", n.text.as_str()) } else if n.title.is_empty() { (n.text.as_str(), "") } else { (n.title.as_str(), n.text.as_str()) };
-                row.title = part(first, 600, 1, room - sc(72)); // the time, or the buttons, are beside it
-                row.text = part(rest, 400, 3, if inner { room - sc(72) } else { room });
+                row.title = part(first, 400, 1, room);
+                row.text = part(rest, 400, 4, room);
                 row.more = open || row.title.0 != first || row.text.0 != rest;
                 if matches!(row.key, Key::Pile(..)) {
                     row.many = notes.iter().flatten().filter(|n| row.key.has(n)).count();
                     if row.open { row.text = Default::default(); }
                 }
-                row.h = sc(2 * TOP) + (row.title.1 + row.text.1).max(sc(19));
-                if row.many > 0 && !row.open { row.h += sc(FOOT + EDGE); }
+                row.h = sc(TOP + UNDER) + (row.title.1 + row.text.1).max(sc(19));
+                if row.many > 0 && !row.open { row.h += sc(FOOT); }
             }
             // a new one slides in from the right, a pile that got one only a little, and the others move over for it
             let new = self.notes.as_ref().is_some_and(|old| !old.iter().any(|o| o.id == n.id)) && winrust_common::motion::enabled();
@@ -158,7 +161,7 @@ impl List {
     /// The card of a row in the window, before it is dragged.
     pub(super) fn card(&self, r: &Row) -> RECT {
         let top = sc(head()) + (r.y - self.scroll).round() as i32;
-        RECT { left: sc(PAD), top, right: self.wide - sc(PAD), bottom: top + r.h }
+        RECT { left: sc(SIDE), top, right: self.wide - sc(SIDE), bottom: top + r.h }
     }
 
     /// The thumb at the right edge, if there is more than shows.

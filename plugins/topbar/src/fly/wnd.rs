@@ -32,7 +32,7 @@ unsafe extern "system" fn nofg_mouse_hook(n: i32, w: WPARAM, l: LPARAM) -> LRESU
             unfocused_unwatch();
         } else {
             let pt = (*(l as *const MSLLHOOKSTRUCT)).pt;
-            if !point_in_window(hw, pt) && !point_in_window(centre::window(), pt) && !point_in_window(phone::window(), pt) && !point_in_any_bar(pt) {
+            if !point_in_window(hw, pt) && !point_in_window(centre::window(), pt) && !point_in_window(phone::window(), pt) && !point_in_window(player::window(), pt) && !point_in_any_bar(pt) {
                 unfocused_unwatch();
                 PostMessageW(hw, FLY_DISMISS, 0, 0);
             }

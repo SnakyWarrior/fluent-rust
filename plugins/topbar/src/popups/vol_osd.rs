@@ -12,12 +12,11 @@ pub(super) const OSD_FRAME: usize = 0x05D;
 pub(super) const OSD_W: i32 = 232;
 pub(super) const OSD_H: i32 = 52;
 
-/// The pill's size in this style: Windows 11's is a little smaller.
-fn osd_size() -> (i32, i32) { if fluent() { (208, 48) } else { (OSD_W, OSD_H) } }
+/// The pill's size in this style: Windows 11's is smaller.
+fn osd_size() -> (i32, i32) { if fluent() { (192, 48) } else { (OSD_W, OSD_H) } }
 
 /// How long the pill stays after the last change.
-fn osd_ms() -> u32 { if fluent() { 2000 } else { 1200 } }
-
+fn osd_ms() -> u32 { if fluent() { 1800 } else { 1200 } }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum OsdKind {
@@ -176,7 +175,7 @@ pub(super) unsafe fn show_osd_pill_sized(tw: HWND, kind: OsdKind, w: i32, h: i32
         at_bottom_bar,
         bar_visible,
         bar_top() + bar_off() - top,
-        sc(12),
+        sc(if fluent() { 13 } else { 12 }),
         sc(48),
     );
     if !osd_move::come(tw, [left + x, top + y, w, h]) { SetWindowPos(tw, HWND_TOPMOST, left + x, top + y, w, h, OSD_SWP_FLAGS); }
@@ -217,21 +216,22 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
         OsdKind::Brightness(level) => ("\u{E706}", pal().text, level.clamp(0, 100), false),
         OsdKind::Desktop => return desk_osd::paint_desktop_osd_content(dc, w, h),
     };
-    let layout = vol_osd_layout(w, h, display_scale());
+    let layout = if fluent() { osd_move::layout(h) } else { vol_osd_layout(w, h, display_scale()) };
+    let size = sc(if fluent() { 16 } else { 18 });
     let busy = BUSY.replace(false); // the bar's own
     SetBkMode(dc, TRANSPARENT as i32);
 
     let f_glyph = CreateFontW(
-        -sc(18), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0,
+        -size, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0,
         wide(winrust_common::style::icon_face()).as_ptr(),
     );
     let of = SelectObject(dc, f_glyph);
-    let own = matches!(kind, OsdKind::Volume) && crate::paint::speaker::draw(dc, layout.icon, sc(18), crate::paint::speaker::Place::Osd, (level, muted), fg);
+    let own = matches!(kind, OsdKind::Volume) && crate::paint::speaker::draw(dc, layout.icon, size, crate::paint::speaker::Place::Osd, (level, muted), fg);
     if !own { text(dc, glyph, layout.icon, fg, DT_CENTER); }
     SelectObject(dc, of);
     DeleteObject(f_glyph);
 
-    let track_bg = mix(pal().bg, pal().text, if style().light() { 0.20 } else { 0.22 });
+    let track_bg = mix(pal().bg, pal().text, if fluent() { 0.54 } else if style().light() { 0.20 } else { 0.22 });
     fill(dc, layout.track, track_bg, layout.track_h);
 
     // Windows 11 keeps the level in sight, grey, while the sound is off
@@ -248,7 +248,7 @@ unsafe fn paint_vol_osd_content(dc: HDC, w: i32, h: i32, kind: OsdKind) {
     );
     let of = SelectObject(dc, f_label);
     let label = vol_osd_label(level, muted && !off);
-    text(dc, &label, layout.label, if off { pal().dim } else { fg }, DT_RIGHT);
+    text(dc, &label, layout.label, if off { pal().dim } else { fg }, if fluent() { DT_LEFT } else { DT_RIGHT });
     SelectObject(dc, of);
     DeleteObject(f_label);
     if BUSY.replace(busy) { winrust_common::frames::next(TIPWND.get(), OSD_FRAME); }

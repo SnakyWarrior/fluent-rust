@@ -7,11 +7,29 @@ pub struct Media {
     pub artist: String,
     pub playing: bool,
     pub app_id: String,
+    /// Whether the player can go to the track before and to the next.
+    pub can: (bool, bool),
     /// Where the track is and how long it is, in ms (0 and 0: the player does not say). `pos` was true at `at`
     /// (ms of wall clock, see wall_ms): a playing track has moved on since.
     pub pos: i64,
     pub len: i64,
     pub at: u64,
+}
+
+impl Media {
+    /// The file of the track's cover.
+    pub fn thumbnail(&self) -> Option<Vec<u8>> {
+        use windows::Storage::Streams::DataReader;
+        // `topbar --preview quick` with nothing playing
+        if self.session.is_none() { return std::fs::read(r"C:\Windows\Web\Wallpaper\Windows\img0.jpg").ok(); }
+        let s = self.session.as_ref()?.TryGetMediaPropertiesAsync().ok()?.join().ok()?.Thumbnail().ok()?.OpenReadAsync().ok()?.join().ok()?;
+        let len = u32::try_from(s.Size().ok()?).ok().filter(|n| (1..=16 << 20).contains(n))?;
+        let r = DataReader::CreateDataReader(&s.GetInputStreamAt(0).ok()?).ok()?;
+        r.LoadAsync(len).ok()?.join().ok()?;
+        let mut bytes = vec![0; len as usize];
+        r.ReadBytes(&mut bytes).ok()?;
+        Some(bytes)
+    }
 }
 
 /// Milliseconds since 1970: the clock the track's position is kept against.
@@ -95,9 +113,11 @@ pub(crate) fn read_media() {
             })
             .unwrap_or((0, 0));
         let app_id = s.SourceAppUserModelId().map(|a| a.to_string()).unwrap_or_default();
-        Some(Media { session: Some(s), title: p.Title().map(|t| t.to_string()).unwrap_or_default(), artist: p.Artist().map(|t| t.to_string()).unwrap_or_default(), playing, app_id, pos, len, at })
+        let can = s.GetPlaybackInfo().and_then(|i| i.Controls()).map_or((true, true), |c| (c.IsPreviousEnabled().unwrap_or(true), c.IsNextEnabled().unwrap_or(true)));
+        Some(Media { can, session: Some(s), title: p.Title().map(|t| t.to_string()).unwrap_or_default(), artist: p.Artist().map(|t| t.to_string()).unwrap_or_default(), playing, app_id, pos, len, at })
     });
-    *MEDIA.lock().unwrap() = m;
+    let sample = || Media { title: "Clair de lune".into(), artist: "Claude Debussy".into(), playing: true, app_id: "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic".into(), can: (true, false), ..Default::default() };
+    *MEDIA.lock().unwrap() = m.or_else(|| crate::fly::PREVIEW.load(std::sync::atomic::Ordering::Relaxed).then(sample));
 }
 
 /// True when an SMTC `SourceAppUserModelId` belongs to the window's executable or AppUserModelID.

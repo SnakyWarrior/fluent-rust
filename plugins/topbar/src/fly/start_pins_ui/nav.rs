@@ -61,7 +61,7 @@ pub(in crate::fly) fn move_start_sel(w: i32, wp: usize) -> bool {
     let items = nav_items(&layout.nodes, layout.pin_count);
     let total = items.len();
     if total == 0 { return false; }
-    let was_chosen = CHOSEN.get();
+    let was_chosen = CHOSEN.get() || seek::typed(); // the first row found is chosen already
     let cur = navigation_origin(was_chosen, SEL.get(), total, wp);
     let Some(next) = next_start_sel(
         &items, cur, dir, layout.pin_count, layout.recent_count, layout.horizontal_recent, layout.all_cols,

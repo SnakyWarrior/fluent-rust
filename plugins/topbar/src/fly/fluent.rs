@@ -9,12 +9,14 @@ const FOOT: i32 = 64;
 /// Pins, tiles and group columns across Start.
 pub(super) fn cols() -> usize { if crate::start_fluent() { 8 } else { GRID_COLS } }
 /// Air left and right of Start's content.
-pub(super) fn pad() -> i32 { if crate::start_fluent() { 33 } else { 12 } }
+pub(super) fn pad() -> i32 { if crate::start_fluent() { 32 } else { 12 } }
 /// Width of one of `cols` columns; `taken`: what the letter rail keeps.
 pub(super) fn col_w(w: i32, taken: i32) -> i32 { (w - 2 * pad() - taken) / cols() as i32 }
 /// The same of its lists, where the words over the sections begin, and the air under the pins.
 pub(super) fn list_pad() -> i32 { if crate::start_fluent() { 52 } else { pad() } }
 pub(super) fn head_x() -> i32 { if crate::start_fluent() { 63 } else { pad() + 12 } }
+/// The air between the darker band and the first words under it.
+pub(super) fn lead() -> i32 { if crate::start_fluent() { 24 } else { 0 } }
 pub(super) fn pins_gap() -> i32 { if crate::start_fluent() { 33 } else { SECTION_GAP } }
 pub(super) fn letter_h() -> i32 { if crate::start_fluent() { 36 } else { LETTER_H } }
 /// How many pins Start shows at most.
@@ -72,18 +74,18 @@ fn folders_in(places: &[u8]) -> Vec<u8> {
 
 /// What Start's strip has: the user, the folders and the power button with its menu, or the question it asks.
 pub(super) fn foot_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
-    let (top, end) = (h - FOOT + 12, w - pad());
+    let (top, end) = (h - FOOT + 16, w - 57);
     if asks_power() { return power_rects(w, h); }
-    let mut v = vec![(r(pad(), top, pad() + 220, top + 40), Act::Settings("ms-settings:yourinfo"))];
+    let mut v = vec![(r(54, top - 4, 274, top + 36), Act::Settings("ms-settings:yourinfo"))];
     let power = power_order();
     let mut x = end;
     if !power.is_empty() {
-        x -= 40;
-        v.push((r(x, top, x + 40, top + 40), Act::PowerMenu));
+        x -= 32;
+        v.push((r(x, top, x + 32, top + 32), Act::PowerMenu));
     }
     for i in folders().into_iter().rev() {
         x -= 40;
-        v.push((r(x, top, x + 40, top + 40), Act::Link(i)));
+        v.push((r(x, top, x + 32, top + 32), Act::Link(i)));
     }
     if POWER_MENU.get() && !power.is_empty() {
         v.push((r(0, 0, w, h), Act::PowerMenuClose));
@@ -96,7 +98,7 @@ pub(super) fn foot_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
 /// The card of the power menu over its button, `n` rows.
 pub(super) fn power_menu(w: i32, h: i32, n: usize) -> RECT {
     let bottom = h - FOOT + 6;
-    r(w - pad() - 180, bottom - 36 * n as i32 - 8, w - pad(), bottom)
+    r(w - 57 - 180, bottom - 36 * n as i32 - 8, w - 57, bottom)
 }
 
 // ---- quick settings ----
@@ -111,16 +113,9 @@ pub(super) fn quick_sliders() -> i32 {
 }
 /// The top of a slider's row, of 40 px; the line over the first is 16 px higher.
 pub(super) fn quick_row(i: i32) -> i32 { quick_sliders() + 14 + 52 * i }
-fn quick_media() -> Option<i32> {
-    crate::quick::MEDIA.lock().unwrap().is_some().then(|| quick_row(sliders()) - 4)
-}
-/// The player's card, only while there is something to play.
-pub(super) fn quick_media_card(w: i32) -> Option<RECT> {
-    quick_media().map(|t| r(QUICK_M, t, w - QUICK_M, t + MEDIA_H - 8))
-}
 pub(super) fn quick_size() -> (i32, i32) {
     if quick_edit::on() { return (360, quick_sliders() + QUICK_FOOT); }
-    (360, quick_media().map_or(quick_row(sliders()) + 3, |t| t + MEDIA_H) + QUICK_FOOT)
+    (360, quick_row(sliders()) + 3 + QUICK_FOOT)
 }
 pub(super) fn quick_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
     if quick_edit::on() { return quick_edit::rects(w, h); }
@@ -130,12 +125,6 @@ pub(super) fn quick_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
         v.push((rc, Act::Tile(i)));
         v.extend(more_rect(i));
         v.extend(vpn_quit_rect(i));
-    }
-    if let Some(mc) = quick_media_card(w) {
-        v.extend((0..3u8).map(|j| {
-            let x = mc.right - sc(12 + 40 * (3 - j as i32));
-            (RECT { left: x, top: mc.top + sc(12), right: x + sc(36), bottom: mc.bottom - sc(12) }, Act::Media(j))
-        }));
     }
     v.extend(pager::rects());
     let y = quick_row(0);

@@ -149,15 +149,21 @@ unsafe fn register_card(host: HWND, w: HWND, r: &RECT) -> Option<Thumbnail> {
     let mut id = 0isize;
     if DwmRegisterThumbnail(host, w, &mut id) != 0 { return None; }
     let mut src = SIZE { cx: 0, cy: 0 };
-    let destination = (DwmQueryThumbnailSourceSize(id, &mut src) >= 0).then(|| fit_thumbnail(preview_area_with(r, false), src)).flatten();
+    let known = DwmQueryThumbnailSourceSize(id, &mut src) >= 0 && src.cx > 0 && src.cy > 0;
+    let (mut part, own): (RECT, bool) = (zeroed(), fluent() && host == crate::switcher::SWWND.get());
+    let destination = if !known { None } else if own {
+        // without the borders nobody sees
+        if let Some(r) = super::deck::source(w).filter(|r| r.left >= 0 && r.top >= 0 && r.right <= src.cx && r.bottom <= src.cy && r.right > r.left && r.bottom > r.top) { part = r; }
+        Some(super::deck::picture(r, if part.right > 0 { (part.right - part.left, part.bottom - part.top) } else { (src.cx, src.cy) }))
+    } else { fit_thumbnail(preview_area_with(r, false), src) };
     let Some(destination) = destination else {
         DwmUnregisterThumbnail(id);
         return None;
     };
     let p = DWM_THUMBNAIL_PROPERTIES {
-        dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_SOURCECLIENTAREAONLY,
+        dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_SOURCECLIENTAREAONLY | if part.right > 0 { DWM_TNP_RECTSOURCE } else { 0 },
         rcDestination: destination,
-        rcSource: zeroed(),
+        rcSource: part,
         opacity: 255,
         fVisible: 1,
         fSourceClientAreaOnly: 0,

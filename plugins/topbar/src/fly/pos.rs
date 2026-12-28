@@ -217,6 +217,7 @@ pub(super) unsafe fn settle(k: Kind, x: i32, y: i32, w: i32, h: i32) {
     }
     InvalidateRect(hw, null(), 0);
     if k == Kind::Cal { centre::follow(); }
+    if k == Kind::Quick { player::follow(); }
     if k == Kind::Start && !phone::follow() { phone::leave(false); }
 }
 
@@ -243,6 +244,7 @@ unsafe fn place_menu(cx: i32, bar: RECT, top: bool) {
 /// Preserve the monitor and the edge the flyout was attached to, including during its slide-in.
 pub(super) unsafe fn resize_state_panel(hw: HWND, k: Kind) {
     resize_to(hw, k, sc(size(k).1));
+    if k == Kind::Quick { player::follow(); }
 }
 pub(super) unsafe fn resize_to(hw: HWND, k: Kind, h: i32) {
     let w = sc(size(k).0);

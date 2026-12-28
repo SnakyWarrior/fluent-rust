@@ -7,7 +7,7 @@ use crate::surface::Surface;
 const PICTURE: u32 = WM_APP + 60; // the wallpaper is read: wp is the bitmap
 
 thread_local! {
-    pub(super) static OPEN: Cell<bool> = const { Cell::new(false) }; // the grid is Task View, not Alt+Tab
+    pub(crate) static OPEN: Cell<bool> = const { Cell::new(false) }; // the grid is Task View, not Alt+Tab
     static STRIP: Cell<HWND> = const { Cell::new(null_mut()) };
     static DESKS: RefCell<(usize, Vec<String>)> = const { RefCell::new((0, Vec::new())) }; // the one in use, all their names
     static OVER: Cell<Option<(usize, bool)>> = const { Cell::new(None) }; // the tile under the pointer, and whether on its ×
@@ -27,20 +27,15 @@ pub(crate) unsafe fn toggle_task_grid() {
     }
 }
 
-/// Task View on its own, for `--preview tasks`.
-pub(crate) unsafe fn preview() {
+/// Task View or Alt+Tab on its own, for `--preview tasks` and `--preview alttab`.
+pub(crate) unsafe fn preview(view: bool) {
     EXPLORER_UP.store(true, Relaxed); // the strip shows too
     SWWND.set(crate::snap::popup("topbar_alttab", sw_proc, 0));
-    toggle_task_grid();
+    if view { toggle_task_grid(); } else { alt_tab(false); }
 }
 
 /// How high the strip is; nothing without Explorer, which keeps the desktops.
-fn high() -> i32 { if EXPLORER_UP.load(Relaxed) { sc(168) } else { 0 } }
-
-/// The biggest cards, from size `k` up, that the view has room for without shrinking them.
-pub(super) fn biggest(k: i32, grid: impl Fn(i32) -> (Vec<RECT>, i32, i32)) -> i32 {
-    (k..=8).rev().find(|&k| grid(k).0.first().is_some_and(|r| r.right - r.left == sc(thumbs::CARD_W * k / 2))).unwrap_or(k)
-}
+fn high() -> i32 { if EXPLORER_UP.load(Relaxed) { sc(190) } else { 0 } }
 
 /// The work area the view covers, and the part of it for the cards.
 pub(super) unsafe fn area(mon: RECT) -> (RECT, i32) {
@@ -50,17 +45,17 @@ pub(super) unsafe fn area(mon: RECT) -> (RECT, i32) {
 }
 
 /// The tiles from (0, 0): one for each desktop, the last for a new one. They shrink when there are many.
-fn tiles(n: usize, wide: i32, high: i32, one: i32, gap: i32) -> Vec<RECT> {
+fn tiles(n: usize, wide: i32, high: i32, one: i32, gap: i32, edge: i32) -> Vec<RECT> {
     let count = n as i32 + 1;
     let w = one.min((wide - gap * (count + 1)) / count).max(1);
     let left = (wide - count * w - (count - 1) * gap) / 2;
-    (0..count).map(|i| { let x = left + i * (w + gap); RECT { left: x, top: gap, right: x + w, bottom: high - gap } }).collect()
+    (0..count).map(|i| { let x = left + i * (w + gap); RECT { left: x, top: edge, right: x + w, bottom: high - edge } }).collect()
 }
 
 fn here(h: HWND) -> Vec<RECT> {
     let mut r = unsafe { zeroed::<RECT>() };
     unsafe { GetClientRect(h, &mut r) };
-    tiles(DESKS.with_borrow(|d| d.1.len()), r.right, r.bottom, sc(176), sc(12))
+    tiles(DESKS.with_borrow(|d| d.1.len()), r.right, r.bottom, sc(244), sc(4), sc(16))
 }
 
 /// The strip under the cards, on top of the view.
@@ -110,17 +105,21 @@ fn close_at(t: &RECT) -> RECT { let s = sc(24); RECT { left: t.right - s - sc(4)
 
 unsafe fn paint(c: &mut Surface, r: RECT, all: &[RECT]) {
     let dc = c.dc;
-    fill(dc, r, mix(pal().bg, pal().text, 0.04), 0);
+    crate::material::ground(dc, r, pal().bg, 0);
+    let base = if style().light() { 0x00EB_EBEB } else { 0x0014_1414 };
+    let strip = RECT { left: sc(10), top: sc(8), right: r.right - sc(10), bottom: r.bottom - sc(8) };
+    fill(dc, strip, base, sc(16));
+    i18n::style::keep_solid(dc, strip, sc(16));
     SetBkMode(dc, TRANSPARENT as i32);
     let (label, glyph) = (c.font(ui_face(), sc(12), 400), c.font(winrust_common::style::icon_face(), sc(16), 400));
     let old = SelectObject(dc, label);
     DESKS.with_borrow(|(cur, names)| for (i, t) in all.iter().enumerate() {
         let (on, over) = (i == *cur, OVER.get().filter(|o| o.0 == i));
         let held = crate::material::held(over.is_some());
-        let face = mix(pal().bg, pal().text, if held { 0.08 } else if over.is_some() { 0.14 } else { 0.09 });
-        if over.is_some() || on { fill(dc, *t, face, sc(8)); }
+        let face = mix(base, pal().text, if held { 0.08 } else if over.is_some() { 0.14 } else { 0.1 });
+        if over.is_some() || on { fill(dc, *t, face, sc(12)); }
         let Some(name) = names.get(i) else {
-            if over.is_none() { fill(dc, *t, mix(pal().bg, pal().text, 0.06), sc(8)); }
+            if over.is_none() { fill(dc, *t, mix(base, pal().text, 0.06), sc(12)); }
             let middle = (t.top + t.bottom) / 2;
             SelectObject(dc, glyph);
             text(dc, "\u{E710}", RECT { top: middle - sc(28), bottom: middle, ..*t }, pal().text, DT_CENTER);
@@ -140,7 +139,7 @@ unsafe fn paint(c: &mut Surface, r: RECT, all: &[RECT]) {
             SelectObject(from, was);
             DeleteDC(from);
         }
-        if on { fill(dc, RECT { left: t.left + sc(8), top: t.bottom - sc(5), right: t.right - sc(8), bottom: t.bottom - sc(2) }, pal().accent, sc(3)); }
+        if on { fill(dc, { let mid = (t.left + t.right) / 2; RECT { left: mid - sc(16), top: t.bottom - sc(4), right: mid + sc(16), bottom: t.bottom - sc(1) } }, pal().accent, sc(3)); }
         if names.len() > 1 && over.is_some() {
             let (x, hot) = (close_at(t), over.is_some_and(|o| o.1));
             if hot { fill(dc, x, 0x001C_2BC4, sc(4)); }
@@ -217,10 +216,10 @@ mod tests {
 
     #[test]
     fn the_tiles_stand_in_the_middle_and_shrink_to_fit() {
-        let t = tiles(2, 1000, 168, 176, 12);
+        let t = tiles(2, 1000, 168, 176, 12, 12);
         assert_eq!((t.len(), t[0].right - t[0].left), (3, 176));
         assert_eq!(t[0].left, 1000 - t[2].right);
-        let many = tiles(20, 1000, 168, 176, 12);
+        let many = tiles(20, 1000, 168, 176, 12, 12);
         assert!(many[0].left >= 0 && many[20].right <= 1000 && many.windows(2).all(|p| p[0].right < p[1].left));
     }
 

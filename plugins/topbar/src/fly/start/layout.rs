@@ -16,7 +16,7 @@ pub(in crate::fly) fn show_start_search() -> bool {
     seek::on() || search_visible(opt(Opt::NoStartSearch) != 0, QUERY.with_borrow(|s| s.is_empty()), ime::composing())
 }
 
-pub(in crate::fly) fn start_top() -> i32 { if seek::on() { seek::TOP } else if show_start_search() { if crate::start_fluent() { 88 } else { 66 } } else { 14 } }
+pub(in crate::fly) fn start_top() -> i32 { if seek::on() { seek::top() } else if show_start_search() { if crate::start_fluent() { seek::BAND } else { 66 } } else { 14 } }
 
 pub(in crate::fly) fn store_on() -> bool {
     if seek::on() { return false; }
@@ -30,7 +30,7 @@ fn fav_full() -> i32 { if fav_show() { FAV_H + FAV_ROW * (fav_rows() - 1) } else
 // The macOS style's Start: narrower, rows a little lower, the list led by the recent apps under a caption, and a
 // column of places and tools at its right while nothing is typed.
 /// Start's width in logical px.
-pub(in crate::fly) fn start_w() -> i32 { if seek::on() { seek::W } else if crate::start_win7() { win7::WIN7_W } else if crate::mac() { 500 } else if crate::start_fluent() { 834 } else { 560 } }
+pub(in crate::fly) fn start_w() -> i32 { if seek::on() { seek::W } else if crate::start_win7() { win7::WIN7_W } else if crate::mac() { 500 } else if crate::start_fluent() { seek::W } else { 560 } }
 /// One row of the list.
 pub(super) fn row_h() -> i32 { if crate::mac() { 36 } else { 40 } }
 /// Start's height below its app list.
@@ -150,7 +150,7 @@ pub(in crate::fly) fn start_h() -> i32 {
         return room.min(top + CAP_H + MAC_ROWS * row_h() + foot()).max(top + CAP_H + row_h() * 3 + foot());
     }
     if seek::on() { return room.min(seek::H); }
-    if crate::start_fluent() { return room.min(865).max(list_y() + 40 * 3 + foot()); }
+    if crate::start_fluent() { return room.min(seek::H).max(list_y() + 40 * 3 + foot()); }
     room.min(640 + fav_h()).max(list_y() + 40 * 3 + START_FOOT)
 }
 

@@ -6,7 +6,8 @@ use super::*;
 pub(crate) const CARD_PAD_PX: i32 = 2;
 
 pub(crate) fn card_paint_pad() -> i32 {
-    sc(CARD_PAD_PX).max(2)
+    // the line round the chosen window of Task View is outside its card
+    sc(if fluent() { 7 } else { CARD_PAD_PX }).max(2)
 }
 
 pub(crate) fn inflate_rect(r: RECT, pad: i32) -> RECT {

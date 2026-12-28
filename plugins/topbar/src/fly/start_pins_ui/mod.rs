@@ -124,6 +124,8 @@ pub(super) enum StartNode {
     PinTile { idx: usize, left: i32, top: i32, right: i32, bottom: i32 },
     HeaderButton { act: Act, left: i32, top: i32, right: i32, bottom: i32 },
     RecentFile { idx: usize, left: i32, top: i32, right: i32, bottom: i32 },
+    /// Words over a group of what a search found; `more`: the filter that shows all of it.
+    SeekHeader { text: &'static str, left: i32, top: i32, bottom: i32, more: Option<usize> },
     AppRow { idx: usize, left: i32, top: i32, right: i32, bottom: i32, tile: bool },
 }
 

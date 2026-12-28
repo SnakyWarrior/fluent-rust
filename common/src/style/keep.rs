@@ -36,6 +36,13 @@ pub fn keep_solid(dc: HDC, r: RECT, d: i32) {
     keep(dc, at, |i, j| if inside(r, d, r.left + i, r.top + j) { 255 } else { 0 });
 }
 
+/// A part of the surface `dc` that is darker than the ground, by `a` of 255: a ground that is black already cannot show it.
+pub fn keep_shade(dc: HDC, r: RECT, d: i32, a: u8) {
+    let at = [r.left, r.top, r.right - r.left, r.bottom - r.top];
+    if at[2] < 1 || at[3] < 1 || at[2] * at[3] > 1 << 20 { return; }
+    keep(dc, at, |i, j| if inside(r, d, r.left + i, r.top + j) { a } else { 0 });
+}
+
 fn keep(dc: HDC, [x, y, w, h]: [i32; 4], alpha: impl Fn(i32, i32) -> u8) {
     // where the painter cuts the icon off lies something else
     let mut cut = RECT::default();
@@ -116,7 +123,7 @@ pub unsafe fn paint_solid(dc: HDC, r: RECT, c: u32, d: i32, paint: impl FnOnce(H
 }
 
 /// How much of the pixel (x, y) the rounded rectangle covers.
-fn cover(r: RECT, d: i32, x: i32, y: i32) -> f32 {
+pub fn cover(r: RECT, d: i32, x: i32, y: i32) -> f32 {
     let q = d as f32 / 2.0;
     let off = |v: i32, from: i32, to: i32| { let v = v as f32 + 0.5; (from as f32 + q - v).max(v - (to as f32 - q)).max(0.0) };
     let (a, b) = (off(x, r.left, r.right), off(y, r.top, r.bottom));

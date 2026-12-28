@@ -6,6 +6,7 @@ use super::icons::{Thumbnail, card_icon};
 /// Paints the cards (background, title row with icon and close box, big icon where DWM shows no preview) of `host`.
 /// `sel` gets the accent ring; a separately hovered Alt+Tab card also shows its close box.
 pub(crate) unsafe fn paint(host: HWND, wins: &[HWND], rects: &[RECT], ids: &[Option<Thumbnail>], sel: Option<usize>, hover: Option<usize>) {
+    if fluent() && host == crate::switcher::SWWND.get() { return super::deck::paint(host, wins, rects, ids, sel, hover); }
     paint_cards(host, wins, rects, ids, sel, hover, &[], None);
 }
 
@@ -15,7 +16,7 @@ unsafe fn paint_cards(host: HWND, wins: &[HWND], rects: &[RECT], ids: &[Option<T
     let dc = BeginPaint(host, &mut ps);
     let mut r: RECT = zeroed();
     GetClientRect(host, &mut r);
-    paint_cards_region(host, dc, r, ps.rcPaint, opt(Opt::PreviewGlass) != 0, wins, rects, ids, sel, hover, media, media_hot, |_, c| close_hot(host, c));
+    paint_cards_region(host, dc, r, ps.rcPaint, opt(Opt::PreviewGlass) != 0, wins, rects, ids, sel, hover, media, media_hot, |_, c| close_hot(host, &close_rect(c)));
     EndPaint(host, &ps);
 }
 

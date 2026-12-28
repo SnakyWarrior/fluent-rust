@@ -6,6 +6,7 @@ use super::*;
 /// The strip at the foot (or the head) of a panel, darker than the panel, with a line at its `edge`.
 pub(in crate::fly) unsafe fn strip(dc: HDC, rc: RECT, edge: i32) {
     fill(dc, rc, mix(pal().bg, 0, if style().light() { 0.04 } else { 0.18 }), 0);
+    if !style().light() { i18n::style::keep_shade(dc, rc, 0, 46); }
     fill(dc, RECT { top: edge, bottom: edge + 1, ..rc }, mix(pal().bg, pal().line, 0.7), 0);
 }
 
@@ -56,9 +57,11 @@ pub(super) unsafe fn chosen(dc: HDC, row: RECT) {
 /// The search field under Start's top edge, and what is typed in it.
 pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyph: HFONT) {
     let rc = start_search_rect(w);
-    control(dc, rc, if style().light() { rgb(255, 255, 255) } else { mix(pal().bg, 0, 0.12) }, rc.bottom - rc.top);
+    if !crate::fly::seek::on() { strip(dc, r(0, 0, w, crate::fly::seek::BAND), sc(crate::fly::seek::BAND)); }
+    control(dc, rc, if style().light() { rgb(255, 255, 255) } else { mix(pal().bg, 0, 0.28) }, rc.bottom - rc.top);
+    if !style().light() { i18n::style::keep_shade(dc, rc, rc.bottom - rc.top, 72); }
     SelectObject(dc, f_glyph);
-    text(dc, "\u{E721}", RECT { left: rc.left + sc(8), right: rc.left + sc(36), ..rc }, pal().dim, DT_CENTER);
+    text(dc, "\u{E721}", RECT { left: rc.left + sc(14), right: rc.left + sc(34), ..rc }, pal().accent, DT_CENTER);
     if phone::there() {
         let (at, open) = (phone_rect(w), !phone::window().is_null());
         let lit = OVER.get() == Some(Act::Phone);
@@ -67,9 +70,9 @@ pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyp
         text(dc, "\u{E8EA}", at, if open { pal().accent } else { pal().text }, DT_CENTER);
     }
     SelectObject(dc, f_txt);
-    let field = RECT { left: rc.left + sc(42), right: rc.right - sc(16), ..rc };
+    let field = RECT { left: rc.left + sc(43), right: rc.right - sc(16), ..rc };
     if !ime::paint(dc, q, field) {
-        text(dc, t!("Поиск приложений, параметров и документов", "Search for apps, settings, and documents", tw: "搜尋應用程式、設定和文件", ja: "アプリ、設定、ドキュメントの検索", zh: "搜索应用、设置和文档", es: "Buscar aplicaciones, configuración y documentos", de: "Nach Apps, Einstellungen und Dokumenten suchen", fr: "Rechercher des applications, des paramètres et des documents", pt: "Pesquisar aplicativos, configurações e documentos"), field, pal().dim, DT_LEFT);
+        text(dc, t!("Поиск приложений, параметров и документов", "Search for apps, settings, and documents", tw: "搜尋應用程式、設定和文件", ja: "アプリ、設定、ドキュメントの検索", zh: "搜索应用、设置和文档", es: "Buscar aplicaciones, configuración y documentos", de: "Nach Apps, Einstellungen und Dokumenten suchen", fr: "Rechercher des applications, des paramètres et des documents", pt: "Pesquisar aplicativos, configurações e documentos"), RECT { left: field.left + sc(2), ..field }, pal().dim, DT_LEFT);
     }
 }
 
@@ -184,7 +187,6 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
     let over = OVER.get();
     let rs = rects(Kind::Quick);
     let find = |act: Act| rs.iter().find(|(_, a)| *a == act).map(|x| x.0);
-    let rest = card();
     // WinUI's button states: the accent thins to 0.9 and 0.8, the plain ground goes up and then down
     let state = |on: bool, a: Act| {
         let over = over == Some(a);
@@ -192,7 +194,6 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
         if !on { return winrust_common::style::control_fill(pal().bg, style().light(), over, held); }
         mix(pal().accent, pal().bg, if held { 0.2 } else if over { 0.1 } else { 0.0 })
     };
-    let lift = |c: u32| mix(c, pal().text, 0.05);
     let (signal, states, tiles) = tile_faces();
     let drawn = tiles_drawn();
     let vis = visible_tiles();
@@ -264,31 +265,16 @@ pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT;
     if let Some(rc) = find(Act::Outputs) {
         hover(Act::Outputs, rc);
         SelectObject(dc, f_glyph);
-        text(dc, "\u{F4C3}", RECT { right: rc.right - sc(14), ..rc }, pal().text, DT_CENTER);
+        text(dc, "\u{E9E9}", RECT { right: rc.right - sc(14), ..rc }, pal().text, DT_CENTER);
         SelectObject(dc, f_gs);
         text(dc, "\u{E76C}", RECT { left: rc.right - sc(18), ..rc }, pal().text, DT_CENTER);
-    }
-    let media = crate::quick::MEDIA.lock().unwrap().clone();
-    if let (Some(mc), Some(m)) = (quick_media_card(w), media) {
-        control(dc, mc, rest, sc(16));
-        let at = RECT { left: mc.left + sc(14), top: mc.top + sc(11), right: mc.right - sc(140), bottom: mc.top + sc(30) };
-        SelectObject(dc, f_semi);
-        text(dc, if m.title.is_empty() { t!("Без названия", "Untitled", tw: "未命名") } else { &m.title }, at, pal().text, DT_LEFT | DT_END_ELLIPSIS);
-        SelectObject(dc, f_small);
-        text(dc, &m.artist, RECT { top: at.bottom, bottom: at.bottom + sc(18), ..at }, pal().dim, DT_LEFT | DT_END_ELLIPSIS);
-        SelectObject(dc, f_glyph);
-        for (rc, a) in rs.iter().copied().filter(|(_, a)| matches!(a, Act::Media(_))) {
-            glow(dc, rc.top * 4096 + rc.left + 1_000_000, over == Some(a), rc, rest, lift(rest), sc(8));
-            text(dc, match a { Act::Media(0) => "\u{E892}", Act::Media(2) => "\u{E893}", _ if m.playing => "\u{E769}", _ => "\u{E768}" }, rc, pal().text, DT_CENTER);
-        }
     }
     strip(dc, r(0, h - QUICK_FOOT, w, h), sc(h - QUICK_FOOT));
     let (pct, ac) = BAT.get();
     if pct >= 0 {
-        SelectObject(dc, f_glyph);
-        text(dc, if ac { "\u{E83E}" } else { "\u{E83F}" }, r(22, h - 44, 48, h - 4), battery_color(pct, ac, SAVER.load(Relaxed), pal().text), DT_CENTER);
+        crate::paint::thin_battery(dc, sc(36), sc(h - 24), sc(16) as f32 / 16.0, (pct, ac, battery_color(pct, ac, SAVER.load(Relaxed), pal().text), pal().bg));
         SelectObject(dc, f_small);
-        text(dc, &format!("{pct}%"), r(50, h - 44, 110, h - 4), pal().text, DT_LEFT);
+        text(dc, &format!("{pct}%"), r(48, h - 44, 120, h - 4), pal().text, DT_LEFT);
     }
     for (a, glyph) in [(Act::QuickEdit, "\u{E70F}"), (Act::Settings("ms-settings:"), "\u{E713}")] {
         let Some(rc) = find(a) else { continue };

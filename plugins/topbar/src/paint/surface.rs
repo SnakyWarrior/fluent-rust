@@ -241,7 +241,7 @@ pub(crate) fn bar_btn_rad() -> i32 {
 
 /// Distance from a button's bottom edge to the running-app mark.
 pub(crate) fn bar_mark_gap() -> i32 {
-    sc(if win7() { 3 } else { 4 })
+    sc(if win7() || fluent() { 3 } else { 4 })
 }
 
 /// Left padding of a labeled button and the gap between its icon and its label.

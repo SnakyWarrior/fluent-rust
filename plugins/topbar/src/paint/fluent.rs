@@ -10,7 +10,7 @@ const LINE: i32 = 16; // from the time to the date
 /// The focused app's button: a hint of the accent, plain grey in the Windows 11 styles.
 pub(super) fn focused_bg() -> u32 {
     if !fluent() { return mix(pal().active, pal().accent, 0.12); }
-    if style().light() { mix(pal().bg, rgb(255, 255, 255), 0.7) } else { mix(pal().bg, pal().text, 0.09) }
+    if style().light() { mix(pal().bg, rgb(255, 255, 255), 0.7) } else { mix(pal().bg, pal().text, 0.058) }
 }
 
 /// The time over the date, both plain and to the right, then the bell; one button, like Windows'.
@@ -21,13 +21,22 @@ pub(super) unsafe fn clock(dc: HDC, cell: RECT, mid: i32, (time, date): (&str, &
     text(dc, date, RECT { top: mid, bottom: mid + sc(LINE), ..at }, pal().text, DT_RIGHT);
     if !winrust_common::shell_opts::bell() { return; }
     SelectObject(dc, symbol_font(status_sc(16), f_glyph));
-    let bell = if crate::quiet::on() { "\u{F285}" } else { "\u{EA8F}" }; // the sleeping one under "Do not disturb"
-    text(dc, bell, RECT { left: cell.right - sc(28), ..cell }, pal().text, DT_CENTER);
+    let (bell, ink) = bell_sign(crate::quiet::on(), crate::notif::waiting());
+    text(dc, bell, RECT { left: cell.right - sc(28), ..cell }, if ink { pal().accent } else { pal().text }, DT_CENTER);
+}
+
+/// The bell, and whether it is in the accent: filled and asleep under "Do not disturb" (Rusty Windows' sign), filled while something new waits.
+fn bell_sign(quiet: bool, waiting: bool) -> (&'static str, bool) {
+    match (quiet, waiting) {
+        (true, _) => ("\u{F2A8}", false),
+        (_, true) => ("\u{F2A5}", true),
+        _ => ("\u{F2A3}", false),
+    }
 }
 
 /// The PC's battery as Windows 11 has it: a white outline, green inside while it is plugged in, and a thin bolt over it. Place, sizes and
 /// the bolt's corners are Rusty Windows' (MIT, docs/licenses/rusty-windows.txt). `ground` is what it stands on.
-pub(super) unsafe fn battery(dc: HDC, cx: i32, mid: i32, k: f32, (pct, ac, col, ground): (i32, bool, u32, u32)) {
+pub(crate) unsafe fn thin_battery(dc: HDC, cx: i32, mid: i32, k: f32, (pct, ac, col, ground): (i32, bool, u32, u32)) {
     let p = |v: f32| (v * k).round() as i32;
     let (x, y, w, h) = (cx - p(10.0), mid - p(5.5), p(18.0), p(11.0));
     let (ink, one) = (if ac { pal().text } else { col }, p(1.0).max(1));
@@ -63,9 +72,9 @@ unsafe fn thin_bolt(dc: HDC, cx: f32, cy: f32, k: f32, ground: u32) {
 /// The search box, `t` (0..1) of the way from rest to under the pointer and `p` to held down; returns where it is in the bar's cell `rc`.
 pub(crate) unsafe fn search_pill(dc: HDC, rc: RECT, t: f32, p: f32) -> RECT {
     let rc = RECT { top: rc.top + sc(4), bottom: rc.bottom - sc(4), ..rc };
-    let base = if style().light() { mix(pal().bg, rgb(255, 255, 255), 0.7 + 0.3 * t - 0.4 * p) } else { mix(pal().bg, pal().text, 0.05 + 0.04 * t - 0.055 * p) };
+    let base = if style().light() { mix(pal().bg, rgb(255, 255, 255), 0.7 + 0.3 * t - 0.4 * p) } else { mix(pal().bg, pal().text, 0.143 + 0.045 * t - 0.055 * p) };
     let d = rc.bottom - rc.top;
-    fill(dc, rc, mix(pal().bg, pal().text, 0.12), d);
+    fill(dc, rc, mix(pal().bg, pal().text, if style().light() { 0.12 } else { 0.188 }), d);
     fill(dc, RECT { left: rc.left + 1, top: rc.top + 1, right: rc.right - 1, bottom: rc.bottom - 1 }, base, d - 2);
     rc
 }
@@ -101,4 +110,14 @@ pub(crate) unsafe fn preview_bar(hover: bool, full: bool) {
     ShowWindow(hwnd, SW_SHOWNOACTIVATE);
     SetTimer(hwnd, 1, 100, None);
     if hover { SetTimer(hwnd, 2, 400, None); }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_bell_sleeps_under_do_not_disturb_and_fills_while_something_waits() {
+        assert_eq!(super::bell_sign(false, false), ("\u{F2A3}", false));
+        assert_eq!(super::bell_sign(false, true), ("\u{F2A5}", true));
+        assert_eq!(super::bell_sign(true, true), super::bell_sign(true, false));
+    }
 }

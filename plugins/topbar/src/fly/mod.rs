@@ -16,7 +16,7 @@ mod uninstall;
 pub(super) use admin::{Launcher, start_admin_key};
 pub(crate) use admin::diff_user_label;
 mod draw;
-pub(crate) use draw::win7;
+pub(crate) use draw::{fill_outline_alpha, win7};
 mod hover;
 mod ime;
 mod reads;
@@ -69,6 +69,7 @@ pub(crate) use radio::brightness_fast; // the island reads it for its readout
 use start_pins_ui::*;
 use calendar::*; use notes::*;
 mod phone;
+mod player;
 pub(crate) use centre::{SHOWS as NOTES_SHOW, look as look_at_notes, preview_arrival, thrown};
 use cal_clock::*;
 use fluent::*;
@@ -132,7 +133,7 @@ enum Act {
     NoteClear,
     App(usize), // index into the filtered list
     StartLetter(usize), // fixed first-letter navigation rail of the grouped All list
-    SeekTab(usize), PinsAll, StartView, RecentFile(usize), // a tab of Search; Windows 11's Start: every pin or two rows, list or grid, a file of Recent
+    SeekTab(usize), SeekBack, SeekOpen, SeekOptions, PinsAll, StartView, RecentFile(usize), // a tab of Search; Windows 11's Start: every pin or two rows, list or grid, a file of Recent
     StartScroll, // the strip of Start’s scrollbar
     LetterHeader(usize), // clickable Start All-apps letter header: opens the letter-jump grid
     JumpLetter(usize), // enabled cell in the Start letter-jump grid

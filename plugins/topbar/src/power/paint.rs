@@ -99,14 +99,16 @@ pub(crate) unsafe fn lead_icon(dc: HDC, glyph: &str, cell: RECT, hot: bool, held
 
 /// The wide search field in `rc`, over its highlight: the glass, then what is typed into Start or the field's name (#228).
 pub(crate) unsafe fn search_field(dc: HDC, rc: RECT, f_glyph: HFONT) {
-    let glass = RECT { right: rc.left + sc(36), ..rc };
+    let own = fluent();
+    let glass = if own { RECT { left: rc.left + sc(10), right: rc.left + sc(30), ..rc } } else { RECT { right: rc.left + sc(36), ..rc } };
+    let ink = if own { mix(pal().bg, pal().text, 0.785) } else { pal().dim };
     SelectObject(dc, navigation_font(glass, f_glyph, 16));
-    text(dc, SEARCH_GLYPH, glass, pal().dim, DT_CENTER);
+    text(dc, SEARCH_GLYPH, glass, ink, DT_CENTER);
     SelectObject(dc, bar_fonts()[0]);
-    let at = RECT { left: rc.left + sc(38), right: rc.right - sc(8), ..rc };
+    let at = RECT { left: rc.left + sc(if own { 37 } else { 38 }), right: rc.right - sc(8), ..rc };
     match fly::typed().filter(|q| !q.is_empty()) {
         Some(q) => text(dc, &pill_text(&q), at, pal().text, DT_LEFT),
-        None => text(dc, t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisar", zh: "搜索", es: "Buscar", de: "Suche", fr: "Recherche", tr: "Ara", tw: "搜尋", ko: "검색", uk: "Пошук", pl: "Szukaj"), at, pal().dim, DT_LEFT),
+        None => text(dc, t!("Поиск", "Search", ar: "البحث", ja: "検索", pt: "Pesquisar", zh: "搜索", es: "Buscar", de: "Suche", fr: "Recherche", tr: "Ara", tw: "搜尋", ko: "검색", uk: "Пошук", pl: "Szukaj"), at, ink, DT_LEFT),
     }
     SelectObject(dc, f_glyph);
 }

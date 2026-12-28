@@ -221,6 +221,7 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         if FH.get() != hw || IsWindow(hw) == 0 { return; }
         if k == Kind::Cal { hover_calendar(hw); centre::show(); }
         if k == Kind::Start { phone::show(); }
+        if k == Kind::Quick { player::follow(); }
         crate::liquid::note("open: shown");
         if let Some(job) = catalog {
             job.join().unwrap();

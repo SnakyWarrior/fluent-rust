@@ -47,6 +47,9 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
             }
         }
         Act::SeekTab(i) => seek::pick_tab(i),
+        Act::SeekBack => { QUERY.set(String::new()); ime::reset_query_caret(); query_changed(FH.get()); invalidate(); }
+        Act::SeekOpen => _ = launch(SEL.get()),
+        Act::SeekOptions => menus::app_menu(FH.get(), SEL.get(), rect.left, rect.bottom + sc(4)),
         Act::NoteClear => crate::notif::clear(),
         Act::CalToday => {
             let t = display_now();

@@ -13,7 +13,7 @@ const MOST: usize = 40;
 
 /// What an entry of `APPS` that a search brought is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(in crate::fly) enum Found { No, File, Folder }
+pub(in crate::fly) enum Found { No, File, Folder, Setting, Photo }
 
 struct Ask { q: String, hw: isize }
 
@@ -52,7 +52,7 @@ fn worker() {
             match found { Some(Ok(v)) => v, Some(Err(_)) => { index = None; Vec::new() } None => Vec::new() }
         };
         if WANT.0.lock().unwrap().is_some() { continue; } // something else is typed already
-        let entries: Vec<AppEntry> = ranked(found, &ask.q).into_iter().filter_map(entry).take(2 * MOST).collect();
+        let entries: Vec<AppEntry> = super::pages::found(&ask.q).into_iter().chain(ranked(found, &ask.q).into_iter().filter_map(entry).take(2 * MOST)).collect();
         {
             let mut apps = APPS.lock().unwrap();
             apps.retain(|a| a.found == Found::No);
@@ -68,7 +68,11 @@ fn entry(path: String) -> Option<AppEntry> {
     let p = std::path::Path::new(&path);
     let folder = p.is_dir();
     let name = p.file_name()?.to_string_lossy().into_owned();
-    Some(AppEntry { found: if folder { Found::Folder } else { Found::File }, ..AppEntry::new(name, wide(&path), true) })
+    Some(AppEntry { found: if folder { Found::Folder } else if photo(p) { Found::Photo } else { Found::File }, ..AppEntry::new(name, wide(&path), true) })
+}
+
+fn photo(p: &std::path::Path) -> bool {
+    p.extension().is_some_and(|x| ["jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "tif", "tiff", "svg"].iter().any(|k| x.eq_ignore_ascii_case(k)))
 }
 
 /// The ones worth a row, names that begin with the text first, else in the order they came. Start has the shortcuts.

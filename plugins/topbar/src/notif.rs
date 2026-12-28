@@ -119,7 +119,13 @@ pub static SAMPLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 
 pub fn refresh() { run(None, false); }
 
+/// Something came since the list was last opened: the bar's bell shows it.
+static WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn waiting() -> bool { WAITING.load(Relaxed) && LIST.lock().unwrap().as_ref().is_some_and(|v| !v.is_empty()) }
+
 pub fn opened() {
+    WAITING.store(false, Relaxed);
     remember_list();
     run(None, true);
 }
@@ -227,6 +233,10 @@ pub fn poll(pop: bool) {
         unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
         refresh_list(false);
         let new = LIST.lock().unwrap().as_ref().map(|v| fresh(&mut SEEN.lock().unwrap(), v)); // also without `pop`: what came meanwhile is no news later
+        if new.as_ref().is_some_and(|v| !v.is_empty()) {
+            WAITING.store(true, Relaxed);
+            unsafe { windows_sys::Win32::Graphics::Gdi::InvalidateRect(super::BAR.load(Relaxed) as _, std::ptr::null(), 0) };
+        }
         if let Some(new) = new.filter(|v| pop && !v.is_empty() && welcome()) { pop_up(new); }
     });
 }

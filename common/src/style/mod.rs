@@ -14,7 +14,7 @@ mod corners;
 mod fluent;
 pub mod material;
 mod keep;
-pub use keep::{keep_icon, keep_none, keep_opaque, keep_solid, paint_solid};
+pub use keep::{cover, keep_icon, keep_none, keep_opaque, keep_shade, keep_solid, paint_solid};
 pub mod winui;
 mod fonts;
 mod glass;

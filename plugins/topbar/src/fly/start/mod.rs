@@ -130,6 +130,7 @@ mod files;
 mod filter;
 mod layout;
 mod loader;
+mod pages;
 mod pins_io;
 mod recent_files;
 #[cfg(test)]
@@ -138,6 +139,7 @@ mod start_tests;
 pub use catalog::apps_folder;
 pub use loader::load_apps;
 pub(in crate::fly) use recent_files::{RecentFile, open_recent_file, recent_files};
+pub(in crate::fly) use pages::page_glyph;
 pub(in crate::fly) use files::{Found, files_are_for, find_files};
 pub use pins_io::{start_pin, start_pinned, start_toggle};
 pub(in crate::fly) use favorites::{FAV_H, FAV_N, FAV_ROW, fav_on, favorites, favs_lead};

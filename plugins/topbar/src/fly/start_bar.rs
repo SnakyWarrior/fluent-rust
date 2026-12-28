@@ -23,7 +23,7 @@ fn bar() -> Option<(Bar, i32)> {
         (list_y(), start_h() - foot() - list_y(), (scroll_max() / st) as i32, (start_rows() / st) as i32, right)
     } else {
         let view = start_vp_bottom() - list_y();
-        (list_y(), view, max_scroll_y(start_layout(w).content_h), view, w)
+        (list_y(), view, max_scroll_y(start_layout(w).content_h), view, if seek::typed() { seek::LEFT.1 + 6 } else { w })
     };
     let bar = Bar { top: sc(top + 2), len: sc(view - 4), page, max, min_thumb: sc(32) };
     bar.thumb(0).map(|_| (bar, right))
@@ -56,8 +56,10 @@ pub(super) unsafe fn paint(dc: HDC) {
     let Some((b, right)) = bar() else { return };
     let Some((top, bottom)) = b.thumb(scroll()) else { return };
     let (held, lit) = (GRAB.get().is_some(), OVER.get() == Some(Act::StartScroll));
-    let w = sc(if held || lit { 8 } else { 4 });
-    let right = sc(right - 3);
+    let wide = held || lit;
+    // Rusty Windows' measures in the Windows 11 styles
+    let (w, right) = if crate::start_fluent() { (sc(if wide { 6 } else { 3 }), sc(right - if wide { 4 } else { 5 })) } else { (sc(if wide { 8 } else { 4 }), sc(right - 3)) };
+    if crate::start_fluent() { return fill(dc, RECT { left: right - w, top, right, bottom }, mix(pal().bg, pal().text, if wide { 0.55 } else { 0.36 }), w); }
     fill(dc, RECT { left: right - w, top, right, bottom }, mix(pal().bg, pal().text, if held { 0.55 } else if lit { 0.42 } else { 0.28 }), w);
 }
 

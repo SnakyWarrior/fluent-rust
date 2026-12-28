@@ -61,8 +61,8 @@ pub(in crate::fly) unsafe fn finish_pin_drag(hw: HWND, d: PinDrag, x: i32, y: i3
                 }
                 Some(crate::start_pins::DropAction::Reorder(target)) => layout.reorder_top(from, target),
                 None if y >= sc(list_y()) && y < sc(start_vp_bottom()) && !layout.items.is_empty() => {
-                    let pin_top = sc(list_y() + header_h() - sy);
-                    let pin_bot = sc(list_y() + header_h() + layout.items.len().min(pin_cap()).div_ceil(cols()) as i32 * pin_h() - sy);
+                    let pin_top = sc(list_y() + lead() + header_h() - sy);
+                    let pin_bot = sc(list_y() + lead() + header_h() + layout.items.len().min(pin_cap()).div_ceil(cols()) as i32 * pin_h() - sy);
                     if y >= pin_top && y < pin_bot {
                         let last = (layout.items.len() - 1).min(pin_cap() - 1);
                         layout.reorder_top(from, last)

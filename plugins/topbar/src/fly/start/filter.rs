@@ -108,7 +108,7 @@ fn windows_recent(all: Vec<usize>) -> (Vec<usize>, Seg) {
 }
 
 pub(in crate::fly) fn filtered() -> Vec<usize> {
-    if seek::on() {
+    if seek::shows() {
         SEG.set(Seg { at: 0, n: 0, new: 0 });
         return seek::results(|| filtered_all().0);
     }
