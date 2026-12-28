@@ -121,6 +121,7 @@ pub(super) fn run() {
             } else if p == "output" {
                 let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
                 fly::output_menu(false);
+            } else if p == "menus" { winrust_common::style::skin::menus_loop();
             } else if p == "tasks" || p == "alttab" { switcher::tasks::preview(p == "tasks"); } else if p == "keyboard" { keyboard::toggle(); } else if p == "project" { fly::project(); } else if p == "magnify" { magnify::preview(); } else if p == "run" { run::run_dialog(); } else if p == "snap" || p == "assist" {
                 preview_snap(p == "assist");
             } else if p == "lang" {
@@ -192,7 +193,7 @@ pub(super) fn run() {
         load_pins();
         fly::init(GetModuleHandleW(null()));
         // Speed-page helpers: efficiency mode (Game profile, minimized programs), auto standby purge, packaged shell-process block guard
-        for f in [winrust_common::eco::auto_loop as fn(), || winrust_common::calm::auto_loop(winrust_common::audio::playing), winrust_common::mem::auto_loop, winrust_common::shell_block::guard_loop] { thread::spawn(f); }
+        for f in [winrust_common::eco::auto_loop as fn(), || winrust_common::calm::auto_loop(winrust_common::audio::playing), winrust_common::mem::auto_loop, winrust_common::shell_block::guard_loop, winrust_common::style::skin::menus_loop] { thread::spawn(f); }
         let hi = GetModuleHandleW(null());
         let class = wide("topbar");
         let wc = WNDCLASSW { lpfnWndProc: Some(wndproc), hInstance: hi, hCursor: LoadCursorW(null_mut(), IDC_ARROW), lpszClassName: class.as_ptr(), ..zeroed() };

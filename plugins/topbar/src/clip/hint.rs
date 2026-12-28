@@ -38,7 +38,7 @@ pub(crate) unsafe fn show(bar: HWND, saved: bool) {
     let h = 40 * k / 96;
     let label = crate::wide(hint_label(saved));
     let dc = CreateCompatibleDC(null_mut());
-    let font = CreateFontW(-h / 3, 0, 0, 0, 500, 0, 0, 0, 1, 0, 0, 5, 0, crate::wide(ui_face()).as_ptr());
+    let font = CreateFontW(-h / 3, 0, 0, 0, 500, 0, 0, 0, 1, 0, 0, 4, 0, crate::wide(ui_face()).as_ptr());
     let old = SelectObject(dc, font);
     let mut sz: SIZE = zeroed();
     GetTextExtentPoint32W(dc, label.as_ptr(), label.len().saturating_sub(1) as i32, &mut sz);
@@ -78,7 +78,7 @@ unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             let edge = CreateSolidBrush(p.line);
             FrameRect(dc, &r, edge);
             DeleteObject(edge);
-            let font = CreateFontW(-r.bottom / 3, 0, 0, 0, 500, 0, 0, 0, 1, 0, 0, 5, 0, crate::wide(ui_face()).as_ptr());
+            let font = CreateFontW(-r.bottom / 3, 0, 0, 0, 500, 0, 0, 0, 1, 0, 0, 4, 0, crate::wide(ui_face()).as_ptr());
             let old = SelectObject(dc, font);
             SetTextColor(dc, p.text);
             SetBkMode(dc, TRANSPARENT as i32);

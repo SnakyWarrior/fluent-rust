@@ -25,6 +25,7 @@ mod palette;
 pub mod expand;
 mod menu_rows;
 mod popup;
+pub mod skin;
 mod screens;
 mod storage;
 mod themes;
@@ -55,7 +56,7 @@ pub use glass::{
 };
 pub use menus::{high_contrast, menus, set_menu_theme, uxtheme_mode};
 pub use own::{OwnStyle, set_own_style, tools_style, try_set_tools_style};
-pub use popup::{MenuFrame, dress as dress_popup, dress_menu, menu_rim, menu_brush, menu_glass, menu_ground, on_glass};
+pub use popup::{MenuFrame, dress as dress_popup, dress_menu, float_pal, menu_rim, menu_brush, menu_glass, menu_ground, on_glass};
 pub use menu_rows::{menu_row, menu_row_size, popup};
 pub use palette::{
     BAD, COLOR_NAMES, GOOD, MAC_LIGHT, PALS, Pal, WARN, card, custom_colors, custom_ground, mix, on_accent, pal,

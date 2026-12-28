@@ -11,14 +11,17 @@ use windows_sys::Win32::{
 const SIGNS: std::ops::RangeInclusive<u16> = 0xE000..=0xF8FF;
 
 #[repr(C)]
-struct Row { sig: u32, len: u32, text: *const u16, label: Vec<u16>, sign: u16, sep: bool, sub: bool, radio: bool, marks: Cell<bool>, signs: Cell<bool> } // starts as MSAAMENUINFO
+pub(super) struct Row { sig: u32, len: u32, text: *const u16, label: Vec<u16>, sign: u16, pub(super) sep: bool, sub: bool, aside: bool, radio: bool, marks: Cell<bool>, signs: Cell<bool> } // starts as MSAAMENUINFO
 
 impl Row {
-    fn new(label: Vec<u16>, sep: bool, sub: bool, radio: bool, marks: bool) -> Self {
+    pub(super) fn new(label: Vec<u16>, sep: bool, sub: bool, radio: bool, marks: bool) -> Self {
         let sign = label.first().copied().filter(|c| SIGNS.contains(c)).unwrap_or(0);
         let label = if sign == 0 { label } else { label[1..].to_vec() };
-        Self { sig: 0xAA0D_F00D, len: label.len() as u32 - 1, text: label.as_ptr(), label, sign, sep, sub, radio, marks: Cell::new(marks), signs: Cell::new(sign != 0) }
+        Self { sig: 0xAA0D_F00D, len: label.len() as u32 - 1, text: label.as_ptr(), label, sign, sep, sub, aside: false, radio, marks: Cell::new(marks), signs: Cell::new(sign != 0) }
     }
+
+    /// A row whose submenu opens beside it.
+    pub(super) fn aside(self) -> Self { Self { aside: true, ..self } }
 }
 
 /// The size of a row a program paints with `menu_row`; an empty label is a separator.
@@ -43,7 +46,7 @@ fn plain(label: &str, marks: bool) -> Row { Row::new(label.encode_utf16().chain(
 thread_local! {
     static ROWS: RefCell<Vec<Box<Row>>> = const { RefCell::new(Vec::new()) };
     static OWNER: Cell<isize> = const { Cell::new(0) };
-    static SCALE: Cell<f32> = const { Cell::new(1.0) };
+    pub(super) static SCALE: Cell<f32> = const { Cell::new(1.0) };
 }
 
 fn sc(v: i32) -> i32 { (v as f32 * SCALE.get()).round() as i32 }
@@ -185,7 +188,7 @@ unsafe fn text(dc: HDC, s: &[u16], r: RECT, c: u32, format: u32) -> i32 {
 }
 
 /// WinUI's MenuFlyoutItem as opened with the mouse.
-unsafe fn measure(h: HWND, r: &Row) -> (u32, u32) {
+pub(super) unsafe fn measure(h: HWND, r: &Row) -> (u32, u32) {
     if r.sep { return (0, sc(5) as u32); }
     let (label, key) = parts(&r.label);
     unsafe {
@@ -206,7 +209,7 @@ fn inset(r: &Row) -> i32 {
     16 * expand::level(&raw const *r as usize) + if r.marks.get() { 28 } else { 0 } + if r.signs.get() { 28 } else { 0 }
 }
 
-unsafe fn draw(dc: HDC, rc: RECT, ground: u32, r: &Row, state: u32, id: u32) {
+pub(super) unsafe fn draw(dc: HDC, rc: RECT, ground: u32, r: &Row, state: u32, id: u32) {
     let open = expand::unfolded(id) == Some(true);
     let ink = pal().text;
     unsafe {
@@ -231,7 +234,7 @@ unsafe fn draw(dc: HDC, rc: RECT, ground: u32, r: &Row, state: u32, id: u32) {
         if state & ODS_CHECKED != 0 {
             text(dc, &[if r.radio { 0xE915 } else { 0xE73E }], RECT { left: rc.left + sc(13 + deep), right: rc.left + sc(29 + deep), ..rc }, accent, DT_CENTER);
         }
-        if r.sub { text(dc, &[if open { 0xE70E } else { 0xE70D }], RECT { left: rc.right - sc(29), right: rc.right - sc(9), ..rc }, quiet, DT_CENTER); }
+        if r.sub { text(dc, &[if r.aside { 0xE76C } else if open { 0xE70E } else { 0xE70D }], RECT { left: rc.right - sc(29), right: rc.right - sc(9), ..rc }, quiet, DT_CENTER); }
         let (label, key) = parts(&r.label);
         let inside = RECT { left: rc.left + sc(13 + inset(r)), right: rc.right - sc(13), ..rc };
         if r.sign != 0 {

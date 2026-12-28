@@ -117,7 +117,7 @@ unsafe fn paint_pill(hw: HWND) {
 
 unsafe fn draw_pill(dc: HDC, c: RECT, pill: Pill, time: i64, paused: bool, saving: bool) {
     let px = |v: i32| v * pill.dpi / 96;
-    let p = pal();
+    let p = winrust_common::style::float_pal();
     let bg = CreateSolidBrush(p.bg);
     FillRect(dc, &c, bg);
     DeleteObject(bg);

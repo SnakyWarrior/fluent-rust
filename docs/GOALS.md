@@ -89,7 +89,7 @@ what, is said beside it.
 - [ ] Calculator: graphs
 - [ ] Notepad: spelling
 - [ ] Paint
-- [ ] Snipping Tool's editor and its recording of the screen
+- [x] Snipping Tool's editor and its recording of the screen
 - [ ] Clock: alarms, timers, stopwatch, focus
 - [ ] Sound Recorder
 - [ ] Camera
@@ -127,7 +127,7 @@ what, is said beside it.
 - [ ] The window that asks for a name and password (network folders, remote computers)
 - [ ] Installing and removing a program: the old wizards' frame, *Programs and Features*
 - [ ] The windows of a program that stopped answering or closed by an error
-- [ ] The menus and title bars of old programs that Windows draws itself
+- [ ] The menus and title bars of old programs that Windows draws itself (*part*: plain menus have our look, by `common/src/style/skin.rs`; title bars and menus with pictures of their own do not)
 - [x] Print (Photos, Notepad) and Project (Win+P)
 - [ ] Share and Cast windows
 

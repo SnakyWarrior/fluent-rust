@@ -34,6 +34,8 @@ pub(crate) unsafe fn route_pin() -> bool {
     true
 }
 
+fn pal() -> winrust_common::style::Pal { winrust_common::style::float_pal() }
+
 fn can_pin(selected: bool, video: bool, busy: bool) -> bool {
     selected && !video && !busy
 }
@@ -67,7 +69,7 @@ use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
-use winrust_common::style::{icon_face, on_accent, pal, rgb, ui_face};
+use winrust_common::style::{icon_face, on_accent, rgb, ui_face};
 
 /// The file of the last saved region ("": clipboard only), for the bar's notice (taken by `clip_notice`).
 pub static DONE: Mutex<Option<String>> = Mutex::new(None);

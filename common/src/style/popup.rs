@@ -1,5 +1,5 @@
 //! The window of a native popup menu as WinUI's: glass where Windows' "Transparency effects" are on, round corners, no light frame.
-use super::{fluent::glass_over, pal, style, transparency};
+use super::{fluent::glass_over, mix, pal, style, transparency};
 use std::{cell::Cell, ptr::null_mut};
 use windows_sys::Win32::{
     Foundation::*,
@@ -20,6 +20,15 @@ pub fn menu_glass() -> bool { style().is_win11() && transparency() && super::atm
 /// The solid surface of a menu, a step above the window's.
 pub fn menu_ground() -> u32 {
     if !style().is_win11() || super::atmos::current().is_some() { pal().bg } else if style().light() { 0x00F9_F9F9 } else { 0x002C_2C2C }
+}
+
+/// The colours of what floats over the screen without a glass of its own: the ground of the menus and what stands out from it.
+pub fn float_pal() -> super::Pal {
+    let p = *pal();
+    if !style().is_win11() || super::atmos::current().is_some() { return p; }
+    let (tint, alpha) = glass_over(menu_ground());
+    let bg = if menu_glass() { mix(menu_ground(), tint, alpha as f32 / 255.0) } else { menu_ground() }; // as the glass looks over nothing
+    super::Pal { bg, line: mix(bg, p.text, 0.12), hover: mix(bg, p.text, 0.06), active: mix(bg, p.text, 0.09), dim: mix(bg, p.text, 0.86), ..p }
 }
 
 /// The brush for the parts of a menu no row covers: black is clear on glass. The caller deletes it after the menu.
