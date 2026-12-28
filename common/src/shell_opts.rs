@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 const CURRENT: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion";
 
 /// (key under `CURRENT`, value, what it is when not there, the number that means yes).
-const VALUES: [(&str, &str, u32, u32); 13] = [
+const VALUES: [(&str, &str, u32, u32); 15] = [
     (r"Explorer\Advanced", "ShowNotificationIcon", 1, 1),
     (r"Explorer\Advanced\TaskbarDeveloperSettings", "TaskbarEndTask", 0, 1),
     (r"Explorer\Advanced", "VirtualDesktopTaskbarFilter", 1, 0),
@@ -20,6 +20,8 @@ const VALUES: [(&str, &str, u32, u32); 13] = [
     (r"Explorer\Advanced", "SnapAssist", 1, 1),
     (r"Explorer\Advanced", "EnableSnapAssistFlyout", 1, 1),
     (r"Explorer\Advanced", OURS_FLYOUT, 0, 1),
+    ("Start", "ShowRecentList", 1, 1),
+    (r"Explorer\Advanced", "Start_TrackProgs", 1, 1),
 ];
 
 /// Ours: Windows does not know this value.
@@ -64,8 +66,10 @@ pub fn set_end_task(yes: bool) -> bool {
 pub fn bar_all_desktops() -> bool { on(2) }
 /// Alt+Tab has them.
 pub fn alt_tab_all_desktops() -> bool { on(3) }
-/// Start shows the apps used most.
-pub fn most_used() -> bool { on(4) }
+/// Start shows the apps used most; Windows does so only while it may keep count of what is opened.
+pub fn most_used() -> bool { on(4) && on(14) }
+/// Start shows the apps installed lately.
+pub fn recently_added() -> bool { on(13) }
 /// The extensions of known file types are left out of names.
 pub fn hide_extensions() -> bool { on(5) }
 /// A folder's tab has its whole path.
@@ -102,7 +106,7 @@ pub fn snaps() -> bool {
 mod tests {
     use super::*;
 
-    const NEW: u32 = 1 | 1 << 5 | 1 << 8 | 1 << 9 | 1 << 10 | 1 << 11; // the bell, hidden extensions, sound, recent files, Snap Assist, snap layouts
+    const NEW: u32 = 1 | 1 << 5 | 1 << 8 | 1 << 9 | 1 << 10 | 1 << 11 | 1 << 13 | 1 << 14; // the bell, hidden extensions, sound, recent files, Snap Assist, snap layouts, new apps, counting launches
 
     #[test]
     fn a_new_windows_has_the_bell_and_hides_extensions() {

@@ -10,6 +10,28 @@ pub(in crate::fly) unsafe fn strip(dc: HDC, rc: RECT, edge: i32) {
     fill(dc, RECT { top: edge, bottom: edge + 1, ..rc }, mix(pal().bg, pal().line, 0.7), 0);
 }
 
+/// The same of Start, measured on Windows' own: in the dark a tenth darker than the page, and its edge a little darker still.
+unsafe fn band(dc: HDC, rc: RECT, edge: i32) {
+    if style().light() { return strip(dc, rc, edge); }
+    let line = RECT { top: edge - 1, bottom: edge, ..rc };
+    for (part, by) in [(rc, 0.1), (line, 0.14)] {
+        fill(dc, part, mix(pal().bg, 0, by), 0);
+        i18n::style::keep_shade(dc, part, 0, (by * 255.0) as u8);
+    }
+}
+
+/// The small text beside or under a name: WinUI's secondary text.
+pub(super) fn second_ink() -> u32 { if style().light() { pal().dim } else { mix(pal().bg, pal().text, 0.77) } }
+
+/// A name with a small line under it, or alone in the middle.
+pub(super) unsafe fn two_lines(dc: HDC, at: RECT, name: &str, sub: &str, f_small: HFONT) {
+    let mid = (at.top + at.bottom) / 2;
+    SelectObject(dc, f_small);
+    if sub.is_empty() { return text(dc, name, at, pal().text, DT_LEFT | DT_END_ELLIPSIS); }
+    text(dc, name, RECT { top: mid - sc(17), bottom: mid - sc(1), ..at }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
+    text(dc, sub, RECT { top: mid - sc(1), bottom: mid + sc(15), ..at }, second_ink(), DT_LEFT | DT_END_ELLIPSIS);
+}
+
 /// A button of Windows 11: a shade off the panel with WinUI's ControlElevationBorder, a thin edge that is stronger on the
 /// side the light comes from (dark) or away from it (light, and on the accent).
 pub(in crate::fly) unsafe fn control(dc: HDC, rc: RECT, base: u32, rad: i32) {
@@ -56,17 +78,17 @@ pub(super) unsafe fn chosen(dc: HDC, row: RECT) {
 /// The search field under Start's top edge, and what is typed in it.
 pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyph: HFONT) {
     let rc = start_search_rect(w);
-    if !crate::fly::seek::on() { strip(dc, r(0, 0, w, crate::fly::seek::BAND), sc(crate::fly::seek::BAND)); }
-    control(dc, rc, if style().light() { rgb(255, 255, 255) } else { mix(pal().bg, 0, 0.28) }, rc.bottom - rc.top);
-    if !style().light() { i18n::style::keep_shade(dc, rc, rc.bottom - rc.top, 72); }
+    if !crate::fly::seek::on() { band(dc, r(0, 0, w, crate::fly::seek::BAND), sc(crate::fly::seek::BAND)); }
+    control(dc, rc, if style().light() { rgb(255, 255, 255) } else { mix(pal().bg, 0x001E_1E1E, 0.7) }, rc.bottom - rc.top); // ControlFillColorInputActive
+    if !style().light() { i18n::style::keep_shade(dc, rc, rc.bottom - rc.top, 178); }
+    super::lens::draw(dc, rc.left + sc(15), (rc.top + rc.bottom) / 2 - sc(9));
     SelectObject(dc, f_glyph);
-    text(dc, "\u{E721}", RECT { left: rc.left + sc(14), right: rc.left + sc(34), ..rc }, pal().accent, DT_CENTER);
     if phone::there() {
-        let (at, open) = (phone_rect(w), !phone::window().is_null());
+        let at = phone_rect(w);
         let lit = OVER.get() == Some(Act::Phone);
-        let base = if open { mix(pal().bg, pal().text, 0.07) } else { pal().bg };
+        let base = pal().bg;
         glow(dc, at.top * 4096 + at.left + 1_000_000, lit, at, base, mix(base, pal().text, if crate::material::held(lit) { 0.05 } else { 0.08 }), sc(8));
-        text(dc, "\u{E8EA}", at, if open { pal().accent } else { pal().text }, DT_CENTER);
+        text(dc, "\u{E8EA}", at, pal().text, DT_CENTER);
     }
     SelectObject(dc, f_txt);
     let field = RECT { left: rc.left + sc(43), right: rc.right - sc(16), ..rc };
@@ -76,34 +98,31 @@ pub(super) unsafe fn start_search(dc: HDC, w: i32, q: &str, f_txt: HFONT, f_glyp
 }
 
 /// "Show all" and the like at the right of a section's header.
-pub(super) unsafe fn header_button(dc: HDC, rc: RECT, act: Act, f_small: HFONT, f_gs: HFONT) {
+pub(super) unsafe fn header_button(dc: HDC, rc: RECT, act: Act, f_txt: HFONT, f_gs: HFONT) {
     let lit = OVER.get() == Some(act);
     glow(dc, 6_000_000 + rc.top, lit, rc, pal().bg, start_tiles::subtle_hover(), sc(8));
-    SelectObject(dc, f_small);
-    text(dc, &header_button_text(act), RECT { left: rc.left + sc(8), right: rc.right - sc(20), ..rc }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
+    SelectObject(dc, f_txt);
+    text(dc, &header_button_text(act), RECT { right: rc.right - sc(29), ..rc }, pal().text, DT_RIGHT);
     SelectObject(dc, f_gs);
     let glyph = match act { Act::StartView => "\u{E70D}", Act::PinsAll if pin_cap() == usize::MAX => "\u{E70E}", Act::PinsAll => "\u{E70D}", _ => "\u{E76C}" };
-    text(dc, glyph, RECT { left: rc.right - sc(22), right: rc.right - sc(4), ..rc }, pal().dim, DT_CENTER);
+    text(dc, glyph, RECT { left: rc.right - sc(24), right: rc.right - sc(6), ..rc }, second_ink(), DT_CENTER);
 }
 
 /// A file of Recent: its icon, name and when it was opened.
-pub(super) unsafe fn recent_file(dc: HDC, rc: RECT, idx: usize, file: &RecentFile, f_txt: HFONT, f_small: HFONT) {
+pub(super) unsafe fn recent_file(dc: HDC, rc: RECT, idx: usize, file: &RecentFile, f_small: HFONT) {
     let rc = RECT { left: rc.left + sc(4), top: rc.top + sc(2), right: rc.right - sc(4), bottom: rc.bottom - sc(2) };
     glow(dc, 4_000_000 + idx as i32, OVER.get() == Some(Act::RecentFile(idx)), rc, pal().bg, start_tiles::subtle_hover(), sc(8));
     let (px, mid) = (sc(32), (rc.top + rc.bottom) / 2);
     let icon = cached_icon(&file.path, px);
-    if !icon.is_null() { crate::mac::draw_icon(dc, icon, (rc.left + sc(14)) as f32, (mid - px / 2) as f32, px as f32, 0.0); }
+    if !icon.is_null() { crate::mac::draw_icon(dc, icon, (rc.left + sc(12)) as f32, (mid - px / 2) as f32, px as f32, 0.0); }
     let at = RECT { left: rc.left + sc(56), right: rc.right - sc(8), ..rc };
-    SelectObject(dc, f_txt);
-    text(dc, &file.name, RECT { top: mid - sc(18), bottom: mid, ..at }, pal().text, DT_LEFT | DT_END_ELLIPSIS);
-    SelectObject(dc, f_small);
-    text(dc, &file.opened_text(), RECT { top: mid, bottom: mid + sc(17), ..at }, pal().dim, DT_LEFT | DT_END_ELLIPSIS);
+    two_lines(dc, at, &file.name, &file.opened_text(), f_small);
 }
 
 /// The strip at Start's foot: who is signed in, the folders, the power button and its menu.
 pub(super) unsafe fn start_foot(dc: HDC, w: i32, h: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT) {
-    strip(dc, r(0, h - foot(), w, h), sc(h - foot()));
-    let ground = mix(pal().bg, 0, if style().light() { 0.04 } else { 0.18 });
+    band(dc, r(0, h - foot(), w, h), sc(h - foot()));
+    let ground = mix(pal().bg, 0, if style().light() { 0.04 } else { 0.1 });
     let lit = |a: Act| OVER.get() == Some(a);
     let hover = mix(ground, pal().text, 0.08);
     let mut menu = false;

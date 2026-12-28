@@ -17,7 +17,7 @@ what, is said beside it.
 - [x] Window previews that rise, glide from app to app and fade
 - [x] Jump lists and right-click menus
 - [x] Tray, the hidden icons' panel, clock, bell
-- [x] Start: pinned apps, all apps, groups, the phone beside it
+- [x] Start: pinned apps, all apps, groups, the phone beside it (compared with Windows' own side by side, December 2026)
 - [x] Search: apps, settings, files and folders
 - [x] Quick settings: Wi-Fi, Bluetooth, sound, brightness, media, tiles to add, remove and move
 - [x] Notifications, the notification centre and the calendar

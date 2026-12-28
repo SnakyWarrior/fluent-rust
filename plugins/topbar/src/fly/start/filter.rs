@@ -174,7 +174,7 @@ fn filtered_all() -> (Vec<usize>, Seg) {
                 .enumerate()
                 .filter(|(_, a)| !a.is_group && !taken.contains(&a.lower.as_str()))
                 .map(|(i, a)| {
-                    let name = if a.is_store { a.lower.clone() } else { std::path::Path::new(&a.path_str).file_stem().unwrap_or_default().to_string_lossy().to_lowercase() };
+                    let name = a.usage_name();
                     (i, born.as_ref().and_then(|b| b.get(&a.path_str)).copied().unwrap_or(0), crate::last_used(&name), crate::uses(&name))
                 })
                 .collect();

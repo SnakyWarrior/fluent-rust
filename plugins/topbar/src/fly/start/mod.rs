@@ -60,6 +60,10 @@ fn pinyin_keys(name: &str) -> Vec<(String, String)> {
 }
 
 impl AppEntry {
+    /// The name its launches are counted by.
+    pub(super) fn usage_name(&self) -> String {
+        if self.is_store { self.lower.clone() } else { std::path::Path::new(&self.path_str).file_stem().unwrap_or_default().to_string_lossy().to_lowercase() }
+    }
     pub(super) fn new(name: String, path: Vec<u16>, loose: bool) -> Self {
         let lower = name.to_lowercase();
         let initials: String = lower.split(|c: char| !c.is_alphanumeric()).filter_map(|w| w.chars().next()).collect();
@@ -138,7 +142,7 @@ mod start_tests;
 
 pub use catalog::apps_folder;
 pub use loader::load_apps;
-pub(in crate::fly) use recent_files::{RecentFile, open_recent_file, recent_files};
+pub(in crate::fly) use recent_files::{RecentFile, app_is_new, open_recent_file, recent_files};
 pub(in crate::fly) use pages::page_glyph;
 pub(in crate::fly) use files::{Found, files_are_for, find_files};
 pub use pins_io::{start_pin, start_pinned, start_toggle};

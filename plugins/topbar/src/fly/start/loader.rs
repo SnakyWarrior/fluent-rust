@@ -198,7 +198,10 @@ pub fn load_apps() {
     drop(apps);
     LAST_APPS_LOAD.store(unsafe { now_ms() }, Relaxed);
     APPS_LOADING.store(false, Release);
-    let files = crate::start_fluent() && super::recent_files::load();
+    let files = crate::start_fluent() && {
+        winrust_common::account::read_name(); // waits once; until then Start has the short name
+        super::recent_files::load()
+    };
     if same {
         if files { show_apps(); }
         return;

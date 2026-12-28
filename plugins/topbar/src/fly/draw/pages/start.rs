@@ -82,12 +82,12 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 }
             }
             StartNode::LetterHeader { label, top, bottom } => {
-                let row_rc = start_node_rect(list_pad(), *top, w - list_pad(), *bottom, sy);
+                let row_rc = start_node_rect(list_pad(), *top, w - list_pad(), if crate::start_fluent() { *top + 36 } else { *bottom }, sy);
                 if RectVisible(dc, &row_rc) != 0 {
                     let is_hot = !drag_on && over == Some(Act::LetterHeader(node_idx));
                     row_glow(dc, 5_000_000 + node_idx as i32, is_hot, row_rc, pal().bg, hov, sc(6));
-                    SelectObject(dc, f_label);
-                    text(dc, label, start_node_rect(head_x(), *top, w - pad() - 12, *bottom, sy), pal().text, DT_LEFT);
+                    SelectObject(dc, if crate::start_fluent() { f_txt } else { f_label });
+                    text(dc, label, RECT { left: sc(head_x()), ..row_rc }, pal().text, DT_LEFT);
                     SelectObject(dc, f_txt);
                 }
             }
@@ -97,11 +97,11 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
             }
             StartNode::HeaderButton { act, left, top, right, bottom } => {
                 let rc = start_node_rect(*left, *top, *right, *bottom, sy);
-                if RectVisible(dc, &rc) != 0 { fluent::header_button(dc, rc, *act, f_small, f_gs); }
+                if RectVisible(dc, &rc) != 0 { fluent::header_button(dc, rc, *act, f_txt, f_gs); }
             }
             StartNode::RecentFile { idx, left, top, right, bottom } => {
                 let rc = start_node_rect(*left, *top, *right, *bottom, sy);
-                if RectVisible(dc, &rc) != 0 && let Some(file) = files.get(*idx) { fluent::recent_file(dc, rc, *idx, file, f_txt, f_small); }
+                if RectVisible(dc, &rc) != 0 && let Some(file) = files.get(*idx) { fluent::recent_file(dc, rc, *idx, file, f_small); }
             }
             StartNode::PinTile { idx, left, top, right, bottom } => {
                 if active_drag.is_some_and(|d| d.src == PinDragSrc::Top(*idx)) {
@@ -158,13 +158,15 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 let recent = layout.horizontal_recent && *idx < layout.recent_count;
                 let icon_size = if recent { icons.recent.min((rc.right - rc.left - sc(8)).max(1)) } else if *tile { icons.pin } else { icons.list };
                 let folder = app.path_str.strip_prefix(GROUP);
-                if folder.is_some() {
+                let open_folder = folder.is_some_and(|f| f == lock_open_group().as_str());
+                if folder.is_some() && !crate::start_fluent() {
                     SelectObject(dc, f_glyph);
                     let at = if *tile { RECT { top: rc.top + sc(10), bottom: rc.top + sc(10) + icon_size, ..rc } } else { RECT { left: rc.left + sc(10), right: rc.left + sc(38), ..rc } };
-                    text(dc, if folder == Some(lock_open_group().as_str()) { "\u{E70D}" } else { "\u{E8B7}" }, at, pal().accent, DT_CENTER);
+                    text(dc, if open_folder { "\u{E70D}" } else { "\u{E8B7}" }, at, pal().accent, DT_CENTER);
                     SelectObject(dc, f_txt);
                 } else {
-                    let ic = cached_icon(&app.path, icons.pin);
+                    // Windows gives a folder of the Start menu the icon of any folder; its own has it for sure
+                    let ic = if folder.is_some() { cached_icon(&wide(&std::env::var("SystemRoot").unwrap_or_default()), icons.pin) } else { cached_icon(&app.path, icons.pin) };
                     if !ic.is_null() {
                         let (ix, iy) = if *tile { ((rc.left + rc.right - icon_size) / 2, rc.top + sc(if recent { 7 } else { 10 })) } else { (rc.left + sc(12), (rc.top + rc.bottom - icon_size) / 2) };
                         crate::mac::draw_icon(dc, ic, ix as f32, iy as f32, icon_size as f32, 0.0);
@@ -175,6 +177,16 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                     let inset = sc(if recent { 6 } else { 4 }).min((rc.right - rc.left) / 4);
                     let label_rc = RECT { left: rc.left + inset, top: rc.top + sc(if recent { 11 } else { 14 }) + icon_size, right: rc.right - inset, bottom: rc.bottom - sc(4) };
                     if recent { text(dc, &app.name, label_rc, pal().text, DT_CENTER); } else { draw_tile_label(dc, &app.name, label_rc); }
+                    SelectObject(dc, f_txt);
+                    continue;
+                }
+                if crate::start_fluent() {
+                    let new = if app_is_new(app) { t!("Новое", "New", ar: "جديد", ja: "新規", pt: "Novo", zh: "新", es: "Nuevo", de: "Neu", fr: "Nouveau", tr: "Yeni", tw: "新增", uk: "Нове", pl: "Nowe") } else { "" };
+                    fluent::two_lines(dc, RECT { left: rc.left + sc(56), right: rc.right - sc(36), ..rc }, &app.name, new, f_small);
+                    if open_folder {
+                        SelectObject(dc, f_gs);
+                        text(dc, "\u{E70E}", RECT { left: rc.right - sc(30), right: rc.right - sc(6), ..rc }, fluent::second_ink(), DT_CENTER);
+                    }
                     SelectObject(dc, f_txt);
                     continue;
                 }

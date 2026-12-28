@@ -6,6 +6,7 @@ use super::*;
 mod bt;
 mod cal;
 pub(in crate::fly) mod fluent;
+mod lens;
 mod menu;
 mod quick;
 mod seek;

@@ -17,20 +17,24 @@ pub(super) fn list_pad() -> i32 { if crate::start_fluent() { 52 } else { pad() }
 pub(super) fn head_x() -> i32 { if crate::start_fluent() { 63 } else { pad() + 12 } }
 /// The air between the darker band and the first words under it.
 pub(super) fn lead() -> i32 { if crate::start_fluent() { 24 } else { 0 } }
-pub(super) fn pins_gap() -> i32 { if crate::start_fluent() { 33 } else { SECTION_GAP } }
-pub(super) fn letter_h() -> i32 { if crate::start_fluent() { 36 } else { LETTER_H } }
+pub(super) fn pins_gap() -> i32 { if crate::start_fluent() { 29 } else { SECTION_GAP } }
+/// Where the first row of pins begins, under the word over them.
+pub(super) fn pins_top() -> i32 { lead() + header_h() }
+pub(super) fn letter_h() -> i32 { if crate::start_fluent() { 43 } else { LETTER_H } }
 /// How many pins Start shows at most.
 pub(super) fn pin_cap() -> usize {
     if crate::start_fluent() && opt(Opt::StartPinsAll) == 0 { PINS_SHUT } else { usize::MAX }
 }
-pub(super) fn start_search_rect(w: i32) -> RECT { r(32, 17, w - if phone::there() { 76 } else { 32 }, 47) }
+pub(super) fn start_search_rect(w: i32) -> RECT { r(32, 17, w - if phone::there() { 65 } else { 32 }, 47) }
 /// The button that brings the phone beside Start.
-pub(super) fn phone_rect(w: i32) -> RECT { r(w - 68, 14, w - 32, 50) }
+pub(super) fn phone_rect(w: i32) -> RECT { r(w - 62, 14, w - 26, 50) }
 
 /// The button at the right end of a section's header.
 pub(super) fn header_button(w: i32, y: i32, act: Act) -> StartNode {
     let right = w - list_pad();
-    StartNode::HeaderButton { act, left: right - if act == Act::StartView { 108 } else { 88 }, top: y + 3, right, bottom: y + 27 }
+    // the words are 14 px high; what is left is the arrow and the air around both
+    let words: i32 = header_button_text(act).chars().map(|c| match c { '\0'..='\u{7F}' => 7, '\u{2E80}'.. => 14, _ => 8 }).sum();
+    StartNode::HeaderButton { act, left: right - words - 36, top: y + 3, right, bottom: y + 27 }
 }
 pub(super) fn header_button_text(act: Act) -> String {
     match act {
@@ -53,7 +57,7 @@ pub(super) fn recent_nodes(w: i32, mut y: i32, n: usize, nodes: &mut Vec<StartNo
         let (c, row) = ((idx % 3) as i32, (idx / 3) as i32);
         nodes.push(StartNode::RecentFile { idx, left: 48 + c * 256, top: y + row * ROW, right: 304 + c * 256, bottom: y + (row + 1) * ROW });
     }
-    y + n.div_ceil(3) as i32 * ROW + 27
+    y + n.div_ceil(3) as i32 * ROW + 31
 }
 
 /// The folders beside the power button that Windows' own Start shows, as places in `START_LINKS`, in Windows' order.
@@ -66,7 +70,7 @@ fn folders() -> Vec<u8> {
 fn folders_in(places: &[u8]) -> Vec<u8> {
     const KNOWN: [(u32, u8); 9] = [
         (0x2d34d5ce, 2), (0xe367b32f, 1), (0xb00b0620, 4), (0x383f07a0, 3), (0x42b3a5c5, 5), // documents, downloads, music, pictures, videos
-        (0xfe758144, 13), (0x74bdb04a, 22), (0x148a24bc, 0), (0x52730886, 6), // network, the user's folder, Explorer, Settings
+        (0xfe758144, 23), (0x74bdb04a, 22), (0x148a24bc, 0), (0x52730886, 6), // network, the user's folder, Explorer, Settings
     ];
     let shown: Vec<u32> = places.as_chunks::<16>().0.iter().map(|g| u32::from_le_bytes([g[0], g[1], g[2], g[3]])).collect();
     KNOWN.into_iter().filter(|(id, _)| shown.contains(id)).map(|k| k.1).collect()
@@ -143,6 +147,7 @@ pub(super) fn quick_rects(w: i32, h: i32) -> Vec<(RECT, Act)> {
 fn the_folders_are_the_ones_windows_shows_in_windows_order() {
     let guid = |id: u32| { let mut g = [7u8; 16]; g[..4].copy_from_slice(&id.to_le_bytes()); g };
     let places = [guid(0x52730886), guid(0x1234_5678), guid(0x148a24bc), guid(0x2d34d5ce)].concat();
+    assert_eq!(i18n::style::START_LINKS[23].6, "shell:NetworkPlacesFolder");
     assert_eq!(folders_in(&places), [2, 0, 6], "an unknown one is left out");
     assert!(folders_in(&places[..15]).is_empty() && folders_in(&[]).is_empty());
     assert_eq!(i18n::style::START_LINKS[22].6, "shell:UsersFilesFolder");
