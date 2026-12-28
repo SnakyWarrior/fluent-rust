@@ -30,6 +30,34 @@ pub fn owner_allows(owned: bool, ex: u32) -> bool {
     !owned || ex & WS_EX_APPWINDOW != 0
 }
 
+/// VCL's application window (Delphi, C++Builder, Inno Setup): on screen but without a size. It owns the program's windows, so
+/// those stand for the program; Windows gives the button to this one instead, with nothing to show in its preview.
+fn vcl_proxy(class: &str, ex: u32, visible: bool) -> bool {
+    class == "TApplication" && (visible || ex & WS_EX_APPWINDOW != 0)
+}
+
+/// Whether `h` belongs to another window as a dialog does. A program's own window behind VCL's proxy does not, also when a
+/// hidden main form stands between them (the wizard of an Inno Setup).
+pub fn owned(h: windows_sys::Win32::Foundation::HWND) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    unsafe {
+        let mut owner = GetWindow(h, GW_OWNER);
+        if owner.is_null() { return false; }
+        for _ in 0..8 {
+            let next = GetWindow(owner, GW_OWNER);
+            let visible = IsWindowVisible(owner) != 0;
+            if next.is_null() {
+                let mut b = [0u16; 32];
+                let n = GetClassNameW(owner, b.as_mut_ptr(), 32).max(0) as usize;
+                return !vcl_proxy(&String::from_utf16_lossy(&b[..n]), GetWindowLongW(owner, GWL_EXSTYLE) as u32, visible);
+            }
+            if visible { return true; }
+            owner = next;
+        }
+        true
+    }
+}
+
 /// Extended styles of a window that belongs in shell lists (taskbar, Alt+Tab, Win+D): not a tool window unless it asks
 /// for a button (`WS_EX_APPWINDOW`), and never a tool window that cannot be activated (a full-screen overlay of a tray app).
 pub fn app_style(ex: u32) -> bool {
@@ -46,6 +74,26 @@ mod tests {
         assert!(owner_allows(false, 0));
         assert!(owner_allows(true, WS_EX_APPWINDOW));
         assert!(!owner_allows(true, 0)); // dialogs
+    }
+
+    #[test]
+    fn a_window_behind_the_vcl_proxy_stands_for_its_program() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::*;
+        assert!(vcl_proxy("TApplication", WS_EX_APPWINDOW, false) && vcl_proxy("TApplication", 0, true));
+        assert!(!vcl_proxy("TApplication", 0, false) && !vcl_proxy("TFormMain", WS_EX_APPWINDOW, true));
+        // as Inno Setup has them: the wizard, a main form that stays hidden, the application window
+        let make = |class: &str, style, owner| unsafe {
+            CreateWindowExW(WS_EX_NOACTIVATE, crate::kit::wide(class).as_ptr(), std::ptr::null(), WS_POPUP | style, -32000, -32000, 0, 0, owner, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null())
+        };
+        unsafe extern "system" fn proc(h: windows_sys::Win32::Foundation::HWND, m: u32, w: usize, l: isize) -> isize { unsafe { DefWindowProcW(h, m, w, l) } }
+        let name = crate::kit::wide("TApplication");
+        unsafe { RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), lpszClassName: name.as_ptr(), ..std::mem::zeroed() }) };
+        let app = make("TApplication", WS_VISIBLE, std::ptr::null_mut());
+        let hidden = make("Static", 0, app);
+        let wizard = make("Static", WS_VISIBLE, hidden);
+        let dialog = make("Static", WS_VISIBLE, wizard);
+        assert_eq!([app, wizard, dialog].map(owned), [false, false, true]);
+        unsafe { DestroyWindow(app) };
     }
 
     #[test]

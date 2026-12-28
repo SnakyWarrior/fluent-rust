@@ -20,14 +20,13 @@ fn how() -> String {
     t!("В браузере нажмите на картинку правой кнопкой, выберите «Копировать адрес изображения», затем нажмите «Картинка по скопированной ссылке»", "In the browser, right-click a picture and choose \"Copy image address\", then click \"Picture from a copied link\"", ar: "في المتصفح، انقر بزر الفأرة الأيمن على صورة واختر «نسخ عنوان الصورة»، ثم انقر «صورة من رابط منسوخ»", ja: "ブラウザーで画像を右クリックして「画像アドレスをコピー」を選び、「コピーしたリンクの画像」をクリックしてください", pt: "No navegador, clique com o botão direito em uma imagem, escolha \"Copiar endereço da imagem\" e clique em \"Imagem de um link copiado\"", zh: "在浏览器中右键单击图片，选择“复制图片地址”，然后点击“来自已复制链接的图片”", es: "En el navegador, haz clic derecho en una imagen, elige «Copiar dirección de imagen» y haz clic en «Imagen desde un enlace copiado»", de: "Klicken Sie im Browser mit der rechten Maustaste auf ein Bild, wählen Sie „Bildadresse kopieren“ und klicken Sie dann auf „Bild aus einem kopierten Link“", fr: "Dans le navigateur, faites un clic droit sur une image, choisissez « Copier l’adresse de l’image », puis cliquez sur « Image depuis un lien copié »", tr: "Tarayıcıda bir resme sağ tıklayıp \"Resim adresini kopyala\" seçeneğini seç, sonra \"Kopyalanan bağlantıdaki resim\" öğesine tıkla", tw: "在瀏覽器中以滑鼠右鍵按一下圖片，選擇「複製圖片位址」，然後按一下「來自已複製連結的圖片」", ko: "브라우저에서 사진을 마우스 오른쪽 단추로 클릭해 \"이미지 주소 복사\"를 선택한 다음 \"복사한 링크의 사진\"을 클릭하세요", uk: "У браузері клацніть зображення правою кнопкою, виберіть «Копіювати адресу зображення», а потім натисніть «Зображення за скопійованим посиланням»", pl: "W przeglądarce kliknij obraz prawym przyciskiem i wybierz „Kopiuj adres obrazu”, a potem kliknij „Obraz ze skopiowanego linku”").into()
 }
 
-/// Opens one of `SITES`. Through explorer.exe with the desktop user's token: the bar runs elevated and starts this window, and
+/// Opens one of `SITES`. Through the shell with the desktop user's token: the bar runs elevated and starts this window, and
 /// the browser must not inherit that.
 pub(crate) fn open_site(url: &'static str) { note(if browse(url) { how() } else { not_opened() }); }
 
 /// Opens a page in the user's browser, the way of `open_site`.
 pub(crate) fn browse(url: &'static str) -> bool {
-    use winrust_common::launch::{executable_args, system_program};
-    executable_args(system_program("explorer.exe").as_ref(), &[url])
+    winrust_common::launch::by_shell(url)
 }
 
 static BUSY: AtomicBool = AtomicBool::new(false);

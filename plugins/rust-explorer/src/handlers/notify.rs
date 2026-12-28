@@ -217,8 +217,8 @@ pub(crate) unsafe fn on_notify(h: HWND, lp: LPARAM) -> LRESULT {
                                             _ => _ = PostMessageW(h, WM_APP, 0, 0),
                                         }
                                     }
-                                    sh::Outcome::Failed(e) if exact::beyond_shell(&from) => warn(h, &e),
-                                    _ => {} // shell reports failures itself; cancelled does nothing
+                                    sh::Outcome::Failed(e) if !sh::is_portable(&from) => warn(h, &e),
+                                    _ => {} // Windows tells about a phone itself; cancelled does nothing
                                 }
                             }
                         }

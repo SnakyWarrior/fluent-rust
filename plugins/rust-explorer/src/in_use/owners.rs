@@ -97,7 +97,7 @@ fn main_window(h: HWND, pid: u32) -> bool {
         if GetWindowThreadProcessId(h, &mut current) == 0 || current != pid || IsWindowVisible(h) == 0 { return false; }
         let ex = GetWindowLongW(h, GWL_EXSTYLE) as u32;
         window_list::app_style(ex) && ex & WS_EX_NOACTIVATE == 0
-            && window_list::owner_allows(!GetWindow(h, GW_OWNER).is_null(), ex)
+            && window_list::owner_allows(window_list::owned(h), ex)
             && window_list::listed(GetWindowTextLengthW(h) > 0, ex, GetWindowLongW(h, GWL_STYLE) as u32)
     }
 }

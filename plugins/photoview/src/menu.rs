@@ -6,7 +6,7 @@ use windows_sys::Win32::{
     Graphics::Gdi::{BI_RGB, BITMAPINFOHEADER, ClientToScreen},
     System::{DataExchange::*, Memory::*},
     UI::{
-        Shell::{DROPFILES, FO_DELETE, FOF_ALLOWUNDO, SHFILEOPSTRUCTW, SHFileOperationW},
+        Shell::{DROPFILES, FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_SILENT, FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW, SHFileOperationW},
         WindowsAndMessaging::*,
     },
 };
@@ -17,13 +17,14 @@ fn shown() -> Option<PathBuf> {
     APP.with_borrow(|a| a.files.get(a.idx).filter(|_| a.note != "...").cloned())
 }
 
-/// Moves the current file to the Recycle Bin (Explorer asks first) and shows the next picture.
+/// Moves the current file to the Recycle Bin (asked first when Windows is set so) and shows the next picture.
 pub(crate) fn delete_current(hwnd: HWND) {
     let Some(p) = shown() else { return };
+    if winrust_common::recycle::confirm(hwnd, std::slice::from_ref(&p)).is_none() { return; }
     let mut from = wide(&p.to_string_lossy());
     from.push(0); // the list ends with a double NUL
     let mut op: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
-    (op.hwnd, op.wFunc, op.pFrom, op.fFlags) = (hwnd, FO_DELETE, from.as_ptr(), FOF_ALLOWUNDO as u16);
+    (op.hwnd, op.wFunc, op.pFrom, op.fFlags) = (hwnd, FO_DELETE, from.as_ptr(), (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_SILENT) as u16);
     if unsafe { SHFileOperationW(&mut op) } == 0 && op.fAnyOperationsAborted == 0 {
         APP.with_borrow_mut(|a| {
             a.files.remove(a.idx);

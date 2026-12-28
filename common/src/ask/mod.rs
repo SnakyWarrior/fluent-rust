@@ -4,7 +4,12 @@ use crate::{kit::wide, style};
 use std::{ptr::null_mut, sync::atomic::AtomicIsize};
 use windows_sys::Win32::{Foundation::HWND, System::LibraryLoader::GetModuleHandleW, UI::WindowsAndMessaging::*};
 
+mod dressed;
+mod layout;
+mod theirs;
 mod window;
+
+pub use theirs::{adopt, run};
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum Icon { #[default] None, Info, Question, Warning, Error }
@@ -23,6 +28,8 @@ pub struct Page {
     /// What Esc answers. None: it has to be a button.
     pub cancel: Option<i32>,
     pub check: Option<String>,
+    /// The check box starts with its mark.
+    pub ticked: bool,
     /// A bar, in percent.
     pub progress: Option<u32>,
     /// Room for long lines, such as a checksum.

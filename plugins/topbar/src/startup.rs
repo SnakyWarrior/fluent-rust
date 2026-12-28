@@ -182,7 +182,7 @@ pub(super) fn run() {
         let (mut gtok, mut gin): (usize, GdiplusStartupInput) = (0, zeroed());
         gin.GdiplusVersion = 1;
         GdiplusStartup(&mut gtok, &gin, null_mut()); // anti-aliased shapes; fill() falls back to GDI if this failed
-        winrust_common::style::load_private_fonts(); // Inter for the macOS style, when it ships next to the exe
+        winrust_common::ask::adopt(); winrust_common::style::load_private_fonts(); // Inter for the macOS style, when it ships next to the exe
         SH_MSG.set(RegisterWindowMessageW(wide("SHELLHOOK").as_ptr()));
         barmon::apply(); // the monitor chosen for the main bar (default: the primary one)
         let s = main_bar_scale();

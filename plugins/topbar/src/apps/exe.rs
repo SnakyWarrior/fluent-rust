@@ -1,5 +1,5 @@
 use super::*;
-use super::winfilter::{hidden_app_score, is_tray_main_window, is_vcl_proxy_window, too_small, visible_listable, WinFacts};
+use super::winfilter::{hidden_app_score, is_tray_main_window, too_small, visible_listable, WinFacts};
 
 pub(crate) unsafe fn exe_of(h: HWND) -> String {
     let mut pid = 0u32;
@@ -52,14 +52,6 @@ unsafe fn window_title(h: HWND) -> String {
     String::from_utf16_lossy(&buf[..n.min(buf.len())])
 }
 
-/// Whether `owner` is VCL's hidden `TApplication` window: Delphi/C++Builder forms are owned by that visible,
-/// zero-height `WS_EX_APPWINDOW` proxy, so the forms themselves must stand for the app while it is open
-/// (`TFormMain` has a real frame and rect). When minimized, the form is hidden and the iconic proxy passes
-/// `too_small` instead, so the bar keeps the app's button and restores it through the window VCL minimized.
-unsafe fn owner_is_vcl_proxy(owner: HWND) -> bool {
-    !owner.is_null() && is_vcl_proxy_window(&window_class(owner), GetWindowLongW(owner, GWL_EXSTYLE) as u32)
-}
-
 thread_local! {
     /// Windows' virtual desktops, while a list with the windows of all of them is made.
     static DESKTOPS: RefCell<Option<winrust_common::vdesk::Desktops>> = const { RefCell::new(None) };
@@ -94,7 +86,7 @@ pub(crate) unsafe extern "system" fn collect(h: HWND, lp: LPARAM) -> i32 {
         ex,
         style: GetWindowLongW(h, GWL_STYLE) as u32,
         owned: !owner.is_null(),
-        owner_vcl_proxy: owner_is_vcl_proxy(owner),
+        owner_vcl_proxy: !winrust_common::window_list::owned(h),
         cloaked: cloaked != 0 && !on_another_desktop(h),
         skipped: SKIP.with_borrow(|s| s.contains(&h)),
         iconic: IsIconic(h) != 0,
@@ -160,7 +152,7 @@ pub(crate) unsafe fn hidden_window_of(exe: &str) -> Option<(HWND, bool)> {
             ex,
             style: GetWindowLongW(h, GWL_STYLE) as u32,
             owned: !owner.is_null(),
-            owner_vcl_proxy: owner_is_vcl_proxy(owner),
+            owner_vcl_proxy: !winrust_common::window_list::owned(h),
             cloaked: cloaked != 0,
             skipped: SKIP.with_borrow(|s| s.contains(&h)),
             iconic: IsIconic(h) != 0,

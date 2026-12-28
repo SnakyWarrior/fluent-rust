@@ -28,6 +28,7 @@ pub struct Progress {
     conflicts: Conflicts,
     started: Instant,
     paused_at_ms: AtomicU64, // when the pause began (milliseconds since `started`; 0 = running)
+    share: AtomicU64, // percent, for a job of the shell that gives nothing else
     paused_total_ms: AtomicU64, // all completed pauses, so speed and ETA ignore paused time
 }
 
@@ -38,7 +39,7 @@ impl Progress {
             files: 0.into(), total_files: 0.into(),
             bytes: 0.into(), total_bytes: 0.into(),
             cancel: false.into(), pause: false.into(), conflicts: Conflicts::default(),
-            started: Instant::now(), paused_at_ms: 0.into(), paused_total_ms: 0.into(),
+            started: Instant::now(), paused_at_ms: 0.into(), share: 0.into(), paused_total_ms: 0.into(),
         })
     }
 
@@ -60,7 +61,12 @@ impl Progress {
         }
     }
 
-    fn set_current(&self, p: &Path) {
+    pub(crate) fn set_share(&self, done: u32, total: u32) { self.share.store(u64::from(done) * 100 / u64::from(total.max(1)), Relaxed); }
+
+    /// Asks about a file another program holds; true: try it again.
+    pub(crate) fn in_use(&self, path: &Path) -> bool { self.conflicts.retry(path, &self.cancel) }
+
+    pub(crate) fn set_current(&self, p: &Path) {
         if let Ok(mut s) = self.current.lock() {
             *s = p.file_name().map_or_else(|| p.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
         }
@@ -159,7 +165,7 @@ pub struct Snapshot {
 fn snapshot_of(p: &Progress, live: bool) -> Snapshot {
     let (b, tb) = (p.bytes.load(Relaxed), p.total_bytes.load(Relaxed));
     let (f, tf) = (p.files.load(Relaxed), p.total_files.load(Relaxed));
-    let pct = if tb > 0 { (b * 100 / tb) as u32 } else if tf > 0 { (f * 100 / tf) as u32 } else { 0 };
+    let pct = if tb > 0 { (b * 100 / tb) as u32 } else if tf > 0 { (f * 100 / tf) as u32 } else { p.share.load(Relaxed) as u32 };
     let active = p.active_secs();
     let (mut speed, mut eta) = (0u64, None);
     if active >= 0.15 {
@@ -265,7 +271,7 @@ pub(crate) use volume::{clear_seek_cache, seek_penalty, seek_probe, long_path};
 #[cfg(test)]
 use volume::{BIG, SEEK_CACHE, copy_file, copy_product, drive_slot};
 pub use walk::{free_name, can_fast_copy, clashes, is_folder_link, writable, same_volume};
-pub(crate) use walk::{JobDone, is_itself};
+pub(crate) use walk::{JobDone, is_itself, shell_begin, shell_ended};
 #[cfg(test)]
 use walk::{JobProduct, job_done, outermost, path_inside, walk, walk_in};
 

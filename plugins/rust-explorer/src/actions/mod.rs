@@ -247,6 +247,7 @@ pub(super) unsafe fn activate(h: HWND, p: PathBuf, is_dir: bool) {
 /// #1788). Shortcuts marked "Run as administrator" (`SLDF_RUNAS_USER`) use the Shell's default context-menu verb so
 /// elevation is preserved instead of running the unelevated `"open"` verb (#3106).
 fn shell_open(h: HWND, p: PathBuf) {
+    if openwith::nothing_opens(&p) { return openwith::open_with(h, &p); }
     // On a worker: a handler can hold the call a long time (Media Player's "play" verb starts its COM
     // server, a phone or a slow network file), and the window's messages (right click, keys) must keep
     // running meanwhile. For regular files, "open" comes first: on Media Player's file types the default
@@ -270,7 +271,7 @@ fn shell_open(h: HWND, p: PathBuf) {
             open::OpenPlan::RunAs => open::shell_execute_path(hw as HWND, &path, None, true),
             open::OpenPlan::Open => open::shell_execute_path(hw as HWND, &path, None, false),
         }
-        // an unassociated file makes Windows show its "How do you want to open this file?" chooser, which lands partly off
+        // a window of Windows' own can land partly off
         // screen without Explorer as the shell (#191): pull it back in, as the context menu's own dialogs already are
         sh::keep_on_screen(sh::top_windows());
     });

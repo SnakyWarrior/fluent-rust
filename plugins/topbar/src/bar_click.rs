@@ -77,8 +77,8 @@ pub(crate) unsafe fn click(h: i32, left: bool, mid: bool) {
         TRASH => {
             let items = vec![fly::MItem::new(t!("Очистить корзину", "Empty Recycle Bin", ar: "إفراغ سلة المحذوفات", ja: "ごみ箱を空にする", pt: "Esvaziar Lixeira", zh: "清空回收站", es: "Vaciar la Papelera", de: "Papierkorb leeren", fr: "Vider la Corbeille", tr: "Geri Dönüşüm Kutusunu boşalt", tw: "清理資源回收筒", ko: "휴지통 비우기", uk: "Очистити Кошик", pl: "Opróżnij Kosz"))];
             fly::menu(tip_cx(&bar_layout(BAR.load(Relaxed) as HWND), TRASH), None, items, |_| {
-                // Windows asks before it deletes; its own thread, a big bin takes a while
-                crate::shared::spawn(|| _ = unsafe { windows_sys::Win32::UI::Shell::SHEmptyRecycleBinW(null_mut(), null(), 0) });
+                // its own thread: a big bin takes a while
+                crate::shared::spawn(|| _ = winrust_common::recycle::empty(null_mut()));
             });
         }
         // WinRust Settings, as asked (#852); the bar's own settings are on right-click. Without it: the bar's.

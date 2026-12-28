@@ -48,10 +48,18 @@ pub fn button(parent: HWND, kind: Kind, text: &str, id: i32, font: HFONT) -> HWN
         _ => BS_PUSHBUTTON,
     } as u32;
     let h = child(parent, "BUTTON", text, WS_TABSTOP | own, id, font);
-    let state = Box::new(State { kind, on: false, over: false, level: 0.0, at: 0.0, last: Instant::now() });
-    unsafe { SetWindowSubclass(h, Some(proc), ID, Box::into_raw(state) as usize) };
+    dress_button(h, kind);
     h
 }
+
+/// The look of our buttons on one that is there already.
+pub fn dress_button(h: HWND, kind: Kind) {
+    let state = Box::new(State { kind, on: false, over: false, level: 0.0, at: 0.0, last: Instant::now() });
+    unsafe { SetWindowSubclass(h, Some(proc), ID, Box::into_raw(state) as usize) };
+}
+
+/// Its own look again; nothing for a window that is not a button of ours.
+pub fn undress_button(h: HWND) { unsafe { SendMessageW(h, SET_KIND, 5, 0) }; }
 
 /// Turns a plain button into the accent one and back.
 pub fn set_kind(h: HWND, kind: Kind) { unsafe { SendMessageW(h, SET_KIND, kind as usize, 0) }; }
@@ -133,6 +141,11 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usi
                         }
                     }
                     4 => frames::next(h, TIMER),
+                    5 => {
+                        RemoveWindowSubclass(h, Some(proc), ID);
+                        drop(Box::from_raw(s));
+                        return 0;
+                    }
                     _ => (*s).at = checked(h) as u8 as f32,
                 }
                 InvalidateRect(h, std::ptr::null(), 0);

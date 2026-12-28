@@ -5,6 +5,16 @@ use super::*;
 
 pub(crate) mod start_dir;
 
+/// `--run <anything the shell opens>`: for the bar, which has administrator rights that must not go on to what it opens.
+pub(super) fn run_one(target: &str) {
+    if openwith::nothing_opens(Path::new(target)) {
+        sh::init();
+        ui::init_scale(); ui::win11::load(); ui::gdiplus_start(); ui::dark_mode();
+        return openwith::open_with(ptr::null_mut(), Path::new(target));
+    }
+    winrust_common::ask::run(target);
+}
+
 const FORWARDED: &str = "--wr-session-child";
 
 /// Keep ordinary folder windows at the session user's integrity level. A process launched

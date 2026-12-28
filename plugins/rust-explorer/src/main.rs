@@ -52,7 +52,7 @@ mod desktop; mod desk_sys; mod fences; // desktop system rows + desktop fences
 mod newfile; // "New" submenu: registry ShellNew file types with their icons, plus "New file type…"
 mod layouts; // desktop icon history, manual checkpoints and undo restore
 mod listing;
-mod actions; mod ask_delete; mod icons_only; mod batch_rename; // the question before the Recycle Bin (#1931); Rename: the name box on one item, a window for several
+mod actions; use winrust_common::recycle as ask_delete; mod icons_only; mod batch_rename; // the question before the Recycle Bin (#1931); Rename: the name box on one item, a window for several
 mod undo; // Ctrl+Z / Ctrl+Y: undo and redo file operations made through this window
 mod menus;
 mod openwith; // "Open with…": Windows' picker, else our own list of the file type's programs (#667)
@@ -107,6 +107,10 @@ fn main() {
     if winrust_common::launch::args().nth(1).as_deref() == Some("--settings") {
         return winrust_common::settings::open_and_wait(&winrust_common::launch::args().nth(2).unwrap_or_default());
     }
+    if winrust_common::launch::args().nth(1).as_deref() == Some("--run") {
+        ownstyle::load();
+        return startup::run_one(&winrust_common::launch::args().nth(2).unwrap_or_default());
+    }
     if winrust_common::launch::args().nth(1).as_deref() == Some("--properties") {
         ownstyle::load();
         return props::run_alone(env::args_os().skip(2).map(PathBuf::from).collect());
@@ -149,6 +153,7 @@ fn main() {
         // DPI awareness is declared in the manifest. The screen DPI is just the startup default.
         ui::init_scale(); ui::win11::load();
         ui::gdiplus_start(); ownstyle::load(); icons_only::reload();
+        winrust_common::ask::adopt();
         ui::dark_mode();
         InitCommonControlsEx(&INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_LISTVIEW_CLASSES });
         if bin { sh::init(); return recycle::run(); } // OLE: for dragging out

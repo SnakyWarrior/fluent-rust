@@ -1,6 +1,7 @@
 use std::{ffi::c_void, os::windows::ffi::OsStrExt, path::{Path, PathBuf}};
 use windows::{core::*, Win32::{Foundation::*, System::{Com::*, DataExchange::RegisterClipboardFormatW, Ole::*, SystemServices::MODIFIERKEYS_FLAGS}, UI::Shell::*}};
 use winrust_common::t;
+use super::{copy_plan::Plan, copy_sink::{self, Ours}};
 use super::{Op, Outcome, DeleteResult, Deleted, DeleteSink, failed, finish, perform, is_portable, portable::ITEMS, clip::{Pidls, preferred_drop_effect}, rename_sink::{self, RenameSink, Report}};
 
 pub(super) fn wide(p: &PathBuf) -> Vec<u16> { p.as_os_str().encode_wide().chain([0]).collect() }
@@ -130,23 +131,30 @@ pub fn test_provider_conflicts(dir: &PathBuf, files: &[PathBuf]) -> Option<Vec<b
     result
 } }
 
+/// Whether all of it is on disks, where we can look and ask ourselves. A phone or a place of the shell keeps Windows' windows.
+pub(crate) fn has_paths(from: &[PathBuf], to: &Path) -> bool {
+    !is_portable(&to.to_path_buf()) && to.is_absolute() && from.iter().all(|p| !is_portable(p) && p.is_absolute())
+}
+
 /// Copy / move into `to`, or erase. Must not be called while ST is borrowed (the shell pumps messages).
-/// A name that is taken in `to` gets Explorer's own box (replace, skip, decide for each); a copy into the folder it came
+/// A name that is taken in `to` is asked about (replace, skip, for all); a copy into the folder it came
 /// from still becomes "name - Copy". Renaming every clash on the quiet doubled folders and left the old file under the
 /// name people open (#433).
 pub fn fileop(h: *mut c_void, op: Op, from: &[PathBuf], to: &PathBuf) -> Outcome {
-    tracked_fileop(h, op, from, to, None)
+    tracked_fileop(h, op, from, to, None, None)
 }
 
-pub(crate) fn tracked_fileop(h: *mut c_void, op: Op, from: &[PathBuf], to: &PathBuf, tracker: Option<&crate::undo::copies::Tracker>) -> Outcome {
+pub(crate) fn tracked_fileop(h: *mut c_void, op: Op, from: &[PathBuf], to: &PathBuf, tracker: Option<&crate::undo::copies::Tracker>, job: Option<std::sync::Arc<crate::jobs::Progress>>) -> Outcome {
+    let ours = has_paths(from, to);
+    if ours && !matches!(op, Op::Erase) {
+        let items: Vec<_> = from.iter().filter_map(|p| Some((p.clone(), to.join(p.file_name()?)))).collect();
+        return copy_sink::transfer(h, matches!(op, Op::Move), &items, Ours { dir: to, tracker, job }, copy_sink::ask_over(h));
+    }
     unsafe {
         let run = || -> Result<IFileOperation> {
-            let fo: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
-            fo.SetOwnerWindow(HWND(h))?;
-            fo.SetOperationFlags(match op {
-                Op::Erase => FILEOPERATION_FLAGS(0), // no undo and no FOF_NOCONFIRMATION: Windows' "delete permanently?" box
-                _ => FOF_ALLOWUNDO | FOF_NOCONFIRMMKDIR,
-            })?;
+            let fo = copy_sink::start(h, ours)?;
+            // for good; the user was asked by us
+            if matches!(op, Op::Erase) { fo.SetOperationFlags(FOF_NOCONFIRMATION | FOFX_SHOWELEVATIONPROMPT | if ours { FOF_SILENT | FOF_NOERRORUI } else { FILEOPERATION_FLAGS(0) })?; }
             let dest = if matches!(op, Op::Erase) { None } else { Some(item(to)?) };
             let mut selected = None;
             if let Some(d) = dest.as_ref().filter(|_| matches!(op, Op::Copy) && is_portable(to)) {
@@ -170,7 +178,8 @@ pub(crate) fn tracked_fileop(h: *mut c_void, op: Op, from: &[PathBuf], to: &Path
             Ok(fo)
         };
         match run() {
-            Ok(fo) => super::copy_sink::run(fo, to, tracker),
+            Ok(fo) if ours => copy_sink::run(fo, Ours { dir: to, tracker, job }, Plan::default()),
+            Ok(fo) => perform(fo),
             Err(e) => failed(e),
         }
     }
@@ -179,22 +188,7 @@ pub(crate) fn tracked_fileop(h: *mut c_void, op: Op, from: &[PathBuf], to: &Path
 /// Moves one item to an exact destination path through the shell. Using the destination's name directly avoids
 /// a staging move under the source's current name, which may already exist in the destination folder.
 pub fn move_as(h: *mut c_void, from: &Path, to: &Path) -> Outcome {
-    unsafe {
-        let run = || -> Result<IFileOperation> {
-            let fo: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
-            fo.SetOwnerWindow(HWND(h))?;
-            fo.SetOperationFlags(FOF_ALLOWUNDO | FOF_NOCONFIRMMKDIR)?;
-            let dest = item(&to.parent().ok_or_else(Error::empty)?.to_path_buf())?;
-            let name = to.file_name().ok_or_else(Error::empty)?;
-            let name: Vec<u16> = name.encode_wide().chain([0]).collect();
-            fo.MoveItem(&item(&from.to_path_buf())?, &dest, PCWSTR(name.as_ptr()), None)?;
-            Ok(fo)
-        };
-        match run() {
-            Ok(fo) => perform(fo),
-            Err(e) => Outcome::Failed(e.message()),
-        }
-    }
+    one_as(h, true, from, to, None)
 }
 
 /// Copies one item to an exact destination path through the shell (used when redoing a paste).
@@ -203,22 +197,12 @@ pub fn copy_as(h: *mut c_void, from: &Path, to: &Path) -> Outcome {
 }
 
 pub(crate) fn tracked_copy_as(h: *mut c_void, from: &Path, to: &Path, tracker: Option<&crate::undo::copies::Tracker>) -> Outcome {
-    unsafe {
-        let run = || -> Result<IFileOperation> {
-            let fo: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
-            fo.SetOwnerWindow(HWND(h))?;
-            fo.SetOperationFlags(FOF_ALLOWUNDO | FOF_NOCONFIRMMKDIR)?;
-            let dest = item(&to.parent().ok_or_else(Error::empty)?.to_path_buf())?;
-            let name = to.file_name().ok_or_else(Error::empty)?;
-            let name: Vec<u16> = name.encode_wide().chain([0]).collect();
-            fo.CopyItem(&item(&from.to_path_buf())?, &dest, PCWSTR(name.as_ptr()), None)?;
-            Ok(fo)
-        };
-        match run() {
-            Ok(fo) => super::copy_sink::run(fo, to.parent().unwrap(), tracker),
-            Err(e) => Outcome::Failed(e.message()),
-        }
-    }
+    one_as(h, false, from, to, tracker)
+}
+
+fn one_as(h: *mut c_void, cut: bool, from: &Path, to: &Path, tracker: Option<&crate::undo::copies::Tracker>) -> Outcome {
+    let ours = Ours { dir: to.parent().unwrap_or(to), tracker, job: None };
+    copy_sink::transfer(h, cut, &[(from.to_path_buf(), to.to_path_buf())], ours, copy_sink::ask_over(h))
 }
 
 /// Delete to the Recycle Bin with a progress sink, so the undo record knows exactly which items succeeded and
@@ -256,6 +240,7 @@ pub fn delete_recycle(h: *mut c_void, from: &PathBuf, asked: bool, job: std::syn
     }
 }
 
+mod before_rename;
 mod extension;
 
 /// Flags for single-item Shell renames. `FOF_SILENT` suppresses the progress dialog (like Explorer) so
@@ -264,10 +249,18 @@ mod extension;
 /// and UAC prompts intact.
 const RENAME_FLAGS: FILEOPERATION_FLAGS = FILEOPERATION_FLAGS(FOF_ALLOWUNDO.0 | FOF_SILENT.0 | FOFX_SHOWELEVATIONPROMPT.0);
 
-/// Rename through the shell: a file in use gets its "Try again" box and a taken name is asked about (#385).
+/// Rename through the shell: a file in use can be tried again and a taken name is asked about (#385), by us; for what has no
+/// path, such as on a phone, by Windows.
 /// Returns the name the item has now, which can be another one than `new` (see `rename_sink::result`).
 /// Like `fileop`, not while ST is borrowed.
-pub fn rename(h: *mut c_void, from: &PathBuf, new: &str) -> (Outcome, Option<String>) { rename_with(h, from, new, RENAME_FLAGS) }
+pub fn rename(h: *mut c_void, from: &PathBuf, new: &str) -> (Outcome, Option<String>) {
+    if !has_paths(std::slice::from_ref(from), from) || crate::exact::beyond_shell(from) { return rename_with(h, from, new, RENAME_FLAGS); }
+    let quiet = winrust_common::reg::get_dword(r"HKCU\Software\WinRust\Enhancements", "SkipExtensionWarning").unwrap_or(0) != 0;
+    match before_rename::settle(h, from, new, !quiet) {
+        Some(name) => rename_with(h, from, &name, copy_sink::QUIET),
+        None => (Outcome::Cancelled, None),
+    }
+}
 
 pub(super) fn rename_with(h: *mut c_void, from: &PathBuf, new: &str, flags: FILEOPERATION_FLAGS) -> (Outcome, Option<String>) {
     if crate::exact::beyond_shell(from) {
@@ -368,8 +361,8 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&start).unwrap(), "@echo off\r\necho start\r\n");
         assert_eq!(std::fs::read_to_string(d.0.join("start (2).bat")).unwrap(), "@echo off\r\necho a\r\n");
 
-        // Extension change with production RENAME_FLAGS
-        assert_eq!(rename(std::ptr::null_mut(), &d.0.join("start (2).bat"), "start (2).txt"), (Outcome::Done, Some("start (2).txt".into())));
+        // Extension change after our own question (before_rename.rs)
+        assert_eq!(rename_with(std::ptr::null_mut(), &d.0.join("start (2).bat"), "start (2).txt", copy_sink::QUIET), (Outcome::Done, Some("start (2).txt".into())));
         assert!(d.0.join("start (2).txt").is_file());
         unsafe { OleUninitialize() };
     }

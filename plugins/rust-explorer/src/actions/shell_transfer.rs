@@ -69,7 +69,7 @@ fn unregister(id: u64) -> Option<Pending> {
 }
 
 /// Runs a Shell copy/move (`sh::fileop`) on a background STA worker thread.
-/// Flat regular-file copy conflicts are prompted first (matching `copy_conflicts`); folder merges,
+/// Folder merges,
 /// UAC elevation, portable transfers, and multi-GB copies execute off the UI thread.
 pub(crate) fn start_fileop(
     h: HWND,
@@ -80,30 +80,22 @@ pub(crate) fn start_fileop(
     after: AfterTransfer,
     async_drop: Option<u64>,
 ) -> bool {
+    // what is taken there is asked about as the shell comes to it (sh/copy_sink.rs)
     let clash = dir.starts_with(sh::PORTABLE) || jobs::clashes(&paths, &dir);
-    let paths = if !cut && clash && dir.is_absolute() {
-        if let Some(taken) = copy_conflicts::local(&paths, &dir) {
-            match copy_conflicts::prompt(h, &paths, &dir, &taken) {
-                Ok(Some(keep)) if !keep.is_empty() => keep.into_iter().map(|i| paths[i].clone()).collect(),
-                Ok(_) => { sh::end_async_drop(async_drop, false); return false; }
-                Err(e) => { warn(h, &e); sh::end_async_drop(async_drop, false); return false; }
-            }
-        } else {
-            paths // a mixed tree or unknown metadata: keep Windows' original conflict/recovery UI
-        }
-    } else {
-        paths
-    };
     let plan = undo::paste_plan(&paths, &dir, clash);
     let pidls = sh::marshal_portable(&paths, &dir);
     let id = register(clipboard, after, async_drop);
     let hw = h as isize;
     let op = if cut { sh::Op::Move } else { sh::Op::Copy };
+    let job = sh::has_paths(&paths, &dir).then(|| jobs::shell_begin(hw, cut)).flatten();
+    let shown = job.clone();
     let spawned = std::thread::Builder::new().name("shell-transfer".into()).spawn(move || {
-        let done = run_fileop_worker(id, hw, op, cut, &paths, &dir, plan, pidls);
+        let done = run_fileop_worker(id, hw, op, cut, &paths, &dir, plan, pidls, job.clone());
+        if let Some(j) = &job { jobs::shell_ended(j, done.error.is_some()); }
         let _ = wm::SHELL_TRANSFER.post(hw, done);
     });
     if let Err(e) = spawned {
+        if let Some(j) = &shown { jobs::shell_ended(j, true); }
         if let Some(p) = unregister(id) { sh::end_async_drop(p.async_drop, false); }
         warn(h, &e.to_string());
         return false;
@@ -111,6 +103,7 @@ pub(crate) fn start_fileop(
     true
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_fileop_worker(
     id: u64,
     hw: isize,
@@ -120,6 +113,7 @@ fn run_fileop_worker(
     dir: &PathBuf,
     plan: Vec<(PathBuf, PathBuf)>,
     pidls: Vec<(PathBuf, sh::PortablePidl)>,
+    job: Option<std::sync::Arc<jobs::Progress>>,
 ) -> ShellTransferDone {
     use windows::Win32::System::Ole::{OleInitialize, OleUninitialize};
     if let Err(e) = unsafe { OleInitialize(None) } {
@@ -128,11 +122,13 @@ fn run_fileop_worker(
     let tracker = undo::copies::Tracker::default();
     let outcome = {
         let _portable = sh::enter_portable(pidls);
-        sh::tracked_fileop(hw as _, op, paths, dir, (!cut && !plan.is_empty()).then_some(&tracker))
+        sh::tracked_fileop(hw as _, op, paths, dir, (!cut && !plan.is_empty()).then_some(&tracker), job)
     };
     unsafe { OleUninitialize() };
     let (done, undo, invalidate_undo) = undo::classify_shell_outcome(&outcome, cut, paths.len(), plan, &tracker);
-    ShellTransferDone { id, done, undo, invalidate_undo, error: None }
+    // Windows has told about a phone itself
+    let error = match outcome { sh::Outcome::Failed(e) if sh::has_paths(paths, dir) => Some(e), _ => None };
+    ShellTransferDone { id, done, undo, invalidate_undo, error }
 }
 
 /// Runs `sh::paste_items` (portable MTP items or virtual RDP clipboard files) on a background STA worker.
@@ -185,6 +181,7 @@ pub(crate) fn finish_shell_transfer(h: HWND, done: ShellTransferDone) {
         AfterTransfer::Fence(fence_hwnd) => fences::after_transfer(fence_hwnd as HWND),
     }
     if let Some(err) = done.error { warn(h, &err); }
+    super::paste::drain_queued(h); // what waited for the progress window
 }
 
 #[cfg(test)]
@@ -296,7 +293,7 @@ mod tests {
         let worker = std::thread::spawn(move || {
             s2.store(true, Ordering::Release);
             let plan = undo::paste_plan(std::slice::from_ref(&src_c), &dst_c, false);
-            let done = run_fileop_worker(1, hw, sh::Op::Copy, false, std::slice::from_ref(&src_c), &dst_c, plan, Vec::new());
+            let done = run_fileop_worker(1, hw, sh::Op::Copy, false, std::slice::from_ref(&src_c), &dst_c, plan, Vec::new(), None);
             f2.store(true, Ordering::Release);
             done
         });

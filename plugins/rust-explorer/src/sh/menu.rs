@@ -60,6 +60,7 @@ unsafe fn show_inline(hwnd: HWND, target: &MenuTarget, extra: &[(u32, &str)], pt
             let verb = if undoable { command_verb(&cm, id) } else { None };
             match verb.as_deref() {
                 Some("delete") => return Ok(MenuChoice::Delete),
+                Some("format") => return Ok(MenuChoice::Format),
                 Some("rename") => return Ok(MenuChoice::Rename),
                 Some("paste") => return Ok(MenuChoice::Paste),
                 _ => {}
@@ -236,6 +237,7 @@ pub(super) fn show_target(h: *mut c_void, target: MenuTarget, extra: &[(u32, &st
             let verb = if undoable { command_verb(&cm, id) } else { None };
             let intercepted = match verb.as_deref() {
                 Some("delete") => Some(MenuChoice::Delete),
+                Some("format") => Some(MenuChoice::Format),
                 Some("rename") => Some(MenuChoice::Rename),
                 Some("paste") => Some(MenuChoice::Paste),
                 _ => None,

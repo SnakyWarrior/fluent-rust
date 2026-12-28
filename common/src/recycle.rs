@@ -1,29 +1,31 @@
-//! rust-explorer: the question before files go to the Recycle Bin (#1931). The switch is Windows' own "Display delete
+//! The questions before files go to the Recycle Bin (#1931) and before it is emptied. The switch is Windows' own "Display delete
 //! confirmation dialog" (Properties of the Recycle Bin), so Explorer and this window always agree; Windows has it off.
 
-use super::*;
+use crate::{ask::MessageBoxW, kit::wide as w, t, tf};
+use std::path::PathBuf;
+use windows_sys::Win32::{Foundation::HWND, UI::{Shell::*, WindowsAndMessaging::*}};
 
 const NO_CONFIRM: i32 = 0x4; // SHELLSTATE.fNoConfirmRecycle, the 3rd flag
 
 /// The policy "Display confirmation dialog when deleting files" (user or machine) asks whatever the user picked.
 fn forced() -> bool {
-    ["HKCU", "HKLM"].iter().any(|root| winrust_common::reg::get_dword(&format!(r"{root}\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"), "ConfirmFileDelete") == Some(1))
+    ["HKCU", "HKLM"].iter().any(|root| crate::reg::get_dword(&format!(r"{root}\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"), "ConfirmFileDelete") == Some(1))
 }
 
-pub(super) fn on() -> bool {
+pub fn on() -> bool {
     let mut f: SHELLFLAGSTATE = unsafe { std::mem::zeroed() };
     unsafe { SHGetSettings(&mut f, SSF_NOCONFIRMRECYCLE) };
     f._bitfield & NO_CONFIRM == 0 || forced()
 }
 
 /// The menu switch: changes Windows' own setting, nothing else in it.
-pub(super) fn flip() {
+pub fn flip() {
     let mut s: SHELLSTATEA = unsafe { std::mem::zeroed() };
     s._bitfield1 = if on() { NO_CONFIRM } else { 0 };
     unsafe { SHGetSetSettings(&mut s, SSF_NOCONFIRMRECYCLE, 1) };
 }
 
-pub(super) fn label() -> &'static str {
+pub fn label() -> &'static str {
     t!("Спрашивать перед удалением в корзину", "Ask before moving to the Recycle Bin", ar: "السؤال قبل النقل إلى سلة المحذوفات", ja: "ごみ箱に移動する前に確認する", pt: "Perguntar antes de mover para a Lixeira", zh: "移到回收站前先询问", es: "Preguntar antes de mover a la Papelera de reciclaje", de: "Vor dem Verschieben in den Papierkorb nachfragen", fr: "Demander avant de placer dans la Corbeille", tr: "Geri Dönüşüm Kutusu'na taşımadan önce sor", tw: "移至資源回收筒前先詢問", ko: "휴지통으로 이동하기 전에 확인", uk: "Запитувати перед переміщенням до Кошика", pl: "Pytaj przed przeniesieniem do Kosza")
 }
 
@@ -37,11 +39,19 @@ fn question(paths: &[PathBuf]) -> String {
 
 /// Asks once for the whole selection when the switch is on. None = the user said no; Some(true) = asked and agreed, so
 /// the shell need not ask again for each file; Some(false) = nothing was asked. Not while ST is borrowed.
-pub(super) fn confirm(h: HWND, paths: &[PathBuf]) -> Option<bool> {
+pub fn confirm(h: HWND, paths: &[PathBuf]) -> Option<bool> {
     if !on() { return Some(false); }
     let title = t!("Удаление файлов", "Delete File", ar: "حذف الملف", ja: "ファイルの削除", pt: "Excluir arquivo", zh: "删除文件", es: "Eliminar archivo", de: "Datei löschen", fr: "Supprimer le fichier", tr: "Dosyayı sil", tw: "刪除檔案", ko: "파일 삭제", uk: "Видалення файлу", pl: "Usuwanie pliku");
-    let yes = unsafe { winrust_common::ask::MessageBoxW(h, w(&question(paths)).as_ptr(), w(title).as_ptr(), MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) } == IDYES;
+    let yes = unsafe { MessageBoxW(h, w(&question(paths)).as_ptr(), w(title).as_ptr(), MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) } == IDYES;
     yes.then_some(true)
+}
+
+/// Asks and empties the bin, without a window of the shell. True when it was emptied.
+pub fn empty(h: HWND) -> bool {
+    let title = t!("Очистить корзину", "Empty Recycle Bin", ar: "إفراغ سلة المحذوفات", ja: "ごみ箱を空にする", pt: "Esvaziar Lixeira", zh: "清空回收站");
+    let question = t!("Безвозвратно удалить все файлы из корзины?", "Permanently delete all files in the Recycle Bin?", ar: "هل تريد حذف جميع الملفات في سلة المحذوفات نهائيًا؟", ja: "ごみ箱のすべてのファイルを完全に削除しますか？", pt: "Excluir permanentemente todos os arquivos da Lixeira?", zh: "永久删除回收站中的所有文件？", es: "¿Eliminar permanentemente todos los archivos de la Papelera de reciclaje?", de: "Alle Dateien im Papierkorb endgültig löschen?", fr: "Supprimer définitivement tous les fichiers de la Corbeille ?", tr: "Geri Dönüşüm Kutusu'ndaki tüm dosyalar kalıcı olarak silinsin mi?", tw: "永久刪除資源回收筒中的所有檔案？", uk: "Назавжди видалити всі файли з кошика?", pl: "Trwale usunąć wszystkie pliki z Kosza?");
+    let yes = unsafe { MessageBoxW(h, w(question).as_ptr(), w(title).as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND) } == IDYES;
+    yes && unsafe { SHEmptyRecycleBinW(h, std::ptr::null(), SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI) } == 0
 }
 
 #[cfg(test)]

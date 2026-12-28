@@ -189,12 +189,32 @@ pub(super) fn cant_start(h: HWND, what: &str) {
     warn(h, &tf!("Не удалось запустить {}", "Couldn't start {}", ar: "تعذر بدء {}", ja: "{} を起動できませんでした", pt: "Não foi possível iniciar {}", zh: "无法启动 {}", es: "No se pudo iniciar {}", tw: "無法啟動 {}", uk: "Не вдалося запустити {}", fr: "Impossible de démarrer {}", de: "{} konnte nicht gestartet werden", tr: "{} başlatılamadı", pl: "Nie udało się uruchomić {}", what));
 }
 
+/// No program opens this type: Windows would show its own chooser.
+pub(super) fn nothing_opens(file: &Path) -> bool {
+    use windows_sys::Win32::UI::Shell::{ASSOCF_NONE, ASSOCSTR_EXECUTABLE, AssocQueryStringW};
+    let ext = file.extension().map_or(".".into(), |e| format!(".{}", e.to_string_lossy()));
+    let (mut b, mut n) = ([0u16; 512], 512);
+    let hr = unsafe { AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_EXECUTABLE, w(&ext).as_ptr(), ptr::null(), b.as_mut_ptr(), &mut n) };
+    let exe = String::from_utf16_lossy(&b[..(n as usize).saturating_sub(1).min(b.len())]);
+    hr == 0 && exe.to_lowercase().ends_with(r"\openwith.exe") && file.is_file()
+}
+
 /// "Open with…" for one file: our own window with the programs of this PC.
 pub(super) fn open_with(h: HWND, file: &Path) { unsafe { appchooser::choose(h, file) } }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_type_nobody_opens_is_told_from_the_others() {
+        let d = env::temp_dir();
+        let make = |ext: &str| { let p = d.join(format!("rx-nobody-{}.{ext}", std::process::id())); fs::write(&p, "x").unwrap(); p };
+        let (none, exe, reg) = (make("qqqz"), make("exe"), make("reg"));
+        assert_eq!([&none, &exe, &reg].map(|p| nothing_opens(p)), [true, false, false]);
+        assert!(!nothing_opens(&d.join("missing.qqqz")));
+        for p in [none, exe, reg] { let _ = fs::remove_file(p); }
+    }
 
     fn found(v: &[(&str, &str)]) -> Vec<(String, String)> { v.iter().map(|(n, e)| (n.to_string(), e.to_string())).collect() }
 

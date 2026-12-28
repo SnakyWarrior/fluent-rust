@@ -6,7 +6,7 @@ use windows_sys::Win32::{
         DeleteVolumeMountPointW, GetLogicalDrives, GetVolumeNameForVolumeMountPointW,
         SetVolumeLabelW, SetVolumeMountPointW,
     },
-    UI::Shell::{SHFMT_ERROR, SHFMT_ID_DEFAULT, SHFMT_NOFORMAT, SHFormatDrive, ShellExecuteW},
+    UI::Shell::ShellExecuteW,
 };
 use winrust_common::{t, tf};
 
@@ -151,11 +151,7 @@ pub(super) fn format_volume(h: HWND) {
     if !still_there(h, &v) {
         return;
     }
-    // Windows' own dialog: it shows what will be lost and asks again
-    let code = unsafe { SHFormatDrive(h, (c as u8 - b'A') as u32, SHFMT_ID_DEFAULT, 0) };
-    if code == SHFMT_ERROR || code == SHFMT_NOFORMAT {
-        info(h, t!("Форматирование не выполнено (нужны права администратора?)", "Not formatted (administrator rights needed?)", ar: "غير مهيأ (حقوق المسؤول مطلوبة؟)", tw: "未完成格式化 (是否需要系統管理員權限？)", uk: "Форматування не виконано (потрібні права адміністратора?)", es: "Sin formatear (¿se necesitan derechos de administrador?)", fr: "Non formaté (droits d’administrateur nécessaires ?)", de: "Nicht formatiert (Administratorrechte erforderlich?)", tr: "Biçimlendirilmedi (yönetici hakları gerekebilir)", pl: "Nie sformatowano (wymagane uprawnienia administratora?)"));
-    }
+    winrust_common::disk_format::ask(h, c);
     load();
 }
 

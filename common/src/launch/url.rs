@@ -1,6 +1,5 @@
 //! Safe URL validation and de-elevated launch through the user's default handler.
 
-use std::path::Path;
 
 /// Maximum URL length accepted by [`url`] and captive portal detection.
 pub(crate) const MAX_URL_LEN: usize = 2048;
@@ -55,8 +54,7 @@ pub fn url(target: &str) -> bool {
         return false;
     }
     if super::elevated() {
-        let explorer = super::system_program("explorer.exe");
-        super::executable_args(Path::new(&explorer), &[t])
+        super::by_shell(t)
     } else {
         super::shell_execute(t)
     }

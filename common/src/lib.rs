@@ -26,6 +26,7 @@ pub mod crash;
 pub mod desktop;
 pub mod drip;
 pub mod deskicons;
+pub mod disk_format;
 #[cfg(feature = "dwrite")]
 pub mod dwrite;
 pub mod eco;
@@ -59,6 +60,7 @@ pub mod proc;
 pub mod quiet;
 #[cfg(feature = "radios")]
 pub mod radios;
+pub mod recycle;
 pub mod reg;
 pub mod content;
 pub mod extract;

@@ -75,14 +75,13 @@ pub(crate) fn watch_external_capture() {
 }
 
 /// PrtSc with `Opt::PrtScWindows`: Windows' own capture (Snipping Tool, with its text recognition) instead of ours (#1054).
-/// explorer.exe with the desktop user's token hands the address over: started elevated, the capture does not work. It
+/// `launch::by_shell` with the desktop user's token hands the address over: started elevated, the capture does not work. It
 /// tells nothing about how that went, so the program of the capture is looked for; without it, our overlay opens.
 pub(crate) fn windows_capture() {
     static BUSY: AtomicBool = AtomicBool::new(false);
     crate::shared::spawn_one(&BUSY, || unsafe {
         AllowSetForegroundWindow(u32::MAX); // ASFW_ANY: the capture has to come to the front
-        let explorer = winrust_common::launch::system_program("explorer.exe");
-        let started = winrust_common::launch::executable_args(std::path::Path::new(&explorer), &["ms-screenclip:"]);
+        let started = winrust_common::launch::by_shell("ms-screenclip:");
         let session = session_of(std::process::id()).unwrap_or(0);
         if !started || !came_up(|| matching_process_in_session(session, is_windows_capture_exe), || std::thread::sleep(std::time::Duration::from_millis(100)), 50) {
             PostMessageW(crate::BAR.load(Relaxed) as _, crate::SNIP, 0, 0);

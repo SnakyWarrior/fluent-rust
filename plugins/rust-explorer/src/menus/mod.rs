@@ -239,6 +239,10 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         Ok(sh::MenuChoice::Custom(MENU_DELETE)) | Ok(sh::MenuChoice::Delete) => {
             delete_in_background(h, paths);
         }
+        Ok(sh::MenuChoice::Format) => {
+            let letter = paths[0].to_string_lossy().chars().next().unwrap_or_default();
+            if winrust_common::disk_format::ask(h, letter) { after_job(h); }
+        }
         Ok(sh::MenuChoice::Paste) => {
             let target = match sh::paste_target(dir, paths) { Ok(p) => p, Err(e) => return warn(h, &e.message()) };
             paste_here(h, &target.to_owned());

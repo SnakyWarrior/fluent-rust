@@ -62,6 +62,7 @@ fn main() {
         unsafe { windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(gui::w(&format!("WinRust.{tool}")).as_ptr()) };
     }
     theme::load();
+    winrust_common::ask::adopt();
     match tool.as_str() {
         "notepad" => notepad::run(file),
         "calc" => calc::run(),

@@ -154,6 +154,7 @@ fn main() {
     }
     nwg::enable_visual_styles();
     nwg::init().expect("не удалось инициализировать Win32");
+    winrust_common::ask::adopt();
     let scale = nwg::scale_factor();
     let mut font = nwg::Font::default();
     nwg::Font::builder().family("Segoe UI").size(17).build(&mut font).unwrap();

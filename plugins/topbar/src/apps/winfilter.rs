@@ -14,14 +14,6 @@ const WS_SYSMENU: u32 = 0x0008_0000;
 const WS_MINIMIZEBOX: u32 = 0x0002_0000;
 const WS_THICKFRAME: u32 = 0x0004_0000;
 
-/// VCL's hidden application window (Delphi/C++Builder): it is visible and carries `WS_EX_APPWINDOW`, but has no
-/// real frame. The app's visible forms are owned by it and stand for the app while it is not minimized. Once the
-/// user minimizes it, its forms are hidden and the proxy is iconic: `too_small` keeps iconic windows, so the proxy
-/// stands for the app until the user restores it from its button. (A zero-height, non-iconic proxy is dropped.)
-pub(crate) fn is_vcl_proxy_window(class: &str, ex: u32) -> bool {
-    class == "TApplication" && ex & WS_EX_APPWINDOW != 0
-}
-
 /// Facts read from one top-level window by the Win32 callbacks.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct WinFacts<'a> {
@@ -31,7 +23,8 @@ pub(crate) struct WinFacts<'a> {
     pub(crate) ex: u32,
     pub(crate) style: u32,
     pub(crate) owned: bool,
-    /// Owned by a visible VCL `TApplication` proxy (see `is_vcl_proxy_window`): the real form stands for the app.
+    /// Not owned as a dialog is, but by VCL's `TApplication` (`window_list::owned`): the real form stands for the app. A
+    /// minimized one is hidden, and the iconic `TApplication` keeps the button (`too_small`).
     pub(crate) owner_vcl_proxy: bool,
     pub(crate) cloaked: bool,
     pub(crate) skipped: bool,
@@ -275,9 +268,6 @@ mod tests {
             ..visible("TFormMain", "БАЗИС-Мебельщик 2025.12.25 (64-bit) - [ExportTest.fr3d]", 0x0001_0110, APP_FRAME)
         };
         assert!(visible_listable(&form));
-        assert!(is_vcl_proxy_window("TApplication", WS_EX_APPWINDOW));
-        assert!(!is_vcl_proxy_window("TApplication", 0));
-        assert!(!is_vcl_proxy_window("TFormMain", WS_EX_APPWINDOW));
         // the proxy itself is no button while the form is visible: its zero-height rect is too small; once the
         // form is hidden by minimizing the proxy, the iconic proxy keeps the taskbar button alive
         let proxy = visible("TApplication", "БАЗИС-Мебельщик", WS_EX_APPWINDOW, WS_POPUP);

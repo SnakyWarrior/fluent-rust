@@ -74,7 +74,7 @@ unsafe extern "system" fn keep(w: HWND, lp: isize) -> i32 {
         exs & WS_EX_TOOLWINDOW != 0,
         exs & WS_EX_APPWINDOW != 0,
         &class,
-    ) && window_list::owner_allows(!GetWindow(w, GW_OWNER).is_null(), exs) // a dialog has no button on the bar: it stays where it is
+    ) && window_list::owner_allows(window_list::owned(w), exs) // a dialog has no button on the bar: it stays where it is
         && window_list::listed(GetWindowTextLengthW(w) > 0, exs, GetWindowLongW(w, GWL_STYLE) as u32)
     {
         v.push(w);

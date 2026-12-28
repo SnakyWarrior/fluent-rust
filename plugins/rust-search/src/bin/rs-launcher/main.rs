@@ -145,6 +145,7 @@ fn main() {
     if winrust_common::launch::leave_job() {
         return;
     }
+    winrust_common::ask::adopt();
     unsafe {
         SetProcessDPIAware();
         let dc = GetDC(null_mut());

@@ -37,6 +37,14 @@ pub(super) fn begin(h: isize, what: String) -> Option<Arc<Progress>> {
     Some(p)
 }
 
+/// The progress window for a transfer the shell makes, unless another job has it. From the window's own thread; `shell_ended` follows.
+pub(crate) fn shell_begin(h: isize, cut: bool) -> Option<Arc<Progress>> {
+    if RUNNING.load(Relaxed) { return None; }
+    begin(h, super::volume::title(cut))
+}
+
+pub(crate) fn shell_ended(p: &Progress, failed: bool) { complete(p, failed); }
+
 pub(super) fn complete(p: &Progress, failed: bool) {
     LAST_CANCELLED.store(p.cancelled(), Relaxed);
     LAST_FAILED.store(failed, Relaxed);

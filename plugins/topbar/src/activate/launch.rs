@@ -184,8 +184,7 @@ pub(crate) unsafe fn open(path: &[u16]) {
     // cannot start it, and only an Explorer with the user's token opens its shell address (#1244).
     if let Some(id) = aumid {
         if !packaged(&id) {
-            let explorer = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("explorer.exe");
-            if winrust_common::launch::executable_args(&explorer, &[&p]) {
+            if winrust_common::launch::by_shell(&p) {
                 return;
             }
         } else if activate_app(&id) {
@@ -203,7 +202,7 @@ pub(crate) unsafe fn open(path: &[u16]) {
     // cannot receive files dragged in from normal windows (UIPI), and PrtSc / Win+Shift+S (ms-screenclip:) do not work
     // when started elevated. With an argument and no explorer shell running, explorer.exe hands the target to its COM
     // host and does not become a shell or raise a taskbar.
-    if Command::new("explorer.exe").arg(&p).spawn().is_err() {
+    if !winrust_common::launch::by_file_manager(&p) && Command::new("explorer.exe").arg(&p).spawn().is_err() {
         ShellExecuteW(null_mut(), wide("open").as_ptr(), wide(&p).as_ptr(), null(), null(), SW_SHOWNORMAL);
     }
 }

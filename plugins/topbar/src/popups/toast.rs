@@ -270,7 +270,7 @@ unsafe fn message(hw: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 if id != 0 { notif::dismiss(id); }
                 leave(TIMED_OUT);
             }
-            Some(Hit::More) => { crate::shared::spawn(|| { let _ = std::process::Command::new("explorer.exe").arg("ms-settings:notifications").spawn(); }); leave(TIMED_OUT); }
+            Some(Hit::More) => { crate::shared::spawn(|| { winrust_common::launch::by_shell("ms-settings:notifications"); }); leave(TIMED_OUT); }
             _ => open(),
         },
         _ => return DefWindowProcW(hw, m, wp, lp),

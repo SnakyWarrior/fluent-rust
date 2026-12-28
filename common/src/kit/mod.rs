@@ -22,7 +22,7 @@ mod list;
 pub mod form;
 pub mod sheet;
 pub mod strip;
-pub use button::{Kind, button, checked, set_checked, set_current, set_kind};
+pub use button::{Kind, button, checked, dress_button, undress_button, set_checked, set_current, set_kind};
 pub use combo::dress_combo;
 pub use field::{dress_edit, edit, field_fill, value};
 pub use list::dress_list;

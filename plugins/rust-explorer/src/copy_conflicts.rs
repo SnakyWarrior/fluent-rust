@@ -1,4 +1,4 @@
-//! Decide file-name conflicts before submitting the batch. Windows still confirms replacements and late conflicts.
+//! The question about a name that is taken. For a phone all are asked before the batch starts; on disks as the shell comes to them.
 use super::*;
 use winrust_common::ask::{Ask, HWND0, Page, button_text, show};
 
@@ -6,24 +6,6 @@ const FIRST_ID: i32 = 101; // clear of IDCANCEL
 
 pub(super) fn regular(m: &fs::Metadata) -> bool {
     m.is_file() && m.file_attributes() & windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT == 0
-}
-
-pub(super) fn local(from: &[PathBuf], to: &Path) -> Option<Vec<bool>> {
-    let mut seen = std::collections::HashSet::with_capacity(from.len());
-    let mut taken = Vec::with_capacity(from.len());
-    for p in from {
-        let name = p.file_name()?;
-        if !seen.insert(name.to_string_lossy().to_lowercase()) { return None; } // intra-batch collision: leave to the Shell
-        if !p.is_absolute() || !regular(&fs::symlink_metadata(p).ok()?) { return None; } // e.g. a folder merge is the Shell's decision
-        let dst = to.join(name);
-        taken.push(match fs::symlink_metadata(&dst) {
-            Ok(m) if regular(&m) && !jobs::is_itself(p, &dst) => true,
-            Ok(_) => return None,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
-            Err(_) => return None,
-        });
-    }
-    Some(taken)
 }
 
 /// Return the indexes to copy in source order. None aborts the whole batch, not just the current file.
@@ -51,7 +33,7 @@ pub(super) fn prompt(h: HWND, paths: &[PathBuf], dir: &Path, taken: &[bool]) -> 
     })
 }
 
-fn ask(h: HWND, source: &Path, target: &Path) -> Result<Option<(bool, bool)>, String> {
+pub(super) fn ask(h: HWND, source: &Path, target: &Path) -> Result<Option<(bool, bool)>, String> {
     let labels = [
         t!("Пропустить", "Skip", ar: "تخطي", ja: "スキップ", pt: "Ignorar", zh: "跳过", cs: "Přeskočit", es: "Omitir", de: "Überspringen", fr: "Ignorer", tr: "Atla", tw: "略過", ko: "건너뛰기", uk: "Пропустити", pl: "Pomiń"),
         t!("Заменить", "Replace", ar: "استبدال", ja: "置き換える", pt: "Substituir", zh: "替换", cs: "Nahradit", es: "Reemplazar", de: "Ersetzen", fr: "Remplacer", tr: "Değiştir", tw: "取代", ko: "바꾸기", uk: "Замінити", pl: "Zastąp"),
@@ -82,16 +64,12 @@ mod tests {
         for p in &files { fs::write(p, "new").unwrap(); }
         let old = dest.join("cover.log");
         fs::write(&old, "old").unwrap();
-        let flags = local(&files, &dest);
         let shell = sh::test_provider_conflicts(&dest, &files);
-        let unknown = local(&[files[1].clone(), base.join("missing")], &dest);
         let old_bytes = fs::read(&old).unwrap();
         for p in files.iter().chain([&old]) { fs::remove_file(p).unwrap(); }
         fs::remove_dir(&dest).unwrap();
         fs::remove_dir(&base).unwrap();
-        assert_eq!(flags, Some(vec![false, true]));
-        assert_eq!(shell, flags);
-        assert_eq!(unknown, None); // unavailable source must defer, not prompt about the partial set
+        assert_eq!(shell, Some(vec![false, true]));
         assert_eq!(old_bytes, b"old");
         let taken = [false, true, true, false, true];
         for (choice, expected) in [(false, vec![0, 3]), (true, vec![0, 1, 2, 3, 4])] {
@@ -99,20 +77,5 @@ mod tests {
         }
         assert_eq!(select(&taken, |i| Ok(Some((i == 2, false)))).unwrap(), Some(vec![0, 2, 3]));
         assert_eq!(select(&taken, |i| Ok((i != 4).then_some((true, false)))).unwrap(), None);
-    }
-
-    #[test]
-    fn intra_batch_duplicate_filenames_defer_to_shell() {
-        let base = env::temp_dir().join(format!("winrust-copy-conflicts-dup-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&base);
-        let (a, b, dest) = (base.join("a"), base.join("b"), base.join("dest"));
-        for dir in [&a, &b, &dest] { fs::create_dir_all(dir).unwrap(); }
-        let (first, second) = (a.join("notes.txt"), b.join("NOTES.TXT"));
-        fs::write(&first, "1").unwrap();
-        fs::write(&second, "2").unwrap();
-        assert_eq!(local(&[first.clone(), second.clone()], &dest), None);
-        fs::write(dest.join("notes.txt"), "old").unwrap();
-        assert_eq!(local(&[first, second], &dest), None);
-        let _ = fs::remove_dir_all(&base);
     }
 }

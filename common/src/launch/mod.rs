@@ -102,10 +102,21 @@ pub fn program(target: &str) -> bool {
     match plan_program(target, elevated()) {
         None => false,
         Some(ProgramAction::DeElevate { cmdline, cwd }) => as_session_user(&cmdline, cwd.as_deref()) || runas_basic(&cmdline, cwd.as_deref()),
-        Some(ProgramAction::Explorer { exe, target }) => executable_args(Path::new(&exe), &[target.as_str()]),
+        Some(ProgramAction::Explorer { exe, target }) => by_file_manager(&target) || executable_args(Path::new(&exe), &[target.as_str()]),
         Some(ProgramAction::CreateProcessOrShell { cmdline, target, cwd }) => create_process(&cmdline, cwd.as_deref()) || shell_execute(&target),
         Some(ProgramAction::ShellExecute { file, args }) => shell_execute_args(&file, &args),
     }
+}
+
+/// Opens anything as the shell does, with the desktop user's normal token, by our own file manager in place of Windows' one:
+/// `explorer.exe <target>` without its shell leaves a process behind, and its questions are Windows' old windows.
+pub fn by_file_manager(target: &str) -> bool {
+    crate::replacement_file_manager().is_some_and(|exe| executable_args(&exe, &["--run", target]))
+}
+
+/// `by_file_manager`, or Windows' own Explorer where ours is not installed.
+pub fn by_shell(target: &str) -> bool {
+    by_file_manager(target) || executable_args(Path::new(&system_program("explorer.exe")), &[target])
 }
 
 /// Starts an executable with arguments using the desktop user's normal token.
@@ -175,8 +186,7 @@ pub fn new_instance(exe: &str, args: &str, shortcut: &str) -> bool {
     if !exe.is_empty() && start_line(&shortcut_line(exe, args), exe, args, shortcut_dir(shortcut).as_deref()) {
         return true;
     }
-    let explorer = system_program("explorer.exe");
-    !shortcut.is_empty() && executable_args(Path::new(explorer.as_str()), &[shortcut])
+    !shortcut.is_empty() && by_shell(shortcut)
 }
 
 /// The "Start in" folder a `.lnk` sets, which the shell would apply to what it starts.

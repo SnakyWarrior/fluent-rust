@@ -209,6 +209,7 @@ fn main() {
         if let Some(page) = start {
             goto(hwnd, page); // reads the page fresh and starts what it needs (a Wi-Fi scan, the Bluetooth lists)
         }
+        winrust_common::ask::adopt();
         SetTimer(hwnd, 2, 4000, None);
         SetTimer(hwnd, FILL_TIMER, 10, None);
         let mut m: MSG = std::mem::zeroed();
