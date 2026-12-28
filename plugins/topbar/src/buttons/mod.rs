@@ -15,6 +15,7 @@ thread_local! {
 mod build;
 mod order;
 mod status;
+pub(crate) mod eject;
 mod drag;
 mod layout;
 

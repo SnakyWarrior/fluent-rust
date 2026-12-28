@@ -13,16 +13,12 @@ pub(crate) unsafe fn network_rows(m: HMENU) {
     }
 }
 
-/// Runs a network command; false: `id` is none of them. The dialogs are the shell's and stay open as long as the user likes.
+/// Runs a network command; false: `id` is none of them. The windows stay open as long as the user likes.
 pub(crate) fn network_run(h: HWND, id: usize) -> bool {
     match id {
-        ADD_PLACE => {
-            let Some(sys) = system32() else { return true };
-            if let Err(e) = std::process::Command::new(sys.join("rundll32.exe")).arg("shwebsvc.dll,AddNetPlaceRunDll").spawn() { warn(h, &e.to_string()); }
-        }
-        MAP | DISCONNECT => {
+        ADD_PLACE | MAP | DISCONNECT => {
             let hw = h as usize; // HWND is not Send
-            std::thread::spawn(move || { net_drive_dialog(hw as HWND, id == MAP); unsafe { PostMessageW(hw as HWND, wm::WM_UI, 7, 0) }; });
+            std::thread::spawn(move || { let ask = match id { MAP => finding::map, DISCONNECT => finding::unmap, _ => finding::add_place }; ask(hw as HWND); unsafe { PostMessageW(hw as HWND, wm::WM_UI, 7, 0) }; });
         }
         id if id == MENU_PIN as usize => { let dir = cur_dir(); if let Some(pin) = ui::pin_action(&dir) { edit_pin(h, &dir, pin); } }
         _ => return false,

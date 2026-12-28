@@ -21,11 +21,11 @@ impl List {
         Self { found, bitmaps }
     }
 
-    /// What was picked, after the menu is gone. `windows`: the other programs are first asked of Windows' own picker.
-    pub(super) unsafe fn run(self, h: HWND, id: u32, file: &Path, windows: bool) {
+    /// What was picked, after the menu is gone.
+    pub(super) unsafe fn run(self, h: HWND, id: u32, file: &Path) {
         for b in &self.bitmaps { DeleteObject(*b as _); }
         if id == OTHER {
-            if !windows || !windows_picker(h, file) { appchooser::choose(h, file); }
+            appchooser::choose(h, file);
         } else if let Some(handler) = id.checked_sub(FIRST).and_then(|i| self.found.get(i as usize))
             && let Err(e) = run_handler(handler, file) { warn(h, &e.message()); }
     }
@@ -47,6 +47,6 @@ pub(crate) unsafe fn opening(m: HMENU) {
 
 /// After the menu: true when `id` was one of these rows, and then it was run.
 pub(crate) unsafe fn picked(h: HWND, id: u32) -> bool {
-    if let Some((_, file, Some(list))) = OPEN.take() { list.run(h, id, &file, true); }
+    if let Some((_, file, Some(list))) = OPEN.take() { list.run(h, id, &file); }
     (FIRST..=OTHER).contains(&id)
 }

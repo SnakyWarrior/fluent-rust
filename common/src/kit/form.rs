@@ -18,12 +18,16 @@ const EM_SETCUEBANNER: u32 = 0x1501;
 pub enum What {
     #[default]
     Line,
+    /// A password: dots in place of its letters.
+    Secret,
     /// Several lines; Ctrl+Enter is OK. Lines end with CRLF.
     Lines,
     /// Text to read, with letters of one width.
     Read,
     /// One of these; its value is the index.
     Pick(Vec<String>, usize),
+    /// A colour to point at; its value is "#RRGGBB".
+    Color,
 }
 
 #[derive(Default)]
@@ -60,7 +64,7 @@ unsafe extern "system" fn lines(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: us
 fn text_field(parent: HWND, f: &Field, id: i32, fonts: &Fonts, mono: HFONT) -> Option<HWND> {
     let many = match f.what { What::Lines => Some(ES_WANTRETURN), What::Read => Some(ES_READONLY), _ => None };
     let h = match many {
-        None => edit(parent, "", 0, id, fonts.body),
+        None => edit(parent, "", if matches!(f.what, What::Secret) { ES_PASSWORD as u32 } else { 0 }, id, fonts.body),
         Some(more) => child(parent, "EDIT", "", WS_TABSTOP | WS_VSCROLL | WS_HSCROLL | (ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | more) as u32, id, if matches!(f.what, What::Read) { mono } else { fonts.body }),
     };
     if h.is_null() { return None; }
@@ -138,7 +142,7 @@ pub fn run(owner: HWND, form: Form, on: &mut dyn FnMut(&Open, Event) -> bool) ->
         let mono = CreateFontW(-dip(s, 13), 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET as u32, 0, 0, CLEARTYPE_QUALITY as u32, 0, wide("Consolas").as_ptr());
         let names: Vec<&str> = form.tabs.iter().map(String::as_str).collect();
         let tabs = sheet::tabs(h, s, fonts.body, &names, TAB);
-        let (mut labels, mut fields, mut browse, mut whats) = (vec![], vec![], vec![], vec![]);
+        let (mut labels, mut fields, mut browse, mut whats, mut high) = (vec![], vec![], vec![], vec![], vec![]);
         for (i, f) in form.fields.iter().enumerate() {
             labels.push(label(h, &f.label, fonts.body));
             let id = FIELD + i as i32;
@@ -148,18 +152,22 @@ pub fn run(owner: HWND, form: Form, on: &mut dyn FnMut(&Open, Event) -> bool) ->
                 for a in all { SendMessageW(c, CB_ADDSTRING, 0, wide(a).as_ptr() as isize); }
                 SendMessageW(c, CB_SETCURSEL, *now, 0);
                 fields.push(c);
+            } else if matches!(f.what, What::Color) {
+                super::color::register();
+                fields.push(child(h, super::color::CLASS, &f.text, WS_TABSTOP, id, fonts.body));
             } else {
                 let Some(c) = text_field(h, f, id, &fonts, mono) else { DestroyWindow(h); DeleteObject(mono); return false };
                 fields.push(c);
             }
             whats.push(matches!(f.what, What::Pick(..)));
+            high.push(match f.what { What::Pick(..) => 300, What::Color => super::color::HIGH, _ => 32 });
             browse.push(f.browse.as_ref().map_or(null_mut(), |t| button(h, Kind::Plain, t, BROWSE + i as i32, fonts.body)));
         }
         let place = sheet::Place { window: h, scale: s, wide: form.wide, fonts: &fonts };
         let list = form.list.as_ref().map(|l| sheet::list(place, RECT::default(), &l.0));
         let wrong = child(h, "STATIC", "", 0x4000 | 0x80, -1, fonts.body); // an ellipsis, `&` as it is
         let top = dip(s, sheet::top(!tabs.is_empty()));
-        let o = Box::new(Open { window: h, labels, fields, browse, whats, list, tabs, wrong, s, wide: form.wide, fonts, spots: Default::default(), strip: 0.into(), top, listed: form.list.map_or(0, |l| l.1), events: Default::default(), closed: false.into() });
+        let o = Box::new(Open { window: h, labels, fields, browse, whats, high, list, tabs, wrong, s, wide: form.wide, fonts, spots: Default::default(), strip: 0.into(), top, listed: form.list.map_or(0, |l| l.1), events: Default::default(), closed: false.into() });
         let strip = o.arrange(0);
         if let Some(&t) = o.tabs.first() { set_current(t, true); }
         let ok = if form.ok.is_empty() { button_text(if form.read { IDCLOSE } else { IDOK }) } else { form.ok };

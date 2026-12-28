@@ -56,7 +56,7 @@ pub fn address() -> Option<String> {
     }).clone()
 }
 
-fn sid() -> Option<String> {
+pub fn sid() -> Option<String> {
     unsafe {
         let mut tok = null_mut();
         if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut tok) == 0 {

@@ -68,7 +68,7 @@ pub(super) unsafe fn repaint(hwnd: HWND, wdc: HDC, dc: HDC, bits: *mut u32, cr: 
         if BitBlt(dc, left, 0, right - left, h, bg_layer(wdc, cr), left, 0, SRCCOPY) == 0 { return false; }
         if bits.is_null() {
             draw();
-            return crate::material::show(hwnd, wdc, dc, strip);
+            return crate::material::show_bar(hwnd, wdc, dc, strip, i18n::style::bar_opacity());
         }
         // The rest of the DIB is already premultiplied. Only snapshot and composite these columns.
         let pixels = || {

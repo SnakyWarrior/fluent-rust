@@ -103,12 +103,13 @@ enum Own {
 /// Only these: any other address keeps going to Windows' own Settings.
 fn own_page(uri: &str) -> Option<Own> {
     /// Pages rust-settings calls by the word after `ms-settings:` itself.
-    const SAME: [&str; 40] = [
+    const SAME: [&str; 58] = [
         "activation", "recovery", "printers", "autoplay", "usb", "fonts", "personalization-lighting", "videoplayback", "yourinfo", "otherusers", "dateandtime", "regionlanguage", "gaming-gamebar",
         "gaming-gamedvr", "gaming-gamemode", "easeofaccess", "easeofaccess-display", "easeofaccess-visualeffects", "easeofaccess-mousepointer", "easeofaccess-cursor", "easeofaccess-magnifier",
         "easeofaccess-colorfilter", "easeofaccess-highcontrast", "easeofaccess-audio", "easeofaccess-closedcaptioning", "easeofaccess-narrator", "easeofaccess-keyboard", "easeofaccess-mouse",
         "privacy-general", "privacy-speech", "privacy-speechtyping", "privacy-feedback", "search-permissions", "privacy-location", "privacy-webcam", "privacy-microphone", "privacy-notifications",
         "privacy-accountinfo", "privacy-contacts", "privacy-calendar",
+        "troubleshoot", "project", "remotedesktop", "camera", "devices-touchpad", "pen", "optionalfeatures", "appsforwebsites", "signinoptions", "emailandaccounts", "family-group", "backup", "workplace", "findmydevice", "speech", "keyboard-advanced", "display-advancedgraphics", "savelocations",
     ];
     let address = uri.trim().to_ascii_lowercase();
     if let Some(page) = address.strip_prefix("ms-settings:").and_then(|a| SAME.into_iter().find(|p| *p == a)) {
@@ -312,7 +313,8 @@ mod tests {
         assert_eq!(own_page("ms-settings:windowsupdate"), Some(Own::Page("update")));
         assert_eq!(own_page("ms-settings:shortcuts"), Some(Own::Page("shortcuts")));
         assert_eq!(own_page("ms-settings:easeofaccess"), Some(Own::Page("easeofaccess")));
-        assert_eq!(own_page("ms-settings:signinoptions"), None);
+        assert_eq!(own_page("ms-settings:signinoptions"), Some(Own::Page("signinoptions")));
+        assert_eq!(own_page("ms-settings:surfacehub-accounts"), None);
         assert_eq!(own_page("ms-settings:sound; calc"), None);
     }
 
@@ -357,7 +359,7 @@ mod tests {
         let never_exe = || -> Option<PathBuf> { panic!("exe lookup should be skipped") };
         let never_launch = |_: &Path, _: &[&str]| -> bool { panic!("launch should be skipped") };
         assert!(!open_own_with("ms-settings:", false, never_exe, never_launch));
-        assert!(!open_own_with("ms-settings:signinoptions", true, never_exe, never_launch));
+        assert!(!open_own_with("ms-settings:no-such-page", true, never_exe, never_launch));
         assert!(!open_own_with("ms-settings:sound", true, || None, never_launch));
     }
 }

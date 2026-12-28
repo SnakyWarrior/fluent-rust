@@ -19,6 +19,7 @@ mod job;
 mod lnk;
 mod paths;
 mod session;
+pub mod typed;
 mod url;
 
 pub use as_user::{as_user, user_profile};

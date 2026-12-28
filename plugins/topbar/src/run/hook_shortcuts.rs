@@ -251,8 +251,8 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
         }
         return true;
     }
-    // Win+Tab: Task View lives in Explorer; without it, our window grid, like the bar's button (#1424)
-    if !EXPLORER_UP.load(Relaxed) && k.vkCode == VK_TAB as u32 && held_win() && !held(VK_CONTROL) && !held(VK_MENU) {
+    // Win+Tab: Task View lives in Explorer; without it and in the Windows 11 styles, ours, like the bar's button (#1424)
+    if !THEIR_PANELS.load(Relaxed) && k.vkCode == VK_TAB as u32 && held_win() && !held(VK_CONTROL) && !held(VK_MENU) {
         if down0 && WIN_HELD.swap(k.vkCode, Relaxed) != k.vkCode {
             eat_win();
             PostMessageW(BAR.load(Relaxed) as HWND, WIN_TAB, 0, 0);

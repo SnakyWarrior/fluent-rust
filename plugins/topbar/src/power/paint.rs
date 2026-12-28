@@ -66,9 +66,9 @@ fn lead_row(search: usize, taskview: bool, trash: bool) -> &'static [i32] {
 
 /// The gear, compressed buttons and power group can have three different slot sizes.
 /// Each caller restores the original font before the next lookup.
-/// `plain`: the glyph's size in the Windows 11 styles while the user has not set one.
+/// `plain`: the glyph's size in the Windows 11 styles with a normal bar and icons, while the user has not set one.
 unsafe fn navigation_font(cell: RECT, fallback: HFONT, plain: i32) -> HFONT {
-    if fluent() && opt(Opt::NavigationIconPx) == 0 { return symbol_font(sc(plain).min(cell.right - cell.left), fallback); }
+    if fluent() && opt(Opt::NavigationIconPx) == 0 { return symbol_font(sc(plain + (crate::paint::auto_app_icon() - 24) / 2).min(cell.right - cell.left), fallback); }
     let Some(px) = crate::paint::navigation_px(cell) else { return fallback };
     symbol_font(px, fallback)
 }

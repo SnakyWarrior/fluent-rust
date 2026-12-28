@@ -1,14 +1,14 @@
-//! Printing via the Windows print spooler (`PrintDlgW` + `StartDocW` + GDI `StretchDIBits`).
+//! Printing via the Windows print spooler (`kit::print` + `StartDocW` + GDI `StretchDIBits`).
 //! Honors the current viewer rotation and composites transparent pixels onto white (#FFFFFF) paper.
 use crate::{APP, decode, wide};
-use std::{path::PathBuf, ptr::null_mut, sync::Arc};
+use std::{path::{Path, PathBuf}, ptr::{null, null_mut}, sync::Arc};
 use windows_sys::Win32::{
-    Foundation::{GlobalFree, HWND},
+    Foundation::HWND,
     Graphics::Gdi::*,
     Storage::Xps::{AbortDoc, DOCINFOW, EndDoc, EndPage, StartDocW, StartPage},
-    UI::{Controls::Dialogs::*, WindowsAndMessaging::*},
+    UI::WindowsAndMessaging::*,
 };
-use winrust_common::t;
+use winrust_common::{kit, t};
 
 const WHITE: [u8; 3] = [255, 255, 255];
 
@@ -151,26 +151,13 @@ fn resolve_print_image(snap: &Snapshot) -> Option<decode::Img> {
     None
 }
 
-unsafe fn free_dialog(pd: &mut PRINTDLGW) {
-    unsafe {
-        if !pd.hDevMode.is_null() {
-            GlobalFree(pd.hDevMode);
-            pd.hDevMode = null_mut();
-        }
-        if !pd.hDevNames.is_null() {
-            GlobalFree(pd.hDevNames);
-            pd.hDevNames = null_mut();
-        }
-    }
-}
-
 fn show_error(hwnd: HWND) {
     let title = t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", cs: "Prohlížeč fotografií", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", ko: "사진 뷰어", uk: "Перегляд фото", pl: "Przeglądarka zdjęć");
     let msg = t!("Не удалось распечатать изображение.", "Could not print the picture.", ar: "تعذّرت طباعة الصورة.", ja: "画像を印刷できませんでした。", pt: "Não foi possível imprimir a imagem.", zh: "无法打印图片。", cs: "Obrázek se nepodařilo vytisknout.", es: "No se pudo imprimir la imagen.", de: "Das Bild konnte nicht gedruckt werden.", fr: "Impossible d’imprimer l’image.", tr: "Resim yazdırılamadı.", tw: "無法列印圖片。", ko: "이미지를 인쇄할 수 없습니다.", uk: "Не вдалося надрукувати зображення.", pl: "Nie udało się wydrukować obrazu.");
     unsafe { winrust_common::ask::MessageBoxW(hwnd, wide(msg).as_ptr(), wide(title).as_ptr(), MB_OK | MB_ICONERROR) };
 }
 
-unsafe fn spool_job(dc: HDC, doc_name: &str, img: &decode::Img, copies: u16) -> bool {
+unsafe fn spool_job(dc: HDC, doc_name: &str, img: &decode::Img, copies: u16, file: Option<&Path>) -> bool {
     unsafe {
         let page_w = GetDeviceCaps(dc, HORZRES as i32);
         let page_h = GetDeviceCaps(dc, VERTRES as i32);
@@ -186,6 +173,8 @@ unsafe fn spool_job(dc: HDC, doc_name: &str, img: &decode::Img, copies: u16) -> 
         let mut di: DOCINFOW = std::mem::zeroed();
         di.cbSize = size_of::<DOCINFOW>() as i32;
         di.lpszDocName = doc_wide.as_ptr();
+        let out = file.map(|f| wide(&f.to_string_lossy()));
+        di.lpszOutput = out.as_ref().map_or(null(), |o| o.as_ptr());
         if StartDocW(dc, &di) <= 0 {
             return false;
         }
@@ -200,34 +189,10 @@ unsafe fn spool_job(dc: HDC, doc_name: &str, img: &decode::Img, copies: u16) -> 
     }
 }
 
-/// Opens the native Windows Print dialog and spools the currently shown picture.
+/// Asks what to print on and spools the picture on screen.
 pub(crate) fn print(hwnd: HWND) {
     let Some(snap) = snapshot() else { return };
-    let mut pd: PRINTDLGW = unsafe { std::mem::zeroed() };
-    pd.lStructSize = size_of::<PRINTDLGW>() as u32;
-    pd.hwndOwner = hwnd;
-    pd.Flags = PD_RETURNDC | PD_NOSELECTION | PD_NOPAGENUMS | PD_USEDEVMODECOPIESANDCOLLATE;
-    pd.nCopies = 1;
-    if unsafe { PrintDlgW(&mut pd) } == 0 {
-        let err = unsafe { CommDlgExtendedError() };
-        unsafe {
-            if !pd.hDC.is_null() {
-                DeleteDC(pd.hDC);
-            }
-            free_dialog(&mut pd);
-        }
-        if err != 0 {
-            show_error(hwnd);
-        }
-        return;
-    }
-    let dc = pd.hDC;
-    let copies = pd.nCopies;
-    unsafe { free_dialog(&mut pd) };
-    if dc.is_null() {
-        show_error(hwnd);
-        return;
-    }
+    let Some(job) = kit::print::ask(hwnd, (snap.img.w > snap.img.h) != (snap.turns % 2 == 1)) else { return };
     let fallback_name = t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", cs: "Prohlížeč fotografií", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", ko: "사진 뷰어", uk: "Перегляд фото", pl: "Przeglądarka zdjęć");
     let doc_name = snap
         .path
@@ -235,10 +200,21 @@ pub(crate) fn print(hwnd: HWND) {
         .and_then(|p| p.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| fallback_name.to_string());
+    let to = match job.file {
+        Some(kind) => {
+            let name = Path::new(&doc_name).with_extension(kind);
+            let Some(to) = winrust_picker::save(hwnd, &format!("{}|*.{kind}", kind.to_uppercase()), &name.to_string_lossy()) else {
+                unsafe { DeleteDC(job.dc) };
+                return;
+            };
+            Some(to)
+        }
+        None => None,
+    };
     let prepared = resolve_print_image(&snap);
     let img = prepared.as_ref().unwrap_or(snap.img.as_ref());
-    let ok = unsafe { spool_job(dc, &doc_name, img, copies) };
-    unsafe { DeleteDC(dc) };
+    let ok = unsafe { spool_job(job.dc, &doc_name, img, job.copies, to.as_deref()) };
+    unsafe { DeleteDC(job.dc) };
     if !ok {
         show_error(hwnd);
     }

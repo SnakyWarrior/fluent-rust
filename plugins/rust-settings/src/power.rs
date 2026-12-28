@@ -201,6 +201,11 @@ fn write_value((sub, set): (&GUID, &GUID), battery: bool, value: u32) -> bool {
     }
 }
 
+/// "Require a password on wakeup": subgroup-less in every plan (powercfg's SUB_NONE, CONSOLELOCK).
+const LOCK: (&GUID, &GUID) = (&GUID::from_u128(0xfea3413e_7e05_4911_9a71_700331f1c294), &GUID::from_u128(0x0e796bdb_100d_47d6_a2d5_f7d2daa51f51));
+pub fn asks_on_wake() -> Option<bool> { read_value(LOCK, on_battery()).map(|v| v != 0) }
+pub fn flip_asks_on_wake() { if let Some(on) = asks_on_wake() { for battery in [false, true] { write_value(LOCK, battery, u32::from(!on)); } } }
+
 const BUTTONS: GUID = GUID::from_u128(0x4f971e89_eebd_4455_a8de_9e59040e7347);
 const LID_CLOSE: GUID = GUID::from_u128(0x5ca83367_6e45_459f_a27b_476b1d01c936);
 

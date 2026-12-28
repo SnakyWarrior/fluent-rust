@@ -27,8 +27,17 @@ pub(crate) fn style_transition(prev: Option<(i18n::style::Style, bool)>, cur: (i
     }
 }
 
+/// Bar size, icon size, opacity, apps on the left, Start on the left and hiding, as the bar was last laid out with.
+type Shape = (u8, u8, u8, bool, bool, i18n::style::AutoHide);
+
+fn shape() -> Shape {
+    use i18n::style as st;
+    (st::bar_size(), st::icon_size(), st::bar_opacity(), st::align_left(), st::start_left(), st::autohide_mode())
+}
+
 thread_local! {
     static LAST_STYLE: Cell<Option<(i18n::style::Style, bool)>> = const { Cell::new(None) };
+    static LAST_SHAPE: Cell<Option<Shape>> = const { Cell::new(None) };
 }
 
 /// Releases Liquid GPU / Oxid-only resources whenever the active style or `liquid` toggle does not use them.
@@ -45,6 +54,7 @@ pub(crate) unsafe fn cleanup_inactive_style() {
 pub(crate) unsafe fn apply_style_change(hwnd: HWND) {
     let cur = (style(), i18n::style::glass_cfg().liquid);
     LAST_STYLE.set(Some(cur));
+    LAST_SHAPE.set(Some(shape()));
     cleanup_inactive_style();
     clear_clock_prefs();
     reload_icons();
@@ -57,7 +67,7 @@ pub(crate) unsafe fn apply_style_change(hwnd: HWND) {
     }
 }
 
-/// Detects direct edits to `style.txt` or `glass.txt` that arrived without `WinRustStyleChanged`.
+/// Detects a new style, glass, size, place or hiding that arrived without `WinRustStyleChanged`.
 unsafe fn poll_style_change(hwnd: HWND) {
     let cur = (style(), i18n::style::glass_cfg().liquid);
     let tr = style_transition(LAST_STYLE.get(), cur);
@@ -65,7 +75,8 @@ unsafe fn poll_style_change(hwnd: HWND) {
         LAST_STYLE.set(Some(cur));
         return;
     }
-    if tr.style_changed {
+    let now = shape();
+    if tr.style_changed || LAST_SHAPE.replace(Some(now)).is_some_and(|was| was != now) {
         apply_style_change(hwnd);
     } else if tr.stop_liquid_gpu {
         LAST_STYLE.set(Some(cur));

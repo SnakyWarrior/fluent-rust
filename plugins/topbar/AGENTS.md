@@ -17,6 +17,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `bar_proc.rs` | main bar window procedure (`wndproc`). |
 | `bar_state.rs` | core bar constants, option table, and shared thread-local/atomic state. |
 | `bar_timer.rs` | `WM_TIMER` dispatch for the main bar window. |
+| `buttons/eject.rs` | "Safely remove hardware": the devices that can go, as a menu. |
 | `buttons/` | the window list, the buttons, their order, layout and hit testing. |
 | `clip.rs` + `clip/` | Win+Shift+S: interactive snip overlay (`actions.rs`, `capture.rs`, `draw.rs`, `input.rs`, `paint_view.rs`, `text_tool.rs`, `wnd.rs`), Region/Window/Full, inline annotations (Pen/Box/Ellipse/Arrow/Text/Blur/Redact), Pin, Edit, Save, OCR, Copy. Win+Shift+R opens it on Video: the selection is recorded by `rec.rs`. `topbar --clip [video]` opens it without a bar. |
 | `clip/ui.rs` | Pure layout, hit-testing, and geometry for the snip overlay (host-tested). |
@@ -44,6 +45,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/menus.rs` | context menus and the output device list. |
 | `fly/menu_keys.rs` | the arrows, Home, End and Enter in a menu. |
 | `fly/panel_keys.rs` | the keyboard in the quick settings, Wi-Fi and Bluetooth panels. |
+| `fly/project.rs` | Win+P: how the displays work together. |
 | `fly/phone.rs` + `fly/phone/` | the phone beside Start in the Windows 11 styles, a window of its own: `card.rs` = what Phone Link writes for Windows' Start (`StartMenuCompanion.json`), `place.rs` = where its parts stand, `paint.rs`. Clicks go to Phone Link; the switch in Settings is Windows' own. |
 | `fly/seek.rs` | the centred Search panel of the Windows 11 styles: Start's window in another mode, with tabs for apps, files and folders; drawn by `fly/draw/pages/seek.rs`. |
 | `fly/radio/` | Wi-Fi networks, the radio and brightness. |
@@ -100,7 +102,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `shared.rs` | shared helpers. Start threads with its `spawn` / `spawn_one`: `std::thread::spawn` ends the bar when Windows is out of memory. |
 | `shot/` | PrtSc screenshots without Explorer |
 | `slider.rs` | The quick-panel sliders' arithmetic, on its own so the rules can be tested without Windows. / The brightness a |
-| `snap/` | snapping, sticking and tiling windows. `picker.rs` = the snap layouts (Win+Z; without Explorer also under a maximize button), `assist.rs` = the choice of the next window after a snap, `zones.rs` = their places (from Rusty Windows, see `docs/licenses`); look at them with `topbar --preview snap\|assist`. |
+| `snap/` | snapping, sticking and tiling windows. `picker.rs` = the snap layouts (Win+Z; also under a maximize button, beside Explorer only while its own are off), `assist.rs` = the choice of the next window after a snap, `zones.rs` = their places (from Rusty Windows, see `docs/licenses`); look at them with `topbar --preview snap\|assist`. |
 | `tiler/` | automatic tiling while switched on (Win+Alt+Y): `layout.rs` (geometry) and `store.rs` (the saved file) are pure, `places.rs` which window goes where, `windows.rs` is the Win32 side, `actions.rs` the keys and drags, `anim.rs` its own thread that glides windows (Hyprland's curve; off with Windows' animation effects), `ring.rs` the gradient ring around the tile in front, `mod.rs` the state and layout. Synced from `refresh_buttons`; puts every window back when switched off or the bar closes. `%APPDATA%\topbar-tiler.txt` keeps the switch, layout and places from before tiling. |
 | `snip.rs` | which capture hotkey the bar takes for itself |
 | `start_pins/` | Start menu Pinned Start Apps and Pinned Groups: pure data model, persistence, and drop-zone math (tested on the host). |
@@ -108,7 +110,8 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `start_program.rs` | the program that Start and the Win key open instead of our Start (a setting). |
 | `status/` | volume, battery, network and other status readings |
 | `swipes.rs` | Windows' own three-finger swipe setting and the directions the bar takes over from Explorer; the backup file and how a run that was killed is recovered (pure, tested). |
-| `switcher.rs` | the Alt+Tab grid. |
+| `switcher.rs` | the Alt+Tab grid. `switcher/tasks.rs` = Task View (Win+Tab): the same grid over the whole work area, with the virtual desktops along its foot. |
+| `keyboard.rs` | the keyboard on the screen; it never takes the focus. |
 | `system_theme.rs` | syncs Windows `SystemUsesLightTheme` with the bar theme and restores it on exit. |
 | `taskbar.rs` | hiding the stock Windows taskbar and bringing it back. |
 | `thumbs/` | window cards with live DWM previews for Alt+Tab and app-button hover (#92) (`mod.rs`, `cards.rs`, `icons.rs`, `preview_click.rs`, `preview_draw.rs`, `preview_move.rs` = how the previews come, glide to the next app and go (`topbar --preview previews`), `preview_state.rs`, `preview_wnd.rs`, `thumbs_tests.rs`). |

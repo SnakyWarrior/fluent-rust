@@ -26,7 +26,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `mft.rs`, `mft_walk.rs`, `mft_runs.rs` | NTFS MFT reader and data-run decoding, directory-walk fallback for ReFS/other file systems (rust-search, wiztree, rs-du) |
 | `search/`, `apps/`, `content/`, `extract.rs` | rust-search pipe client and exclusion/pin rules (`search/{mod,rules}.rs`; `folder.rs` = names inside one folder), Start Menu / AppsFolder catalog (`apps/{mod,shell}.rs`, feature `apps`), search inside files (`content/{mod,stamp,cache}.rs`), text extraction |
 | `power_mode.rs` | Windows' power mode (efficiency / balanced / performance), the undocumented overlay calls |
-| `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs`, `window_memory.rs` (a window opens with the size and place it closed with) | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`, `settings/{mod,explorer}.rs`); for elevated programs `launch::trust_env` and `launch::as_user` |
+| `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs`, `window_memory.rs` (a window opens with the size and place it closed with) | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`; `launch/typed.rs` = a line typed into Run, `settings/{mod,explorer}.rs`); for elevated programs `launch::trust_env` and `launch::as_user` |
 | `startmenu.rs` | per-user Start menu appearance preferences (`%APPDATA%\WinRust\start-menu.txt`, legacy grid migration, reload broadcast) |
 | `bar_defaults.rs` | the bar's settings while they have no file: what Windows' own taskbar shows (Windows 11 styles) |
 | `shell_opts.rs` | Windows' own shell switches that topbar and the file manager follow (bell, End task, desktops, most used apps, extensions) |
@@ -51,7 +51,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `drip.rs` | the accent mark of a chosen page on its way to the next one: every list with such a mark takes its two ends from here |
 | `account.rs` | who is signed in, for the head of Settings: name, address and picture |
 | `phone.rs` | Phone Link: whether it is there, its place beside Start and the Windows values that switch it |
-| `kit/` | WinUI-like controls on Win32 ones: `button.rs`, `field.rs`, `list.rs`, `combo.rs`; `sheet.rs` = the one design of small windows (tabs, cards, marks, lists, buttons): a new window gives its content as `Item`s; `form.rs` + `form/open.rs` = a modal window with fields in the same design; `caption.rs` = the title inside such a window. An empty text must not reach DrawTextW |
+| `kit/` | WinUI-like controls on Win32 ones: `button.rs`, `field.rs`, `list.rs`, `combo.rs`; `sheet.rs` = the one design of small windows (tabs, cards, marks, lists, buttons): a new window gives its content as `Item`s; `form.rs` + `form/open.rs` = a modal window with fields in the same design; `caption.rs` = the title inside such a window; `color.rs`, `font.rs`, `print.rs` = choosing a colour, a font or a printer, all forms. An empty text must not reach DrawTextW |
 | `ask/` | the message box and question dialog in WinUI's look (`ask::MessageBoxW`, `ask::show`); use it instead of Windows' `MessageBoxW` |
 | `dwrite/` | shared DirectWrite + Direct2D text rendering and measurement onto GDI DCs (`mod.rs`, `engine.rs`, `render.rs`, `glyphs.rs`: which characters a font lacks, feature `dwrite`), with GDI fallback; `draw_runs` for many texts in one pass |
 

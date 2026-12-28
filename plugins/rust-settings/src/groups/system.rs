@@ -57,10 +57,17 @@ macro_rules! desks { ($id:ident, $name:literal) => {
 desks!(BAR_DESKS, "VirtualDesktopTaskbarFilter");
 desks!(TAB_DESKS, "VirtualDesktopAltTabFilter");
 
+fn flyout() -> Option<bool> { Some(winrust_common::shell_opts::snap_flyout() || winrust_common::shell_opts::snap_flyout_ours()) }
+/// Windows' own come back; "Windows' own parts" has the choice between them and ours.
+fn flip_flyout() {
+    winrust_common::shell_opts::set_snap_flyout(flyout() == Some(false), false);
+    knobs::announce(ADVANCED);
+}
+
 pub(super) fn multitasking() -> Vec<Row> {
     let mut rows = card("snap", false, hint(switch(t!("Прикрепление окон", "Snap windows", tw: "貼齊視窗"), knobs::snap, knobs::flip_snap, "\u{E7C4}"), t!("Окна меняют размер и место у краёв экрана", "Snap windows to automatically resize and arrange them", tw: "貼齊視窗以自動調整大小與排列")), vec![
         toggle(t!("Предлагать, что прикрепить рядом", "When I snap a window, suggest what I can snap next to it", tw: "貼齊視窗時，建議旁邊可貼齊的項目"), "", ADVANCED, "SnapAssist", 1, 1),
-        toggle(t!("Макеты при наведении на кнопку «Развернуть»", "Show snap layouts when I hover over a window's maximize button", tw: "將滑鼠停留在最大化按鈕上時顯示貼齊版面配置"), "", ADVANCED, "EnableSnapAssistFlyout", 1, 1),
+        switch(t!("Макеты при наведении на кнопку «Развернуть»", "Show snap layouts when I hover over a window's maximize button", tw: "將滑鼠停留在最大化按鈕上時顯示貼齊版面配置"), flyout, flip_flyout, "\u{E7C4}"),
         toggle(t!("Макеты при перетаскивании окна к верху экрана", "Show snap layouts when I drag a window to the top of my screen", tw: "將視窗拖曳到畫面頂端時顯示貼齊版面配置"), "", ADVANCED, "EnableSnapBar", 1, 1),
         toggle(t!("Группы прикреплённых окон в Alt+Tab и на панели задач", "Show my snapped windows as a group in Alt+Tab and on the taskbar", tw: "在 Alt+Tab 和工作列上將貼齊的視窗顯示為群組"), "", ADVANCED, "EnableTaskGroups", 1, 1),
     ]);

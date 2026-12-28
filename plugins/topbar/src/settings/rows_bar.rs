@@ -261,7 +261,7 @@ pub(super) unsafe fn buttons_rows() -> Vec<Row> {
             program.is_some(), |other| {
                 if !other {
                     crate::set_opt(Opt::StartProgram, 0);
-                } else if let Some(exe) = unsafe { pick_file(WIN.get(), false, "*.exe\0*.exe\0", "exe", "") } {
+                } else if let Some(exe) = unsafe { pick_file(WIN.get(), false, "*.exe|*.exe|", "") } {
                     crate::start_program::choose(&exe);
                 }
             }).hint(program.map(|(exe, args)| format!("{exe} {args}")).unwrap_or_default()),

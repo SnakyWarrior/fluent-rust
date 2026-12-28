@@ -15,7 +15,7 @@ pub(super) fn icon_query(d: &[u8]) -> Option<(u32, isize, u32, [u8; 16])> {
 
 pub(crate) fn tray_px() -> i32 {
     match crate::opt(Opt::TrayIconPx) {
-        0 => 16,
+        0 => crate::app_icon::around(16, i18n::style::icon_size()).min(22),
         v => v.clamp(16, 22) as i32, // the slot is at least 24 wide
     }
 }

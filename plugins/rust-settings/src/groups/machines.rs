@@ -10,7 +10,7 @@ use windows_sys::Win32::Graphics::Printing::{EnumPrintersW, GetDefaultPrinterW, 
 // ---- printers ----
 
 /// Their names, and which one is the default.
-static PRINTERS: Slow<(Vec<String>, String)> = Slow::new(|| unsafe {
+pub(super) static PRINTERS: Slow<(Vec<String>, String)> = Slow::new(|| unsafe {
     let (mut need, mut count) = (0, 0);
     let which = PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS;
     EnumPrintersW(which, null(), 4, null_mut(), 0, &mut need, &mut count);
@@ -31,7 +31,8 @@ pub(crate) fn set_printer(name: &str) -> Option<String> {
 }
 
 pub(super) fn printers() -> Vec<Row> {
-    let mut rows = vec![windows(t!("Добавить принтер или сканер", "Add a printer or scanner", tw: "新增印表機或掃描器"), t!("Поиск устройств в параметрах Windows", "The search for devices stays with Windows' own Settings", tw: "於 Windows 設定中搜尋裝置"), "ms-settings:printers"), head(t!("Принтеры", "Printers", tw: "印表機"))];
+    let mut rows = links::new_printers(&PRINTERS.get().unwrap_or_default().0);
+    rows.push(head(t!("Принтеры и сканеры", "Printers & scanners", tw: "印表機與掃描器")));
     match PRINTERS.get() {
         None => rows.push(Row::Info(t!("Загрузка…", "Loading…", tw: "載入中…").into(), String::new())),
         Some((names, _)) if names.is_empty() => rows.push(Row::Info(t!("Нет принтеров", "No printers", tw: "沒有印表機").into(), String::new())),
@@ -40,7 +41,7 @@ pub(super) fn printers() -> Vec<Row> {
             let open = t!("Открыть", "Open", tw: "開啟");
             let mut inside = vec![push(t!("Очередь печати", "Print queue", tw: "列印佇列"), open, ui("o"))];
             if n != own { inside.push(push(t!("Принтер по умолчанию", "Default printer", tw: "預設印表機"), t!("Сделать основным", "Set as default", tw: "設為預設值"), Cmd::Printer(n.clone()))); }
-            inside.extend([push(t!("Настройки печати", "Printing preferences", tw: "列印喜好設定"), open, ui("e")), push(t!("Свойства принтера", "Printer properties", tw: "印表機內容"), open, ui("p"))]);
+            inside.extend([push(t!("Настройки печати", "Printing preferences", tw: "列印喜好設定"), open, ui("e")), push(t!("Свойства принтера", "Printer properties", tw: "印表機內容"), open, ui("p")), links::remove_row(&n)]);
             rows.extend(plain(folds::key(&n), false, &n, if n == own { t!("По умолчанию", "Default", tw: "預設") } else { "" }, "\u{E749}", inside));
         },
     }
@@ -92,23 +93,7 @@ pub(super) fn usb() -> Vec<Row> {
 // ---- fonts ----
 
 /// The families of this PC.
-static FONTS: Slow<Vec<String>> = Slow::new(|| unsafe {
-    unsafe extern "system" fn one(lf: *const LOGFONTW, _: *const TEXTMETRICW, _: u32, all: LPARAM) -> i32 {
-        unsafe {
-            let face = &(*lf).lfFaceName;
-            let name = String::from_utf16_lossy(&face[..face.iter().position(|&c| c == 0).unwrap_or(face.len())]);
-            if !name.starts_with('@') { (*(all as *mut std::collections::BTreeSet<String>)).insert(name); }
-        }
-        1
-    }
-    let mut all = std::collections::BTreeSet::<String>::new();
-    let mut any: LOGFONTW = std::mem::zeroed();
-    any.lfCharSet = DEFAULT_CHARSET;
-    let dc = GetDC(null_mut());
-    EnumFontFamiliesExW(dc, &any, Some(one), &mut all as *mut _ as isize, 0);
-    ReleaseDC(null_mut(), dc);
-    all.into_iter().collect()
-});
+static FONTS: Slow<Vec<String>> = Slow::new(winrust_common::kit::font::families);
 
 /// Installs a font for this user, as Windows does: a copy in the user's own fonts folder, its name in the registry.
 fn install(hwnd: HWND) -> Option<String> {

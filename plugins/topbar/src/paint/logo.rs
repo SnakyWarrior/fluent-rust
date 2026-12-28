@@ -77,8 +77,14 @@ pub(crate) fn win10_side(slot: i32, nav_px: Option<i32>, scale: f32, hover: f32,
     (base * (1.0 + 0.08 * hover) * (1.0 - 0.10 * press)).clamp(min_side, max_side)
 }
 
+/// The app icon that goes with the bar size and the "Icons" percentage, logical px: 24 at the defaults.
+pub(crate) fn auto_app_icon() -> i32 { app_icon::logical(i18n::style::bar_size(), i18n::style::icon_size(), 0) }
+
 /// Use the same scaled size on each bar without changing hit targets.
 pub(crate) fn navigation_px(r: RECT) -> Option<i32> {
+    if fluent() && opt(Opt::NavigationIconPx) == 0 {
+        return Some(sc(22 * auto_app_icon() / 24)); // the Windows sign grows and shrinks with the app icons beside it
+    }
     app_icon::navigation_px(opt(Opt::NavigationIconPx), display_scale(), (r.right - r.left).min(r.bottom - r.top))
 }
 

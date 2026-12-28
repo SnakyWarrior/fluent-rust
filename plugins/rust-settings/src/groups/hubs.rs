@@ -13,11 +13,12 @@ pub(super) fn rows(hub: usize) -> Vec<Row> {
             page(MULTITASK_PAGE, t!("Прикрепление окон, рабочие столы, переключение задач", "Snap windows, desktops, task switching", tw: "貼齊視窗、桌面、工作切換")),
             page(DEVELOPERS_PAGE, t!("Параметры для разработки", "These settings are intended for development use only", tw: "這些設定僅供開發使用")),
             more::row("activation"),
-            windows(t!("Устранение неполадок", "Troubleshoot", tw: "疑難排解"), t!("Средства и журнал", "Recommended troubleshooters, preferences, history", tw: "建議的疑難排解員、喜好設定、歷程記錄"), "ms-settings:troubleshoot"),
+            more::row("troubleshoot"),
             more::row("recovery"),
-            windows(t!("Проецирование на этот компьютер", "Projecting to this PC", tw: "投影到此電腦"), t!("Разрешения, код сопряжения", "Permissions, pairing PIN, discoverability", tw: "權限、配對 PIN、可探索性"), "ms-settings:project"),
-            windows(t!("Удалённый рабочий стол", "Remote Desktop", tw: "遠端桌面"), t!("Пользователи и разрешения", "Remote Desktop users, connection permissions", tw: "遠端桌面使用者、連線權限"), "ms-settings:remotedesktop"),
+            more::row("project"),
+            more::row("remotedesktop"),
             page(CLIPBOARD_PAGE, t!("Журнал, синхронизация, очистка", "Cut and copy history, sync, clear", tw: "剪下和複製歷程記錄、同步、清除")),
+            more::row("parts"),
             page(WINRUST_UPDATE_PAGE, t!("Версия, проверка и установка", "Version, check and install", tw: "版本、檢查與安裝")),
             page(ABOUT_PAGE, t!("Характеристики устройства, Windows и Fluent", "Device, Windows and Fluent specifications", tw: "裝置、Windows 與 Fluent 規格")),
         ],
@@ -26,16 +27,13 @@ pub(super) fn rows(hub: usize) -> Vec<Row> {
             page(BT_PAGE, t!("Устройства, сопряжение, передача файлов, режим «в самолёте»", "Devices, pairing, file transfer, airplane mode", tw: "裝置、配對、檔案傳輸、飛航模式")),
             more::row("printers"),
             page(PHONE_PAGE, t!("Связь с телефоном, сопряжение", "Phone Link, pairing", tw: "手機連結、配對")),
-            windows(t!("Камеры", "Cameras", tw: "相機"), t!("Подключённые камеры, изображение по умолчанию", "Connected cameras, default image settings", tw: "已連線的相機、預設影像設定"), "ms-settings:camera"),
+            more::row("camera"),
             page(MOUSE_PAGE, t!("Кнопки, скорость указателя, прокрутка", "Buttons, mouse pointer speed, scrolling", tw: "按鈕、滑鼠指標速度、捲動")),
             page(SHORTCUTS_PAGE, t!("Клавиши Fluent", "The keys of Fluent", tw: "Fluent 的按鍵")),
             ];
-            if touchpad() { rows.push(windows(t!("Сенсорная панель", "Touchpad", tw: "觸控板"), t!("Касания, жесты, прокрутка", "Taps, gestures, scrolling, zooming", tw: "點選、手勢、捲動、縮放"), "ms-settings:devices-touchpad")); }
-            if pen() { rows.push(windows(t!("Перо и Windows Ink", "Pen & Windows Ink", tw: "手寫筆與 Windows Ink"), t!("Рукописный ввод, кнопки пера", "Handwriting, pen shortcuts", tw: "手寫、手寫筆快速鍵"), "ms-settings:pen")); }
-            rows.extend([
-            more::row("autoplay"),
-            more::row("usb"),
-            ]);
+            if devices::touchpad() { rows.push(more::row("touchpad")); }
+            if devices::pen() { rows.push(more::row("pen")); }
+            rows.extend([more::row("autoplay"), more::row("usb")]);
             rows
         }
         PERSONALIZE_PAGE => {
@@ -58,8 +56,8 @@ pub(super) fn rows(hub: usize) -> Vec<Row> {
         PROGRAMS_PAGE => vec![
             page(APPS_PAGE, t!("Удаление и сведения о приложениях", "Uninstall and manage apps on your PC", tw: "解除安裝並管理電腦上的應用程式")),
             page(DEFAULT_APPS_PAGE, t!("Чем открываются файлы и ссылки", "Defaults for file and link types, other defaults", tw: "檔案和連結類型的預設值、其他預設值")),
-            windows(t!("Дополнительные компоненты", "Optional features", tw: "選用功能"), t!("Компоненты Windows", "Extra functionality for your device", tw: "裝置的額外功能"), "ms-settings:optionalfeatures"),
-            windows(t!("Приложения для веб-сайтов", "Apps for websites", tw: "網站應用程式"), t!("Сайты, которые открываются в приложении", "Websites that can open in an app instead of a browser", tw: "可在應用程式而非瀏覽器中開啟的網站"), "ms-settings:appsforwebsites"),
+            more::row("optionalfeatures"),
+            more::row("appsforwebsites"),
             more::row("videoplayback"),
             page(STARTUP_PAGE, t!("Приложения, которые запускаются при входе", "Apps that start automatically when you sign in", tw: "登入時自動啟動的應用程式")),
         ],
@@ -67,22 +65,20 @@ pub(super) fn rows(hub: usize) -> Vec<Row> {
             more::row("dateandtime"),
             more::row("regionlanguage"),
             page(TYPING_PAGE, t!("Подсказки, повтор клавиш", "Text suggestions, key repeat, preferences", tw: "文字建議、按鍵重複、喜好設定")),
-            windows(t!("Голосовые функции", "Speech", tw: "語音"), t!("Язык речи, микрофон, голоса", "Speech language, speech recognition microphone, voices", tw: "語音語言、語音辨識麥克風、語音"), "ms-settings:speech"),
+            more::row("speech"),
         ],
     }
 }
 
-fn touchpad() -> bool { sys::dword(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad\Status", "Enabled").is_some() }
-fn pen() -> bool { (unsafe { GetSystemMetrics(SM_DIGITIZER) }) as u32 & (NID_INTEGRATED_PEN | NID_EXTERNAL_PEN) != 0 }
 
 pub(super) fn accounts() -> Vec<Row> {
     vec![
         more::row("yourinfo"),
-        windows(t!("Варианты входа", "Sign-in options", tw: "登入選項"), t!("Windows Hello, ключ безопасности, пароль", "Windows Hello, security key, password, dynamic lock", tw: "Windows Hello、安全性金鑰、密碼、動態鎖定"), "ms-settings:signinoptions"),
-        windows(t!("Электронная почта и учётные записи", "Email & accounts", tw: "電子郵件與帳戶"), t!("Учётные записи почты, календаря и контактов", "Accounts used by email, calendar, and contacts", tw: "電子郵件、行事曆和連絡人使用的帳戶"), "ms-settings:emailandaccounts"),
-        windows(t!("Семья", "Family", tw: "家庭"), t!("Управление семейной группой", "Manage your family group", tw: "管理您的家庭群組"), "ms-settings:family-group"),
+        more::row("signinoptions"),
+        more::row("emailandaccounts"),
+        more::row("family"),
         more::row("otherusers"),
-        windows(t!("Программа архивации", "Windows backup", tw: "Windows 備份"), t!("Файлы, приложения и параметры", "Back up your files, apps, preferences to restore them across devices", tw: "備份檔案、應用程式、喜好設定以跨裝置還原"), "ms-settings:backup"),
-        windows(t!("Доступ к учётной записи места работы или учёбы", "Access work or school", tw: "存取公司或學校資源"), t!("Почта, приложения и сеть организации", "Organization resources like email, apps, and network", tw: "電子郵件、應用程式和網路等組織資源"), "ms-settings:workplace"),
+        more::row("backup"),
+        more::row("workplace"),
     ]
 }

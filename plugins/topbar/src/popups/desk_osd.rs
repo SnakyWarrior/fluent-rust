@@ -104,7 +104,7 @@ fn read_current_guid(session_key: Option<&str>, prefer_session: bool) -> Option<
     }
 }
 
-fn read_custom_name(guid: &[u8; 16]) -> Option<String> {
+pub(crate) fn custom_desktop_name(guid: &[u8; 16]) -> Option<String> {
     let subkey = format!(r"{VD_KEY}\Desktops\{}", format_guid(guid));
     let k = wide(&subkey);
     let v = wide("Name");
@@ -125,7 +125,7 @@ fn read_custom_name(guid: &[u8; 16]) -> Option<String> {
 }
 
 fn read_desktop_name(guid: &[u8; 16]) -> Option<String> {
-    let custom = read_custom_name(guid);
+    let custom = custom_desktop_name(guid);
     let index = reg_binary(VD_KEY, "VirtualDesktopIDs")
         .and_then(|ids| crate::run::index_in(&ids, guid))
         .map(|(i, _)| i);

@@ -85,8 +85,11 @@ pub fn run_as_admin(owner: usize, args: &str) -> Result<u32, u32> {
     }
 }
 
-/// The Properties window of a file.
+/// The Properties window of a file: our Explorer's when it is installed, else Windows'.
 pub fn properties(path: &str) {
+    use winrust_common::launch::{executable_args, program_files_dir};
+    let ours = [r"rust-explorer\rust-explorer.exe", r"winrust-files\rs-files.exe"].map(|p| std::path::Path::new(&program_files_dir()).join(p));
+    if let Some(exe) = ours.iter().find(|p| p.is_file()) && executable_args(exe, &["--properties", path]) { return; }
     use winapi::um::{shellapi::{SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW, ShellExecuteExW}, winuser::SW_SHOW};
     let (verb, file) = (wide("properties"), wide(path));
     unsafe {

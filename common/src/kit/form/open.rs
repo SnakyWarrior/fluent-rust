@@ -5,7 +5,7 @@ use std::ptr::{null, null_mut};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
 
 /// The open window, for the answers to its events.
-pub struct Open { pub window: HWND, pub(super) labels: Vec<HWND>, pub(super) fields: Vec<HWND>, pub(super) browse: Vec<HWND>, pub(super) whats: Vec<bool>, pub(super) list: Option<HWND>, pub(super) tabs: Vec<HWND>, pub(super) wrong: HWND, pub(super) s: f32, pub(super) wide: i32, pub(super) fonts: Fonts, pub(super) spots: std::cell::RefCell<Vec<RECT>>, pub(super) strip: std::cell::Cell<i32>, pub(super) top: i32, pub(super) listed: i32, pub(super) events: std::cell::RefCell<Vec<Event>>, pub(super) closed: std::cell::Cell<bool> }
+pub struct Open { pub window: HWND, pub(super) labels: Vec<HWND>, pub(super) fields: Vec<HWND>, pub(super) browse: Vec<HWND>, pub(super) whats: Vec<bool>, pub(super) high: Vec<i32>, pub(super) list: Option<HWND>, pub(super) tabs: Vec<HWND>, pub(super) wrong: HWND, pub(super) s: f32, pub(super) wide: i32, pub(super) fonts: Fonts, pub(super) spots: std::cell::RefCell<Vec<RECT>>, pub(super) strip: std::cell::Cell<i32>, pub(super) top: i32, pub(super) listed: i32, pub(super) events: std::cell::RefCell<Vec<Event>>, pub(super) closed: std::cell::Cell<bool> }
 
 impl Open {
     pub fn values(&self) -> Vec<String> {
@@ -72,9 +72,9 @@ impl Open {
                 }
                 let b = self.browse[i];
                 let room = if b.is_null() { 0 } else { p(108) };
-                place(f, x, y, across - room, if self.whats[i] { p(300) } else { p(32) });
+                place(f, x, y, across - room, p(self.high[i]));
                 if !b.is_null() { place_button(b, self.s, x + across - p(100), y, p(100), p(32)); }
-                y += p(46);
+                y += p(if self.whats[i] { 46 } else { self.high[i] + 14 }); // a list of choices hangs below its box
             }
         }
         if let Some(l) = self.list {

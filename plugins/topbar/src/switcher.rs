@@ -4,6 +4,8 @@
 use super::*;
 
 mod load; // the cards' icons and previews, one at a time
+pub(crate) mod tasks;
+pub(crate) use tasks::toggle_task_grid;
 
 thread_local! {
     pub(super) static SWWND: Cell<HWND> = const { Cell::new(null_mut()) }; // the Alt+Tab switcher
@@ -42,7 +44,7 @@ fn per_monitor<W: Copy + PartialEq, M: Copy + PartialEq>(
 pub(super) unsafe fn alt_tab(back: bool) {
     let sw = SWWND.get();
     if IsWindowVisible(sw) == 0 {
-        let mut v = app_windows(winrust_common::shell_opts::alt_tab_all_desktops()); // z-order: the active window first, then the one before it
+        let mut v = app_windows(!tasks::OPEN.get() && winrust_common::shell_opts::alt_tab_all_desktops()); // z-order: the active window first, then the one before it
         let front = GetForegroundWindow(); // one snapshot: the order and the per-monitor pick must agree on the active window
         // per monitor: only the windows on the active window's monitor (the pointer's when the active window is not listed,
         // e.g. the desktop or the bar), shown on that monitor; one window or none too, never another monitor's. A minimized
@@ -68,7 +70,7 @@ pub(super) unsafe fn alt_tab(back: bool) {
             }
         }
         let n = v.len();
-        if n == 0 {
+        if n == 0 && !tasks::OPEN.get() {
             if GetAsyncKeyState(VK_MENU as i32) < 0 {
                 keys(&[0xE8]); // the hook ate the Tab: a lone Alt release would open the active app's menu bar
             }
@@ -78,7 +80,7 @@ pub(super) unsafe fn alt_tab(back: bool) {
         // windows that made the grid, then move overlays behind normal windows (#549).
         let with_topmost: Vec<_> = v.iter().map(|&w| (w, GetWindowLongW(w, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST != 0)).collect();
         v = alt_order::switcher_order(&with_topmost, Some(front));
-        SW.set((v, if n == 1 { 0 } else if back { n - 1 } else { 1 }));
+        SW.set((v, if n <= 1 || tasks::OPEN.get() { 0 } else if back { n - 1 } else { 1 }));
         SW_MON.set(mon);
         // a game in mouse-look clips the pointer to a pixel at its center and re-clips it while it keeps the focus, so the
         // pointer snaps back the moment it leaves the cards. Take the focus (as the system switcher does) so the game lets
@@ -97,7 +99,7 @@ pub(super) unsafe fn alt_tab(back: bool) {
         // Own the foreground until the handoff, even when the cursor was not clipped.
         force_fg(sw);
         InvalidateRect(sw, null(), 0);
-    } else {
+    } else if SW.with_borrow(|s| !s.0.is_empty()) {
         let (old, new) = SW.with_borrow_mut(|(v, i)| { let o = *i; *i = if back { (o + v.len() - 1) % v.len() } else { (o + 1) % v.len() }; (o, *i) });
         switcher_hover::cancel(sw);
         if old != new { invalidate_sw_cards(sw, &[Some(old), Some(new)]); }
@@ -117,12 +119,21 @@ pub(super) unsafe fn sw_layout(sw: HWND) {
     let pad = sc(thumbs::GAP) + sc(4);
     let wins = SW.with_borrow(|(v, _)| v.clone());
     let k = if opt(Opt::BigAltTab) != 0 { 5 } else { 3 }; // halves: bigger than the hover previews (#190)
-    let (mut rects, tw, th) = thumbs::grid(wins.len(), scr * 9 / 10 - 2 * pad, sch * 8 / 10 - 2 * pad, sc(thumbs::CARD_W * k / 2), sc(thumbs::CARD_H * k / 2), sc(thumbs::GAP));
+    let high = if tasks::OPEN.get() { tasks::area(mon).1 - 2 * sc(32) } else { sch * 8 / 10 - 2 * pad };
+    let grid = |k: i32| thumbs::grid(wins.len(), scr * 9 / 10 - 2 * pad, high, sc(thumbs::CARD_W * k / 2), sc(thumbs::CARD_H * k / 2), sc(thumbs::GAP));
+    let (mut rects, tw, th) = grid(if tasks::OPEN.get() { tasks::biggest(k, grid) } else { k });
     rects.iter_mut().for_each(|r| *r = RECT { left: r.left + pad, top: r.top + pad, right: r.right + pad, bottom: r.bottom + pad });
-    let (w, h) = (tw + 2 * pad, th + 2 * pad);
+    let (tasks, (a, room)) = if tasks::OPEN.get() { (true, tasks::area(mon)) } else { (false, (mon, 0)) };
+    let (w, h) = if tasks { (a.right - a.left, a.bottom - a.top) } else { (tw + 2 * pad, th + 2 * pad) };
+    if tasks {
+        let (dx, dy) = ((w - tw) / 2 - pad, ((room - th) / 2).max(sc(16)) - pad);
+        rects.iter_mut().for_each(|r| *r = RECT { left: r.left + dx, top: r.top + dy, right: r.right + dx, bottom: r.bottom + dy });
+    }
     SW_CARDS.with_borrow_mut(|(_, ids)| thumbs::unregister(sw, ids));
-    material::round(sw, w, h, rr(18));
-    SetWindowPos(sw, HWND_TOPMOST, mon.left + (scr - w) / 2, mon.top + (sch - h) / 2, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    material::round(sw, w, h, if tasks { 0 } else { rr(18) });
+    let (x, y) = if tasks { (a.left, a.top) } else { (mon.left + (scr - w) / 2, mon.top + (sch - h) / 2) };
+    SetWindowPos(sw, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    if tasks { tasks::show(a); }
     SW_CARDS.set((rects, wins.iter().map(|_| None).collect()));
     let under = SW_CARDS.with_borrow(|(r, _)| thumbs::card_at(r, pt.0, pt.1));
     switcher_hover::reset(sw, under);
@@ -144,12 +155,11 @@ pub(super) unsafe fn sw_remove_window(w: HWND) {
         *i = (*i - usize::from(index < *i)).min(v.len().saturating_sub(1));
         Some(v.is_empty())
     });
-    if empty == Some(true) {
+    if empty == Some(true) && !tasks::OPEN.get() {
         alt_done(true);
         SWITCHING.store(false, Relaxed);
-    } else if empty == Some(false) {
-        sw_layout(SWWND.get());
-        InvalidateRect(SWWND.get(), null(), 0);
+    } else if empty.is_some() {
+        sw_layout(SWWND.get()); InvalidateRect(SWWND.get(), null(), 0);
     }
 }
 
@@ -186,22 +196,12 @@ fn handoff<T>(target: Option<T>, activate: impl FnOnce(T), hide: impl FnOnce()) 
     hide();
 }
 
-/// Task View without Explorer: the Alt+Tab grid, opened or closed by the bar's button and by Win+Tab.
-pub(super) unsafe fn toggle_task_grid() {
-    if IsWindowVisible(SWWND.get()) != 0 {
-        SWITCHING.store(false, Relaxed);
-        alt_done(true);
-    } else {
-        SWITCHING.store(true, Relaxed);
-        alt_tab(false);
-    }
-}
-
 pub(super) unsafe fn alt_done(cancel: bool) {
     let sw = SWWND.get();
     KillTimer(sw, SW_CLIP_TIMER);
     switcher_hover::reset(sw, None);
     outside_click::unwatch();
+    tasks::hide();
     let previous = ORIGIN.take();
     let selected = SW.with_borrow(|(v, i)| v.get(*i).copied()).filter(|&w| IsWindowVisible(w) != 0);
     let target = if cancel || selected.is_none() {
@@ -272,7 +272,10 @@ pub(super) unsafe extern "system" fn sw_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
         }
         WM_LBUTTONUP => {
             let pressed = SW_CLOSE_PRESS.take();
-            let Some(k) = at() else { return 0 };
+            let Some(k) = at() else {
+                if tasks::OPEN.get() { toggle_task_grid(); } // beside the cards of Task View: it closes
+                return 0;
+            };
             if let Some(w) = pressed {
                 if close_at(k) && SW.with_borrow(|(v, _)| v.get(k) == Some(&w)) {
                     alt_close(k);

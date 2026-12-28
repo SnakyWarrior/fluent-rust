@@ -16,12 +16,12 @@ pub(super) fn info() -> Vec<Row> {
             hint(push_with("\u{E77B}", t!("Учётная запись Майкрософт", "Microsoft account", tw: "Microsoft 帳戶"), t!("Управление", "Manage my accounts", tw: "管理我的帳戶"), Cmd::Web("https://account.microsoft.com/")), t!("Открывается в браузере", "Opens in your browser", tw: "在瀏覽器中開啟")),
         ]);
     }
-    rows.push(windows(t!("Фото учётной записи", "Adjust your photo", tw: "調整您的相片"), t!("Камера или файл, в параметрах Windows", "With the camera or a file, in Windows' own Settings", tw: "使用相機或檔案，於 Windows 設定中"), "ms-settings:yourinfo"));
+    rows.push(hint(push_with("\u{E722}", t!("Фото учётной записи", "Adjust your photo", tw: "調整您的相片"), t!("Выбрать файл", "Browse files", tw: "瀏覽檔案"), Cmd::Run(photo::choose)), t!("Обрезается по центру до квадрата", "Cut to a square from its middle", tw: "從中央裁切為正方形")));
     rows
 }
 
 /// The accounts of this PC that can sign in: user name, full name.
-static USERS: Slow<Vec<(String, String)>> = Slow::new(|| unsafe {
+pub(super) static USERS: Slow<Vec<(String, String)>> = Slow::new(|| unsafe {
     let (mut buf, mut n, mut all) = (null_mut(), 0, 0);
     if NetUserEnum(null(), 20, FILTER_NORMAL_ACCOUNT, &mut buf, MAX_PREFERRED_LENGTH, &mut n, &mut all, null_mut()) != 0 || buf.is_null() { return vec![]; }
     let text = |p: *mut u16| if p.is_null() { String::new() } else { windows::core::PCWSTR(p).to_string().unwrap_or_default() };
@@ -36,7 +36,7 @@ pub(super) fn others() -> Vec<Row> {
     let list: Vec<_> = USERS.get().unwrap_or_default().into_iter().filter(|u| !u.0.eq_ignore_ascii_case(&me)).collect();
     if list.is_empty() { rows.push(Row::Info(t!("Других пользователей нет", "Nobody else uses this PC", tw: "沒有其他人使用此電腦").into(), String::new())); }
     rows.extend(list.into_iter().map(|(name, full)| if full.is_empty() { Row::Title(name, String::new(), "\u{E77B}") } else { Row::Title(full, name, "\u{E77B}") }));
-    rows.push(windows(t!("Добавить пользователя", "Add account", tw: "新增帳戶"), t!("Пароли и учётные записи остаются за Windows", "Passwords and accounts stay with Windows' own Settings", tw: "密碼與帳戶由 Windows 設定處理"), "ms-settings:otherusers"));
+    rows.push(hint(push_with("\u{E8FA}", t!("Добавить пользователя", "Add other user", tw: "新增其他使用者"), t!("Добавить", "Add account", tw: "新增帳戶"), Cmd::Run(|_| { orders::ask("user", "new".into(), t!("Пользователь добавлен", "The user is added", tw: "已新增使用者")); None })), t!("Учётная запись на этом компьютере, без Майкрософт", "An account on this PC, without Microsoft", tw: "此電腦上的帳戶，不需要 Microsoft")));
     rows
 }
 
@@ -69,7 +69,8 @@ pub(super) fn activation() -> Vec<Row> {
 pub(super) fn recovery() -> Vec<Row> {
     let mut rows = vec![
         head(t!("Параметры восстановления", "Recovery options", tw: "復原選項")),
-        windows(t!("Исправить неполадки без сброса", "Fix problems using Windows Update", tw: "使用 Windows Update 修正問題"), t!("Переустановка текущей версии, в параметрах Windows", "Reinstalls your current version, in Windows' own Settings", tw: "於 Windows 設定中重新安裝目前版本"), "ms-settings:recovery"),
+        repair::files(),
+        repair::point(),
         hint(push_with("\u{E777}", t!("Вернуть компьютер в исходное состояние", "Reset this PC", tw: "重設此電腦"), t!("Открыть", "Open", tw: "開啟"), Cmd::Run(|h| run_file(h, "systemreset.exe", "--factoryreset"))), t!("Окно Windows спросит, что сохранить", "Windows' own window asks what to keep", tw: "Windows 視窗會詢問要保留的內容")),
         hint(push_with("\u{E7F4}", t!("Особые варианты загрузки", "Advanced startup", tw: "進階啟動"), t!("Перезагрузить", "Restart now", tw: "立即重新啟動"), Cmd::Sure(|h| run_file(h, "shutdown.exe", "/r /o /t 0"))), t!("Перезагрузка с диска или USB, смена параметров запуска; сохраните работу", "Restart to change startup settings or start from a disc or USB; save your work first", tw: "重新啟動以變更啟動設定或從光碟或 USB 啟動；請先儲存您的工作")),
     ];
@@ -137,6 +138,7 @@ pub(super) fn lighting() -> Vec<Row> {
         toggle(t!("Приложение на переднем плане управляет освещением", "Compatible apps in the foreground always control lighting", tw: "前景中的相容應用程式一律控制光源"), "", LIGHTS, "ControlledByForegroundApp", 1, 1),
         GLOW.row(t!("Яркость", "Brightness", tw: "亮度")),
         toggle(t!("Цвет как у акцента Windows", "Match my Windows accent color", tw: "符合我的 Windows 輔色"), "", LIGHTS, "UseSystemAccentColor", 1, 0),
-        windows(t!("Эффекты и устройства", "Effects and devices", tw: "效果與裝置"), t!("В параметрах Windows", "In Windows' own Settings", tw: "於 Windows 設定中"), "ms-settings:personalization-lighting"),
+        programs::EFFECT.row(t!("Эффект", "Effects", tw: "效果")),
+        programs::EFFECT_SPEED.row(t!("Скорость эффекта", "Effect speed", tw: "效果速度")),
     ]
 }

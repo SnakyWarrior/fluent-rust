@@ -49,10 +49,10 @@ pub(super) fn rows() -> Vec<Row> {
     let mut rows = vec![
         head(t!("Безопасность", "Security", tw: "安全性")),
         page(SECURITY_PAGE, t!("Антивирус, браузер, брандмауэр и защита сети устройства", "Antivirus, browser, firewall and network protection for your device", tw: "裝置的防毒、瀏覽器、防火牆與網路保護")),
-        windows(t!("Поиск устройства", "Find my device", tw: "尋找我的裝置"), t!("Найти устройство, если оно потерялось", "Track your device if you think you've lost it", tw: "在您認為遺失裝置時追蹤它"), "ms-settings:findmydevice"),
+        more::row("findmydevice"),
         head(t!("Разрешения Windows", "Windows permissions", tw: "Windows 權限")),
     ];
-    rows.extend(more::of(PRIVACY_PAGE));
+    rows.extend(more::of(PRIVACY_PAGE).into_iter().skip(1)); // the first stands under Security
     rows.push(head(t!("Разрешения приложений", "App permissions", tw: "應用程式權限")));
     let apps = slow::APPS.get().unwrap_or_default();
     for (what, name, _) in ASKED {
@@ -62,6 +62,13 @@ pub(super) fn rows() -> Vec<Row> {
         rows.extend(card(what, false, Row::Check(name().into(), t!("Приложения могут этим пользоваться", "Let apps use it", tw: "允許應用程式使用").into(), on, Cmd::Consent(what.into(), !on)), inside));
     }
     rows
+}
+
+pub(super) fn find() -> Vec<Row> {
+    vec![
+        hint(switch(t!("Поиск устройства", "Find my device", tw: "尋找我的裝置"), admin::find, admin::flip_find, "\u{E707}"), t!("Windows время от времени отправляет Майкрософт местоположение этого компьютера; нужна учётная запись Майкрософт", "Windows sends Microsoft the place of this PC from time to time; needs a Microsoft account", tw: "Windows 會不時將此電腦的位置傳送給 Microsoft；需要 Microsoft 帳戶")),
+        folds::push_with("\u{E826}", t!("Найти на карте", "See it on the map", tw: "在地圖上檢視"), t!("Открыть", "Open", tw: "開啟"), Cmd::Web("https://account.microsoft.com/devices")),
+    ]
 }
 
 const DELIVERY: &str = r"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
@@ -122,7 +129,7 @@ pub(super) fn diagnostics() -> Vec<Row> {
         toggle(t!("Улучшать рукописный ввод и набор текста", "Improve inking and typing", tw: "改善筆跡與輸入"), t!("Отправляет написанное в Майкрософт", "Sends what you write to Microsoft", tw: "將您書寫的內容傳送給 Microsoft"), r"Software\Microsoft\Input\TIPC", "Enabled", 1, 0),
         toggle(t!("Советы и реклама по данным диагностики", "Tailored experiences", tw: "量身打造的體驗"), t!("Советы, реклама и рекомендации по диагностическим данным", "Tips, ads and recommendations made from your diagnostic data", tw: "依診斷資料提供提示、廣告與建議"), r"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 1, 1),
         ASKS.row(t!("Как часто Windows спрашивает отзыв", "Feedback frequency", tw: "意見反應頻率")),
-        windows(t!("Просмотр и удаление данных", "View and delete diagnostic data", tw: "檢視和刪除診斷資料"), t!("В параметрах Windows", "In Windows' own Settings", tw: "於 Windows 設定中"), "ms-settings:privacy-feedback"),
+        hint(folds::push_with("\u{E9D9}", t!("Просмотр и удаление данных", "View and delete diagnostic data", tw: "檢視和刪除診斷資料"), t!("Открыть", "Open", tw: "開啟"), Cmd::Web("https://account.microsoft.com/privacy")), t!("То, что хранит Майкрософт, в браузере", "What Microsoft keeps, in your browser", tw: "Microsoft 保留的資料，於瀏覽器中")),
     ]
 }
 

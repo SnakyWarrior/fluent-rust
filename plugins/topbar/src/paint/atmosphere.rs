@@ -18,7 +18,9 @@ fn alpha(opacity: u8, through: u8) -> u8 {
 }
 
 pub(super) fn bar_alpha() -> u8 {
-    alpha(i18n::style::bar_opacity(), transparency())
+    let opacity = i18n::style::bar_opacity();
+    if crate::material::bar_on(opacity) { return 255; } // the material fades, not the picture over it
+    alpha(opacity, transparency())
 }
 
 // Flyouts already fade the whole window. Keep the existing opening and closing

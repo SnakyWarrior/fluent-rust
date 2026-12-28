@@ -92,17 +92,19 @@ pub(super) fn typing() -> Vec<Row> {
     rows.extend([
         head(t!("Клавиши", "Keys", tw: "按鍵")),
         toggle(t!("Print Screen открывает снимок экрана", "Use the Print screen key to open screen capture", tw: "使用 Print Screen 鍵開啟螢幕擷取"), "", r"Control Panel\Keyboard", "PrintScreenKeyForSnippingEnabled", 1, 1),
-        windows(t!("Дополнительные параметры клавиатуры", "Advanced keyboard settings", tw: "進階鍵盤設定"), t!("Метод ввода по умолчанию, языковая панель", "Default input method, language bar", tw: "預設輸入法、語言列"), "ms-settings:keyboard-advanced"),
+        more::row("keyboardadvanced"),
     ]);
     rows
 }
+
+const PHONES: &str = r"Software\Microsoft\Windows\CurrentVersion\Mobility";
 
 pub(super) fn phone() -> Vec<Row> {
     let item = |l: &str, sub: &str, to: &'static str| hint(Row::Item(l.into(), String::new(), Cmd::PhoneLink(to)), sub);
     vec![
         item(t!("Связь с телефоном", "Phone Link", tw: "手機連結"), t!("Приложение Windows для телефона", "Windows' app for your phone", tw: "適用於手機的 Windows 應用程式"), "ms-phone:"),
+        toggle(t!("Доступ телефонов к этому компьютеру", "Allow this PC to access your mobile devices", tw: "允許此電腦存取您的行動裝置"), t!("Уведомления, фотографии и экран телефона", "The phone's notifications, photos and screen", tw: "手機的通知、相片和畫面"), PHONES, "CrossDeviceEnabled", 1, 0),
         page(BT_PAGE, t!("Подключить телефон и передать файлы", "Pair the phone and send files", tw: "配對手機並傳送檔案")),
-        windows(t!("Управление устройствами", "Manage devices", tw: "管理裝置"), t!("Телефоны, у которых есть доступ к этому компьютеру", "The phones that may reach this PC", tw: "可存取此電腦的手機"), "ms-settings:mobile-devices"),
     ]
 }
 

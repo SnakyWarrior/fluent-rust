@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn pages_come_first_and_the_closest_label_before_a_match_in_the_section() {
-        assert_eq!(names("display"), ["", "Selected display"]);
+        assert_eq!(names("display"), ["", "", "Selected display"]); // Display and its Graphics
         assert_eq!(found("wifi")[0].2, NET_PAGE); // a page's own words, whatever the language of its title
         assert_eq!(names("rate"), ["Refresh rate", "Rate"]);
         assert_eq!(rank(&["rate", "display"], "Refresh rate", "", "Display"), Some(2));

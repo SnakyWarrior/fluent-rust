@@ -15,7 +15,9 @@ documented Win32 or WinRT calls only: no `reg.exe`, no shell, no strings run as 
 | `groups/more.rs`, `groups/names.rs` | the pages that are only settings of Windows, one line each: words that open it, name, line, icon, the page above, its rows; the names of the others |
 | `groups/frames.rs`, `folds.rs` | which rows of the hardware pages stand together and in what order, as in Windows; the cards that open and close, the related links and help at the end of a page |
 | `groups/` (`background`, `contrast`, `ask`, `see`, `hear`, `clock`, `machines`, `people`) | background and lock screen, contrast themes, a color typed by the user, vision, hearing, time and region, printers and fonts, accounts, recovery and games |
-| `groups/admin.rs`, `groups/slow.rs` | the five settings of the whole PC, changed by an elevated copy (`--admin <name> <0/1>`); what is read in a thread, and the names of apps |
+| `groups/orders.rs`, `groups/forms.rs` | what the elevated copy does with a word given to it (`--order <name> <text>`), a fixed list that checks every word again; the small windows that ask for text or a choice |
+| `groups/` (`devices`, `reach`, `repair`, `signin`, `users`, `photo`, `programs`, `tongues`, `links`, `parts`) | cameras, touchpad and pen; Remote Desktop and projecting; troubleshooting and drives; sign-in options, mail, family, backup, work; a new user and passwords; the picture of the account; optional features, apps for websites, graphics, folders of new files; languages, typing and voices; VPN connections and printers; the parts of Windows' shell that can be turned off |
+| `groups/admin.rs`, `groups/slow.rs` | the settings of the whole PC, changed by an elevated copy (`--admin <name> <number>`); what is read in a thread, and the names of apps |
 | `knobs.rs`, `themes.rs`, `glyphs.rs` | settings that are one Windows parameter (drop-downs, switches); Windows' themes and accent colours; the icon of a row |
 | `overview/` (`mod`, `layout`, `state`, `paint`) | Home: the PC, its network and last update check, settings used often, Windows' themes; what is slow to read, its pictures too (`draw::picture_soon`), comes from a thread |
 | `sidebar.rs`, `chrome.rs` | the account, the groups and the search in the title bar; the window's own caption buttons and scroll thumb |
@@ -46,4 +48,4 @@ do not call `text()` per row. Values of the rows on screen are cached between fr
 that can change something. Painting never waits for the compositor (`frame.rs` paces it). Check that a frame of a new view stays
 near 10 ms at 1515 x 1110.
 
-A page that has no own implementation opens Windows' Settings page (`common::settings`), which works only while Explorer is the shell.
+Every page of Windows' Settings that `common::settings::own_page` knows opens here; the rest of the `ms-settings:` addresses open Windows' own, which works only while Explorer is the shell.

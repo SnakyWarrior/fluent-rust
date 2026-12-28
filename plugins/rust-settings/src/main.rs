@@ -114,6 +114,9 @@ fn main() {
     if args.get(1).map(String::as_str) == Some("--admin") {
         std::process::exit(groups::admin::run(&args[2..])); // elevated helper for the settings of the whole PC
     }
+    if args.get(1).map(String::as_str) == Some("--order") {
+        std::process::exit(groups::orders::run(&args[2..])); // the same, with a word given to it
+    }
     if args.get(1).map(String::as_str) == Some("--set-dns") {
         std::process::exit(net::dns::run_cli(&args[2..])); // elevated helper for adapter DNS writes
     }

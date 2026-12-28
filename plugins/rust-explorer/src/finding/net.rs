@@ -21,7 +21,7 @@ pub(crate) fn unc_root_server(p: &Path) -> Option<String> {
     Some(server.to_string())
 }
 
-fn net_error(code: u32) -> std::io::Error { std::io::Error::from_raw_os_error(code as i32) }
+pub(super) fn net_error(code: u32) -> std::io::Error { std::io::Error::from_raw_os_error(code as i32) }
 
 /// Shares of `server` as rows of `\\server` (hidden and admin shares left out).
 pub(crate) fn shares_of(server: &str) -> std::io::Result<Vec<String>> {
@@ -76,12 +76,7 @@ pub(crate) fn shares_of_cached(server: &str) -> Option<Vec<String>> {
 /// Connects to `\\server` (IPC$, which asks for a login when the server wants one) and lists its shares.
 /// Blocks while the server answers and the login box is open: call it on a thread of its own.
 pub(crate) fn net_list_shares(h: HWND, server: &str) -> std::io::Result<()> {
-    use windows_sys::Win32::NetworkManagement::WNet::{CONNECT_INTERACTIVE, CONNECT_TEMPORARY, NETRESOURCEW, RESOURCETYPE_ANY, WNetAddConnection3W};
-    let mut name = w(&format!(r"\\{server}\IPC$"));
-    let mut rn: NETRESOURCEW = unsafe { std::mem::zeroed() };
-    rn.dwType = RESOURCETYPE_ANY;
-    rn.lpRemoteName = name.as_mut_ptr();
-    let rc = unsafe { WNetAddConnection3W(h as _, &rn, ptr::null(), ptr::null(), CONNECT_INTERACTIVE | CONNECT_TEMPORARY) };
+    let rc = login::connect(h, &format!(r"\\{server}\IPC$"), windows_sys::Win32::NetworkManagement::WNet::RESOURCETYPE_ANY);
     if rc != 0 && rc != ERROR_SESSION_CREDENTIAL_CONFLICT { return Err(net_error(rc)); } // an older login may still work
     let v = shares_of(server)?;
     if let Ok(mut g) = SHARES.lock() { *g = Some((server.to_string(), v)); }
@@ -107,13 +102,8 @@ pub(crate) fn unc_share(p: &Path) -> Option<PathBuf> {
 /// Opens the share of `unc` (`\\server\share`), asking for a login when needed. Blocks while the server answers and
 /// the login box is open: call it on a thread of its own.
 pub(crate) fn net_connect(h: HWND, unc: &Path, share: &Path) -> std::io::Result<()> {
-    use windows_sys::Win32::NetworkManagement::WNet::{CONNECT_INTERACTIVE, CONNECT_TEMPORARY, NETRESOURCEW, RESOURCETYPE_DISK, WNetAddConnection3W};
-    let mut name = w(&share.to_string_lossy());
-    let mut rn: NETRESOURCEW = unsafe { std::mem::zeroed() };
-    rn.dwType = RESOURCETYPE_DISK;
-    rn.lpRemoteName = name.as_mut_ptr();
     // deviceless connection (no drive letter): the folder opens by its UNC path
-    let rc = unsafe { WNetAddConnection3W(h as _, &rn, ptr::null(), ptr::null(), CONNECT_INTERACTIVE | CONNECT_TEMPORARY) };
+    let rc = login::connect(h, &share.to_string_lossy(), windows_sys::Win32::NetworkManagement::WNet::RESOURCETYPE_DISK);
     connected_folder(unc, rc)
 }
 
@@ -124,18 +114,5 @@ pub(super) fn connected_folder(path: &Path, rc: u32) -> std::io::Result<()> {
         _ if rc != 0 => Err(net_error(rc)),
         Ok(_) => Err(net_error(ERROR_DIRECTORY)),
         Err(e) => Err(e),
-    }
-}
-
-/// The system "Map network drive" dialog, or the one that disconnects a drive, owned by `h`. Blocks until it is closed: call it on a thread of its own.
-/// The dialog is the shell's wizard, so this thread needs COM; true when a drive was connected.
-pub(crate) fn net_drive_dialog(h: HWND, connect: bool) -> bool {
-    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
-    use windows_sys::Win32::NetworkManagement::WNet::{RESOURCETYPE_DISK, WNetConnectionDialog, WNetDisconnectDialog};
-    unsafe {
-        let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
-        let ok = if connect { WNetConnectionDialog(h as _, RESOURCETYPE_DISK) } else { WNetDisconnectDialog(h as _, RESOURCETYPE_DISK) } == 0;
-        if com { CoUninitialize(); }
-        ok
     }
 }

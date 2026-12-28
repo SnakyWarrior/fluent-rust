@@ -59,7 +59,7 @@ fn display(mut rows: Vec<Row>) -> Vec<Row> {
     out.push(related());
     wide.extend(take!(rows, Op::Hz));
     out.extend(plain("wide", false, t!("Дополнительные параметры дисплея", "Advanced display", tw: "進階顯示器"), t!("Сведения о дисплее, частота обновления", "Display information, refresh rate", tw: "顯示器資訊、重新整理頻率"), "\u{E7F4}", wide));
-    out.push(windows(t!("Графика", "Graphics", tw: "圖形"), t!("Видеокарта для каждого приложения, в параметрах Windows", "The graphics card for each app, in Windows' own Settings", tw: "於 Windows 設定中為各應用程式選擇顯示卡"), "ms-settings:display-advancedgraphics"));
+    out.push(more::row("graphics"));
     out.extend(folds::help("help-display", t!("Дисплей", "Display", tw: "顯示器"), &[(t!("Настройка нескольких мониторов", "Setting up multiple monitors", tw: "設定多部監視器"), "https://support.microsoft.com/windows/how-to-use-multiple-monitors-in-windows-329c6962-5a4d-b481-7baa-bec9671f728a")]));
     out
 }
@@ -103,11 +103,10 @@ fn storage(rows: Vec<Row>) -> Vec<Row> {
     out.push(head(t!("Управление хранилищем", "Storage management", tw: "儲存空間管理")));
     out.extend(sense.into_iter().map(|r| hint(r, t!("Освобождает место, удаляя временные файлы", "Automatically free up space, delete temporary files", tw: "自動釋放空間並刪除暫存檔案"))));
     for (name, inside) in all { out.extend(plain("cleanup", true, &name, t!("Временные файлы и корзина", "Temporary files and the Recycle Bin", tw: "暫存檔案與資源回收筒"), "\u{EA99}", inside)); }
-    out.extend(plain("volumes", false, t!("Дополнительные параметры хранилища", "Advanced storage settings", tw: "進階儲存空間設定"), t!("Место новых файлов, диски и тома, оптимизация", "Where new content is saved, disks & volumes, drive optimization", tw: "新內容的儲存位置、磁碟與磁碟區、磁碟機最佳化"), "\u{E713}", vec![
-        Row::Item(t!("Место сохранения нового содержимого", "Where new content is saved", tw: "新內容的儲存位置").into(), String::new(), Cmd::Windows("ms-settings:savelocations")),
-        Row::Item(t!("Диски и тома", "Disks & volumes", tw: "磁碟與磁碟區").into(), String::new(), Cmd::Windows("ms-settings:disksandvolumes")),
-        push(t!("Оптимизация дисков", "Drive optimization", tw: "磁碟機最佳化"), t!("Открыть", "Open", tw: "開啟"), Cmd::Open("dfrgui.exe".into(), String::new())),
-    ]));
+    out.push(more::row("savelocations"));
+    let mut inside = vec![push(t!("Диски и тома", "Disks & volumes", tw: "磁碟與磁碟區"), t!("Открыть", "Open", tw: "開啟"), Cmd::Open("diskmgmt.msc".into(), String::new()))];
+    inside.extend(repair::drives());
+    out.extend(plain("volumes", false, t!("Дополнительные параметры хранилища", "Advanced storage settings", tw: "進階儲存空間設定"), t!("Место новых файлов, диски и тома, оптимизация", "Where new content is saved, disks & volumes, drive optimization", tw: "新內容的儲存位置、磁碟與磁碟區、磁碟機最佳化"), "\u{E713}", inside));
     out
 }
 
@@ -145,7 +144,8 @@ fn network(rows: Vec<Row>) -> Vec<Row> {
         } else if is(|o| matches!(o, Op::Proxy)) {
             out.extend(plain("proxy", false, &name, t!("Прокси-сервер для Wi-Fi и Ethernet", "Proxy server for Wi-Fi and Ethernet connections", tw: "Wi-Fi 與乙太網路連線的 Proxy 伺服器"), "\u{E968}", inside));
         } else if name == "VPN" {
-            inside.push(Row::Item(t!("Добавить VPN", "Add VPN", tw: "新增 VPN").into(), String::new(), Cmd::Windows("ms-settings:network-vpn")));
+            let any = !inside.is_empty();
+            inside.extend(links::vpn(any));
             out.extend(plain("vpn", false, &name, t!("Добавление, подключение", "Add, connect, manage", tw: "新增、連線、管理"), "\u{E705}", inside));
         } else {
             if !name.is_empty() { out.push(head(&name)); }

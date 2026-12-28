@@ -2,9 +2,8 @@
 //!
 //! Two settings decide it: the bar size (small / normal / large / very small) and the app-icon size
 //! (Auto, or 16 / 20 / 24 / 28 / 32 px). Auto follows Explorer: 16 / 24 / 32 px with the
-//! bar size. The general "Icons" percentage scales automatic button icons; status symbols follow the tray icons.
-//! Applying it to app icons on top of Auto made the default 48 px
-//! bar draw 14 px app icons (#490).
+//! bar size. The general "Icons" percentage moves that size round its default, 60 %, which is Explorer's own: taken as
+//! a plain percentage it made the default 48 px bar draw 14 px app icons (#490).
 
 /// The app-icon sizes the settings offer, logical px; anything else in the file reads as the nearest one.
 pub const APP_ICON_SIZES: [u32; 5] = [16, 20, 24, 28, 32];
@@ -23,13 +22,17 @@ pub fn nearest(v: u32) -> i32 {
 
 /// The app icon's size in logical px, before the display scale: follows the bar size when
 /// `setting` is 0 (Auto), else the chosen size rounded to the nearest one offered.
-/// `icons_pct` is the general "Icons" percentage; see the module comment for why Auto ignores it.
+/// `icons_pct` is the general "Icons" percentage, 50..=100.
 pub fn logical(bar_size: u8, icons_pct: u8, setting: u32) -> i32 {
-    let _ = icons_pct; // the general "Icons" percentage is for the bar's other symbols, not the app icon
     match setting {
-        0 => AUTO[bar_size as usize % AUTO.len()],
+        0 => around(AUTO[bar_size as usize % AUTO.len()], icons_pct),
         px => nearest(px),
     }
+}
+
+/// `base` px at 60 %, a sixth less at 50 % and 8 px more at 100 %: every step is seen, and the biggest still fits the bar.
+pub fn around(base: i32, icons_pct: u8) -> i32 {
+    match icons_pct as i32 { p if p < 60 => base - base * (60 - p) / 60, p => base + (p.min(100) - 60) / 5 }
 }
 
 /// The fixed taskbar button size includes Start, shortcuts and power. Keep a logical pixel
@@ -72,10 +75,11 @@ mod tests {
     }
 
     #[test]
-    fn auto_follows_the_bar_size_not_the_icon_percentage() {
-        // a normal bar draws Explorer's 24 px icon whatever the "Icons" percentage says
-        assert_eq!(logical(1, 60, 0), 24);
-        assert_eq!(logical(1, 100, 0), 24);
+    fn auto_follows_the_bar_size_and_every_percentage_shows() {
+        assert_eq!(logical(1, 60, 0), 24); // Explorer's own at the default
+        assert_eq!([50, 60, 70, 80, 90, 100].map(|p| logical(1, p, 0)), [20, 24, 26, 28, 30, 32]);
+        // the biggest leaves room in its bar: 42, 48, 56 and 36 px high
+        for (size, bar) in [(0, 42), (1, 48), (2, 56), (3, 36)] { assert!(logical(size, 100, 0) + 8 <= bar); }
         assert_eq!(logical(0, 60, 0), 16);
         assert_eq!(logical(2, 60, 0), 32);
         assert_eq!(logical(3, 60, 0), 16); // very small: the small bar's icon

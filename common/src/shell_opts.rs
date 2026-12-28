@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 const CURRENT: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion";
 
 /// (key under `CURRENT`, value, what it is when not there, the number that means yes).
-const VALUES: [(&str, &str, u32, u32); 12] = [
+const VALUES: [(&str, &str, u32, u32); 13] = [
     (r"Explorer\Advanced", "ShowNotificationIcon", 1, 1),
     (r"Explorer\Advanced\TaskbarDeveloperSettings", "TaskbarEndTask", 0, 1),
     (r"Explorer\Advanced", "VirtualDesktopTaskbarFilter", 1, 0),
@@ -19,7 +19,11 @@ const VALUES: [(&str, &str, u32, u32); 12] = [
     (r"Explorer\Advanced", "Start_TrackDocs", 1, 1),
     (r"Explorer\Advanced", "SnapAssist", 1, 1),
     (r"Explorer\Advanced", "EnableSnapAssistFlyout", 1, 1),
+    (r"Explorer\Advanced", OURS_FLYOUT, 0, 1),
 ];
+
+/// Ours: Windows does not know this value.
+const OURS_FLYOUT: &str = "FluentSnapFlyout";
 
 const UNREAD: u32 = u32::MAX;
 static NOW: AtomicU32 = AtomicU32::new(UNREAD);
@@ -76,6 +80,16 @@ pub fn recent_files() -> bool { on(9) }
 pub fn snap_assist() -> bool { on(10) }
 /// The snap layouts show under a maximize button the pointer rests on.
 pub fn snap_flyout() -> bool { on(11) }
+/// Windows' own are off and ours show there, also while Explorer runs.
+pub fn snap_flyout_ours() -> bool { on(12) && !on(11) }
+/// Whose snap layouts show there: Windows', ours, or none.
+pub fn set_snap_flyout(windows: bool, ours: bool) {
+    for (i, yes) in [(11, windows), (12, ours)] {
+        let (key, name, ..) = VALUES[i];
+        set_dword(&format!(r"{CURRENT}\{key}"), name, u32::from(yes));
+    }
+    refresh();
+}
 
 /// "Snap windows": windows take a part of the screen when they are dropped on its edge.
 pub fn snaps() -> bool {

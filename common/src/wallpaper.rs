@@ -37,7 +37,7 @@ fn value() -> Option<String> {
 
 /// The picture to show: the WallPaper value, else Explorer's own decoded copy (Spotlight, slideshow and a moved or deleted
 /// source still leave it). None = a solid colour.
-fn source() -> Option<PathBuf> {
+pub fn shown() -> Option<PathBuf> {
     let transcoded = std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"Microsoft\Windows\Themes\TranscodedWallpaper"));
     value().map(PathBuf::from).into_iter().chain(transcoded).find(|p| p.is_file())
 }
@@ -150,7 +150,7 @@ pub fn set(path: &str) -> bool {
 
 /// Changes when another picture is chosen or the current one is rewritten.
 pub fn stamp() -> (Option<PathBuf>, Option<SystemTime>) {
-    let src = source();
+    let src = shown();
     let time = src.as_deref().and_then(modified);
     (src, time)
 }
@@ -259,7 +259,7 @@ pub fn bitmap(p: &Path) -> isize {
 /// then pointed Windows at a file that did not exist, and the desktop went black until the next reboot (#108, #111).
 /// `changed`: the wallpaper was just switched, so the copy is stale even if the new picture is an older file.
 pub fn bmp(changed: bool) -> Option<PathBuf> {
-    let src = source()?;
+    let src = shown()?;
     let dst = copy_path()?;
     // the system wallpaper may be our own copy (rs-shell sets it): removing it here would delete the source
     if src.to_string_lossy().eq_ignore_ascii_case(&dst.to_string_lossy()) {

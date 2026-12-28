@@ -22,9 +22,13 @@ fn ground_tint() -> (u32, u8) {
     }
 }
 
+/// Whether the bar stands on the material: its opacity is then how much the tint covers. At 0 % only its icons and texts are left.
+pub(crate) fn bar_on(opacity: u8) -> bool { on() && opacity > 0 }
+
 /// Puts `hwnd` on its material or takes it off; does nothing while that has not changed.
-unsafe fn sync(hwnd: HWND) {
+unsafe fn sync(hwnd: HWND, opacity: u8) {
     let (tint, alpha) = ground_tint();
+    let alpha = thinned(alpha, opacity);
     let want = if on() { (tint as usize | (alpha as usize) << 24) + 1 } else { 0 };
     let prop = wide(PROP);
     let have = GetPropW(hwnd, prop.as_ptr()) as usize;
@@ -39,12 +43,23 @@ unsafe fn sync(hwnd: HWND) {
     if want == 0 { RemovePropW(hwnd, prop.as_ptr()); } else { SetPropW(hwnd, prop.as_ptr(), want as _); }
 }
 
+fn thinned(alpha: u8, opacity: u8) -> u8 { (alpha as u32 * opacity.min(100) as u32 / 100).max(1) as u8 }
+
+/// Takes the material off a window that shows its own transparency.
+pub(crate) unsafe fn off(hwnd: HWND) {
+    if RemovePropW(hwnd, wide(PROP).as_ptr()).is_null() { return; }
+    i18n::style::set_glass(hwnd, 0, None);
+}
+
 /// Something else took the window's glass away: the next frame sees to it again.
 pub(crate) unsafe fn forget(hwnd: HWND) { RemovePropW(hwnd, wide(PROP).as_ptr()); }
 
 /// Puts the part `r` of the frame in `dc` on screen, on the window's material.
-pub(crate) unsafe fn show(hwnd: HWND, wdc: HDC, dc: HDC, r: RECT) -> bool {
-    sync(hwnd);
+pub(crate) unsafe fn show(hwnd: HWND, wdc: HDC, dc: HDC, r: RECT) -> bool { show_bar(hwnd, wdc, dc, r, 100) }
+
+/// The same for a bar, whose tint is as strong as the user chose.
+pub(crate) unsafe fn show_bar(hwnd: HWND, wdc: HDC, dc: HDC, r: RECT, opacity: u8) -> bool {
+    sync(hwnd, opacity);
     let (w, h) = (r.right - r.left, r.bottom - r.top);
     if w <= 0 || h <= 0 { return true; }
     let plain = || BitBlt(wdc, r.left, r.top, w, h, dc, r.left, r.top, SRCCOPY) != 0;
@@ -82,4 +97,12 @@ pub(crate) unsafe fn plate(dc: HDC, r: RECT, c: u32, rad: i32) {
 /// Whether what is under the pointer (`over`) is being held down.
 pub(crate) fn held(over: bool) -> bool {
     over && fluent() && unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState(1) } < 0
+}
+
+#[cfg(test)]
+#[test]
+fn a_lower_opacity_lets_more_through_and_never_loses_the_blur() {
+    assert_eq!(thinned(0xAE, 100), 0xAE);
+    assert!([85, 70, 55, 40].windows(2).all(|p| thinned(0xAE, p[0]) > thinned(0xAE, p[1])));
+    assert_eq!(thinned(0xAE, 0), 1);
 }

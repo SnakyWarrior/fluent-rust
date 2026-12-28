@@ -265,24 +265,7 @@ impl App {
 
 /// "Save as" for a CSV export, starting on the Desktop; None when cancelled.
 fn save_csv_as(owner: windows_sys::Win32::Foundation::HWND, dir: &str, name: &str) -> Option<std::path::PathBuf> {
-    use std::os::windows::ffi::{OsStrExt, OsStringExt};
-    use windows_sys::Win32::UI::Controls::Dialogs::{GetSaveFileNameW, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT, OFN_PATHMUSTEXIST, OPENFILENAMEW};
-    let wide = |s: &std::ffi::OsStr| s.encode_wide().chain([0]).collect::<Vec<u16>>();
-    let mut file = [0u16; 1024];
-    for (to, c) in file.iter_mut().zip(name.encode_utf16().take(1023)) {
-        *to = c;
-    }
-    let (dir, filter, ext) = (wide(dir.as_ref()), wide("CSV\0*.csv\0".as_ref()), wide("csv".as_ref()));
-    let mut o: OPENFILENAMEW = unsafe { std::mem::zeroed() };
-    o.lStructSize = size_of::<OPENFILENAMEW>() as u32;
-    (o.hwndOwner, o.lpstrFile, o.nMaxFile) = (owner, file.as_mut_ptr(), file.len() as u32);
-    (o.lpstrInitialDir, o.lpstrFilter, o.lpstrDefExt) = (dir.as_ptr(), filter.as_ptr(), ext.as_ptr());
-    o.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
-    if unsafe { GetSaveFileNameW(&mut o) } == 0 {
-        return None;
-    }
-    let n = file.iter().position(|&c| c == 0).unwrap_or(0);
-    Some(std::ffi::OsString::from_wide(&file[..n]).into())
+    winrust_picker::save(owner, "CSV|*.csv|", &std::path::Path::new(dir).join(name).to_string_lossy())
 }
 
 pub(super) fn joined(cells: &[String], cols: &[usize]) -> String {

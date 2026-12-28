@@ -4,11 +4,10 @@
 use super::*;
 use windows::{
     Win32::{
-        Foundation::HWND as WHWND,
-        System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree, IDataObject},
-        UI::Shell::{ASSOC_FILTER, ASSOC_FILTER_NONE, ASSOC_FILTER_RECOMMENDED, BHID_DataObject, Common::COMDLG_FILTERSPEC, FileOpenDialog, IAssocHandler, IFileOpenDialog, IShellItem, SHAssocEnumHandlers, SHCreateItemFromParsingName, SIGDN_FILESYSPATH},
+        System::Com::{CoTaskMemFree, IDataObject},
+        UI::Shell::{ASSOC_FILTER, ASSOC_FILTER_NONE, ASSOC_FILTER_RECOMMENDED, BHID_DataObject, IAssocHandler, IShellItem, SHAssocEnumHandlers, SHCreateItemFromParsingName},
     },
-    core::{HSTRING, PCWSTR, PWSTR},
+    core::{HSTRING, PWSTR},
 };
 use windows_sys::Win32::Graphics::Gdi::{BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, SelectObject};
 
@@ -175,19 +174,9 @@ pub(super) unsafe fn pick_default(h: HWND, file: &Path) {
 
 pub(super) unsafe fn pick_program(h: HWND) -> Option<std::path::PathBuf> {
     let label = t!("Программы (*.exe)", "Programs (*.exe)", ar: "البرامج (*.exe)", ja: "プログラム (*.exe)", pt: "Programas (*.exe)", zh: "程序 (*.exe)", es: "Programas (*.exe)", de: "Programme (*.exe)", fr: "Programmes (*.exe)", tr: "Programlar (*.exe)", tw: "程式 (*.exe)", uk: "Програми (*.exe)", pl: "Programy (*.exe)");
-    winrust_picker::choose(h, &format!("{label}|*.exe|"), || native_file(h, label, "*.exe", t!("Выберите приложение", "Choose an app", ar: "اختيار تطبيق", ja: "アプリを選択", pt: "Escolha um aplicativo", zh: "选择应用", es: "Elige una aplicación", de: "App auswählen", fr: "Choisir une application", tr: "Bir uygulama seçin", tw: "選擇應用程式", uk: "Оберіть програму", pl: "Wybierz aplikację")))
+    winrust_picker::file(h, &format!("{label}|*.exe|"))
 }
 
-/// Windows' own Open dialog, for files of type `spec`.
-pub(super) unsafe fn native_file(h: HWND, label: &str, spec: &str, title: &str) -> Option<std::path::PathBuf> {
-    let dialog = CoCreateInstance::<_, IFileOpenDialog>(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
-    let (name, spec) = (HSTRING::from(label), HSTRING::from(spec));
-    let _ = dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: PCWSTR(spec.as_ptr()) }]);
-    let _ = dialog.SetTitle(&HSTRING::from(title));
-    dialog.Show(Some(WHWND(h))).ok()?;
-    let exe = dialog.GetResult().and_then(|r| r.GetDisplayName(SIGDN_FILESYSPATH)).ok()?;
-    Some(take(exe).into())
-}
 
 /// Starts the program `exe` with the file as its argument.
 pub(super) unsafe fn run_exe(h: HWND, exe: &str, file: &Path) {
@@ -200,24 +189,8 @@ pub(super) fn cant_start(h: HWND, what: &str) {
     warn(h, &tf!("Не удалось запустить {}", "Couldn't start {}", ar: "تعذر بدء {}", ja: "{} を起動できませんでした", pt: "Não foi possível iniciar {}", zh: "无法启动 {}", es: "No se pudo iniciar {}", tw: "無法啟動 {}", uk: "Не вдалося запустити {}", fr: "Impossible de démarrer {}", de: "{} konnte nicht gestartet werden", tr: "{} başlatılamadı", pl: "Nie udało się uruchomić {}", what));
 }
 
-/// Windows' own picker: it works when Explorer is the shell. False: it did not come.
-unsafe fn windows_picker(h: HWND, file: &Path) -> bool {
-    let before = sh::top_windows();
-    let r = ShellExecuteW(h, w("openas").as_ptr(), w(&file.to_string_lossy()).as_ptr(), ptr::null(), ptr::null(), SW_SHOWNORMAL) as usize;
-    if r > 32 { sh::keep_on_screen(before); }
-    r > 32
-}
-
-/// "Open with…" for one file. Windows' picker first; without Explorer our own list at the pointer.
-pub(super) fn open_with(h: HWND, file: &Path) {
-    unsafe {
-        if windows_picker(h, file) { return; }
-        let m = CreatePopupMenu();
-        let list = list::List::fill(m, file);
-        let id = menu::track_at(h, m, None);
-        list.run(h, id as u32, file, false);
-    }
-}
+/// "Open with…" for one file: our own window with the programs of this PC.
+pub(super) fn open_with(h: HWND, file: &Path) { unsafe { appchooser::choose(h, file) } }
 
 #[cfg(test)]
 mod tests {

@@ -128,14 +128,13 @@ pub(crate) fn icon_px() -> i32 {
     if mac_dock() {
         return mac::icon_load_px();
     }
-    // Auto follows the bar size the way Explorer's does: 16 / 24 / 32 px (#490). The general "Icons" percentage
-    // scales the bar's other symbols, not these.
+    // Auto follows the bar size the way Explorer's does, 16 / 24 / 32 px (#490), moved by the "Icons" percentage
     sc(app_icon::logical(i18n::style::bar_size(), i18n::style::icon_size(), opt(Opt::AppIconPx)))
 }
 
 /// The largest icon a labeled button ("never combine") draws: 20 px unless the user chose an app icon size.
 pub(crate) fn labeled_icon_cap() -> i32 {
-    if opt(Opt::AppIconPx) == 0 { sc(if crate::win7() { 18 } else { 20 }) } else { icon_px() }
+    if opt(Opt::AppIconPx) == 0 { sc(app_icon::around(if crate::win7() { 18 } else { 20 }, i18n::style::icon_size())) } else { icon_px() }
 }
 
 /// Whether `path` targets the shell AppsFolder namespace (`shell:AppsFolder\...`).

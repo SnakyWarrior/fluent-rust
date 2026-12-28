@@ -3,31 +3,32 @@ use crate::{gui::*, richedit::*};
 use windows_sys::Win32::{
     Graphics::Gdi::*,
     Storage::Xps::{DOCINFOW, EndDoc, EndPage, StartDocW, StartPage},
-    UI::Controls::Dialogs::*,
 };
 
 pub(super) fn print() {
     let e = edit();
-    let mut pd: PRINTDLGW = unsafe { std::mem::zeroed() };
-    pd.lStructSize = size_of::<PRINTDLGW>() as u32;
-    pd.hwndOwner = main_h();
-    pd.Flags = PD_RETURNDC | PD_NOSELECTION | PD_NOPAGENUMS;
-    if unsafe { PrintDlgW(&mut pd) } == 0 {
-        return;
-    }
+    let Some(job) = winrust_common::kit::print::ask(main_h(), false) else { return };
     let title = w(&name(&doc()));
+    let to = match job.file {
+        Some(kind) => {
+            let to = winrust_picker::save(main_h(), &format!("{}|*.{kind}", kind.to_uppercase()), &std::path::Path::new(&name(&doc())).with_extension(kind).to_string_lossy());
+            if to.is_none() { unsafe { DeleteDC(job.dc) }; return; }
+            to.map(|p| w(&p.to_string_lossy()))
+        }
+        None => None,
+    };
     unsafe {
-        let dc = pd.hDC;
+        let dc = job.dc;
         let mut di: DOCINFOW = std::mem::zeroed();
         di.cbSize = size_of::<DOCINFOW>() as i32;
         di.lpszDocName = title.as_ptr();
+        di.lpszOutput = to.as_ref().map_or(std::ptr::null(), |t| t.as_ptr());
         // rich edit measures pages in twips (1/1440 inch)
         let twips = |index, dpi_index| GetDeviceCaps(dc, index as i32) * 1440 / GetDeviceCaps(dc, dpi_index as i32).max(1);
         let (width, height, margin) = (twips(HORZRES, LOGPIXELSX), twips(VERTRES, LOGPIXELSY), 1134);
         let area = RECT { left: margin, top: margin, right: width - margin, bottom: height - margin };
         if StartDocW(dc, &di) > 0 {
-            // without PD_USEDEVMODECOPIES Windows leaves the copies to the program
-            for _ in 0..pd.nCopies.max(1) {
+            for _ in 0..job.copies {
                 print_pages(e, dc, area);
             }
             EndDoc(dc);

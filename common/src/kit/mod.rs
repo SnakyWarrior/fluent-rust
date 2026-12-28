@@ -11,8 +11,11 @@ use windows_sys::Win32::{
 
 mod button;
 pub mod caption;
+pub mod color;
 mod combo;
 mod field;
+pub mod font;
+pub mod print;
 mod list;
 pub mod form;
 pub mod sheet;

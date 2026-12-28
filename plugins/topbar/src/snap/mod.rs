@@ -203,14 +203,14 @@ mod zones;
 pub(crate) use arrow::{win_arrow, min_windows};
 pub(crate) use assist::window as assist_window;
 pub(crate) use preview::preview_snap;
-pub(crate) use picker::{rest as rest_on_maximize, toggle as snap_layouts};
+pub(crate) use picker::{watch as rest_on_maximize, toggle as snap_layouts};
 
 /// A window that can be put in a place: resizable, there and answering.
 unsafe fn snappable(w: HWND) -> bool {
     !w.is_null() && IsWindowVisible(w) != 0 && GetWindowLongW(w, GWL_STYLE) as u32 & WS_THICKFRAME != 0 && IsHungAppWindow(w) == 0
 }
 
-unsafe fn popup(class: &str, proc: unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT, ex: u32) -> HWND {
+pub(crate) unsafe fn popup(class: &str, proc: unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT, ex: u32) -> HWND {
     let class = wide(class);
     let hi = GetModuleHandleW(null());
     let wc = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: hi, hCursor: LoadCursorW(null_mut(), IDC_ARROW), lpszClassName: class.as_ptr(), ..zeroed() };

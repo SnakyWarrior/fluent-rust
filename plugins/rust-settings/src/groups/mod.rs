@@ -9,18 +9,30 @@ mod ask;
 mod background;
 mod clock;
 mod contrast;
+mod devices;
+mod forms;
 mod frames;
 mod hear;
 mod hubs;
+mod links;
 mod machines;
 pub(crate) mod more;
 mod names;
+pub(crate) mod orders;
+mod parts;
 mod people;
 mod personal;
+mod photo;
 mod privacy;
+mod programs;
+mod reach;
+mod repair;
 mod see;
+mod signin;
 mod slow;
 mod system;
+mod tongues;
+mod users;
 pub(crate) use names::name;
 pub(crate) use ask::Ask;
 pub(crate) use frames::framed;
@@ -51,7 +63,8 @@ pub(crate) fn parent(page: usize) -> Option<usize> {
 
 /// The entry of the sidebar `page` belongs to.
 pub(crate) fn of(page: usize) -> usize {
-    let top = parent(page).unwrap_or(page);
+    let up = parent(page).unwrap_or(page);
+    let top = parent(up).unwrap_or(up); // Graphics is under Display, which is under System
     GROUPS.iter().position(|&g| g == Some(top)).unwrap_or(0)
 }
 
@@ -96,8 +109,16 @@ pub(crate) fn rows(page: usize) -> Option<Vec<Row>> {
 /// A row that opens another page, with a line about it.
 fn page(i: usize, about: &str) -> Row { knobs::hint(Row::Item(name(i).into(), String::new(), Cmd::OpenPage(i)), about) }
 
-/// A row that opens a page only Windows' own Settings has.
-fn windows(label: &str, about: &str, address: &'static str) -> Row { knobs::hint(Row::Item(label.into(), String::new(), Cmd::Windows(address)), about) }
+/// Asks for a new name of this PC; the elevated copy sets it.
+pub(crate) fn rename(hwnd: HWND) -> Option<String> {
+    let now = std::env::var("COMPUTERNAME").unwrap_or_default();
+    let field = winrust_common::kit::form::Field { text: now, ..forms::line(t!("Имя этого ПК", "Name of this PC", tw: "此電腦的名稱"), "") };
+    let v = forms::ask(hwnd, t!("Переименовать этот ПК", "Rename this PC", tw: "重新命名此電腦"), t!("Переименовать", "Rename", tw: "重新命名"), vec![field], |v| {
+        if orders::good_name(v[0].trim()) { Ok(()) } else { Err(t!("До 15 латинских букв, цифр и дефисов", "Up to 15 letters A to Z, digits and hyphens", tw: "最多 15 個英文字母、數字與連字號").into()) }
+    })?;
+    orders::ask("rename", v[0].trim().into(), t!("Новое имя появится после перезагрузки", "The new name appears after a restart", tw: "新名稱會在重新啟動後生效"));
+    None
+}
 
 fn head(s: &str) -> Row { Row::Header(s.into()) }
 
@@ -120,19 +141,22 @@ mod tests {
             assert!(parent(i).is_some() || GROUPS.contains(&Some(i)), "{i} is nowhere");
             assert!(!name(i).is_empty());
             let Some(up) = parent(i) else { continue };
-            assert!(parent(up).is_none() && GROUPS[of(i)] == Some(up));
+            let top = parent(up).unwrap_or(up);
+            assert!(parent(top).is_none() && GROUPS[of(i)] == Some(top));
             let linked = rows(up).unwrap_or_else(|| crate::rows::pages_for(|p| p == up)[up].rows.split_off(0)).iter().any(|r| matches!(folds::core(r), Row::Item(_, _, Cmd::OpenPage(p)) if *p == i));
-            assert!(linked || i == TOPBAR_PAGE && !topbar_installed(), "{i} is not on the page of {up}");
+            assert!(linked || i == TOPBAR_PAGE && !topbar_installed() || i == more::id("touchpad") && !devices::touchpad() || i == more::id("pen") && !devices::pen(), "{i} is not on the page of {up}");
         }
     }
 
     #[test]
     fn every_page_of_this_module_has_rows_and_every_row_an_icon() {
+        let mut plain = vec![];
         for i in (0..PAGES).filter(|&i| i != STARTUP_PAGE) {
             for r in rows(i).unwrap_or_default() {
-                let bare = matches!(&r, Row::Header(_) | Row::Info(..) | Row::Sub(_) | Row::Link(..) | Row::Preview(_) | Row::Accents(_) | Row::Check(..));
-                assert!(bare || glyphs::glyph(&r).is_some() || matches!(r, Row::Item(_, _, Cmd::Theme(_))), "page {i}: {:?}", find::label(&r));
+                let bare = matches!(&r, Row::Header(_) | Row::Caption(_) | Row::Info(..) | Row::Sub(_) | Row::Link(..) | Row::Preview(_) | Row::Accents(_) | Row::Check(..));
+                if !(bare || glyphs::glyph(&r).is_some() || matches!(r, Row::Item(_, _, Cmd::Theme(_)))) { plain.push(format!("page {i}: {:?}", find::label(&r))); }
             }
         }
+        assert!(plain.is_empty(), "{plain:#?}");
     }
 }

@@ -12,6 +12,7 @@ pub(crate) fn glyph(row: &Row) -> Option<&'static str> {
         Row::Toggle { name, .. } => value(name)?,
         Row::Switch(_, _, op) | Row::Cycle(_, _, op) => setting(op)?,
         Row::Slider(_, dial, None) => match dial { Dial::Bright => "\u{E706}", Dial::Mouse => "\u{E962}", Dial::Sound(audio::Src::Out) => "\u{E767}", Dial::Sound(_) => "\u{E720}" },
+        Row::Check(_, _, _, Cmd::With(_, what)) => value(what.split('=').next()?)?,
         Row::Item(_, _, cmd) | Row::Check(_, _, _, cmd) => command(cmd)?,
         _ => return None,
     })
@@ -96,7 +97,7 @@ fn value(name: &str) -> Option<&'static str> {
         "EnableTransparency" => "\u{E81E}", "ColorPrevalence" => "\u{E90E}", "DynamicScrollbars" => "\u{E8CB}",
         "Start_TrackDocs" => "\u{E8A5}", "IsEnabled" => "\u{E8EA}", "Start_TrackProgs" | "ShowFrequentList" => "\u{E71D}", "ShowSecondsInSystemClock" => "\u{E823}",
         "UseNexusForGameBarEnabled" | "AutoGameModeEnabled" => "\u{E7FC}", "AppCaptureEnabled" | "HistoricalCaptureEnabled" => "\u{E714}",
-        "EnableHwkbTextPrediction" | "MultilingualEnabled" | "EnableHwkbAutocorrection2" => "\u{E8D2}", "PrintScreenKeyForSnippingEnabled" => "\u{E722}",
+        "EnableHwkbTextPrediction" | "MultilingualEnabled" | "EnableHwkbAutocorrection2" => "\u{E8D2}", "CrossDeviceEnabled" => "\u{E8EA}", "PrintScreenKeyForSnippingEnabled" => "\u{E722}",
         "HttpAcceptLanguageOptOut" => "\u{F2B7}", "Enabled" => "\u{E789}", "TailoredExperiencesWithDiagnosticDataEnabled" => "\u{E9D9}",
         n if n.starts_with("SubscribedContent") || n == "ScoobeSystemSettingEnabled" || n == "Start_IrisRecommendations" => "\u{E82F}",
         "AccessibilityMonoMixState" => "\u{E7F6}", "LegacyDefaultPrinterMode" => "\u{E749}", "DisableAutoplay" => "\u{EC57}", "NotifyOnUsbErrors" => "\u{E88E}", "NotifyOnWeakCharger" => "\u{E83E}",
@@ -104,7 +105,8 @@ fn value(name: &str) -> Option<&'static str> {
         "EnableAutoEnhanceDuringPlayback" | "AllowLowResolution" => "\u{E714}", "EnableHDRForPlayback" => "\u{E7F4}", "HasAccepted" => "\u{E720}", "UseBitmapSmoothing" => "\u{E8B9}", "HotkeyEnabled" => "\u{E765}",
         "IsMSACloudSearchEnabled" => "\u{E77B}", "IsAADCloudSearchEnabled" => "\u{E821}", "IsDeviceSearchHistoryEnabled" => "\u{E81C}", "IsDynamicSearchBoxEnabled" => "\u{E82F}", "Invert" => "\u{E7A1}",
         "WinEnterLaunchEnabled" => "\u{E765}", "FollowMouse" => "\u{E962}", "FollowFocus" => "\u{E765}", "FollowCaret" => "\u{E8AC}",
-        "01" => "\u{EA99}",
+        "StartMenuExperienceHost.exe" => "\u{E8FC}", "Widgets.exe" | "WidgetService.exe" => "\u{ECA5}", "PhoneExperienceHost.exe" => "\u{E8EA}",
+        "EnableGoodbye" => "\u{E72E}", "RestartApps" => "\u{E777}", "01" => "\u{EA99}",
         icons::THIS_PC => "\u{E7F4}", icons::RECYCLE_BIN => "\u{E74D}", icons::USERS_FILES => "\u{E77B}", icons::CONTROL_PANEL => "\u{E713}", icons::NETWORK => "\u{E774}",
         _ => return None,
     })

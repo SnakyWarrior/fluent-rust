@@ -113,8 +113,9 @@ unsafe fn toggle_touch_keyboard() -> bool {
         .is_ok_and(|t| t.toggle(GetDesktopWindow()).is_ok())
 }
 
-/// The touch keyboard (TabTip), else the classic on-screen keyboard. Windows opens it by itself only for the Explorer shell.
+/// Our own keyboard; in the older styles the touch keyboard (TabTip), else the classic on-screen keyboard. Windows opens it by itself only for the Explorer shell.
 pub fn touch_keyboard() {
+    if fluent() { return unsafe { crate::keyboard::toggle() }; }
     if unsafe { toggle_touch_keyboard() } {
         return;
     }

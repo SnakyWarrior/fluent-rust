@@ -8,6 +8,13 @@ pub struct Row {
     pub size: u64,
 }
 
+/// Where the drives are listed, in place of a folder.
+pub const DRIVES: &str = r"\\?\";
+
+fn drives() -> Vec<Row> {
+    (b'A'..=b'Z').map(|c| format!("{}:\\", c as char)).filter(|d| Path::new(d).exists()).map(|name| Row { name, dir: true, size: 0 }).collect()
+}
+
 pub fn filters(input: &str) -> Vec<(&str, &str)> {
     let mut parts = input.split(['|', '\0']);
     let mut out = Vec::new();
@@ -69,6 +76,8 @@ impl Reader {
                 if stale() { continue; }
                 let result = if accept && path.is_file() {
                     Result::File(path)
+                } else if path.as_os_str() == DRIVES {
+                    Result::Folder(path, drives())
                 } else {
                     match scan(&path, stale) {
                         Ok(rows) => Result::Folder(path, rows),

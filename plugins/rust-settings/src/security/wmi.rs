@@ -226,3 +226,19 @@ pub(super) fn wmi_mp_exclusion(add: bool, path: &str) -> bool {
     }
 }
 
+
+/// The optional features of Windows: name, what Windows calls it for people, and whether it is on (1), off (2) or gone (3).
+pub(crate) fn features() -> Vec<(String, String, u8)> {
+    use windows::{Win32::System::Wmi::{WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE}, core::BSTR};
+    let mut out = vec![];
+    let Some(svc) = wmi_connect_ns(r"root\cimv2") else { return out };
+    unsafe {
+        let Ok(all) = svc.ExecQuery(&BSTR::from("WQL"), &BSTR::from("SELECT Name, Caption, InstallState FROM Win32_OptionalFeature"), WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY, None) else { return out };
+        loop {
+            let (mut one, mut n) = ([None], 0);
+            _ = all.Next(WBEM_INFINITE, &mut one, &mut n);
+            let Some(o) = one[0].take().filter(|_| n > 0) else { return out };
+            if let (Some(name), Some(state)) = (wmi_str(&o, "Name"), wmi_u8(&o, "InstallState")) { out.push((name, wmi_str(&o, "Caption").unwrap_or_default(), state)); }
+        }
+    }
+}

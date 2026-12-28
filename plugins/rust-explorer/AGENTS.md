@@ -20,7 +20,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `exact.rs` | std::fs for files whose name an ordinary path cannot say (`foo.`, `nul`): file jobs use it as `fs`; a row's file is `row_path`, never `dir.join(name)`. |
 | `explorer_pins.rs` | Windows Explorer's pinned Quick access folders, read from its `.automaticDestinations-ms` Jump List (`DestList` stream) so a first run can import them (#1109). |
 | `fences/` | Desktop fences: persistence and lifecycle, selection, layout/drag mechanics, mirrored folders, painting/text, menus and rename, window procedure and OLE drops (split from `fences.rs`). |
-| `finding/` | search, folder sizes, network drives and the pane's "Recent files" (`mod.rs`, `gone.rs`, `indexed.rs` = answers of the rust-search service, on workers, `net.rs`, `lan.rs` = the computers of the Network page, `recent.rs`, `scope.rs`, `local.rs`, `sizes.rs`). |
+| `finding/` | search, folder sizes, network drives and the pane's "Recent files" (`mod.rs`, `gone.rs`, `indexed.rs` = answers of the rust-search service, on workers, `net.rs`, `drives.rs` = our windows for network drives and places, `login.rs` = the login for a share, `lan.rs` = the computers of the Network page, `recent.rs`, `scope.rs`, `local.rs`, `sizes.rs`). |
 | `folders.rs` | what is remembered about each folder: its sort order, its view (a folder without one takes that of the nearest folder above) and how often it is opened (`folders.txt`). |
 | `handlers/` | the big arms of the window procedure. |
 | `icons_only.rs` | "Always show icons, never thumbnails" (#2856): Windows `IconsOnly` setting and `DisableThumbnails` policy, live sync across windows and desktop. |
@@ -36,7 +36,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `menus/` | the context menus and "open terminal here". `network.rs` = the command bar's "…" menu in Explorer's order and its network commands; "Open with" lists the file's programs inside the menu (`openwith/list.rs`, filled when it opens; `openwith/packaged.rs` = Store apps' icons); `nav.rs` = the menus of the left pane, of every row and of its empty part (show This PC, Network). |
 | `navigate/` | going to folders, the address bar, tabs and drive names; `targets.rs` = names of the places and what is above each, `extensions.rs` = Windows' switch that hides them, `typed.rs` makes a full path of what is typed there (`..`, `Sub`, `shell:startup`). |
 | `newfile/` | "New" submenu: registry ShellNew file types with their icons, plus "Shortcut…" (`shortcut.rs`, #1888) and "New file type…". |
-| `openwith.rs` | "Open with…" (#667): Windows' picker when Explorer is the shell, else our own list of the file type's programs (`IAssocHandler`) and "Choose another app…". |
+| `openwith.rs` | "Open with…" (#667): our own window with the programs of this PC (`appchooser/`), and the file type's programs (`IAssocHandler`). Only Windows' picker may write a new default app: `pick_default`. |
 | `ownstyle.rs` | the file manager's own theme (#1426, "Theme" in the View menu): as the bar, as Windows' app mode, or a fixed style. |
 | `pins.rs` | Fluent Explorer's ordered Quick access list, independent of the Windows Shell's pins. |
 | `places.rs` | wallpaper, the saved window place and where the desktop icons may go. |
@@ -63,4 +63,4 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `wndproc.rs` | main window procedure (`proc`). |
 | `zipx/` | Our own ZIP engine (`mod.rs`, `huffman.rs`, `deflate.rs`, `inflate.rs`, `write.rs`, `read.rs`, `names.rs`). |
 
-`picker/src/` holds the file-only Open dialog: `lib.rs` (public API, `View`, `run`, `open`), `window.rs` (window procedure, layout, controls, navigation, shortcuts), `listing.rs`, `paint.rs` and `main.rs`.
+`picker/src/` holds the one window for opening a file, saving one and choosing a folder: `lib.rs` (public API `file`, `save`, `folder`, `open`; `View`, `Mode`, `run`), `window.rs` (window procedure, layout, controls, navigation, shortcuts), `listing.rs`, `paint.rs` and `main.rs`.

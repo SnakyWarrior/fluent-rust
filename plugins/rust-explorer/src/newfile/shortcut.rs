@@ -41,7 +41,7 @@ fn make(target: &Path, args: &str, name: &str, dir: &Path) -> Result<PathBuf, St
 /// "Browse…": a file. The name follows it while it is empty.
 unsafe fn browse(form: &Open) {
     let label = t!("Все файлы", "All files", ar: "كل الملفات", ja: "すべてのファイル", pt: "Todos os arquivos", zh: "所有文件", es: "Todos los archivos", de: "Alle Dateien", fr: "Tous les fichiers", tr: "Tüm dosyalar", tw: "所有檔案", ko: "모든 파일", uk: "Усі файли", pl: "Wszystkie pliki");
-    let Some(path) = winrust_picker::choose(form.window, &format!("{label}|*.*|"), || openwith::native_file(form.window, label, "*.*", title())) else { return };
+    let Some(path) = winrust_picker::file(form.window, &format!("{label}|*.*|")) else { return };
     form.set(0, &path.to_string_lossy());
     if form.values()[2].is_empty() { form.set(2, &default_name(&path, false)); }
     form.focus(2);

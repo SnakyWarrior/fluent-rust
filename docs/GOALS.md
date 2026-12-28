@@ -28,12 +28,13 @@ what, is said beside it.
 - [ ] The brightness pill (*part*: ours only when Explorer is not running)
 - [x] Pop-up notifications, over the bar; those with buttons of their own stay Windows', lifted off the bar
 - [ ] Buttons and pictures inside notifications (*part*: Windows gives other programs only the text)
-- [ ] Task View and virtual desktops in our own window
+- [x] Task View (Win+Tab) with the virtual desktops along its foot
 - [x] Snap layouts (Win+Z) and the choice of the second window after a snap
-- [ ] Snap layouts under the maximise button (*part*: ours only when Explorer is not running)
+- [x] Snap layouts under the maximise button; beside Explorer once Windows' own are turned off in Settings
 - [ ] The whole shell without Explorer (*part*: the installer's *Explorer replacement* does it, desktop included; not yet lived with in the Fluent look)
 - [ ] Widgets board
-- [ ] Touch keyboard, handwriting, voice typing
+- [x] A keyboard on the screen, in the language in use
+- [ ] Handwriting, voice typing
 - [ ] Lock screen and sign-in screen (Windows lets no other program draw these)
 
 ## File Explorer
@@ -45,6 +46,7 @@ what, is said beside it.
 - [x] Open with
 - [x] Properties of files, folders and drives
 - [ ] Editing permissions, and disk quotas (*part*: open Windows' own sheet)
+- [x] Opening, saving and choosing a folder, colour or font in all our programs; network drives
 - [ ] The Open and Save windows of other programs
 
 ## Settings
@@ -53,7 +55,9 @@ what, is said beside it.
 - [x] Fluent Rust's own options inside the pages where they belong
 - [x] The frames of Windows: cards that open, the preview of the screen, related settings and help
 - [x] Accessibility, privacy, time and region, printers, AutoPlay, USB, fonts, games, video, activation, recovery
-- [ ] Every page to the last level (*part*: sign-in options, adding accounts, family, backup, work or school, Remote Desktop, projecting, optional features, cameras, touchpad and pen open Windows' own Settings)
+- [x] Sign-in options, accounts, family, backup, work or school, Remote Desktop, projecting, optional features, cameras, touchpad, pen, languages, voices, VPN, printers, troubleshooting
+- [x] A switch for each part of Windows' shell that ours stands in for: off and back on
+- [ ] Every page to the last level (*part*: setting up Windows Hello and joining an organisation stay in Windows' own, which lets no other program do it)
 - [ ] What is left only in Control Panel
 
 ## Apps and tools
@@ -71,16 +75,17 @@ what, is said beside it.
 - [ ] Paint, Snipping Tool's editor, Clock, Sound Recorder, Camera, Sticky Notes
 - [ ] Terminal, Resource Monitor, Performance Monitor
 - [ ] Windows Security (*part*: its state and main switches are in Settings)
-- [ ] Magnifier, On-Screen Keyboard, Remote Desktop
+- [ ] Magnifier, Remote Desktop
 
 ## Windows and dialogs
 
 - [x] One shared design for small windows: messages, questions, forms, property sheets
 - [x] Our own message boxes, in all our programs
-- [ ] Run (*part*: a mode of our file search, not yet the small window of Windows)
+- [x] Run (Win+R): the small window, or the mode of our file search when that is installed
 - [ ] Copy and move progress (*part*: ours in File Explorer, Windows' own elsewhere)
 - [ ] Message boxes of other programs
-- [ ] Share, Print, Project and Cast windows
+- [x] Print (Photos, Notepad) and Project (Win+P)
+- [ ] Share and Cast windows
 - [ ] The UAC prompt and Ctrl+Alt+Del (protected by Windows: they stay its own)
 
 ## Everywhere

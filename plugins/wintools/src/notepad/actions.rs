@@ -8,7 +8,6 @@ use std::path::PathBuf;
 use windows_sys::Win32::{
     Graphics::Gdi::*,
     UI::{
-        Controls::Dialogs::*,
         Shell::{DefSubclassProc, DragAcceptFiles, DragFinish, DragQueryFileW, HDROP},
     },
 };
@@ -49,7 +48,7 @@ pub(super) fn replace() {
     }
 }
 pub(super) fn choose_font() {
-    let mut lf: LOGFONTW = FACE.with_borrow(|f| *f).unwrap_or_else(|| {
+    let lf: LOGFONTW = FACE.with_borrow(|f| *f).unwrap_or_else(|| {
         let mut lf: LOGFONTW = unsafe { std::mem::zeroed() };
         unsafe {
             let tmp = crate::gui::font("Consolas", 11);
@@ -58,14 +57,8 @@ pub(super) fn choose_font() {
         }
         lf
     });
-    let mut c: CHOOSEFONTW = unsafe { std::mem::zeroed() };
-    c.lStructSize = size_of::<CHOOSEFONTW>() as u32;
-    c.hwndOwner = main_h();
-    c.lpLogFont = &mut lf;
-    c.Flags = CF_SCREENFONTS | CF_INITTOLOGFONTSTRUCT;
-    if unsafe { ChooseFontW(&mut c) } != 0 && set_editor_font(lf) {
-        super::face::keep(&lf);
-    }
+    let dpi = (winrust_common::kit::scale(main_h()) * 96.0) as i32;
+    if let Some(lf) = winrust_common::kit::font::pick(main_h(), &lf, dpi) && set_editor_font(lf) { super::face::keep(&lf); }
 }
 pub(super) fn zoom(step: i32) {
     ZOOM.set(if step == 0 { 100 } else { (ZOOM.get() as i32 + step).clamp(20, 500) as u32 });

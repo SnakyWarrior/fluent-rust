@@ -162,7 +162,7 @@ static COUNTRY: Choice = Choice {
     set: |i| if let Some(c) = countries().get(i) { unsafe { SetUserGeoName(wide(&c.1).as_ptr()) }; },
 };
 
-fn language(tag: &str) -> String {
+pub(super) fn language(tag: &str) -> String {
     let mut b = [0u16; 128];
     unsafe { GetLocaleInfoEx(wide(tag).as_ptr(), LOCALE_SLOCALIZEDDISPLAYNAME, b.as_mut_ptr(), 128) };
     Some(text(&b)).filter(|s| !s.is_empty()).unwrap_or_else(|| tag.into())
@@ -175,11 +175,9 @@ pub(super) fn region() -> Vec<Row> {
         head(t!("Язык", "Language", tw: "語言")),
         Row::Info(t!("Язык Windows", "Windows display language", tw: "Windows 顯示語言").into(), language(&text(&b))),
     ];
-    let list = winrust_common::reg::get_multi(r"HKCU\Control Panel\International\User Profile", "Languages");
-    rows.extend(plain("languages", true, t!("Предпочитаемые языки", "Preferred languages", tw: "慣用語言"), t!("Приложения Windows показываются на первом из них, который поддерживают", "Microsoft Store apps will appear in the first supported language in this list", tw: "Microsoft Store 應用程式將以此清單中第一個支援的語言顯示"), "\u{F2B7}",
-        list.iter().map(|l| Row::Info(language(l), l.clone())).collect()));
+    rows.extend(tongues::languages());
+    rows.push(more::row("keyboardadvanced"));
     rows.extend([
-        windows(t!("Добавить язык", "Add a language", tw: "新增語言"), t!("Скачивание языка в параметрах Windows", "Downloading one stays with Windows' own Settings", tw: "於 Windows 設定中下載"), "ms-settings:regionlanguage"),
         head(t!("Регион", "Region", tw: "地區")),
         hint(COUNTRY.row(t!("Страна или регион", "Country or region", tw: "國家或地區")), t!("Windows и приложения подбирают по ней местные материалы", "Windows and apps might use it to give you local content", tw: "Windows 和應用程式可能會據此提供當地內容")),
     ]);

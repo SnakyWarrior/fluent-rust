@@ -26,6 +26,8 @@ mod actions_panel;
 mod layout;
 mod menu_keys;
 mod open;
+mod project;
+pub(crate) use project::project;
 mod panel;
 mod panel_keys;
 mod pos;
@@ -291,10 +293,4 @@ pub(super) fn fly_glass_of(glass: bool, k: Kind, start_win7: bool) -> bool { gla
 /// Short status line shown at the bottom of the open panel (Start: "Added to Start: ...").
 pub fn note(s: &str) {
     NOTE.set(s.to_string());
-}
-
-/// Shared by the projection tile and Win+P.
-pub(super) unsafe fn project() {
-    AllowSetForegroundWindow(u32::MAX); close_now();
-    let _ = std::process::Command::new("DisplaySwitch.exe").spawn();
 }

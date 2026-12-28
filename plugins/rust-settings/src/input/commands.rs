@@ -27,7 +27,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     say(if ext::uninstall(&c) { tf!("Запущено удаление «{}»", "Uninstalling \"{}\"", ar: "جارٍ إلغاء تثبيت \"{}\"", ja: "「{}」をアンインストールしています", pt: "Desinstalando \"{}\"", zh: "正在卸载“{}”", es: "Desinstalando «{}»", de: "„{}“ wird deinstalliert", fr: "Désinstallation de « {} »", tr: "\"{}\" kaldırılıyor", tw: "正在解除安裝「{}」", uk: "Запущено видалення «{}»", pl: "Odinstalowywanie „{}”", label) } else { tf!("Не удалось запустить удаление «{}»", "Could not start uninstalling \"{}\"", ar: "تعذر بدء إلغاء تثبيت \"{}\"", ja: "「{}」のアンインストールを開始できませんでした", pt: "Não foi possível iniciar a desinstalação de \"{}\"", zh: "无法开始卸载“{}”", es: "No se pudo iniciar la desinstalación de «{}»", de: "Deinstallation von „{}“ konnte nicht gestartet werden", fr: "Impossible de démarrer la désinstallation de « {} »", tr: "\"{}\" kaldırma işlemi başlatılamadı", tw: "無法開始解除安裝「{}」", uk: "Не вдалося запустити видалення «{}»", pl: "Nie udało się rozpocząć odinstalowywania „{}”", label) });
                 }
             }
-            Cmd::Sure(_) if !once_more(label) => {}
+            Cmd::Sure(_) | Cmd::SureWith(..) if !once_more(label) => {}
             Cmd::Restore(path) => {
                 if once_more(label) {
                     security::restore(path);
@@ -101,11 +101,12 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
         Cmd::Sure(f) => { // the second click: the first one armed it below
             if let Some(m) = f(hwnd) { say(m) }
         }
+        Cmd::With(f, word) | Cmd::SureWith(f, word) => if let Some(m) = f(hwnd, &word) { say(m) },
         Cmd::Open(file, args) => if let Some(m) = groups::run_file(hwnd, &file, &args) { say(m) },
         Cmd::Printer(name) => if let Some(m) = groups::set_printer(&name) { say(m) },
         Cmd::Write(key, name, v) => _ = sys::set_hkcu_dword(&key, name, v),
         Cmd::Ask(what) => open_prompt(hwnd, Prompt::Ask(what)),
-        Cmd::Rename => winrust_common::settings::open_native("ms-settings:about"),
+        Cmd::Rename => if let Some(m) = groups::rename(hwnd) { say(m) },
         Cmd::Theme(i) => if !themes::apply(i) { say(t!("Не удалось применить тему", "Could not apply the theme", tw: "無法套用佈景主題").into()) },
         Cmd::Accent(c) => if !themes::set_accent(c) { say(t!("Не удалось изменить цвет", "Could not change the color", tw: "無法變更色彩").into()) },
         Cmd::Consent(what, on) => if !groups::set_consent(&what, on) { say(t!("Windows не разрешила изменить это здесь", "Windows did not allow changing this here", tw: "Windows 不允許在此變更").into()) },
@@ -127,7 +128,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
         }
         Cmd::UiFont => {
             let cur = winrust_common::style::ui_face();
-            if let Some(name) = font::pick_ui_font(hwnd, cur) {
+            if let Some(name) = winrust_common::kit::font::pick_family(hwnd, cur) {
                 match winrust_common::style::set_custom_ui_font(&name) {
                     Ok(()) => {
                         sync_ui_font_row(hwnd);

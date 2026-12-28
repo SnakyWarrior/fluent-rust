@@ -1,5 +1,5 @@
 //! The snap layouts: on Win+Z by the window's top right corner, chosen with the mouse, with the arrows, or with the number
-//! of the layout and then the number of the place. Without Explorer also under a maximize button the pointer rests on.
+//! of the layout and then the number of the place. Also under a maximize button the pointer rests on.
 use super::*;
 use super::zones::{LAYOUTS, SIZE, hit, part, tile, toward};
 use crate::surface::Surface;
@@ -76,7 +76,7 @@ unsafe fn close(back: bool) {
     let ours = GetForegroundWindow() == h;
     ShowWindow(h, SW_HIDE);
     if back && ours && IsWindow(p.target as HWND) != 0 { force_fg(p.target as HWND); }
-    rest(!EXPLORER_UP.load(Relaxed));
+    watch();
 }
 
 /// One frame of its way in.
@@ -125,10 +125,12 @@ unsafe fn key(vk: u16) {
     }
 }
 
-/// Starts or ends the watch for a pointer resting on a maximize button (Explorer has its own).
-pub(crate) unsafe fn rest(on: bool) {
+/// Starts or ends the watch for a pointer resting on a maximize button. While Explorer runs it is ours only when its own is off.
+pub(crate) unsafe fn watch() {
+    use winrust_common::shell_opts::{snap_flyout, snap_flyout_ours};
+    let on = fluent() && if EXPLORER_UP.load(Relaxed) { snap_flyout_ours() } else { snap_flyout() || snap_flyout_ours() };
     let h = window();
-    if on && fluent() && winrust_common::shell_opts::snap_flyout() { SetTimer(h, REST, REST_MS, None); } else { KillTimer(h, REST); }
+    if on { SetTimer(h, REST, REST_MS, None); } else { KillTimer(h, REST); }
 }
 
 /// The window whose maximize button is under the pointer.

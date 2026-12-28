@@ -57,7 +57,7 @@ fn native_open() {
                 let listed=t.elapsed();
                 match i%4 {
                     0=>{PostMessageW(h,WM_COMMAND,IDCANCEL as _,0);}
-                    1=>{PostMessageW(h,WM_COMMAND,1007,0);}
+                    1=>{PostMessageW(h,WM_CLOSE,0,0);}
                     2=>{
                         SendMessageW(rows,LB_SETCURSEL,1,0);
                         PostMessageW(h,WM_COMMAND,1003|((LBN_DBLCLK as usize)<<16),rows as _);
@@ -75,7 +75,7 @@ fn native_open() {
             let result=open(owner,Some(&root),spec,false);
             let elapsed=t.elapsed();
             let (ready,listed)=test.join().unwrap().expect("dialog ready and filtered");
-            assert_eq!(result,match i%4 {0=>Choice::Cancel,1=>Choice::Windows,_=>Choice::File(target.clone())});
+            assert_eq!(result,match i%4 {0=>Choice::Cancel,1=>Choice::Cancel,_=>Choice::File(target.clone())});
             let p=GetCurrentProcess();
             let mut handles=0;
             GetProcessHandleCount(p,&mut handles);

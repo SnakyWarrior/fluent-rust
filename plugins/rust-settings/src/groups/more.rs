@@ -15,7 +15,7 @@ pub(crate) struct More {
 
 const fn m(up: usize, keys: &'static [&'static str], glyph: &'static str, name: fn() -> &'static str, about: fn() -> &'static str, rows: fn() -> Vec<Row>) -> More { More { keys, name, about, glyph, up, rows } }
 
-pub(crate) const COUNT: usize = 30;
+pub(crate) const COUNT: usize = 49;
 /// In the order of the pages that lead to them.
 pub(crate) static MORE: [More; COUNT] = [
     m(SYSTEM_PAGE, &["activation"], "\u{E930}", || t!("Активация", "Activation", tw: "啟用"), || t!("Состояние активации, ключ продукта", "Activation state, subscriptions, product key", tw: "啟用狀態、訂閱、產品金鑰"), people::activation),
@@ -43,11 +43,30 @@ pub(crate) static MORE: [More; COUNT] = [
     m(ACCESS_PAGE, &["easeofaccess-audio", "monoaudio"], "\u{E995}", || t!("Звук", "Audio", tw: "音訊"), || t!("Монозвук, звуковые уведомления", "Mono audio, audio notifications", tw: "單聲道音訊、音訊通知"), hear::audio),
     m(ACCESS_PAGE, &["closedcaptioning", "captions", "easeofaccess-closedcaptioning"], "\u{E7F0}", || t!("Субтитры", "Captions", tw: "輔助字幕"), || t!("Стили, живые субтитры", "Styles, live captions", tw: "樣式、即時輔助字幕"), hear::captions),
     m(ACCESS_PAGE, &["easeofaccess-keyboard", "stickykeys"], "\u{E765}", || t!("Клавиатура", "Keyboard", tw: "鍵盤"), || t!("Залипание, фильтрация, озвучивание клавиш", "Sticky keys, filter keys, toggle keys, print screen", tw: "相黏鍵、篩選鍵、切換鍵、Print Screen"), privacy::keys),
+    m(PRIVACY_PAGE, &["findmydevice"], "\u{E707}", || t!("Поиск устройства", "Find my device", tw: "尋找我的裝置"), || t!("Найти устройство, если оно потерялось", "Track your device if you think you've lost it", tw: "在您認為遺失裝置時追蹤"), privacy::find),
     m(PRIVACY_PAGE, &["privacy-general", "advertising"], "\u{E72E}", || t!("Общие", "General", tw: "一般"), || t!("Рекламный идентификатор, местное содержимое", "Advertising ID, local content, app launches, settings suggestions", tw: "廣告識別碼、當地內容、應用程式啟動、設定建議"), privacy::general),
     m(PRIVACY_PAGE, &["privacy-speech"], "\u{E720}", || t!("Речь", "Speech", tw: "語音"), || t!("Распознавание речи через интернет", "Online speech recognition", tw: "線上語音辨識"), privacy::speech),
     m(PRIVACY_PAGE, &["privacy-speechtyping", "inking"], "\u{E929}", || t!("Рукописный ввод и набор", "Inking & typing personalization", tw: "筆跡與輸入個人化"), || t!("Личный словарь", "Personal dictionary, word list", tw: "個人字典、單字清單"), privacy::inking),
     m(PRIVACY_PAGE, &["privacy-feedback", "diagnostics"], "\u{E9D9}", || t!("Диагностика и отзывы", "Diagnostics & feedback", tw: "診斷與意見反應"), || t!("Диагностические данные, частота отзывов", "Diagnostic data, inking and typing data, tailored experiences", tw: "診斷資料、筆跡與輸入資料、量身打造的體驗"), privacy::diagnostics),
     m(PRIVACY_PAGE, &["search-permissions", "searching"], "\u{E721}", || t!("Поиск", "Search", tw: "搜尋"), || t!("Безопасный поиск, поиск в облаке, журнал", "SafeSearch, cloud content search, search history", tw: "安全搜尋、雲端內容搜尋、搜尋歷程記錄"), privacy::searching),
+    m(SYSTEM_PAGE, &["troubleshoot"], "\u{E90F}", || t!("Устранение неполадок", "Troubleshoot", tw: "疑難排解"), || t!("Сеть, звук, печать, обновления", "Network, sound, printing, updates", tw: "網路、音效、列印、更新"), repair::rows),
+    m(SYSTEM_PAGE, &["project"], "\u{EBC6}", || t!("Проецирование на этот компьютер", "Projecting to this PC", tw: "投影到此電腦"), || t!("Разрешения, код сопряжения", "Permissions, pairing PIN, discoverability", tw: "權限、配對 PIN、可探索性"), reach::project),
+    m(SYSTEM_PAGE, &["remotedesktop"], "\u{E8AF}", || t!("Удалённый рабочий стол", "Remote Desktop", tw: "遠端桌面"), || t!("Пользователи и разрешения", "Remote Desktop users, connection permissions", tw: "遠端桌面使用者、連線權限"), reach::remote),
+    m(SYSTEM_PAGE, &["parts"], "\u{E74C}", || t!("Части самой Windows", "Windows' own parts", tw: "Windows 內建部分"), || t!("Что из оболочки Windows заменяет Fluent", "Which of Windows' own shell Fluent stands in for", tw: "Fluent 取代哪些 Windows 介面"), parts::rows),
+    m(0, &["graphics", "display-advancedgraphics"], "\u{E950}", || t!("Графика", "Graphics", tw: "圖形"), || t!("Видеокарта для каждого приложения", "The graphics card for each app", tw: "各應用程式使用的顯示卡"), programs::graphics),
+    m(STORAGE_PAGE, &["savelocations"], "\u{E8B7}", || t!("Место сохранения нового содержимого", "Where new content is saved", tw: "新內容的儲存位置"), || t!("Папки для новых файлов", "The folders of new files", tw: "新檔案的資料夾"), programs::places),
+    m(DEVICES_PAGE, &["camera"], "\u{E722}", || t!("Камеры", "Cameras", tw: "相機"), || t!("Подключённые камеры", "Connected cameras", tw: "已連線的相機"), devices::camera_rows),
+    m(DEVICES_PAGE, &["touchpad", "devices-touchpad"], "\u{EFA5}", || t!("Сенсорная панель", "Touchpad", tw: "觸控板"), || t!("Касания, жесты, прокрутка", "Taps, gestures, scrolling, zooming", tw: "點選、手勢、捲動、縮放"), devices::touchpad_rows),
+    m(DEVICES_PAGE, &["pen"], "\u{EDC6}", || t!("Перо и Windows Ink", "Pen & Windows Ink", tw: "手寫筆與 Windows Ink"), || t!("Рука, эффекты пера", "The hand you write with, effects", tw: "慣用手、效果"), devices::pen_rows),
+    m(PROGRAMS_PAGE, &["optionalfeatures"], "\u{E710}", || t!("Дополнительные компоненты", "Optional features", tw: "選用功能"), || t!("Компоненты Windows", "Extra functionality for your device", tw: "裝置的額外功能"), programs::features),
+    m(PROGRAMS_PAGE, &["appsforwebsites"], "\u{E71B}", || t!("Приложения для веб-сайтов", "Apps for websites", tw: "網站應用程式"), || t!("Сайты, которые открываются в приложении", "Websites that can open in an app instead of a browser", tw: "可在應用程式而非瀏覽器中開啟的網站"), programs::websites),
+    m(ACCOUNTS_PAGE, &["signinoptions"], "\u{E192}", || t!("Варианты входа", "Sign-in options", tw: "登入選項"), || t!("Windows Hello, пароль, динамическая блокировка", "Windows Hello, security key, password, dynamic lock", tw: "Windows Hello、安全性金鑰、密碼、動態鎖定"), signin::options),
+    m(ACCOUNTS_PAGE, &["emailandaccounts"], "\u{E715}", || t!("Электронная почта и учётные записи", "Email & accounts", tw: "電子郵件與帳戶"), || t!("Учётные записи приложений", "Accounts used by email, calendar, and contacts", tw: "電子郵件、行事曆和連絡人使用的帳戶"), signin::mail),
+    m(ACCOUNTS_PAGE, &["family", "family-group"], "\u{E716}", || t!("Семья", "Family", tw: "家庭"), || t!("Управление семейной группой", "Manage your family group", tw: "管理您的家庭群組"), signin::family),
+    m(ACCOUNTS_PAGE, &["backup"], "\u{E898}", || t!("Архивация", "Windows backup", tw: "Windows 備份"), || t!("Копия файлов, точка восстановления", "A copy of your files, restore points", tw: "檔案副本、還原點"), signin::backup),
+    m(ACCOUNTS_PAGE, &["workplace"], "\u{E821}", || t!("Доступ к учётной записи места работы или учёбы", "Access work or school", tw: "存取公司或學校資源"), || t!("Почта, приложения и сеть организации", "Organization resources like email, apps, and network", tw: "電子郵件、應用程式和網路等組織資源"), signin::work),
+    m(TIME_PAGE, &["speech"], "\u{E720}", || t!("Голосовые функции", "Speech", tw: "語音"), || t!("Голоса, скорость, микрофон", "Voices, their speed, microphone", tw: "語音、速度、麥克風"), tongues::speech),
+    m(TYPING_PAGE, &["keyboardadvanced", "keyboard-advanced"], "\u{E765}", || t!("Дополнительные параметры клавиатуры", "Advanced keyboard settings", tw: "進階鍵盤設定"), || t!("Метод ввода по умолчанию, смена языка", "Default input method, switching languages", tw: "預設輸入法、切換語言"), tongues::keyboard),
 ];
 
 /// The number of the page `key` names.

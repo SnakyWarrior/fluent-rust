@@ -130,7 +130,7 @@ pub(crate) fn refresh_status() {
         }
         THEIR_PANELS.store(up && !fluent(), Relaxed);
         let was = EXPLORER_UP.swap(up, Relaxed);
-        if was != up || n == 1 { rest_on_maximize(!up); }
+        if was != up || n == 1 { rest_on_maximize(); }
         if was && !up {
             place(BAR.load(Relaxed) as HWND); // Explorer (started for Settings) is gone and took the reserved strip with it
             // icons that apps put into Explorer's (hidden) tray went with it: ask every app to register again, now with us.
@@ -176,53 +176,6 @@ pub(crate) fn refresh_status() {
     }
 }
 
-/// Present devices Windows shows a Safely Remove Hardware icon for, by hotplug.dll's own rule: removable, not
-/// surprise-removal-ok, not a dock device; started unless eject-supported. None when the list cannot be read, so
-/// callers leave the icon alone.
-fn hotplug_device_count() -> Option<usize> {
-    use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
-        CM_DRP_CAPABILITIES, CM_Get_DevNode_Registry_PropertyW, CM_Get_DevNode_Status, DIGCF_ALLCLASSES, DIGCF_PRESENT,
-        DN_STARTED, SP_DEVINFO_DATA, SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInfo, SetupDiGetClassDevsW,
-    };
-    unsafe {
-        let set = SetupDiGetClassDevsW(std::ptr::null(), std::ptr::null(), std::ptr::null_mut(), DIGCF_ALLCLASSES | DIGCF_PRESENT);
-        if set == 0 || set == -1 {
-            return None;
-        }
-        let mut count = 0usize;
-        let mut idx = 0u32;
-        loop {
-            let mut info: SP_DEVINFO_DATA = std::mem::zeroed();
-            info.cbSize = size_of::<SP_DEVINFO_DATA>() as u32;
-            if SetupDiEnumDeviceInfo(set, idx, &mut info) == 0 {
-                break;
-            }
-            idx += 1;
-            let mut caps = 0u32;
-            let mut caps_len = size_of::<u32>() as u32;
-            let caps_ok = CM_Get_DevNode_Registry_PropertyW(info.DevInst, CM_DRP_CAPABILITIES, std::ptr::null_mut(), &mut caps as *mut _ as *mut _, &mut caps_len, 0) == 0;
-            if !caps_ok {
-                continue;
-            }
-            let (mut status, mut problem): (u32, u32) = (0, 0);
-            let started = CM_Get_DevNode_Status(&mut status, &mut problem, info.DevInst, 0) == 0 && status & DN_STARTED != 0;
-            if is_hotplug_device(caps, started) {
-                count += 1;
-            }
-        }
-        SetupDiDestroyDeviceInfoList(set);
-        Some(count)
-    }
-}
-
-/// hotplug.dll's rule for a device that belongs under the Safely Remove Hardware icon.
-fn is_hotplug_device(capabilities: u32, started: bool) -> bool {
-    use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{CM_DEVCAP_DOCKDEVICE, CM_DEVCAP_EJECTSUPPORTED, CM_DEVCAP_REMOVABLE, CM_DEVCAP_SURPRISEREMOVALOK};
-    capabilities & CM_DEVCAP_REMOVABLE != 0
-        && capabilities & (CM_DEVCAP_DOCKDEVICE | CM_DEVCAP_SURPRISEREMOVALOK) == 0
-        && (started || capabilities & CM_DEVCAP_EJECTSUPPORTED != 0)
-}
-
 /// Whether this tray icon is Windows' Safely Remove Hardware icon: hotplug.dll registers it from a window of class
 /// "HotPlugClass", which is the same in every language, unlike its tooltip.
 fn is_hotplug_window(hwnd: HWND) -> bool {
@@ -243,7 +196,7 @@ pub(crate) fn prune_eject_icons() {
     if !TAPPS.with_borrow(|t| t.iter().any(|x| is_hotplug_window(x.hwnd))) {
         return;
     }
-    if hotplug_device_count() != Some(0) {
+    if super::eject::devices().is_none_or(|d| !d.is_empty()) {
         return;
     }
     unsafe {
@@ -277,20 +230,6 @@ mod tests {
         assert!(!is_hotplug_class("Safely Remove Hardware and Eject Media"));
         assert!(!is_hotplug_class(""));
         assert!(!is_hotplug_window(std::ptr::null_mut()));
-    }
-
-    #[test]
-    fn hotplug_devices_follow_windows_own_rule() {
-        const REMOVABLE: u32 = 4;
-        const EJECT: u32 = 2;
-        const DOCK: u32 = 8;
-        const SURPRISE: u32 = 128;
-        assert!(is_hotplug_device(REMOVABLE, true), "USB disk: removable and started");
-        assert!(is_hotplug_device(REMOVABLE | EJECT, false), "eject-supported counts before it has started");
-        assert!(!is_hotplug_device(EJECT, true), "ejectable but not removable");
-        assert!(!is_hotplug_device(REMOVABLE | SURPRISE, true), "surprise-removal device such as a USB mouse: no icon");
-        assert!(!is_hotplug_device(REMOVABLE | DOCK, true), "dock device");
-        assert!(!is_hotplug_device(REMOVABLE, false), "not started and not eject-supported");
     }
 
     #[test]
