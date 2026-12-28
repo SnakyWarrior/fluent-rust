@@ -112,8 +112,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                     EN_CHANGE => {
                         let text = edit_text(lp);
                         if APP.with_borrow(|a| a.nav_query.is_empty()) { topbar_opts::refresh_index(); }
-                        APP.with_borrow_mut(|a| (a.nav_query, a.nav_hover) = (text, None));
-                        InvalidateRect(hwnd, null(), 0);
+                        APP.with_borrow_mut(|a| (a.nav_query, a.nav_hover) = (text, None)); InvalidateRect(hwnd, null(), 0);
                     }
                     // left empty: the hint comes back (posted, the field is still in use here)
                     EN_KILLFOCUS if GetWindowTextLengthW(lp as HWND) == 0 => _ = PostMessageW(hwnd, WM_NAV_KEY, VK_ESCAPE as usize, 0),
@@ -261,7 +260,8 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             WM_CAPTURECHANGED => on_capture_lost(hwnd),
             WM_LBUTTONDOWN => on_press(hwnd, lp),
             WM_RBUTTONUP => {
-                wifi_menu(hwnd, (lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32);
+                let (x, y) = ((lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32);
+                if !hotkeys::right_click(hwnd, x, y) { wifi_menu(hwnd, x, y); }
                 0
             }
             WM_KEYDOWN => on_keydown(hwnd, wp),

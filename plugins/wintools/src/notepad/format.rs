@@ -1,6 +1,7 @@
 //! How the file is stored: a click on the encoding or the line ends in the status line, or the File menu, changes it.
 use super::{codec::Enc, session::schedule_save, state::*};
 use crate::{gui::*, theme};
+use winrust_common::style::hang;
 use std::cell::Cell;
 
 const ENCODINGS: [(Enc, &str); 5] = [(Enc::Utf8, "UTF-8"), (Enc::Utf8Bom, "UTF-8 BOM"), (Enc::Utf16Le, "UTF-16 LE"), (Enc::Utf16Be, "UTF-16 BE"), (Enc::Ansi, "ANSI")];
@@ -48,15 +49,15 @@ fn picked(cmd: usize, (enc, lf): (Enc, bool)) -> (Enc, bool) {
 pub(super) fn choose() {
     let (h, m, d) = (main_h(), list(), doc());
     let now = (d.enc, d.lf);
-    let mut at = POINT { x: client(h).0 - px(8), y: client(h).1 - px(STATUS) };
+    let (cx, cy) = client(h);
+    let part = RECT { left: SPOT.get().min(cx), top: cy - px(STATUS), right: cx - px(8), bottom: cy };
     let cmd = unsafe {
         for i in 1..=8 {
             let on = i != 6 && picked(i, now) == now;
             CheckMenuItem(m, i as u32, MF_BYCOMMAND | if on { MF_CHECKED } else { MF_UNCHECKED });
         }
         theme::menu_bg(m);
-        windows_sys::Win32::Graphics::Gdi::ClientToScreen(h, &mut at);
-        TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTALIGN | TPM_BOTTOMALIGN, at.x, at.y, 0, h, std::ptr::null()) as usize
+        hang::track(m, TPM_RETURNCMD, Some(hang::Anchor::of(h, part, hang::Side::End, true)), POINT::default(), h) as usize
     };
     let new = picked(cmd, now);
     if new != now {

@@ -56,7 +56,6 @@ plugins:
           - 'plugins/purge/**'
           - 'plugins/rs-du/**'
           - 'plugins/rs-wallpaper/**'
-          - 'plugins/rust-shortcuts/**'
           - 'plugins/wintools/**'
           - 'plugins/wiztree/**'
 

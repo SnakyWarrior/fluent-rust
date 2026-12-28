@@ -30,8 +30,6 @@ pub(super) fn island_opacity_index(raw: u32) -> Option<usize> {
         Some(pct) => st::OPACITIES.iter().position(|&v| v == pct).map(|i| i + 1),
     }
 }
-const SHOT_TEMPLATE: &str = "# WinRust screenshots.\r\n# folder = D:\\Screenshots\r\nname = Screenshot %Y-%m-%d %H-%M-%S\r\n# Upload:\r\n# url = https://catbox.moe/user/api.php\r\n# file_field = fileToUpload\r\n# field.reqtype = fileupload\r\n";
-const HIDE_TRAY_TEMPLATE: &str = "# Tray icons to hide, one per line: exe name (steam.exe) or 32-hex-digit GUID.\r\n# Restart topbar to apply.\r\n";
 
 pub(super) fn with_kv_line(text: &str, key: &str, val: &str) -> String {
     let mut found = false;
@@ -48,14 +46,6 @@ pub(super) fn with_kv_line(text: &str, key: &str, val: &str) -> String {
     let mut res = out.join("\r\n");
     if !res.ends_with("\r\n") { res.push_str("\r\n"); }
     res
-}
-
-fn open_notepad(name: &str, template: &str) {
-    let Some(dir) = appdata_dir() else { return };
-    let path = dir.join(name);
-    if !path.is_file() { let _ = std::fs::write(&path, template); }
-    let notepad = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_default()).join(r"System32\notepad.exe");
-    let _ = winrust_common::launch::executable_args(&notepad, &[&path.to_string_lossy()]);
 }
 
 const NO_KILL: &str = "topbar-no-kill.txt";
@@ -160,26 +150,13 @@ pub(super) fn extra_choose(id: u8, i: usize) -> bool {
     true
 }
 
-pub(crate) fn run_action(hwnd: HWND, id: u8) -> Option<String> {
+pub(crate) fn run_action(id: u8) -> Option<String> {
     match id {
         0 => {
             if let Some(d) = appdata_dir() { let _ = std::fs::remove_file(d.join("topbar-barmenu.txt")); }
             Some(t!("Меню панели сброшено к порядку Windows 10", "Bar menu reset to Windows 10 order", ar: "أُعيد تعيين قائمة الشريط إلى ترتيب Windows 10", zh: "任务栏菜单已恢复 Windows 10 顺序", tw: "工作列選單已恢復 Windows 10 順序", es: "Menú de la barra restablecido al orden de Windows 10", ja: "バーメニューを Windows 10 の順序に戻しました", pt: "Menu da barra restaurado para a ordem do Windows 10", uk: "Меню панелі скинуто до порядку Windows 10", fr: "Menu de la barre remis dans l’ordre de Windows 10", de: "Leistenmenü auf Windows-10-Reihenfolge zurückgesetzt", tr: "Çubuk menüsü Windows 10 sırasına döndürüldü", pl: "Przywrócono kolejność menu paska z Windows 10").into())
         }
-        2 => { open_notepad("topbar-shot.txt", SHOT_TEMPLATE); None }
-        3 => { open_notepad("topbar-hide-tray-icons.txt", HIDE_TRAY_TEMPLATE); None }
         30..=45 => { super::barmenu_ui::restore((id - 30) as usize); None }
-        4 => {
-            if let Some(folder) = sys::pick_folder(hwnd) {
-                if let Some(d) = appdata_dir() {
-                    let f = d.join("topbar-shot.txt");
-                    let cur = std::fs::read_to_string(&f).unwrap_or_else(|_| SHOT_TEMPLATE.into());
-                    let _ = std::fs::write(&f, with_kv_line(&cur, "folder", &folder));
-                }
-                return Some(tf!("Папка снимков: {}", "Screenshot folder: {}", ar: "مجلد لقطات الشاشة: {}", zh: "截图文件夹：{}", tw: "截圖資料夾：{}", es: "Carpeta de capturas: {}", ja: "保存先: {}", pt: "Pasta de capturas: {}", uk: "Тека знімків: {}", fr: "Dossier des captures d’écran : {}", de: "Ordner für Bildschirmfotos: {}", tr: "Ekran görüntüsü klasörü: {}", pl: "Folder zrzutów ekranu: {}", folder));
-            }
-            None
-        }
         5 => {
             let mut list = st::themes();
             let n = (1..).find(|&k| !list.iter().any(|t| t.name == format!("Look {k}"))).unwrap_or(1);

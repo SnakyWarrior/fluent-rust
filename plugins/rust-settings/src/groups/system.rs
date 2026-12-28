@@ -43,6 +43,7 @@ pub(super) fn notifications() -> Vec<Row> {
         toggle(t!("Предложения по настройке устройства", "Suggest ways to get the most out of Windows", tw: "建議充分利用 Windows 的方式"), "", r"Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", 1, 1),
         toggle(t!("Советы и рекомендации Windows", "Get tips and suggestions when using Windows", tw: "使用 Windows 時取得秘訣和建議"), "", DELIVERY, "SubscribedContent-338389Enabled", 1, 1),
     ]));
+    rows.extend(topbar_opts::elsewhere::low_battery());
     rows
 }
 
@@ -84,6 +85,7 @@ pub(super) fn multitasking() -> Vec<Row> {
         toggle(t!("Встряхивание заголовка окна", "Title bar window shake", tw: "標題列視窗晃動"), t!("Встряхните окно за заголовок, чтобы свернуть остальные", "Grab a window's title bar and shake it to minimize all other windows", tw: "抓住視窗標題列並晃動，將其他視窗全部最小化"), ADVANCED, "DisallowShaking", 0, 1),
         topbar_opts::tiler::row(),
     ]);
+    rows.extend(topbar_opts::elsewhere::snapping());
     rows
 }
 

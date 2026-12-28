@@ -113,24 +113,21 @@ pub(crate) fn drag_shown(key: &str, target: &str) {
     SHOWN.set(Some(cur));
 }
 
-/// Windows 11 keeps a "show on the taskbar" choice per icon (Settings, Personalization, Taskbar, other system tray icons):
-/// the bar starts from it until the user makes choices of their own here. Exe names, lowercase, as `TIcon::key`.
-/// Windows 10 has only the global "Always show all icons", which `style::tray_all` follows.
-pub(crate) fn windows_promoted() -> Option<Vec<String>> {
-    if !winrust_common::win11() {
-        return None;
-    }
-    use winrust_common::reg;
-    const KEY: &str = r"HKCU\Control Panel\NotifyIconSettings";
-    let shown: Vec<String> = reg::subkeys(KEY)
-        .into_iter()
-        .map(|id| format!(r"{KEY}\{id}"))
-        .filter(|k| reg::get_dword(k, "IsPromoted") == Some(1))
-        .filter_map(|k| reg::get_text(&k, "ExecutablePath"))
-        .filter_map(|p| p.rsplit('\\').next().map(str::to_lowercase))
-        .collect();
-    (!shown.is_empty()).then_some(shown)
+/// The icons on the bar at the start and after a change in Settings: the user's own list, else what Windows 11 shows on
+/// its taskbar (Windows 10 has only the global "Always show all icons", which `style::tray_all` follows).
+fn wanted() -> Option<Vec<String>> {
+    std::fs::read_to_string(appdata_file("topbar-tray.txt")).ok().map(|s| s.lines().map(str::to_string).collect()).or_else(winrust_common::tray_icons::promoted)
 }
+
+/// Reads the user's lists again; whether anything on the bar changed. An icon that is no longer hidden comes back with its app.
+pub(crate) fn reload_shown() -> bool {
+    let next = wanted();
+    let had = TAPPS.with_borrow(Vec::len);
+    TAPPS.with_borrow_mut(|t| t.retain(|x| !super::msg::hidden_by_user(&x.guid, &x.key)));
+    let gone = TAPPS.with_borrow(Vec::len) != had;
+    SHOWN.replace(next.clone()) != next || gone
+}
+
 /// True when the chevron has something to show: at least one tray icon lives only in its flyout.
 pub(crate) fn chevron_shown() -> bool {
     !second::hides().tray && with_tray(|icons, shown, all| !all && icons.iter().any(|x| !x.hidden && !kept(x, shown, all)))
@@ -256,7 +253,7 @@ pub(super) fn flip_shown(cur: &mut Vec<String>, key: &str) {
 /// Back to the icons a fresh install keeps on the bar.
 pub(crate) fn reset_shown() {
     let _ = std::fs::remove_file(appdata_file("topbar-tray.txt"));
-    SHOWN.set(windows_promoted());
+    SHOWN.set(winrust_common::tray_icons::promoted());
     OVER_ORDER.with_borrow_mut(|order| { let _ = std::fs::remove_file(&order.file); order.keys.clear(); });
 }
 

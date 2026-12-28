@@ -116,13 +116,12 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
         }
         Cmd::BarAction(id) => {
             if id == 6 && !once_more(label) { return; }
-            if id == 1 {
-                topbar_opts::cards::open_bar_menu();
+            if topbar_opts::open_action(id) {
                 APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
                 refresh_page(hwnd);
                 return;
             }
-            if let Some(m) = topbar_opts::editors::run_action(hwnd, id) { say(m); }
+            if let Some(m) = topbar_opts::editors::run_action(id) { say(m); }
             if matches!(id, 0 | 5 | 6 | 10..=25 | 30..=45) { refresh_page(hwnd); }
         }
         Cmd::UiFont => {
@@ -199,16 +198,6 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                         }
                     }
                     Cmd::DefaultApps(app, _) => default_apps::open(hwnd, &app),
-                    Cmd::OpenShortcuts(tool) => {
-                        if !winrust_common::shortcuts::open_tool(tool) {
-                            // the window for them is still to come: they are lines of a text file
-                            say(if winrust_common::shortcuts::open_file_in_notepad() {
-                                t!("Сочетания клавиш открыты в Блокноте: измените строку и сохраните файл", "The shortcuts are open in Notepad: change a line and save the file", tw: "快速鍵已在記事本中開啟：請變更某一行並儲存檔案").into()
-                            } else {
-                                t!("Не удалось открыть файл сочетаний клавиш", "Could not open the file with the shortcuts", tw: "無法開啟快速鍵檔案").into()
-                            });
-                        }
-                    }
                     Cmd::EmptyBin => {
                         if ext::empty_bin(hwnd) {
                             say(t!("Корзина очищена", "Recycle Bin emptied", ar: "أُفرغت سلة المحذوفات", ja: "ごみ箱を空にしました", pt: "Lixeira esvaziada", zh: "回收站已清空", es: "Papelera de reciclaje vaciada", de: "Papierkorb geleert", fr: "Corbeille vidée", tr: "Geri Dönüşüm Kutusu boşaltıldı", tw: "資源回收筒已清空", uk: "Кошик очищено", pl: "Opróżniono Kosz").into());

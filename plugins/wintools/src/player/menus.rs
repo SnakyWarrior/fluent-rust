@@ -1,8 +1,7 @@
 //! The menus of the Player: the texts of its commands, the drop-downs of the painted bar, and "See more" of the Windows 11 look.
 use super::state::*;
 use crate::{gui::*, theme};
-use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
-use winrust_common::{style, t};
+use winrust_common::{style::{self, hang}, t};
 
 /// Every command of the menus with its text: File, View, Speed, Repeat, Subtitles.
 fn commands() -> Vec<(String, Vec<(usize, String)>)> {
@@ -41,8 +40,6 @@ pub(super) fn make_menus() {
 pub(super) fn open_menu(h: HWND, i: usize) {
     let g = geom();
     let rc = g.menu[i];
-    let mut pt = POINT { x: rc.left, y: rc.bottom + px(2) };
-    unsafe { ClientToScreen(h, &mut pt) };
     let m = MENUS.with_borrow(|v| v.get(i).copied().unwrap_or(0)) as HMENU;
     if m.is_null() {
         return;
@@ -58,7 +55,7 @@ pub(super) fn open_menu(h: HWND, i: usize) {
         unsafe { CheckMenuItem(m, id as u32, MF_BYCOMMAND | mark) };
     }
     theme::menu_bg(m);
-    let cmd = unsafe { TrackPopupMenu(m, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD, pt.x, pt.y, 0, h, std::ptr::null()) };
+    let cmd = unsafe { hang::track(m, TPM_RETURNCMD, Some(hang::Anchor::of(h, rc, hang::Side::Start, false)), POINT::default(), h) };
     UI.with_borrow_mut(|u| u.open = None);
     redraw(h);
     if cmd != 0 {
@@ -81,9 +78,7 @@ fn sign(id: usize) -> &'static str {
 /// What has no button of its own: the file commands, then speed, repeat and subtitles, each opening in place.
 pub(super) fn more(h: HWND) {
     let at = geom().tools.iter().find(|b| b.0 == Part::More).map_or(r(0, 0, 0, 0), |b| b.1);
-    let mut pt = POINT { x: at.right, y: at.top - px(4) };
     let cmd = unsafe {
-        ClientToScreen(h, &mut pt);
         let m = CreatePopupMenu();
         let checked = |id: usize| RATES.get(id.wrapping_sub(30)).is_some_and(|r| *r == RATE.get()) || REPEATS.contains(&(id, REPEAT.get()));
         for (n, (title, rows)) in commands().into_iter().enumerate() {
@@ -97,7 +92,10 @@ pub(super) fn more(h: HWND) {
             }
             if into != m { AppendMenuW(m, MF_POPUP, into as usize, w(&format!("{}{title}", ["\u{EC4A}", "\u{E8EE}", "\u{E7F0}"][n - 2])).as_ptr()); }
         }
-        let cmd = style::popup(m, TPM_RETURNCMD | TPM_RIGHTALIGN | TPM_BOTTOMALIGN, pt.x, pt.y, h);
+        let cmd = {
+            hang::under(Some(hang::Anchor::of(h, at, hang::Side::End, true)));
+            style::popup(m, TPM_RETURNCMD, 0, 0, h)
+        };
         DestroyMenu(m);
         cmd
     };

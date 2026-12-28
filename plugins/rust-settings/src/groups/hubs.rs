@@ -11,6 +11,8 @@ pub(super) fn rows(hub: usize) -> Vec<Row> {
             page(2, t!("Экран и сон, режим питания, экономия энергии", "Screen and sleep, battery usage, energy saver", tw: "螢幕與睡眠、電池使用量、省電")),
             page(STORAGE_PAGE, t!("Место на дисках, диски, очистка", "Storage space, drives, cleanup", tw: "儲存空間、磁碟機、清理")),
             page(MULTITASK_PAGE, t!("Прикрепление окон, рабочие столы, переключение задач", "Snap windows, desktops, task switching", tw: "貼齊視窗、桌面、工作切換")),
+            more::row("screenshots"),
+            more::row("fileexplorer"),
             page(DEVELOPERS_PAGE, t!("Параметры для разработки", "These settings are intended for development use only", tw: "這些設定僅供開發使用")),
             more::row("activation"),
             more::row("troubleshoot"),

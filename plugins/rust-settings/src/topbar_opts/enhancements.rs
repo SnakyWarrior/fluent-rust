@@ -84,11 +84,12 @@ pub(super) fn reset() -> bool {
     ok
 }
 
+pub(crate) fn f1_row() -> Row { sw::<70>(t!("Блокировать одиночную F1", "Block F1 pressed alone", es: "Bloquear F1 pulsada sola", ar: "حظر الضغط على F1 وحده", tw: "封鎖單獨按下的 F1", fr: "Bloquer F1 seule", de: "F1 allein blockieren", tr: "Tek başına F1'i engelle", pl: "Blokuj samo naciśnięcie F1")) }
+pub(super) fn drag_row() -> Row { sw::<71>(t!("Перетаскивать миниатюры окон в группе", "Drag to reorder window previews", es: "Arrastrar para reordenar las vistas previas de ventanas", ar: "اسحب لإعادة ترتيب معاينات النوافذ", tw: "拖曳以重新排列視窗預覽", fr: "Réorganiser les aperçus de fenêtres en les faisant glisser", de: "Fenstervorschauen durch Ziehen anordnen", tr: "Pencere önizlemelerini sürükleyerek sırala", pl: "Zmieniaj kolejność podglądów okien przeciąganiem")) }
+
+/// File Explorer's own.
 pub(crate) fn rows() -> Vec<Row> {
     vec![
-        Row::Header(t!("Клавиатура и окна", "Keyboard and windows", es: "Teclado y ventanas", ar: "لوحة المفاتيح والنوافذ", tw: "鍵盤與視窗", fr: "Clavier et fenêtres", de: "Tastatur und Fenster", tr: "Klavye ve pencereler", pl: "Klawiatura i okna").into()),
-        sw::<70>(t!("Блокировать одиночную F1", "Block F1 pressed alone", es: "Bloquear F1 pulsada sola", ar: "حظر الضغط على F1 وحده", tw: "封鎖單獨按下的 F1", fr: "Bloquer F1 seule", de: "F1 allein blockieren", tr: "Tek başına F1'i engelle", pl: "Blokuj samo naciśnięcie F1")),
-        sw::<71>(t!("Перетаскивать миниатюры окон в группе", "Drag to reorder window previews", es: "Arrastrar para reordenar las vistas previas de ventanas", ar: "اسحب لإعادة ترتيب معاينات النوافذ", tw: "拖曳以重新排列視窗預覽", fr: "Réorganiser les aperçus de fenêtres en les faisant glisser", de: "Fenstervorschauen durch Ziehen anordnen", tr: "Pencere önizlemelerini sürükleyerek sırala", pl: "Zmieniaj kolejność podglądów okien przeciąganiem")),
         Row::Header(t!("Переименование", "Rename", es: "Cambiar nombre", ar: "إعادة تسمية", tw: "重新命名", fr: "Renommer", de: "Umbenennen", tr: "Yeniden adlandır", pl: "Zmiana nazwy").into()),
         sw::<72>(t!("Менять расширение без предупреждения", "Skip the file extension warning", es: "Omitir el aviso al cambiar la extensión", ar: "تخطّي تحذير ملحق الملف", tw: "略過變更副檔名的警告", fr: "Ne pas avertir au changement d’extension", de: "Warnung zur Dateierweiterung überspringen", tr: "Dosya uzantısı uyarısını atla", pl: "Pomijaj ostrzeżenie o rozszerzeniu pliku")),
         Row::Header(t!("Размеры папок", "Folder sizes", es: "Tamaño de las carpetas", ar: "أحجام المجلدات", tw: "資料夾大小", fr: "Taille des dossiers", de: "Ordnergrößen", tr: "Klasör boyutları", pl: "Rozmiary folderów").into()),
@@ -128,7 +129,7 @@ mod tests {
     #[test]
     fn card_covers_each_setting_once() {
         let mut ids = Vec::new();
-        for row in rows() {
+        for row in rows().into_iter().chain([f1_row(), drag_row()]) {
             let item = if let Row::Hint(inner, _) = row { *inner } else { row };
             match item {
                 Row::Switch(_, _, Op::BarFlag(id)) | Row::Cycle(_, _, Op::BarOpt(id)) => ids.push(id),

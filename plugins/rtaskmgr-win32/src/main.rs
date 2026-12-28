@@ -147,10 +147,7 @@ fn main() {
     // Мы подменяем системный диспетчер: если упадём, Ctrl+Shift+Esc не должен остаться без ответа.
     // (panic = "abort" всё равно сначала вызывает этот хук.)
     let fallback_args = ifeo.clone().unwrap_or_default();
-    std::panic::set_hook(Box::new(move |info| {
-        winrust_common::crash::record(&store::dir().join("crash.log"), info);
-        sys::start_real_taskmgr(&fallback_args, true);
-    }));
+    winrust_common::crash::stand_in(Some(store::dir().join("crash.log")), move || _ = sys::start_real_taskmgr(&fallback_args, true));
     let hidden = args.iter().any(|a| a == "--tray") || (sys::is_admin() && std::fs::remove_file(&tray_flag).is_ok()); // запуск из автозагрузки: сразу в трей
     if bring_running_forward(hidden) {
         return; // одно окно, как у системного диспетчера: каждый Ctrl+Shift+Esc не плодит копии (#172)

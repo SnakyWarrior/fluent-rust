@@ -1,7 +1,7 @@
 # Keyboard shortcuts
 
 Configurable keyboard shortcuts live in one registry (`common/src/shortcuts.rs`) backed by `%APPDATA%\WinRust\shortcuts.txt`
-(`id = Ctrl+Alt+T`; only overrides are written, `none` disables a shortcut). `rust-shortcuts` reads `sc::ALL` and `sc::TOOLS`
+(`id = Ctrl+Alt+T`; only overrides are written, `none` disables a shortcut). The page Keyboard shortcuts of `rust-settings` (`hotkeys.rs`) reads `sc::ALL` and `sc::TOOLS`
 directly, so newly registered actions appear in the settings UI automatically.
 
 ## What goes in `shortcuts.txt` (and what stays out)
@@ -16,7 +16,7 @@ Keep these outside `shortcuts.txt` (see the doc comment at the top of `common/sr
   Explorer `Ctrl+Shift+1..4`/`6` view-size and desktop-scale presets).
 - Guarded secondary fallbacks (`Win+Q` for `SearchWinS`, `Win+;` for `BarEmoji`, Explorer `Ctrl+N`/`Ctrl+D`/`F3`/`F4`/`Alt+D`/
   `Alt+Up`, PhotoView `Space`/`PgDn`/`Backspace`/`PgUp`/`0`).
-- Excluded tools: `wintools`, `rust-settings`, `rust-shortcuts`, `rust-search` user mod hotkeys/hotstrings,
+- Excluded tools: `wintools`, `rust-settings`, `rust-search` user mod hotkeys/hotstrings,
   and non-interactive utilities (`ReShell`, `debloat`, `purge`, `rs-du`, `rs-wallpaper`, `oxid-settings`).
 
 ## 1. Register the action in `common/src/shortcuts.rs`
@@ -34,7 +34,7 @@ Variant, "tool.id", Tool, global, (mods, vk), (
 - `id` strings must be unique and default combinations must not conflict within the same scope (global vs same tool). Unit tests in
   `common/src/shortcuts.rs` enforce parsing, formatting, uniqueness, and conflict freedom.
 - If adding a brand-new `Tool`, also update `Tool`, `TOOLS`, `id`, `name`, `glyph`, `color`, and `is_installed`.
-- `rust-shortcuts` needs no code changes for a new `Action` on an existing `Tool`.
+- The page in Settings needs no code changes for a new `Action` on an existing `Tool`.
 
 ## 2. Read and handle the shortcut in the plugin
 
@@ -99,5 +99,5 @@ Used by `plugins/topbar/src/run.rs`.
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p winrust-common
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p <plugin>
-powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p rust-shortcuts
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p rust-settings
 ```

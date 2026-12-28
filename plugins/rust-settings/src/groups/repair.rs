@@ -59,6 +59,10 @@ fn fix(what: &'static str, glyph: &'static str, name: &str, about: &str) -> Row 
     hint(push_with(glyph, name, run, if what == "print" { Cmd::SureWith(start, what.into()) } else { Cmd::With(start, what.into()) }), about)
 }
 
+pub(super) fn update() -> Row {
+    fix("update", "\u{E90F}", t!("Сбросить компоненты обновления", "Reset the update components", tw: "重設更新元件"), t!("Помогает, когда обновление застряло или всё время не ставится", "Helps when an update is stuck or keeps failing", tw: "更新卡住或一直失敗時很有幫助"))
+}
+
 pub(super) fn files() -> Row {
     fix("files", "\u{E90F}", t!("Исправить файлы Windows", "Repair Windows' files", tw: "修復 Windows 檔案"), t!("Проверяет системные файлы и заменяет повреждённые; ваши файлы не затрагиваются", "Checks the system files and replaces damaged ones; your files are not touched", tw: "檢查系統檔案並取代損毀的檔案；不會變更您的檔案"))
 }

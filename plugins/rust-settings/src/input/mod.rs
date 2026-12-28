@@ -42,9 +42,6 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
         if a.page == SECURITY_PAGE && security::is_home() {
             return security::card_at(cw, a.dpi, a.scroll, x, y).map(Act::SecCard);
         }
-        if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
-            return topbar_opts::card_at(cw, a.dpi, a.scroll, x, y).map(Act::TopbarCard);
-        }
         let rows = &a.pages.get(a.page)?.rows;
         let idx = row_at_scrolled(a, cw, x, y)?;
         let whole = rows.get(idx)?;
@@ -64,6 +61,8 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
                 (x >= l - p(12) && x <= r + p(12)).then_some(Act::Slide(*src, x))
             }
             Row::Push(_, _, cmd, _) => folds::on_control(idx, x, i32::MAX).then(|| Act::Cmd(cmd.clone())),
+            Row::Hero(h) => h.button.as_ref().filter(|_| folds::on_control(idx, x, i32::MAX)).map(|b| Act::Cmd(b.1.clone())),
+            Row::Keys(act) => Some(Act::Cmd(hotkeys::click(*act, folds::on_control(idx, x, i32::MAX)))),
             Row::Shots => draw::shot_at(place(), a.dpi, x, y).map(Act::Shot),
             Row::Item(_, _, cmd) | Row::Link(_, _, cmd) => Some(Act::Cmd(cmd.clone())),
             Row::Arrange(_) => Some(Act::Arr(x, y)),
@@ -94,7 +93,7 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             Row::Accents(k) => {
                 themes::accent_at(place(), a.dpi, *k, x, y).map(|c| Act::Cmd(if *k >= themes::DESK { Cmd::DeskColor(c) } else { Cmd::Accent(Some(c)) }))
             }
-            Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) | Row::Group(..) | Row::Sub(_) | Row::Title(..) | Row::Caption(_) => None,
+            Row::Info(..) | Row::Update(_) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) | Row::Group(..) | Row::Sub(_) | Row::Title(..) | Row::Caption(_) => None,
         }
     })
 }

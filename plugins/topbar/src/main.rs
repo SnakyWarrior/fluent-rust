@@ -26,6 +26,7 @@ use winrust_common as i18n;
 use winrust_common::style::{Style, card, on_accent, pal, rgb, style, ui_face};
 mod app_icon; // the app-icon size rule, pure so it can be tested on any host
 mod clip;
+mod stand_in; // Windows' taskbar when ours crashes
 mod rec; // screen recording into an MP4 file
 mod icon_contrast;
 mod system_theme;
@@ -232,5 +233,5 @@ fn main() {
     if std::env::args().len() == 1 && winrust_common::launch::leave_job() {
         return; // the bar of an account without admin rights, from its logon task
     }
-    startup::run();
+    if !stand_in::asked() { startup::run(); }
 }

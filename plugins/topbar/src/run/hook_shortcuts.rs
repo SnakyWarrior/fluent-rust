@@ -22,7 +22,7 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
         }
         return true;
     }
-    // the shortcuts are the configurable ones (rust-shortcuts); only the lock-free cached table is read here
+    // the shortcuts are the configurable ones (Settings > Keyboard shortcuts); only the lock-free cached table is read here
     let cur = held_mods(k);
     let is = |a: Action| sc::cached(a).matches(cur, k.vkCode);
     // a key between Win/Alt down and up: no Start menu or window menu bar on release

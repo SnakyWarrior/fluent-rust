@@ -64,6 +64,8 @@ what, is said beside it.
 ## Settings
 
 - [x] Home, the search, the sidebar, and the groups of Windows' Settings
+- [x] Windows Update: check, install, pause, active hours, history, optional updates
+- [x] Taskbar in the order of Windows' own page, with a switch for each tray icon
 - [x] Fluent Rust's own options inside the pages where they belong
 - [x] The frames of Windows: cards that open, the preview of the screen, related settings and help
 - [x] Accessibility, privacy, time and region, printers, AutoPlay, USB, fonts, games, video, activation, recovery
@@ -83,7 +85,7 @@ what, is said beside it.
 - [x] Photos
 - [x] Media Player
 - [x] Disk space map
-- [x] Keyboard shortcuts
+- [x] Keyboard shortcuts (a page of Settings)
 - [x] Lyrics of the song beside the taskbar
 - [ ] The Spotify widget beside the taskbar (*look*)
 - [ ] Calculator: graphs

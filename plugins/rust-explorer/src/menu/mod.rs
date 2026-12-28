@@ -15,8 +15,8 @@ mod shell;
 pub use shell::{Popup, init_shell_popup, themed_shell_active};
 mod unfold;
 use unfold::expand;
-mod motion;
-pub(crate) use motion::{Anchor, over_button, under};
+use winrust_common::style::hang as motion;
+pub(crate) use motion::{Anchor, Side, over_button, under};
 mod pictures;
 pub use draw::message; use pictures::bitmap_info;
 #[repr(C)]
@@ -139,8 +139,8 @@ pub unsafe fn track_at(h: HWND, m: HMENU, at: Option<POINT>) -> i32 {
     info.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
     info.hbrBack = bg;
     SetMenuInfo(m, &info);
-    let around = button.map(|b| TPMPARAMS { cbSize: size_of::<TPMPARAMS>() as u32, rcExclude: b.button });
-    let _moving = button.map(motion::Go::new); // until this function ends: the picture goes back up
+    let around = button.map(|b| b.around());
+    let _moving = button.map(|b| motion::Go::new(b, chrome::LOOK)); // until this function ends: the picture goes back up
     let id = with_popup_scale(scale, || TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | button.map_or(0, |b| b.flags()), pt.x, pt.y, h, around.as_ref().map_or(ptr::null(), |p| p as *const _)));
     let id = inside.as_ref().map_or(id, |e| e.picked(id));
     drop(inside); // before the menu goes

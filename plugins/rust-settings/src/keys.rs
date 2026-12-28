@@ -13,11 +13,12 @@ fn acts(row: &Row) -> bool {
     match row {
         Row::Hint(inner, _) | Row::Sub(inner) => acts(inner),
         Row::Group(..) | Row::Push(..) | Row::Link(..) => true,
+        Row::Hero(h) => h.button.is_some(),
         Row::Title(..) | Row::Caption(_) | Row::Shots => false,
         Row::Cycle(_, _, op) => !matches!(op, Op::Nop),
-        Row::Toggle { .. } | Row::Slider(..) | Row::Item(..) | Row::Adapter(..) | Row::Switch(..) | Row::Wifi(..) | Row::Menu(_) | Row::Optional(..) | Row::Check(..) => true,
+        Row::Toggle { .. } | Row::Slider(..) | Row::Item(..) | Row::Adapter(..) | Row::Switch(..) | Row::Wifi(..) | Row::Menu(_) | Row::Optional(..) | Row::Check(..) | Row::Keys(_) => true,
         Row::Detail(d) => matches!(d, menu::Detail::File { .. }),
-        Row::Info(..) | Row::Progress(..) | Row::Accents(_) | Row::Arrange(_) | Row::Header(_) | Row::State(..) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => false,
+        Row::Info(..) | Row::Update(_) | Row::Progress(..) | Row::Accents(_) | Row::Arrange(_) | Row::Header(_) | Row::State(..) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::BarMenuItem(..) => false,
     }
 }
 
@@ -27,8 +28,6 @@ fn stops(a: &App, cw: i32) -> Vec<usize> {
         (0..overview::parts(cw, a.dpi, 0).len()).collect()
     } else if a.page == SECURITY_PAGE && security::is_home() {
         (0..security::card_count()).collect()
-    } else if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
-        (0..topbar_opts::card_count()).collect()
     } else {
         a.pages.get(a.page).map_or(vec![], |p| p.rows.iter().enumerate().filter(|(_, r)| acts(r)).map(|(i, _)| i).collect())
     }
@@ -51,8 +50,6 @@ fn place(a: &App, cw: i32, i: usize, scroll: i32) -> Option<RECT> {
         overview::parts(cw, a.dpi, scroll).get(i).map(|x| x.1)
     } else if a.page == SECURITY_PAGE && security::is_home() {
         Some(security::card_rect(i, cw, a.dpi, scroll))
-    } else if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
-        Some(topbar_opts::card_rect(i, cw, a.dpi, scroll))
     } else {
         let (left, right) = col(cw, a.dpi);
         let rows = &a.pages.get(a.page)?.rows;
@@ -97,7 +94,7 @@ pub(super) unsafe fn press(hwnd: HWND, k: VIRTUAL_KEY) -> bool {
             Some((i, part, dial, place(a, rc.right, i, a.scroll * a.dpi / 96)?))
         });
         let Some((i, part, dial, r)) = at else { return false };
-        let button = APP.with_borrow(|a| !a.home && a.pages.get(a.page).and_then(|p| p.rows.get(i)).is_some_and(|r| matches!(folds::core(r), Row::Push(..)) && !matches!(r, Row::Group(..))));
+        let button = APP.with_borrow(|a| !a.home && a.pages.get(a.page).and_then(|p| p.rows.get(i)).is_some_and(|r| matches!(folds::core(r), Row::Push(..) | Row::Hero(_)) && !matches!(r, Row::Group(..))));
         let x = if button { r.right - 30 * APP.with_borrow(|a| a.dpi) / 96 } else { (r.left + r.right) / 2 };
         let y = (r.top + r.bottom) / 2;
         match (k, dial, part) {

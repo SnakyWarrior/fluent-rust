@@ -54,12 +54,12 @@ Fluent Rust takes the place of the parts of Windows 11 you look at all day.
 
 **File Explorer and Settings**
 - [x] File Explorer: tabs, menus, panes, Open with, Properties
-- [x] Settings: the groups and pages of Windows' own
+- [x] Settings: the groups and pages of Windows' own, with Windows Update, the taskbar's pages and the keyboard shortcuts of all our programs
 - [ ] The rarest Settings pages, and what is left in Control Panel
 - [ ] Permissions, quotas, and the Open and Save windows of other programs
 
 **Apps and tools**
-- [x] Task Manager, Photos, Media Player, Notepad, Calculator, file search, disk space map, keyboard shortcuts
+- [x] Task Manager, Photos, Media Player, Notepad, Calculator, file search, disk space map
 - [x] Registry Editor, Event Viewer, Device Manager, Disk Management, Services, Task Scheduler, Environment Variables, Print Queue, System Information, Firewall, Shared Folders, Certificates
 - [ ] Paint, Clock, Sound Recorder, Camera, Terminal, Windows Security
 

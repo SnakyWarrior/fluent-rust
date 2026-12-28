@@ -167,6 +167,7 @@ pub(super) fn run() {
         if m.is_null() || GetLastError() == ERROR_ALREADY_EXISTS || !FindWindowW(wide("topbar").as_ptr(), null()).is_null() {
             return; // already running
         }
+        stand_in::watch();
         // our Shell_TrayWnd up before Explorer's kept a sign-in Explorer from becoming the shell (no Settings, no Win+I)
         winrust_common::settings::wait_for_explorer(std::time::Duration::from_secs(45));
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
@@ -188,8 +189,7 @@ pub(super) fn run() {
         SCALE.set(s);
         SCALE_BITS.store(s.to_bits(), Relaxed);
         thread::spawn(fly::load_apps); // overlap the shortcut scan with reading tray preferences and pins
-        // our own list once the user moved an icon; before that, what Windows 11 shows on its taskbar
-        SHOWN.set(std::fs::read_to_string(appdata_file("topbar-tray.txt")).ok().map(|s| s.lines().map(str::to_string).collect()).or_else(windows_promoted));
+        reload_shown(); // our own list once the user moved an icon; before that, what Windows 11 shows on its taskbar
         load_pins();
         fly::init(GetModuleHandleW(null()));
         // Speed-page helpers: efficiency mode (Game profile, minimized programs), auto standby purge, packaged shell-process block guard
@@ -243,7 +243,7 @@ pub(super) fn run() {
         SetTimer(hwnd, LANG_TIMER, lang::LANG_IDLE_MS, None); // lang_ready / sync_poll_rate speed up only for Chinese IME or active elevated drag
         BAR.store(hwnd as isize, Relaxed);
         touchpad::start(hwnd); // the three-finger swipes Explorer cannot do (or does with its own switcher) without its taskbar
-        i18n::shortcuts::allow_broadcast(hwnd as _); // the bar may run elevated, rust-shortcuts does not
+        i18n::shortcuts::allow_broadcast(hwnd as _); // the bar may run elevated, Settings does not
         shared::let_users_write();
         hist::init(hwnd); popups::start_desktop_watch();
         island::update(); dim::sync(hwnd); // Dynamic Island (when on) and idle dimming

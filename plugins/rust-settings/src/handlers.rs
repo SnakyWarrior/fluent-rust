@@ -58,8 +58,6 @@ pub(super) unsafe fn on_mousemove(hwnd: HWND, lp: LPARAM) -> LRESULT {
                 overview::at(a, rc.right, x, y).map(|p| p.0)
             } else if a.page == SECURITY_PAGE && security::is_home() {
                 security::card_at(rc.right, a.dpi, a.scroll, x, y)
-            } else if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
-                topbar_opts::card_at(rc.right, a.dpi, a.scroll, x, y)
             } else {
                 a.pages.get(a.page).and_then(|pg| row_at_scrolled(a, rc.right, x, y).filter(|&i| !matches!(folds::core(&pg.rows[i]), Row::Caption(_) | Row::Shots | Row::Info(..) | Row::Progress(..) | Row::Accents(_) | Row::Header(_) | Row::Arrange(_) | Row::Styles(_) | Row::Walls(..) | Row::Swatches(_) | Row::Preview(_) | Row::BarPreview(..) | Row::BarPosition(_) | Row::PowerOrder | Row::Detail(menu::Detail::Info(..)))))
             };
@@ -158,7 +156,7 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
             },
             Some(Act::Cmd(cmd)) => {
                 let label = APP.with_borrow(|a| row_at_scrolled(a, rc.right, (lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32).and_then(|i| match a.pages.get(a.page)?.rows.get(i)? {
-                    r if matches!(folds::core(r), Row::Item(..) | Row::Check(..) | Row::Push(..)) => find::label(r).map(String::from),
+                    r if matches!(folds::core(r), Row::Item(..) | Row::Check(..) | Row::Push(..) | Row::Hero(_)) => find::label(r).map(String::from),
                     _ => None,
                 }));
                 run_cmd(hwnd, &label.unwrap_or_default(), cmd);
@@ -218,12 +216,6 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
             }
             Some(Act::SecCard(idx)) => {
                 if security::click_card(hwnd, idx) {
-                    APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
-                    refresh_page(hwnd);
-                }
-            }
-            Some(Act::TopbarCard(idx)) => {
-                if topbar_opts::click_card(idx) {
                     APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
                     refresh_page(hwnd);
                 }

@@ -240,7 +240,7 @@ pub fn menu_anchor(key: i32) -> Option<crate::menu::Anchor> {
         GetClientRect(chrome, &mut cr);
         let r = key_rect(&layout(cr.right, n), key).filter(|r| r.right > r.left)?;
         // the button of the folder menu is the last of its row: what stands at the far right is a switch
-        Some(crate::menu::Anchor { button: rc(wr.left + r.left, wr.top + r.top, wr.left + r.right, wr.top + r.bottom), window_left: wr.left + sc(4), end: key == MORE })
+        Some(crate::menu::Anchor { button: rc(wr.left + r.left, wr.top + r.top, wr.left + r.right, wr.top + r.bottom), window_left: wr.left + sc(4), side: if key == MORE { crate::menu::Side::End } else { crate::menu::Side::Middle }, up: false, scale: sc(100) as f32 / 100.0 })
     }
 }
 

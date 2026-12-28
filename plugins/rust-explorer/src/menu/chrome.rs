@@ -88,6 +88,16 @@ pub(super) unsafe fn glass(m: HMENU) -> bool {
     })
 }
 
+/// What the picture of a menu that slides out from its button must know.
+pub(super) const LOOK: motion::Look = motion::Look {
+    glass,
+    ground: draw::back,
+    framed: crate::ui::win11::enabled,
+    shape: || (frame_inset(), if winrust_common::style::style().square() { 0.0 } else { sc(8) as f32 }),
+    trim,
+    bar: crate::ui::chrome_window,
+};
+
 /// Called before a menu is shown: reserves the pixels `trim` removes. Works for our own and themed Shell menus.
 pub(super) unsafe fn prepare(m: HMENU) { pad_menu(m); }
 

@@ -153,6 +153,9 @@ fn version_info(path: &str) -> VersionInfo {
     }
 }
 
+/// What a program calls itself.
+pub(crate) fn program_name(path: &str) -> Option<String> { version_info(path).label().map(String::from) }
+
 // ── public surface ─────────────────────────────────────────────────────────────────────────────────────────────
 
 pub(super) fn facts(key: &str, clsid: &str) -> Facts {

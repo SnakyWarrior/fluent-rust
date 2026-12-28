@@ -12,7 +12,7 @@ fn take(rows: &mut Vec<Row>, wanted: impl Fn(Op) -> bool) -> Vec<Row> { rows.ext
 macro_rules! take { ($rows:expr, $($p:pat_param)|+) => { take(&mut $rows, |o| matches!(o, $($p)|+)) } }
 
 /// The rows under each heading.
-fn sections(rows: Vec<Row>) -> Vec<(String, Vec<Row>)> {
+pub(crate) fn sections(rows: Vec<Row>) -> Vec<(String, Vec<Row>)> {
     let mut all: Vec<(String, Vec<Row>)> = vec![];
     for r in rows {
         match r {
@@ -33,7 +33,6 @@ pub(crate) fn framed(page: usize, rows: Vec<Row>) -> Vec<Row> {
         BT_PAGE => bluetooth(rows),
         STORAGE_PAGE => storage(rows),
         ABOUT_PAGE => about(rows),
-        SHORTCUTS_PAGE => tools(rows),
         _ => rows,
     }
 }
@@ -126,11 +125,6 @@ fn about(rows: Vec<Row>) -> Vec<Row> {
     }
     out.extend(consoles::about());
     out
-}
-
-/// The keys of each tool in a card of its own.
-fn tools(rows: Vec<Row>) -> Vec<Row> {
-    sections(rows).into_iter().enumerate().flat_map(|(i, (name, inside))| if name.is_empty() { inside } else { plain(folds::key(&name), i == 1, &name, "", "\u{E765}", inside) }).collect()
 }
 
 fn network(rows: Vec<Row>) -> Vec<Row> {

@@ -31,6 +31,51 @@ pub(super) unsafe fn button(mem: HDC, ink: &mut Ink, a: &App, t: &Theme, (r, inn
     }
 }
 
+/// Row::Hero: a large sign with a mark of how things stand, two lines, and the accent button.
+pub(super) unsafe fn hero(mem: HDC, ink: &mut Ink, a: &App, t: &Theme, r: RECT, i: usize, h: &Hero, hot: bool) {
+    let p = |v: i32| v * a.dpi / 96;
+    let mid = (r.top + r.bottom) / 2;
+    let sign = RECT { left: r.left + p(4), right: r.left + p(68), ..r };
+    ink.icon(48.0, h.glyph, sign, if matches!(h.tone, Tone::Off) { t.dim } else { t.accent }, DT_CENTER);
+    unsafe {
+        if matches!(h.tone, Tone::Good) {
+            let b = RECT { left: sign.right - p(24), top: mid + p(6), right: sign.right - p(4), bottom: mid + p(26) };
+            glass::with_canvas(mem, |g| glass::fill_rounded_on(g, b, sidebar::good(t), 1.0, if t.square { 0 } else { p(20) }));
+            ink.icon(11.0, "\u{E73E}", b, t.on_accent, DT_CENTER);
+        }
+        let mut end = r.right;
+        if let Some((text, _)) = &h.button {
+            let text = if a.armed.as_deref() == Some(h.title.as_str()) { t!("Нажмите ещё раз", "Click again", tw: "再按一次") } else { text.as_str() };
+            let b = RECT { left: r.right - (text_width(mem, a.fonts[0], text) + p(24)).max(p(120)), top: mid - p(16), right: r.right, bottom: mid + p(16) };
+            folds::set_edge(i, b.left);
+            glass::with_canvas(mem, |g| glass::fill_rounded_on(g, b, t.accent, if hot { 0.9 } else { 1.0 }, if t.square { 0 } else { p(8) }));
+            ink.body(14.0, text, b, t.on_accent, DT_CENTER);
+            end = b.left - p(12);
+        }
+        let left = sign.right + p(16);
+        ink.bold(20.0, &h.title, RECT { left, top: mid - p(28), right: end, bottom: mid + p(2) }, t.fg, DT_LEFT);
+        ink.body(14.0, &h.line, RECT { left, top: mid + p(2), right: end, bottom: mid + p(26) }, t.dim, DT_LEFT);
+    }
+}
+
+/// Row::Update: its name, how far it is, and a thin bar at the foot while something moves.
+pub(super) unsafe fn update(mem: HDC, ink: &mut Ink, a: &App, t: &Theme, r: RECT, inner: RECT, u: &Update) {
+    let p = |v: i32| v * a.dpi / 96;
+    let w = unsafe { text_width(mem, a.fonts[0], &u.status) };
+    ink.body(14.0, &u.title, RECT { right: inner.right - w - p(24), ..inner }, t.fg, DT_LEFT);
+    ink.body(14.0, &u.status, inner, if u.bad { t.bad } else { t.dim }, DT_RIGHT);
+    if let Some(pct) = u.pct {
+        let bar = RECT { left: inner.left, top: r.bottom - p(9), right: inner.right, bottom: r.bottom - p(6) };
+        let d = if t.square { 0 } else { p(3) };
+        unsafe {
+            glass::with_canvas(mem, |g| {
+                glass::fill_rounded_on(g, bar, t.fg, 0.14, d);
+                glass::fill_rounded_on(g, RECT { right: bar.left + (bar.right - bar.left) * i32::from(pct.min(100)) / 100, ..bar }, t.accent, 1.0, d);
+            });
+        }
+    }
+}
+
 pub(super) fn link(ink: &mut Ink, r: RECT, inner: RECT, (label, glyph): (&str, &str), t: &Theme, hot: bool, p: &dyn Fn(i32) -> i32) {
     let color = if hot { mix(t.accent, t.fg, 0.35) } else { t.accent };
     let left = if glyph.is_empty() { inner.left } else {

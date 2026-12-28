@@ -9,6 +9,9 @@ pub(super) fn label(row: &Row) -> Option<&str> {
     match row {
         Row::Toggle { label, .. } | Row::Info(label, _) | Row::Progress(label, _) | Row::Cycle(label, ..) | Row::Slider(label, ..) | Row::Item(label, ..) | Row::Switch(label, ..) | Row::Check(label, ..) | Row::State(label, ..) | Row::Header(label) => Some(label),
         Row::Adapter(ad, _) => Some(&ad.name),
+        Row::Keys(act) => Some(act.label()),
+        Row::Hero(h) => Some(&h.title),
+        Row::Update(u) => Some(&u.title),
         Row::Wifi(n, _) => Some(&n.ssid),
         Row::Menu(e) => Some(&e.name),
         Row::Optional(_, title, _) => Some(title),
@@ -155,35 +158,19 @@ mod tests {
     }
 
     #[test]
-    fn enhancements_are_searchable_without_opening_the_card() {
+    fn the_options_of_every_taskbar_page_are_found_and_open_it() {
         let v = pages();
-        let hits = hits_with(&v, "f1", |_| true);
-        assert!(hits.iter().any(|h| h.page == TOPBAR_PAGE && h.section == topbar_opts::enhancements::title()));
-        assert!(hits_with(&v, "f1", |i| i != TOPBAR_PAGE).is_empty());
-        let sources = hits_with(&v, "Everything", |i| i == TOPBAR_PAGE);
-        assert_eq!(sources.len(), 2);
-        for hit in sources {
-            topbar_opts::open_view(&hit.section);
-            assert!(place(&topbar_opts::rows(), &hit.section, &hit.name).is_some());
-            topbar_opts::close_view();
-        }
-    }
-
-    #[test]
-    fn the_options_of_every_taskbar_card_are_found_and_open_their_card() {
-        let v = pages();
-        let cards = topbar_opts::with_index(|cards| cards.iter().map(|(card, rows)| (card.clone(), rows.iter().filter_map(label).map(String::from).collect::<Vec<_>>())).collect::<Vec<_>>());
-        assert_eq!(cards.len(), topbar_opts::card_count());
-        for (card, names) in cards {
-            assert!(!names.is_empty(), "{card}");
+        let views = topbar_opts::with_index(|views| views.iter().map(|(view, rows)| (view.clone(), rows.iter().filter_map(label).map(String::from).collect::<Vec<_>>())).collect::<Vec<_>>());
+        for (view, names) in views {
+            assert!(!names.is_empty(), "{view}");
             for name in names {
                 let hits = hits_with(&v, &name, |i| i == TOPBAR_PAGE);
-                assert!(hits.iter().any(|h| h.section == card && h.name == name), "{card}: {name}");
-                topbar_opts::open_view(&card);
-                assert!(place(&topbar_opts::rows(), &card, &name).is_some(), "{card}: {name}");
+                assert!(hits.iter().any(|h| h.section == view && h.name == name), "{view}: {name}");
+                topbar_opts::open_view(&view);
+                assert!(place(&topbar_opts::cards::flat(topbar_opts::rows()), &view, &name).is_some(), "{view}: {name}");
             }
         }
-        topbar_opts::go_cards();
+        topbar_opts::go_home();
     }
 
     #[test]

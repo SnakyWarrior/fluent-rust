@@ -56,7 +56,14 @@ pub(crate) enum Row {
     Hint(Box<Row>, String),
     /// Topbar live preview (`kind`: 0 clock, 1 island, 2 bar, 3 buttons) or 4-card position picker.
     BarPreview(u8, u8), BarPosition(u8), PowerOrder, BarMenuItem(u8, bool, bool),
+    /// What a shortcut does, with its keys (hotkeys.rs).
+    Keys(winrust_common::shortcuts::Action),
+    Hero(Hero), Update(Update),
 }
+/// The top of Windows Update: how things stand and the one button that goes on from there.
+pub(crate) struct Hero { pub(crate) tone: Tone, pub(crate) glyph: &'static str, pub(crate) title: String, pub(crate) line: String, pub(crate) button: Option<(String, Cmd)> }
+/// An update, how far it is in words and, while something moves, in percent.
+pub(crate) struct Update { pub(crate) title: String, pub(crate) status: String, pub(crate) pct: Option<u8>, pub(crate) bad: bool }
 /// What a slider sets.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Dial {
@@ -85,8 +92,7 @@ impl Dial {
 /// A slider being dragged and the ends of its bar (device px).
 pub(crate) struct Drag {
     pub(crate) dial: Dial,
-    pub(crate) l: i32,
-    pub(crate) r: i32,
+    pub(crate) l: i32, pub(crate) r: i32,
 }
 
 /// How a `Row::State` shows its value: good (green with a check), needs setup (accent), or not installed / inactive (dim).
@@ -181,7 +187,6 @@ pub(crate) enum Cmd {
     Web(&'static str), DeskColor(u32),
     /// A plain action of a page; the text it gives, if any, is shown in the bottom bar.
     Run(fn(HWND) -> Option<String>), Sure(fn(HWND) -> Option<String>), /** The same with a word given to it. */ With(fn(HWND, &str) -> Option<String>, String), SureWith(fn(HWND, &str) -> Option<String>, String), Open(String, String), Printer(String),
-    OpenShortcuts(Option<&'static str>),
     /// A live wallpaper (a video of the user's own, or one of Wallpaper Engine's): a click plays it.
     Video(live::Video),
     LiveOff,
@@ -291,6 +296,5 @@ pub(crate) enum Act {
     Wifi(wifi::Net),
     Adapter(String),
     SecCard(usize),
-    TopbarCard(usize),
     BarPos(i32), PowerPill(i32), BarMenuChip(u8, bool, i32),
 }

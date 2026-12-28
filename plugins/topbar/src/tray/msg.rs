@@ -11,7 +11,7 @@ fn hide_onedrive() -> bool {
 /// Tray icons the user chose to hide, from topbar-hide-tray-icons.txt (in %APPDATA%, like the other settings): one icon
 /// per line, either the owner's exe name ("steam.exe") or the icon's GUID as 32 hex digits; "#" starts a comment.
 /// Most apps register with a zero GUID, so those are matched by exe name only.
-fn hidden_by_user(guid: &[u8; 16], exe: &str) -> bool {
+pub(super) fn hidden_by_user(guid: &[u8; 16], exe: &str) -> bool {
     std::fs::read_to_string(appdata_file("topbar-hide-tray-icons.txt")).is_ok_and(|c| hidden_line(&c, guid, exe))
 }
 

@@ -20,7 +20,7 @@ pub(super) use devices::{
 pub(super) use pages::{page_visible, page_visible_with, pages, pages_for, topbar_installed};
 #[cfg(test)]
 pub(super) use system::apps_rows;
-pub(super) use system::{dynamic, filter_apps, menu_rows, shortcuts_rows, wu_rows};
+pub(super) use system::{dynamic, filter_apps, menu_rows};
 pub(super) use winrust_apply::{run_winrust, run_winrust_apply, run_winrust_restart};
 pub(super) use winrust_updates::{
     check_winrust_unelevated, maybe_auto_check_winrust, set_winrust_autoupdate,

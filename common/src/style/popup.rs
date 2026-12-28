@@ -63,7 +63,8 @@ pub unsafe fn on_glass(dc: HDC, r: RECT, glass: bool, paint: impl FnOnce(HDC, RE
 pub unsafe fn dress_menu(menu: HMENU, glass: bool) {
     unsafe {
         let hwnd = window_of(menu);
-        if !hwnd.is_null() && dress(hwnd, glass) { menu_rim(hwnd); }
+        // one that slides out from its button is dressed when it has arrived
+        if !hwnd.is_null() && !super::hang::begin(hwnd) && dress(hwnd, glass) { menu_rim(hwnd); }
     }
 }
 

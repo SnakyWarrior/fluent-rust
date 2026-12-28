@@ -3,7 +3,7 @@
 //! Our entries carry the data "WinRust": uninstalling rust-settings removes exactly those (src/install/tools.rs).
 //! shortcut: only COM handlers (7-Zip, antivirus, cloud drives...), not the plain "shell\verb" entries; add them if asked.
 
-mod detail;
+pub(crate) mod detail;
 mod installed;
 mod known;
 mod ui;

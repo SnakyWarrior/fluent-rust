@@ -14,7 +14,7 @@
 //!   Explorer `Ctrl+Shift+1..4`/`6` view-size and desktop-scale presets).
 //! - Guarded secondary fallbacks (`Win+Q` for `SearchWinS`, `Win+;` for `BarEmoji`, Explorer `Ctrl+N`/`Ctrl+D`/`F3`/`F4`/`Alt+D`/
 //!   `Alt+Up`, PhotoView `Space`/`PgDn`/`Backspace`/`PgUp`/`0`) that yield when overridden or disabled.
-//! - Excluded tools: `wintools`, `rust-settings`, `rust-shortcuts`, `rust-search` user mod hotkeys/hotstrings,
+//! - Excluded tools: `wintools`, `rust-settings`, `rust-search` user mod hotkeys/hotstrings,
 //!   and non-interactive utilities (`ReShell`, `debloat`, `purge`, `rs-du`, `rs-wallpaper`, `oxid-settings`).
 use crate::t;
 
@@ -28,7 +28,7 @@ pub use catalog::{
     template_text,
 };
 pub use store::{
-    allow_broadcast, cached, cached_table, current_mods, file, get, msg, open_file_in_notepad,
+    allow_broadcast, cached, cached_table, current_mods, file, get, msg,
     open_tool, reload, reset_all, reset_tool, set, snapshot, tool_exe,
 };
 
@@ -177,7 +177,7 @@ impl Shortcut {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::store::{migrate_legacy_launcher_hotkey, needs_seed, write_atomic};
+    use super::store::{migrate_legacy_launcher_hotkey, write_atomic};
     const A: u32 = MOD_ALT;
     const C: u32 = MOD_CONTROL;
     const S: u32 = MOD_SHIFT;
@@ -311,19 +311,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
         assert_eq!(left, other);
         assert!(legacy_left, "tried again later");
-    }
-
-    #[test]
-    fn only_a_missing_or_blank_file_gets_the_template_not_an_unreadable_one() {
-        let f = std::env::temp_dir().join(format!("winrust-shortcuts-seed-{}.txt", std::process::id()));
-        let _ = std::fs::remove_file(&f);
-        let missing = needs_seed(&f);
-        std::fs::write(&f, " \r\n").unwrap();
-        let blank = needs_seed(&f);
-        std::fs::write(&f, b"\xff\xfe#\0").unwrap(); // UTF-16
-        let unreadable = needs_seed(&f);
-        let _ = std::fs::remove_file(&f);
-        assert_eq!((missing, blank, unreadable), (true, true, false));
     }
 
     #[test]

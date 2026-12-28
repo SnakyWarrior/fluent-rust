@@ -1,7 +1,7 @@
 //! The rows of a program's native popup menus as WinUI's. The menu stays Windows' own, with its keyboard and what screen readers see of it;
 //! only the painting is ours. A label may start with the character of a sign (U+E000 to U+F8FF) that is painted before it.
-use super::{dress_menu, expand::{self, Expand, Painter}, icon_face, menu_brush, menu_glass, mix, on_glass, pal, popup::{MenuFrame, Proc, fill, font}, sans_face, style, windows_accent};
-use std::{cell::{Cell, RefCell}, ptr::null};
+use super::{dress_menu, expand::{self, Expand, Painter}, hang, icon_face, menu_brush, menu_glass, mix, on_glass, pal, popup::{MenuFrame, Proc, fill, font}, sans_face, style, windows_accent};
+use std::cell::{Cell, RefCell};
 use windows_sys::Win32::{
     Foundation::*,
     Graphics::Gdi::*,
@@ -52,15 +52,18 @@ thread_local! {
 fn sc(v: i32) -> i32 { (v as f32 * SCALE.get()).round() as i32 }
 
 /// `TrackPopupMenu` for a menu of plain text rows (rows a program paints itself stay its own). Does not destroy the menu.
+/// After `hang::under` it hangs from that button instead of standing at (x, y).
 ///
 /// # Safety
 /// `menu` is a menu and `owner` a window of this thread.
 pub unsafe fn popup(menu: HMENU, flags: u32, x: i32, y: i32, owner: HWND) -> i32 {
     super::menus();
+    let button = hang::take();
+    let POINT { x, y } = button.map_or(POINT { x, y }, |b| b.point());
     unsafe {
         if !style().is_win11() || super::high_contrast() {
             unsign(menu);
-            return TrackPopupMenu(menu, flags, x, y, 0, owner, null());
+            return hang::track(menu, flags, button, POINT { x, y }, owner);
         }
         let (mut dx, mut dy) = (96, 96);
         GetDpiForMonitor(MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST), MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
@@ -72,7 +75,7 @@ pub unsafe fn popup(menu: HMENU, flags: u32, x: i32, y: i32, owner: HWND) -> i32
         let outer = OWNER.replace(SetWindowLongPtrW(owner, GWLP_WNDPROC, owner_proc as *const () as isize));
         let frame = MenuFrame::new();
         let inside = Expand::new(menu, owner, SCALE.get(), PAINTER);
-        let picked = TrackPopupMenu(menu, flags | TPM_NOANIMATION, x, y, 0, owner, null());
+        let picked = hang::track(menu, flags | TPM_NOANIMATION, button, POINT { x, y }, owner);
         let picked = inside.as_ref().map_or(picked, |e| e.picked(picked));
         drop(inside);
         drop(frame);
@@ -98,7 +101,6 @@ unsafe fn unsign(menu: HMENU) {
 }
 
 unsafe fn no_menu(_: HMENU, _: std::ops::Range<u32>) {}
-unsafe fn no_window(_: HWND) {}
 const PAINTER: Painter = Painter {
     name: |data| row(ODT_MENU, data).filter(|r| !r.sep && !r.sub).map(|r| (String::from_utf16_lossy(parts(&r.label).0).replace('&', ""), r.sign != 0)),
     sign: |dc, at, data, on| unsafe {
@@ -110,7 +112,7 @@ const PAINTER: Painter = Painter {
         DeleteObject(f);
     },
     filled: no_menu,
-    changed: no_window,
+    changed: hang::renew,
     inset: 2,
 };
 
@@ -298,7 +300,7 @@ mod tests {
             let (m, sub) = (CreatePopupMenu(), CreatePopupMenu());
             AppendMenuW(sub, MF_STRING, 5, w("Small").as_ptr());
             AppendMenuW(m, MF_STRING, 1, w("Open").as_ptr());
-            AppendMenuW(m, MF_SEPARATOR, 0, null());
+            AppendMenuW(m, MF_SEPARATOR, 0, std::ptr::null());
             AppendMenuW(m, MF_OWNERDRAW, 2, 7 as *const u16);
             AppendMenuW(m, MF_STRING | MF_CHECKED, 3, w("Dark").as_ptr());
             AppendMenuW(m, MF_POPUP, sub as usize, w("Oval").as_ptr());

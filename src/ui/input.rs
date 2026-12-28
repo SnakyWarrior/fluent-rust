@@ -93,7 +93,7 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             let _ = Command::new(winrust_common::launch::system_program("explorer.exe")).arg(format!("{}/latest", update::BASE)).spawn();
         }
         (_, ID_SHORTCUTS) => {
-            let _ = winrust_common::shortcuts::open_tool(None);
+            let _ = winrust_common::shortcuts::open_tool();
         }
         (0, ID_UPD_PAGE) => {
             open_update_page();

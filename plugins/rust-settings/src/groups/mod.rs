@@ -11,7 +11,7 @@ mod clock;
 mod consoles;
 mod contrast;
 mod devices;
-mod forms;
+pub(crate) mod forms;
 mod frames;
 mod hear;
 mod hubs;
@@ -30,12 +30,15 @@ mod reach;
 mod repair;
 mod see;
 mod signin;
-mod slow;
+pub(crate) mod slow;
 mod system;
 mod tongues;
+mod update_options;
+mod updates;
 mod users;
+pub(crate) use updates::rows as update_rows;
 pub(crate) use names::name;
-pub(crate) use frames::framed;
+pub(crate) use frames::{framed, sections};
 pub(crate) use machines::set_printer;
 pub(crate) use apps::set_startup;
 pub(crate) use personal::look_rows;
@@ -109,6 +112,18 @@ pub(crate) fn rows(page: usize) -> Option<Vec<Row>> {
 /// A row that opens another page, with a line about it.
 fn page(i: usize, about: &str) -> Row { knobs::hint(Row::Item(name(i).into(), String::new(), Cmd::OpenPage(i)), about) }
 
+/// A row that opens another page, with the line about it that the page has elsewhere.
+pub(crate) fn link(i: usize) -> Row {
+    if more::get(i).is_some() { return more::link(i); }
+    page(i, match i {
+        START_PAGE => t!("Недавние приложения и файлы, вид списка", "Recent apps and items, layout", tw: "最近的應用程式與項目、版面配置"),
+        NOTIFY_PAGE => t!("Оповещения приложений и системы, «Не беспокоить»", "Alerts from apps and system, do not disturb", tw: "應用程式與系統的通知、勿打擾"),
+        MULTITASK_PAGE => t!("Прикрепление окон, рабочие столы, переключение задач", "Snap windows, desktops, task switching", tw: "貼齊視窗、桌面、工作切換"),
+        SHORTCUTS_PAGE => t!("Клавиши панели задач, снимков и окон", "Keys of the taskbar, screenshots and windows", tw: "工作列、螢幕擷取與視窗的按鍵"),
+        _ => "",
+    })
+}
+
 /// Asks for a new name of this PC; the elevated copy sets it.
 pub(crate) fn rename(hwnd: HWND) -> Option<String> {
     let now = std::env::var("COMPUTERNAME").unwrap_or_default();
@@ -153,7 +168,7 @@ mod tests {
         let mut plain = vec![];
         for i in (0..PAGES).filter(|&i| i != STARTUP_PAGE) {
             for r in rows(i).unwrap_or_default() {
-                let bare = matches!(&r, Row::Header(_) | Row::Caption(_) | Row::Info(..) | Row::Sub(_) | Row::Link(..) | Row::Preview(_) | Row::Accents(_) | Row::Check(..));
+                let bare = matches!(&r, Row::Header(_) | Row::Caption(_) | Row::Info(..) | Row::Update(_) | Row::Sub(_) | Row::Link(..) | Row::Preview(_) | Row::Accents(_) | Row::Check(..));
                 if !(bare || glyphs::glyph(&r).is_some() || matches!(r, Row::Item(_, _, Cmd::Theme(_)))) { plain.push(format!("page {i}: {:?}", find::label(&r))); }
             }
         }

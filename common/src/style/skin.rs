@@ -13,6 +13,7 @@ use windows_sys::{core::PCWSTR, w, Win32::{
 const MN_GETHMENU: u32 = 0x01E1;
 const CLASS: PCWSTR = w!("wr-menu-skin");
 const LOOK_MS: u32 = 15; // how often the rows are looked at while a menu is open
+const PAST: i32 = 1; // ours goes this far past the menu on every side: at the same size its light corners shine through the round of ours
 
 #[derive(PartialEq, Clone)]
 struct Line { label: Vec<u16>, at: (i32, i32, i32, i32), kind: u32, state: u32, sub: bool }
@@ -72,7 +73,7 @@ unsafe fn paint(over: HWND) {
                 let rows: Vec<(RECT, Row, u32)> = s.lines.iter().map(|l| {
                     let (left, top, right, bottom) = l.at;
                     let row = Row::new(l.label.clone(), l.kind & MFT_SEPARATOR != 0, l.sub, l.kind & MFT_RADIOCHECK != 0, marks).aside();
-                    (RECT { left, top, right, bottom }, row, state(l))
+                    (RECT { left, top: top + PAST, right, bottom: bottom + PAST }, row, state(l))
                 }).collect();
                 // the program's menu has its own size: where our letters are too large for it they are drawn as its own are
                 let full = GetDpiForWindow(s.popup).max(48) as f32 / 96.0;
@@ -82,7 +83,7 @@ unsafe fn paint(over: HWND) {
                 SystemParametersInfoW(SPI_GETKEYBOARDCUES, 0, (&raw mut cues).cast(), 0);
                 let quiet = if cues == 0 { ODS_NOACCEL } else { 0 }; // the letters for the keyboard are underlined for who asked for it
                 if tight { SCALE.set(full * 12.0 / 14.0); }
-                for (r, row, state) in &rows { draw(dc, RECT { left: 2, right: c.right - 2, ..*r }, ground, row, state | quiet, 0); }
+                for (r, row, state) in &rows { draw(dc, RECT { left: 2 + PAST, right: c.right - 2 - PAST, ..*r }, ground, row, state | quiet, 0); }
             });
         });
         EndPaint(over, &ps);
@@ -112,7 +113,7 @@ unsafe fn cover(popup: HWND) {
         let mut r = RECT::default();
         GetWindowRect(popup, &mut r);
         let over = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, CLASS, null(), WS_POPUP,
-            r.left, r.top, r.right - r.left, r.bottom - r.top, null_mut(), null_mut(), GetModuleHandleW(null()), null());
+            r.left - PAST, r.top - PAST, r.right - r.left + 2 * PAST, r.bottom - r.top + 2 * PAST, null_mut(), null_mut(), GetModuleHandleW(null()), null());
         if over.is_null() { return; }
         SetLayeredWindowAttributes(over, 0, 255, LWA_ALPHA);
         let round = 2u32; // DWMWCP_ROUND, as Windows' menus are
@@ -147,7 +148,7 @@ unsafe fn follow() {
             out
         });
         for (h, to) in changed { // outside the borrow: moving a window may paint it at once
-            if let Some(r) = to { SetWindowPos(h, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE); }
+            if let Some(r) = to { SetWindowPos(h, HWND_TOPMOST, r.left - PAST, r.top - PAST, r.right - r.left + 2 * PAST, r.bottom - r.top + 2 * PAST, SWP_NOACTIVATE); }
             InvalidateRect(h, null(), 0);
             UpdateWindow(h);
         }

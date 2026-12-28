@@ -76,6 +76,7 @@ pub mod sysinfo;
 pub mod tables;
 pub mod terminal;
 pub mod touch;
+pub mod tray_icons;
 pub mod tweaks;
 pub mod usage;
 pub mod utf16;
@@ -345,7 +346,6 @@ mod tests {
             r"rust-explorer\rust-explorer.exe",
             r"rust-settings\rust-settings.exe",
             r"rust-settings\rs-wallpaper.exe",
-            r"rust-shortcuts\rust-shortcuts.exe",
             r"WinRust\WinRust.exe",
             r"WinRust\version.txt",
             r"rs-search\rs.exe",
@@ -448,9 +448,6 @@ mod tests {
         assert_eq!(super::shortcuts::program_file(r"wiztree\wiztree.exe"), real_pf_path.join(r"wiztree\wiztree.exe"));
         assert!(!super::shortcuts::pf(r"bogus-only\probe.exe"), "bogus ProgramFiles probe must not be found");
         assert_eq!(super::shortcuts::pf(r"rust-explorer\rust-explorer.exe"), real_pf_path.join(r"rust-explorer\rust-explorer.exe").is_file());
-        let installed = real_pf_path.join(r"rust-shortcuts\rust-shortcuts.exe");
-        let beside = std::env::current_exe().ok().map(|e| e.with_file_name("rust-shortcuts.exe"));
-        assert_eq!(super::shortcuts::tool_exe(), [Some(installed), beside].into_iter().flatten().find(|p| p.is_file()));
         assert_eq!(super::eco::profile_file(), Some(real_pd_path.join(r"WinRust\profile.txt")));
         assert_eq!(super::shell_block::noop_debugger(), format!(r"{real_win}\System32\systray.exe"));
         let own = real_pf_path.join("rust-settings").join("rust-settings.exe");

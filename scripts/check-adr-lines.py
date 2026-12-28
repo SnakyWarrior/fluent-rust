@@ -30,7 +30,6 @@ GRANDFATHERED = {
     'plugins/view-bar-spotify/src/scene.rs': 708,
     'plugins/view-bar-spotify/src/widget.rs': 733,
     'plugins/topbar/src/widgets.rs': 341,
-    'src/main.rs': 311,
 }
 
 MOD_OPEN = re.compile(r'\s*mod\s+\w+\s*\{')

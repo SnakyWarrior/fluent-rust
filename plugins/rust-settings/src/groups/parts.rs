@@ -58,6 +58,10 @@ fn flip_flyout() {
     knobs::announce(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced");
 }
 
+/// The banners of new notifications.
+fn banners() -> Option<bool> { topbar_installed().then(|| topbar_opts::read_opt("topbar-no-toasts.txt") != 0) }
+fn flip_banners() { topbar_opts::write_opt("topbar-no-toasts.txt", u32::from(banners() == Some(false)), 0) }
+
 fn settings() -> Option<bool> { Some(winrust_common::settings::native()) }
 
 pub(super) fn rows() -> Vec<Row> {
@@ -68,6 +72,7 @@ pub(super) fn rows() -> Vec<Row> {
         hint(switch(t!("Папки открывает Проводник Windows", "Folders open in Windows' Explorer", tw: "以 Windows 檔案總管開啟資料夾"), folders, flip_folders, "\u{E8B7}"), t!("Значок Проводника на панели и Win + E", "The Explorer button on the taskbar and Win + E", tw: "工作列上的檔案總管按鈕與 Win + E")),
         row("StartMenuExperienceHost.exe", t!("Меню «Пуск» Windows", "Windows' Start menu", tw: "Windows 開始功能表"), t!("Fluent показывает своё", "Fluent shows its own", tw: "Fluent 會顯示自己的")),
         hint(switch(t!("Макеты Windows под кнопкой «Развернуть»", "Windows' snap layouts under the maximize button", tw: "最大化按鈕下的 Windows 貼齊版面配置"), flyout, flip_flyout, "\u{E7C4}"), t!("Выключено: показываются макеты Fluent; если видны оба, войдите в Windows заново", "Off: Fluent's show there; sign in again if both do", tw: "關閉：顯示 Fluent 的版面配置；若兩者都出現，請重新登入")),
+        hint(switch(t!("Всплывающие уведомления Windows", "Windows' notification banners", tw: "Windows 的通知橫幅"), banners, flip_banners, "\u{EA8F}"), t!("Выключено: их показывает Fluent", "Off: Fluent shows its own", tw: "關閉：由 Fluent 顯示")),
         row("Widgets.exe", t!("Мини-приложения", "Widgets", tw: "小工具"), t!("Панель новостей и погоды", "The board with news and weather", tw: "新聞與天氣面板")),
         row("WidgetService.exe", t!("Служба мини-приложений", "Widgets service", tw: "小工具服務"), t!("Работает в фоне для этой панели", "Works in the background for that board", tw: "在背景為該面板運作")),
         head(t!("Приложения", "Apps", tw: "應用程式")),

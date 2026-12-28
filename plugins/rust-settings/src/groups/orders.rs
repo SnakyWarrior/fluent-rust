@@ -6,7 +6,7 @@ use std::{os::windows::process::CommandExt, process::Command};
 
 pub(super) struct Order { name: &'static str, fits: fn(&str) -> bool, run: fn(&str) -> bool }
 
-const ALL: [Order; 12] = [
+const ALL: [Order; 15] = [
     Order { name: "rename", fits: good_name, run: rename },
     Order { name: "feature-on", fits: word, run: |f| dism(&["/enable-feature", &format!("/featurename:{f}"), "/all"]) },
     Order { name: "feature-off", fits: word, run: |f| dism(&["/disable-feature", &format!("/featurename:{f}")]) },
@@ -18,6 +18,9 @@ const ALL: [Order; 12] = [
     Order { name: "repair", fits: |w| repair::KINDS.contains(&w), run: repair::run },
     Order { name: "optimize", fits: |d| repair::fixed(d), run: |d| system("defrag.exe", &[d, "/O"]) },
     Order { name: "user", fits: |w| w == "new", run: |_| users::add() },
+    Order { name: "update", fits: |t| wu::agent::ids(t).is_some(), run: wu::agent::run },
+    Order { name: "updates", fits: wu::when::known, run: wu::when::set },
+    Order { name: "uninstall-update", fits: wu::past::is_kb, run: wu::past::uninstall },
     Order { name: "part", fits: |t| parts::known(t).is_some(), run: parts::set },
 ];
 
@@ -44,22 +47,35 @@ fn dism(args: &[&str]) -> bool {
 }
 
 /// One fixed line of PowerShell; what the user gave reaches it only as the variables FLUENT_A, FLUENT_B…, never as part of the line.
-pub(super) fn shell(line: &'static str, given: &[&str]) -> bool {
+pub(crate) fn shell(line: &'static str, given: &[&str]) -> bool {
     let mut c = Command::new(format!(r"{}\WindowsPowerShell\v1.0\powershell.exe", folder()));
     c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &format!("$ErrorActionPreference='Stop'; try {{ {line} }} catch {{ exit 1 }}")]).creation_flags(0x0800_0000);
     for (g, name) in given.iter().zip(["FLUENT_A", "FLUENT_B", "FLUENT_C"]) { c.env(name, g); }
     c.status().is_ok_and(|s| s.success())
 }
 
+/// What a fixed line of PowerShell says; empty when it failed.
+pub(crate) fn said(line: &'static str) -> String {
+    let mut c = Command::new(format!(r"{}\WindowsPowerShell\v1.0\powershell.exe", folder()));
+    c.args(["-NoProfile", "-NonInteractive", "-Command", &format!("[Console]::OutputEncoding = [Text.Encoding]::UTF8; {line}")]).creation_flags(0x0800_0000);
+    c.output().map(|o| String::from_utf8_lossy(&o.stdout).trim_start_matches('\u{FEFF}').to_string()).unwrap_or_default()
+}
+
 /// Asks the elevated copy (Windows asks the user first); `done` is said when it worked.
 pub(super) fn ask(name: &'static str, text: String, done: &'static str) {
     std::thread::spawn(move || {
+        let share = text.starts_with("share=");
         let said = match security::elevated(&["--order".into(), name.into(), text]) {
             Some(true) => done,
             Some(false) => t!("Windows не смогла это сделать", "Windows could not do it", tw: "Windows 無法完成此動作"),
             None => t!("Отменено", "Cancelled", tw: "已取消"),
         };
-        again();
+        match name {
+            "updates" if share => wu::past::SHARING.again(),
+            "updates" => update_options::PRODUCTS.again(),
+            "uninstall-update" => (wu::past::INSTALLED.again(), wu::RESTART.again()).0,
+            _ => again(),
+        }
         note(said.into());
     });
 }
@@ -82,7 +98,7 @@ pub(crate) fn run(args: &[String]) -> i32 {
 fn only_known_orders_with_a_fitting_word_are_taken() {
     let order = |a: &str, b: &str| run(&[a.to_string(), b.to_string()]);
     for (a, b) in [("format", "C"), ("rename", "a b"), ("rename", "123"), ("rename", "-x"), ("rename", "a-very-long-computer-name"), ("feature-on", "/x"), ("feature-on", "-x"), ("feature-off", "a b"), ("capability", "a\"b"),
-        ("camera-off", "ROOT\\NOT-A-CAMERA"), ("photo", "nothing"), ("language", "el;calc"), ("repair", "disk"), ("optimize", "C:\\x"), ("optimize", "/C"), ("user", "old"), ("part", "lsass.exe=1")] {
+        ("camera-off", "ROOT\\NOT-A-CAMERA"), ("photo", "nothing"), ("language", "el;calc"), ("repair", "disk"), ("optimize", "C:\\x"), ("optimize", "/C"), ("user", "old"), ("update", "all"), ("updates", "pause=9"), ("uninstall-update", "KB1;x"), ("part", "lsass.exe=1")] {
         assert_eq!(order(a, b), 2, "{a} {b}");
     }
     assert!(good_name("My-PC2") && word("Language.TextToSpeech") && !word(""));

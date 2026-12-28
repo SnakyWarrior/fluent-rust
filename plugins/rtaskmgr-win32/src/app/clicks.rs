@@ -242,7 +242,9 @@ impl App {
                 }
                 let r = self.ui.borrow().lay.as_ref().and_then(|l| l.buttons.iter().find(|x| x.1 == Btn::More).map(|x| x.0));
                 if let Some(r) = r {
-                    self.popup(hwnd, &items, r.r - 220, r.b + 2);
+                    use winrust_common::style::hang::{Anchor, Side, under};
+                    under(Some(Anchor::of(hwnd.cast(), windows_sys::Win32::Foundation::RECT { left: r.l, top: r.t, right: r.r, bottom: r.b }, Side::End, false)));
+                    self.popup(hwnd, &items, r.r, r.b);
                 }
             }
         }

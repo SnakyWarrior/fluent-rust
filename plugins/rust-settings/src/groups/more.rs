@@ -15,7 +15,7 @@ pub(crate) struct More {
 
 const fn m(up: usize, keys: &'static [&'static str], glyph: &'static str, name: fn() -> &'static str, about: fn() -> &'static str, rows: fn() -> Vec<Row>) -> More { More { keys, name, about, glyph, up, rows } }
 
-pub(crate) const COUNT: usize = 50;
+pub(crate) const COUNT: usize = 58;
 /// In the order of the pages that lead to them.
 pub(crate) static MORE: [More; COUNT] = [
     m(SYSTEM_PAGE, &["activation"], "\u{E930}", || t!("Активация", "Activation", tw: "啟用"), || t!("Состояние активации, ключ продукта", "Activation state, subscriptions, product key", tw: "啟用狀態、訂閱、產品金鑰"), people::activation),
@@ -68,6 +68,14 @@ pub(crate) static MORE: [More; COUNT] = [
     m(TIME_PAGE, &["speech"], "\u{E720}", || t!("Голосовые функции", "Speech", tw: "語音"), || t!("Голоса, скорость, микрофон", "Voices, their speed, microphone", tw: "語音、速度、麥克風"), tongues::speech),
     m(TYPING_PAGE, &["keyboardadvanced", "keyboard-advanced"], "\u{E765}", || t!("Дополнительные параметры клавиатуры", "Advanced keyboard settings", tw: "進階鍵盤設定"), || t!("Метод ввода по умолчанию, смена языка", "Default input method, switching languages", tw: "預設輸入法、切換語言"), tongues::keyboard),
     m(SYSTEM_PAGE, &["tools", "administrativetools"], "\u{EC7A}", || t!("Инструменты Windows", "Windows Tools", tw: "Windows 工具"), || t!("Устройства, диски, службы, брандмауэр, сертификаты", "Devices, disks, services, firewall rules, certificates", tw: "裝置、磁碟、服務、防火牆規則、憑證"), consoles::rows),
+    m(WU_PAGE, &["updatehistory", "windowsupdate-history"], "\u{E81C}", || t!("Журнал обновлений", "Update history", tw: "更新記錄"), || t!("Установленные обновления, удаление", "Updates that were installed, uninstall updates", tw: "已安裝的更新、解除安裝更新"), updates::history),
+    m(WU_PAGE, &["updateoptions", "windowsupdate-options", "windowsupdate-activehours", "windowsupdate-restartoptions"], "\u{E9E9}", || t!("Дополнительные параметры", "Advanced options", tw: "進階選項"), || t!("Оптимизация доставки, необязательные обновления, период активности", "Delivery optimization, optional updates, active hours, other update settings", tw: "傳遞最佳化、選用更新、使用時間、其他更新設定"), update_options::rows),
+    m(WU_PAGE, &["windowsinsider"], "\u{EBE8}", || t!("Программа предварительной оценки Windows", "Windows Insider Program", tw: "Windows 測試人員計畫"), || t!("Предварительные сборки Windows", "Get preview builds of Windows to share feedback on new features and updates", tw: "取得 Windows 預覽組建"), update_options::insider),
+    m(FIRST_MORE + 50, &["uninstallupdates"], "\u{E74D}", || t!("Удаление обновлений", "Uninstall updates", tw: "解除安裝更新"), || t!("Убрать обновление, после которого возникла проблема", "Take off an update that causes a problem", tw: "移除造成問題的更新"), updates::uninstall),
+    m(FIRST_MORE + 51, &["optionalupdates", "windowsupdate-optionalupdates"], "\u{E896}", || t!("Необязательные обновления", "Optional updates", tw: "選用更新"), || t!("Компоненты, исправления и драйверы", "Feature, quality, and driver updates", tw: "功能、品質和驅動程式更新"), updates::optional),
+    m(FIRST_MORE + 51, &["deliveryoptimization", "delivery-optimization"], "\u{E774}", || t!("Оптимизация доставки", "Delivery Optimization", tw: "傳遞最佳化"), || t!("Загрузка с других ПК, активность", "Downloads from other PCs, activity monitor", tw: "從其他電腦下載、活動監視器"), update_options::sharing),
+    m(SYSTEM_PAGE, &["screenshots"], "\u{E722}", || t!("Снимки экрана", "Screenshots", tw: "螢幕擷取畫面"), || t!("Клавиша Print Screen, папка, формат, запись экрана", "The Print Screen key, folder, format, screen recording", tw: "Print Screen 鍵、資料夾、格式、螢幕錄製"), topbar_opts::shots::rows),
+    m(SYSTEM_PAGE, &["fileexplorer"], "\u{EC50}", || t!("Проводник", "File Explorer", tw: "檔案總管"), || t!("Размеры и даты папок, вставка файлов, переименование", "Sizes and dates of folders, pasting files, renaming", tw: "資料夾大小與日期、貼上檔案、重新命名"), topbar_opts::enhancements::rows),
 ];
 
 /// The number of the page `key` names.
@@ -79,7 +87,8 @@ pub(crate) fn get(page: usize) -> Option<&'static More> { MORE.get(page.checked_
 pub(super) fn of(up: usize) -> Vec<Row> { MORE.iter().enumerate().filter(|(_, m)| m.up == up).map(|(i, m)| page(FIRST_MORE + i, (m.about)())).collect() }
 
 /// One of them, by its name.
-pub(super) fn row(key: &str) -> Row { let i = id(key); page(i, get(i).map_or("", |m| (m.about)())) }
+pub(super) fn row(key: &str) -> Row { link(id(key)) }
+pub(super) fn link(i: usize) -> Row { page(i, get(i).map_or("", |m| (m.about)())) }
 
 #[cfg(test)]
 #[test]

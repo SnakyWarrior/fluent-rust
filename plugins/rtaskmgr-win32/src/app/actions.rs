@@ -219,8 +219,9 @@ impl App {
     }
 
     pub(super) fn confirm(&self, text: &str) -> bool {
-        let p = nwg::MessageParams { title: t!("Подтверждение", "Confirmation", ar: "التأكيد", ja: "確認", pt: "Confirmação", zh: "确认", es: "Confirmación", de: "Bestätigung", tr: "Onay", tw: "確認", uk: "Підтвердження", pl: "Potwierdzenie"), content: text, buttons: nwg::MessageButtons::YesNo, icons: nwg::MessageIcons::Warning };
-        nwg::modal_message(&self.win, &p) == nwg::MessageChoice::Yes
+        let title = t!("Подтверждение", "Confirmation", ar: "التأكيد", ja: "確認", pt: "Confirmação", zh: "确认", es: "Confirmación", de: "Bestätigung", tr: "Onay", tw: "確認", uk: "Підтвердження", pl: "Potwierdzenie");
+        let w = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        unsafe { winrust_common::ask::MessageBoxW(self.win.handle.hwnd().unwrap_or(std::ptr::null_mut()) as _, w(text).as_ptr(), w(title).as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES }
     }
 
     /// The columns of a page as they are on the screen.

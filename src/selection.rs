@@ -3,7 +3,7 @@
 pub(crate) const RUST_EXPLORER: &str = "rust-explorer";
 
 /// Everything that stands in for Windows' own shell, so that Explorer and its helpers need not run: one click, or `install shell`.
-pub(crate) const WHOLE_SHELL: [&str; 8] = ["rust-search", "rtaskmgr-win32", "photoview", "topbar", RUST_EXPLORER, "rust-settings", "rust-shortcuts", "wintools"];
+pub(crate) const WHOLE_SHELL: [&str; 7] = ["rust-search", "rtaskmgr-win32", "photoview", "topbar", RUST_EXPLORER, "rust-settings", "wintools"];
 
 pub(crate) fn selected_by_default(name: &str, installed: bool) -> bool {
     name != RUST_EXPLORER || installed

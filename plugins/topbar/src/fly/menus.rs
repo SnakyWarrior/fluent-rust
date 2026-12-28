@@ -228,7 +228,7 @@ pub fn context_menu(x: i32) {
         }
         if crate::opt(Opt::NoMenuHints) == 0 {
             if matches!(i, B::WinSettings) {
-                // the shortcut that opens Windows' settings is configurable (rust-shortcuts): show the user's binding,
+                // the shortcut that opens Windows' settings is configurable (Settings > Keyboard shortcuts): show the user's binding,
                 // "Win+I" only while it is untouched — the fixed menu on main did the same. Bar menu's own switch
                 // (Keyboard shortcuts in the menu) can keep the whole lot off the menu
                 let k = i18n::shortcuts::get(i18n::shortcuts::Action::ShellOpenSettings);

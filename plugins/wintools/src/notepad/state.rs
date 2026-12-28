@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use windows_sys::Win32::Graphics::Gdi::*;
-use winrust_common::{Lang, lang, style::pal, tf};
+use winrust_common::{Lang, lang, style::{hang, pal}, tf};
 
 #[derive(Clone)]
 pub(super) struct Doc {
@@ -215,10 +215,11 @@ pub(super) fn drop_menu(i: usize) {
     let h = main_h();
     let mut r: RECT = unsafe { std::mem::zeroed() };
     unsafe {
-        GetWindowRect(GetDlgItem(h, (MENUS + i) as i32), &mut r);
+        let b = GetDlgItem(h, (MENUS + i) as i32);
+        GetClientRect(b, &mut r);
         let sub = GetSubMenu(BAR.get() as HMENU, i as i32);
         theme::menu_bg(sub);
-        TrackPopupMenu(sub, TPM_LEFTALIGN | TPM_TOPALIGN, r.left, r.bottom + px(2), 0, h, std::ptr::null());
+        hang::track(sub, 0, Some(hang::Anchor::of(b, r, hang::Side::Start, false)), POINT::default(), h);
         SetFocus(edit()); // the click left it on the menu's button: the next letters would go there
     }
 }

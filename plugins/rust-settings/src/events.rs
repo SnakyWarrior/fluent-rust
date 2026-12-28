@@ -153,6 +153,7 @@ pub(crate) unsafe fn on_press(hwnd: HWND, lp: LPARAM) -> LRESULT {
     let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
     let mut rc = RECT::default();
     unsafe { GetClientRect(hwnd, &mut rc) };
+    hotkeys::leave();
     let busy = APP.with_borrow(|a| a.pick.is_some() || a.prompt.is_some() || a.pending > 0);
     let waits = !busy && glass::winui::on(&theme()) && !matches!(click(x, y, rc.right, rc.bottom),
         None | Some(Act::Track(_) | Act::Slide(..) | Act::Arr(..) | Act::Part(..) | Act::Nav(sidebar::Nav::Search)));

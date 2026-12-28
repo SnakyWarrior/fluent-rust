@@ -12,9 +12,8 @@ const _: () = assert!(SAY_T < BAR_T && BAR_T < DESK_H);
 /// A component's window on the desktop: left, top, right, bottom. None = the taskbar (topbar), or a component nobody placed.
 pub(crate) fn place(name: &str) -> Option<[f32; 4]> {
     let (l, t, w, h) = match name {
-        "rust-settings" => (20.0, 20.0, 190.0, 130.0),
-        "rust-shortcuts" => (20.0, 164.0, 190.0, 126.0),
-        "wintools" => (20.0, 304.0, 190.0, 140.0),
+        "rust-settings" => (20.0, 20.0, 190.0, 180.0),
+        "wintools" => (20.0, 214.0, 190.0, 180.0),
         "rust-explorer" => (226.0, 20.0, 262.0, 190.0),
         "rust-explorer-app" => (226.0, 224.0, 172.0, 140.0),
         "rust-search" => (414.0, 224.0, 200.0, 156.0),
@@ -39,7 +38,7 @@ mod tests {
             "RUST_EXPLORER" => "rust-explorer",
             quoted => quoted.trim_matches('"'),
         }).collect();
-        assert!(names.contains(&"topbar") && names.len() >= 12, "the PLUGINS table was not read: {names:?}");
+        assert!(names.contains(&"topbar") && names.len() >= 11, "the PLUGINS table was not read: {names:?}");
         names
     }
 

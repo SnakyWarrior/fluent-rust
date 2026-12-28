@@ -49,7 +49,7 @@ unsafe fn show_page(hwnd: HWND) {
                     p.rows = rows;
                 }
                 // the overview and the pages of cards light up a card, not a row
-                let cards = a.home || a.page == SECURITY_PAGE && security::is_home() || a.page == TOPBAR_PAGE && topbar_opts::is_home();
+                let cards = a.home || a.page == SECURITY_PAGE && security::is_home();
                 a.hover = a.hover.filter(|&i| cards || a.pages.get(a.page).is_some_and(|p| i < p.rows.len()));
             }
         });
@@ -81,7 +81,7 @@ pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
                 security::forget();
             }
             if i == TOPBAR_PAGE {
-                topbar_opts::go_cards();
+                topbar_opts::go_home();
             }
         });
         fill(i);
@@ -192,8 +192,6 @@ pub(crate) fn view_max(a: &App, cw: i32, ch: i32) -> i32 {
         overview::max_scroll(cw, ch, a.dpi)
     } else if a.page == SECURITY_PAGE && security::is_home() {
         security::home_max_scroll(cw, ch, a.dpi.max(1))
-    } else if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
-        topbar_opts::home_max_scroll(cw, ch, a.dpi.max(1))
     } else {
         max_scroll(a.pages.get(a.page).map_or(&[][..], |p| p.rows.as_slice()), ch * 96 / a.dpi.max(1))
     }

@@ -238,7 +238,7 @@ fn run_and_wait(verb: &str, exe: &str, args: &str, dir: Option<&str>, show: i32)
     }
 }
 
-fn command_line() -> String {
+pub fn command_line() -> String {
     unsafe {
         let p = GetCommandLineW();
         let n = (0..).take_while(|&i| *p.add(i) != 0).count();
@@ -263,7 +263,7 @@ fn spawn_unredirected(exe: &str, cmd_line: &str) -> Result<u32, u32> {
     }
 }
 
-fn pass_through_cmd(program: &str, cmd_line: &str) {
+pub fn pass_through_cmd(program: &str, cmd_line: &str) {
     let Some(resolved) = full_path(program) else { std::process::exit(ERROR_ACCESS_DENIED as i32) };
     let mut error = match spawn_unredirected(&resolved, cmd_line) {
         Ok(code) => std::process::exit(code as i32),

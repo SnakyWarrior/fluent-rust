@@ -31,13 +31,16 @@ documented Win32 or WinRT calls only: no `reg.exe`, no shell, no strings run as 
 | `labels/` (`mod`, `picker`), `pick_keys.rs`, `prompts.rs`, `fields.rs` | formatted values, `ms-settings:` routing, and dropdown picker; its keys; text prompt and Wi-Fi dialogs; the text fields' key handling |
 | `find.rs` | what the sidebar's search finds: rows by the labels the pages have in memory; opens a result's page with the row in view and marked |
 | `sys.rs`, `look.rs`, `default_apps.rs` | registry reads/writes; WinRust style/appearance choices; default apps status |
+| `wu/` (`agent`, `when`, `past`), `groups/updates.rs`, `groups/update_options.rs` | Windows Update: the agent, active hours and pauses, what was installed; its pages |
+| `hotkeys.rs` | the keyboard shortcuts of all our programs (`common/src/shortcuts`) |
+| `topbar_opts/` | the taskbar: `home` = the first page in the order of Windows' own, `cards` = the pages behind it and what the search knows of them, `sections`, `sections_more` = their rows, `tray_apps` = the icons of other programs, `shots`, `elsewhere` = what Windows has on other pages (screenshots, Start, snapping, typing) |
 | `startmenu_rows.rs` | Start menu switches (list/grid, first-letter grouping) on Personalization |
 | `display/` (`mod`, `config`, `refresh`, `arrange`) | resolution, refresh rate (with DisplayConfig VRR reconciliation), orientation, DisplayConfig topology/DPI/HDR, and monitor arrangement |
 | `audio.rs` | volume, mute, device lists (uses `winrust-common` feature `audio`) |
 | `netdata.rs` | the Network page's data, read in a thread (`WM_NET`) |
 | `net/` (`mod`, `dns`, `dns_apply`), `wifi/` (`mod`, `profile`), `hotspot.rs`, `bt/` (`mod`, `device`) | adapters and DNS presets/custom config, WLAN API and XML profiles, mobile hotspot, Bluetooth radios/pairing/audio |
 | `power.rs`, `power_mode.rs`, `disk.rs` | battery, power plan, lid/timeout actions; power mode row; drive info and free space |
-| `security/` (`mod`, `ops`, `wmi`, `defender`, `status`, `cards`, `icons`, `paint`, `rows`), `wu.rs` | Security Center, WMI/Defender CLI, security page cards/painting/rows; Windows Update Agent |
+| `security/` (`mod`, `ops`, `wmi`, `defender`, `status`, `cards`, `icons`, `paint`, `rows`) | Security Center, WMI/Defender CLI, security page cards/painting/rows |
 | `wall/` (`mod`, `link`, `address`, `download`, `image`) | a solid color as the wallpaper and keeping a picture as the wallpaper; the rows for wallpaper sites and a copied link; which addresses may be opened; the download (WinINet); whether the picture is complete |
 | `backdrop.rs` | the desktop picture, on every display or on one |
 | `backdrop/show.rs` | the slideshow of the desktop |

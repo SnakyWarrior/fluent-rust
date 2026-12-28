@@ -59,10 +59,6 @@ pub(crate) fn st_dir() -> PathBuf {
     program_files().join("rust-settings")
 }
 
-pub(crate) fn ks_dir() -> PathBuf {
-    program_files().join("rust-shortcuts")
-}
-
 pub(crate) fn pu_dir() -> PathBuf {
     program_files().join("purge")
 }
@@ -133,13 +129,30 @@ pub(crate) fn drop_old_links(name: &str) {
     for link in link_names(name).iter().skip(1).filter_map(|label| our_link(name, label)) { soft(name, owned::remove_file(&link)); }
 }
 
+/// A path as one word of a PowerShell line. PowerShell ends such a word at any of the five apostrophes, French names have one.
+pub(super) fn quoted(p: &Path) -> String {
+    let mut out = String::from("'");
+    for c in p.display().to_string().chars() {
+        if matches!(c, '\'' | '‘' | '’' | '‚' | '‛') { out.push(c); }
+        out.push(c);
+    }
+    out + "'"
+}
+
+#[cfg(test)]
+#[test]
+fn an_apostrophe_of_any_kind_does_not_end_the_path() {
+    let path = "C:\\d’env 'x'.lnk";
+    let out = std::process::Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", &format!("({}).Length", quoted(Path::new(path)))]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), path.chars().count().to_string());
+}
+
 fn our_link(name: &str, label: &str) -> Option<PathBuf> {
     let link = start_lnk(label);
     if !link.is_file() { return None; }
     let exe = i18n::install::component_exe_paths(name).into_iter().next()?;
-    let quote = |p: &Path| p.display().to_string().replace('\'', "''");
     let matches = |target: &Path| {
-        let check = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); if ($s.TargetPath -ne '{}') {{exit 1}}", quote(&link), quote(target));
+        let check = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut({}); if ($s.TargetPath -ne {}) {{exit 1}}", quoted(&link), quoted(target));
         run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &check]).is_ok()
     };
     (matches(&exe) || (name == "wiztree" && wz_old_install() && matches(&wz_old()))).then_some(link)

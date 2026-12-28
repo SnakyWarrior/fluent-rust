@@ -151,20 +151,23 @@ fn wt_restore() -> Result<(), String> {
     Ok(())
 }
 
+/// The name in the Start menu: the product is called Fluent, the tables know the tools by the name they had before.
+fn fluent(name: &str) -> String { name.replace("WinRust", "Fluent") }
+
 fn wt_sync_links(selected: WtSelection) {
     let exe = wt_dir().join("wintools.exe");
-    let quote = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "''"));
     for (i, (ru, en, tool)) in WT_LINKS.into_iter().enumerate() {
         let remove = !selected.has_id(tool);
-        let candidates: Vec<PathBuf> = wintools_links::names(ru, en).into_iter().map(start_lnk).collect();
-        if remove && !candidates.iter().any(|p| p.exists()) {
-            continue;
+        let preferred = start_lnk(&fluent(i18n::tables::extra(en, t!(ru, en))));
+        let old = wintools_links::names(ru, en);
+        // the names of earlier versions go; ours in another language stays where it was pinned
+        let ours: Vec<PathBuf> = old.iter().map(|n| start_lnk(&fluent(n))).collect();
+        for (paths, remove) in [(old.into_iter().map(start_lnk).collect(), true), (ours, remove)] {
+            if remove && !paths.iter().any(|p: &PathBuf| p.exists()) { continue; }
+            let names = paths.iter().map(|p| quoted(p)).collect::<Vec<_>>().join(",");
+            let script = format!("& {{\n{}\n}} {} '{tool}' {i} {} @({names}) ${remove}", include_str!("../wintools-link.ps1"), quoted(&exe), quoted(&preferred));
+            soft(en, run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &script]));
         }
-        let preferred = start_lnk(i18n::tables::extra(en, t!(ru, en)));
-        let names = candidates.iter().map(|p| quote(p)).collect::<Vec<_>>().join(",");
-        let script = format!("& {{\n{}\n}} {} '{tool}' {i} {} @({names}) ${remove}",
-            include_str!("../wintools-link.ps1"), quote(&exe), quote(&preferred));
-        soft(en, run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &script]));
     }
 }
 

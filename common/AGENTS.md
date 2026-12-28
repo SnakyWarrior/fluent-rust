@@ -28,6 +28,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `power_mode.rs` | Windows' power mode (efficiency / balanced / performance), the undocumented overlay calls |
 | `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs`, `window_memory.rs` (a window opens with the size and place it closed with) | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`; `launch/typed.rs` = a line typed into Run, `settings/{mod,explorer}.rs`); for elevated programs `launch::trust_env` and `launch::as_user` |
 | `startmenu.rs` | per-user Start menu appearance preferences (`%APPDATA%\WinRust\start-menu.txt`, legacy grid migration, reload broadcast) |
+| `tray_icons.rs` | the tray icons Windows remembers and which of them it shows: what the bar starts from and Settings lists |
 | `bar_defaults.rs` | the bar's settings while they have no file: what Windows' own taskbar shows (Windows 11 styles) |
 | `shell_opts.rs` | Windows' own shell switches that topbar and the file manager follow (bell, End task, desktops, most used apps, extensions) |
 | `vdesk.rs` | Windows' virtual desktops: is a window on another one |
@@ -49,6 +50,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `mem.rs`, `eco.rs`, `calm.rs`, `shell_block.rs`, `audio.rs`, `utf16.rs` | memory lists, efficiency mode (busy programs during a game; minimized programs), shell-process block guard (topbar + rtaskmgr), Core Audio (feature `audio`), UTF-16 rules |
 | `style/material.rs` | how see-through the Windows 11 material is and how much accent it has (`HKCU\Software\WinRust`); `glass_tint` hands both to every window, menu, panel and bar |
 | `style/keep.rs` | pictures and icons whose dark parts stay solid on Mica: `keep_none`, `keep_opaque`, `keep_icon`, `keep_solid`; `keep_shade` = a part darker than the ground |
+| `style/hang.rs` (`math`) | a menu opened from a button hangs from it, slides out and back, and a second click closes it |
 | `style/faces.rs` | where the parts of WinUI's switch and slider and the mark of a chosen row stand and their colours, once for GDI (`winui.rs`), the bar and the settings; a painter only puts the shapes down |
 | `drip.rs` | the accent mark of a chosen page on its way to the next one: every list with such a mark takes its two ends from here |
 | `account.rs` | who is signed in, for the head of Settings: name, address and picture |

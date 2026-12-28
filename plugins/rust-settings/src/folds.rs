@@ -60,7 +60,7 @@ pub(crate) fn inner(row: &Row) -> &Row { match row { Row::Group(r, ..) | Row::Su
 pub(crate) fn core(row: &Row) -> &Row { match inner(row) { Row::Hint(r, _) => r, r => r } }
 
 /// Rows that stand on the page without a frame.
-pub(crate) fn bare(row: &Row) -> bool { matches!(row, Row::Header(_) | Row::Preview(_) | Row::Link(..)) }
+pub(crate) fn bare(row: &Row) -> bool { matches!(row, Row::Header(_) | Row::Preview(_) | Row::Link(..) | Row::Hero(_)) }
 
 pub(crate) fn sub_height(row: &Row) -> i32 {
     match row {

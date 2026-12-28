@@ -24,6 +24,7 @@ mod regsearch;
 mod richedit;
 mod services;
 mod shares;
+mod stand_in;
 mod sysinfo;
 mod tasks;
 mod theme;
@@ -34,9 +35,11 @@ const TOOLS: [&str; 16] = ["notepad", "calc", "regedit", "events", "devices", "d
 fn main() {
     let mut args = std::env::args_os().skip(1);
     let tool = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
+    if stand_in::asked(&tool) { return; }
     let rest: Vec<std::ffi::OsString> = args.collect();
     let rest_strings: Vec<String> = rest.iter().map(|a| a.to_string_lossy().into_owned()).collect();
     let mut file = rest.first().map(std::path::PathBuf::from);
+    stand_in::watch(&tool);
     // started by Windows in place of one of its own programs (IFEO): the first argument is that program
     let tool = if let Some(program) = redirect::program(&tool) {
         let enabled = winrust_common::wintools::load_beside_exe();

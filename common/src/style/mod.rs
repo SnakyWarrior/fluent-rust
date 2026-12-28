@@ -25,6 +25,7 @@ mod palette;
 pub mod expand;
 mod menu_rows;
 mod popup;
+pub mod hang;
 pub mod skin;
 mod screens;
 mod storage;

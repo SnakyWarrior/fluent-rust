@@ -39,6 +39,7 @@ use fields::*;
 mod find;
 mod folds; // the cards that open
 mod glyphs;
+mod hotkeys; // the keys of our programs
 mod groups; // the pages as Windows groups them, and those with rows of plain Windows settings
 mod knobs;
 mod frame;

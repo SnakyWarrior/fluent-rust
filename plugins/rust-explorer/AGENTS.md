@@ -32,7 +32,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `main.rs` | module declarations, re-exports and `fn main()`. |
 | `main_helpers.rs` | `namespace_target`, `bin_wanted`, `focus_is_text_input`, `toggle_fullscreen`. |
 | `main_tests.rs` | unit tests moved out of `main.rs`. |
-| `menu/` | WinRust menu drawing on top of native, keyboard-accessible popup menus. `motion.rs` = a menu opened from a command-bar button hangs centred under it and slides out and back; the bar's buttons still light up and show their tips meanwhile. `unfold.rs` = submenus open inside the menu (`style::expand`), `shell.rs` = the look of Shell menus, `pictures.rs` = the pictures of rows. |
+| `menu/` | WinRust menu drawing on top of native, keyboard-accessible popup menus. `unfold.rs` = submenus open inside the menu (`style::expand`), `shell.rs` = the look of Shell menus, `pictures.rs` = the pictures of rows. |
 | `menus/` | the context menus and "open terminal here". `network.rs` = the command bar's "…" menu in Explorer's order and its network commands; "Open with" lists the file's programs inside the menu (`openwith/list.rs`, filled when it opens; `openwith/packaged.rs` = Store apps' icons); `nav.rs` = the menus of the left pane, of every row and of its empty part (show This PC, Network). |
 | `navigate/` | going to folders, the address bar, tabs and drive names; `targets.rs` = names of the places and what is above each, `extensions.rs` = Windows' switch that hides them, `typed.rs` makes a full path of what is typed there (`..`, `Sub`, `shell:startup`). |
 | `newfile/` | "New" submenu: registry ShellNew file types with their icons, plus "Shortcut…" (`shortcut.rs`, #1888) and "New file type…". |

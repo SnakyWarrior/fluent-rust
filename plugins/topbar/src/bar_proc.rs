@@ -19,7 +19,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         return 0;
     }
     if msg != 0 && msg == i18n::style::bar_settings_msg() {
-        bar_settings();
+        open_bar_settings();
         return 0;
     }
     if msg == WM_SETTINGCHANGE {
@@ -296,5 +296,5 @@ unsafe fn reload_bar_opts(hwnd: HWND, hint: usize) {
     if hint == 1 { island::preview_size(next[Opt::IslandAlertSize as usize]); } else { island::update(); }
     if diff(Opt::NeverCombine) || diff(Opt::SideTitles) || diff(Opt::AppIconPx) || diff(Opt::JoinCopies) { refresh_buttons(); }
     second::invalidate();
-    if second::follow_settings() | clock_changed || old != next { relook(true); }
+    if second::follow_settings() | clock_changed | reload_shown() || old != next { relook(true); }
 }

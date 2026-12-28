@@ -22,7 +22,7 @@ mod tests {
                 quoted => quoted.trim_matches('"'),
             })
             .collect();
-        assert!(names.contains(&"rust-explorer-app") && names.len() >= 12, "PLUGINS table not read: {names:?}");
+        assert!(names.contains(&"rust-explorer-app") && names.len() >= 11, "PLUGINS table not read: {names:?}");
         names
     }
 

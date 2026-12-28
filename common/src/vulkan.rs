@@ -68,6 +68,7 @@ unsafe extern "system" fn on_crash(info: *const EXCEPTION_POINTERS) -> i32 {
             }
         }
     }
+    crate::crash::step_down(); // this watch has taken the place of the one there
     EXCEPTION_CONTINUE_SEARCH // Windows reports the crash and ends the program as ever
 }
 

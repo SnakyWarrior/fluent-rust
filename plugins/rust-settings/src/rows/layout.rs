@@ -9,6 +9,7 @@ pub(crate) fn row_height(row: &Row) -> i32 {
         Row::Group(r, ..) => row_height(r),
         Row::Sub(r) => folds::sub_height(r),
         Row::Detail(_) => DETAIL_H,
+        Row::Hero(_) => 108,
         Row::Caption(_) => 38,
         Row::Link(..) => 40,
         Row::Shots => 132,
@@ -39,6 +40,7 @@ pub(crate) fn joined(row: &Row, next: &Row) -> bool {
         (_, Row::Detail(_)) | (Row::Walls(..), Row::Walls(..)) => true,
         (Row::Cycle(..) | Row::Styles(_), Row::Styles(_)) => true,
         (Row::Wifi(..), Row::Wifi(..)) | (Row::BarMenuItem(..), Row::BarMenuItem(..)) | (Row::Adapter(..), Row::Info(..)) => true,
+        (Row::Update(_), Row::Update(_)) => true,
         (Row::Info(..) | Row::State(..) | Row::Progress(..), Row::Info(..) | Row::State(..) | Row::Progress(..)) => true,
         (_, n) => slot(n).is_some_and(|k| k > 0),
     }

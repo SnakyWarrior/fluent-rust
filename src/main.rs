@@ -172,18 +172,6 @@ const PLUGINS: &[Plugin] = &[
         glyph: "\u{E713}", // settings
     },
     Plugin {
-        name: "rust-shortcuts",
-        title: Tr("Горячие клавиши", "Shortcuts", "ショートカット", "Atalhos", "快捷键设置"),
-        group: APPS,
-        desc: Tr("Настройка горячих клавиш для всех установленных программ WinRust: глобальные и внутри окон, с проверкой конфликтов.", "Shortcut settings for every installed WinRust tool: global and in-window keys, with conflict checks.", "インストール済みのすべての WinRust ツールのショートカット設定: グローバルとウィンドウ内、競合チェック付き。", "Configuração de atalhos para todos os programas da WinRust instalados: globais e por janela, com detecção de conflitos.", "为所有已安装的 WinRust 工具调整快捷键：涵盖全局热键与窗口内快捷键，并支持冲突检测。"),
-        warn: Tr("Ничего системного не меняется: файл в Program Files и ярлык «Fluent Shortcuts» в меню Пуск.", "Nothing in the system is changed: a file in Program Files and a 'Fluent Shortcuts' Start menu shortcut.", "システムは何も変更されません: Program Files 内のファイルと、スタート メニューの「Fluent Shortcuts」ショートカットのみです。", "Nada no sistema é alterado: um arquivo em Program Files e um atalho 'Fluent Shortcuts' no menu Iniciar.", "不更改系统里的任何东西：只在 Program Files 里放一个文件，并建一个「Fluent Shortcuts」开始菜单快捷方式。"),
-        installed: || ks_dir().join("rust-shortcuts.exe").is_file(),
-        actions: Some((ks_install, ks_uninstall)),
-        settings: false,
-        bulk: true,
-        glyph: "\u{E765}", // keyboard
-    },
-    Plugin {
         name: "rust-explorer-app",
         title: Tr("Файловый менеджер", "File manager", "ファイル マネージャー", "Gerenciador de arquivos", "文件管理器"),
         group: APPS,

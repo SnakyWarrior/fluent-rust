@@ -152,8 +152,6 @@ unsafe fn render(hwnd: HWND, dc: HDC, rc: RECT, zoomed: bool) -> (u32, bool) {
                 overview::paint(mem, a, &t, cw, ch, scroll, &mut ink);
             } else if a.page == SECURITY_PAGE && security::is_home() {
                 security::paint_home(mem, a, &t, cw, ch, scroll);
-            } else if a.page == TOPBAR_PAGE && topbar_opts::is_home() {
-                topbar_opts::paint_home(mem, a, &t, cw, ch, scroll, &mut ink);
             } else {
                 paint_rows(mem, a, t, view, scroll, hover, &mut ink);
             }

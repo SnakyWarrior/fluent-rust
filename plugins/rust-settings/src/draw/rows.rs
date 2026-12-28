@@ -7,7 +7,7 @@ use super::*;
 
 /// The rows that are one button, as Windows lights them; a card with a control in it stays still.
 fn lights(row: &Row) -> bool {
-    match row { Row::Hint(r, _) => lights(r), r => matches!(r, Row::Item(..) | Row::Adapter(..) | Row::Wifi(..) | Row::Menu(_) | Row::Optional(..) | Row::Detail(_)) }
+    match row { Row::Hint(r, _) => lights(r), r => matches!(r, Row::Item(..) | Row::Keys(_) | Row::Adapter(..) | Row::Wifi(..) | Row::Menu(_) | Row::Optional(..) | Row::Detail(_)) }
 }
 
 pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll: i32, hover: Option<usize>, ink: &mut Ink) {
@@ -243,6 +243,9 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                 Row::Styles(k) | Row::Swatches(k) => pictures::gallery(mem, ink, a, &t, r, row, k),
                 Row::Arrange(k) => pictures::arrange(mem, ink, a, &t, r, k),
                 Row::Push(label, text, ..) => inside::button(mem, ink, a, &t, (r, inner), i, (label, hint, text), hover == Some(i)),
+                Row::Hero(h) => inside::hero(mem, ink, a, &t, r, i, h, hover == Some(i)),
+                Row::Update(u) => inside::update(mem, ink, a, &t, r, inner, u),
+                Row::Keys(act) => hotkeys::paint(mem, ink, a, &t, (r, inner), i, *act, hint),
                 Row::Title(label, about, _) => inside::title(ink, r, inner, label, about, &t, &p),
                 Row::Caption(s) => ink.body(14.0, s, RECT { top: r.top + p(8), ..inner }, t.fg, DT_LEFT),
                 Row::Link(s, glyph, _) => inside::link(ink, r, inner, (s, glyph), &t, hover == Some(i), &p),

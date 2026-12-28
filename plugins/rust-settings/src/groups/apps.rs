@@ -92,6 +92,8 @@ pub(super) fn typing() -> Vec<Row> {
     rows.extend([
         head(t!("Клавиши", "Keys", tw: "按鍵")),
         toggle(t!("Print Screen открывает снимок экрана", "Use the Print screen key to open screen capture", tw: "使用 Print Screen 鍵開啟螢幕擷取"), "", r"Control Panel\Keyboard", "PrintScreenKeyForSnippingEnabled", 1, 1),
+        topbar_opts::elsewhere::emoji(),
+        topbar_opts::enhancements::f1_row(),
         more::row("keyboardadvanced"),
     ]);
     rows

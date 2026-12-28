@@ -4,6 +4,7 @@ use winrust_common::assoc::{PV_APP, PV_EXTS, PV_PROG};
 pub(crate) fn st_install() -> Result<(), String> {
     let r = tool_install("rust-settings.exe", &st_dir(), Some("Fluent Settings")).and_then(|_| tool_install("rs-wallpaper.exe", &st_dir(), None));
     drop_old_links("rust-settings");
+    tool_remove("rust-shortcuts"); // a page of Settings now
     // the update ended a playing video wallpaper: start it again (it exits at once when none is chosen)
     let player = st_dir().join("rs-wallpaper.exe");
     if player.is_file() {
@@ -21,6 +22,7 @@ pub(crate) fn st_install() -> Result<(), String> {
 pub(crate) fn st_uninstall() -> Result<(), String> {
     soft("Windows Terminal", i18n::terminal::disable().map_err(|e| e.to_string()));
     let _ = reg_del_val(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "WinRustWallpaper");
+    tool_remove("rust-shortcuts"); // left by an earlier version
     tool_remove("rust-settings"); // also ends the night-light helper (same exe)
     // what the night-light switch left for the user: its autostart value and its setting
     let _ = reg_del_val(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "WinRustNightLight");
@@ -32,15 +34,6 @@ pub(crate) fn st_uninstall() -> Result<(), String> {
             let _ = reg_del_val(blocked, &id);
         }
     }
-    Ok(())
-}
-
-pub(crate) fn ks_install() -> Result<(), String> {
-    tool_install("rust-shortcuts.exe", &ks_dir(), Some("Fluent Shortcuts"))
-}
-
-pub(crate) fn ks_uninstall() -> Result<(), String> {
-    tool_remove("rust-shortcuts");
     Ok(())
 }
 

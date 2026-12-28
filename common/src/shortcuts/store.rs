@@ -1,7 +1,7 @@
 //! Shortcut file storage, 1-second cached reads, cross-process broadcast, and editor helpers.
 use super::{
     ALL, Action, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, Shortcut, Table, Tool, defaults,
-    format_table, parse_table, template_text,
+    format_table, parse_table,
 };
 use std::{
     path::PathBuf,
@@ -222,36 +222,8 @@ pub fn current_mods() -> u32 {
         | (if down(VK_LWIN) || down(VK_RWIN) { MOD_WIN } else { 0 })
 }
 
-/// rust-shortcuts.exe: where the installer puts it, else next to this program (a development build).
-pub fn tool_exe() -> Option<PathBuf> {
-    let installed = PathBuf::from(crate::launch::program_files_dir()).join(r"rust-shortcuts\rust-shortcuts.exe");
-    let beside = std::env::current_exe().ok().map(|e| e.with_file_name("rust-shortcuts.exe"));
-    [Some(installed), beside].into_iter().flatten().find(|p| p.is_file())
-}
+/// Our Settings, where the shortcuts are changed.
+pub fn tool_exe() -> Option<PathBuf> { crate::settings::own_exe() }
 
-/// Opens the shortcut settings, on the page of `tool` (a tool id) when given. With the user's normal rights.
-pub fn open_tool(tool: Option<&str>) -> bool {
-    let Some(exe) = tool_exe() else { return false };
-    match tool {
-        None => crate::launch::program(&exe.to_string_lossy()),
-        Some(t) => crate::launch::executable_args(&exe, &[t]),
-    }
-}
-
-/// Missing or empty. A file that cannot be read is the user's: Notepad opens it as it is.
-pub(super) fn needs_seed(path: &std::path::Path) -> bool {
-    crate::style::read_or_missing(path).is_ok_and(|s| s.trim().is_empty())
-}
-
-/// Opens `shortcuts.txt` in Notepad with normal user rights, seeding a commented reference if missing or empty.
-pub fn open_file_in_notepad() -> bool {
-    let Some(f) = file() else { return false };
-    if needs_seed(&f) && write_atomic(&f, &template_text(&snapshot())).is_err() {
-        return false;
-    }
-    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
-    let notepad = PathBuf::from(root).join(r"System32\notepad.exe");
-    let arg = f.to_string_lossy();
-    crate::launch::executable_args(&notepad, &[&arg])
-}
-
+/// Opens Settings on the page of the shortcuts, with the user's normal rights.
+pub fn open_tool() -> bool { tool_exe().is_some_and(|exe| crate::launch::executable_args(&exe, &["shortcuts"])) }

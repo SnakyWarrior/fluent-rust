@@ -81,6 +81,7 @@ pub(super) fn themes() -> Vec<Row> {
 pub(super) fn start() -> Vec<Row> {
     const ADVANCED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
     let mut rows = startmenu_rows::rows();
+    rows.extend(topbar_opts::elsewhere::start());
     rows.extend([
         head(t!("Рекомендуем", "Recommended", tw: "建議")),
         knobs::toggle(t!("Недавно открытые файлы в «Пуске», списках переходов и Проводнике", "Show recently opened items in Start, jump lists and File Explorer", tw: "在開始、捷徑清單和檔案總管中顯示最近開啟的項目"), "", ADVANCED, "Start_TrackDocs", 1, 1),
@@ -90,6 +91,7 @@ pub(super) fn start() -> Vec<Row> {
         knobs::toggle(t!("Рекомендации и советы Windows", "Show recommendations for tips, shortcuts and new apps", tw: "顯示提示、捷徑和新應用程式的建議"),
             t!("Меню «Пуск» Fluent их не показывает", "Fluent's Start never shows them", tw: "Fluent 的開始功能表不會顯示"), ADVANCED, "Start_IrisRecommendations", 1, 1),
     ]);
+    rows.extend(folds::plain("startpower", false, t!("Кнопки питания", "Power buttons", tw: "電源按鈕"), t!("Что есть в меню питания «Пуска»", "What Start's power menu has", tw: "開始功能表電源選單的內容"), "\u{E7E8}", topbar_opts::elsewhere::start_power()));
     rows
 }
 
@@ -100,8 +102,6 @@ pub(crate) fn look_rows() -> Vec<Row> {
     rows.extend(look::personal_rows());
     if winrust_common::style::style().is_win11() { rows.retain(|r| !matches!(r, Row::Hint(inner, _) if matches!(**inner, Row::Switch(_, _, Op::Aurora)))); }
     rows.extend([
-        head(t!("Окна", "Windows", ja: "ウィンドウ", pt: "Janelas", zh: "窗口", es: "Ventanas", de: "Fenster", fr: "Fenêtres", tr: "Pencereler", tw: "視窗", ko: "창", uk: "Вікна", pl: "Windows")),
-        topbar_opts::tiler::row(),
         head(t!("Язык", "Language", ar: "اللغة", ja: "言語", pt: "Idioma", zh: "语言", es: "Idioma", de: "Sprache", fr: "Langue", tr: "Dil", tw: "語言", ko: "언어", uk: "Мова", pl: "Język")),
         Row::Cycle(t!("Язык интерфейса", "Interface language", ar: "لغة الواجهة", ja: "表示言語", pt: "Idioma da interface", zh: "界面语言", es: "Idioma de la interfaz", de: "Sprache der Oberfläche", fr: "Langue de l’interface", tr: "Arayüz dili", tw: "介面語言", ko: "인터페이스 언어", uk: "Мова інтерфейсу", pl: "Język interfejsu").into(), lang_text, Op::UiLang),
         Row::Item(t!("Шрифт интерфейса…", "UI font…", ar: "خط واجهة المستخدم…", ja: "UI フォント…", pt: "Fonte da interface…", zh: "界面字体…", es: "Fuente de la interfaz…", de: "UI-Schriftart …", fr: "Police de l’interface…", tr: "Arayüz yazı tipi…", tw: "介面字型…", ko: "UI 글꼴…", uk: "Шрифт інтерфейсу…", pl: "Czcionka interfejsu…").into(), winrust_common::style::ui_face().to_string(), Cmd::UiFont),
