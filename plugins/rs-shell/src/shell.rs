@@ -206,6 +206,7 @@ pub(crate) fn hotkey_loop() {
         winrust_common::shortcuts::allow_broadcast(win as _);
         SetTimer(win, 1, 30_000, None);
         sync(win);
+        RegisterHotKey(win, 3, crate::rescue::MODS | MOD_NOREPEAT, crate::rescue::KEY);
         let mut m: MSG = std::mem::zeroed();
         while winrust_common::msg::next(&mut m) {
             match (m.message == WM_HOTKEY).then_some(m.wParam) {
@@ -214,6 +215,7 @@ pub(crate) fn hotkey_loop() {
                     let fm = find_explorer_exe().unwrap_or_else(|| "explorer.exe".into());
                     let _ = quiet(fm).spawn();
                 }
+                Some(3) => crate::rescue::ask(),
                 _ => { TranslateMessage(&m); DispatchMessageW(&m); }
             }
         }
@@ -237,7 +239,7 @@ pub(crate) fn supervise() {
             crate::overlay_boot::start_topbar_fast();
             misses = 0;
         }
-        thread::sleep(Duration::from_secs(1));
+        crate::rescue::rest(Duration::from_secs(1));
     }
 }
 

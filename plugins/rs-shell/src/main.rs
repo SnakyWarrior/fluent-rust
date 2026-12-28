@@ -4,7 +4,7 @@
 // rs-shell --disable    back to the normal shell (deletes that one value)
 // rs-shell --dry-run    print what it would start, change nothing
 // rs-shell --overlay    run NEXT TO explorer.exe (it stays the shell): topbar + desktop + keep the bar alive. Started at logon by the "rs-overlay" scheduled task (HKCU Run as the fallback).
-// Put it next to topbar.exe. Recovery from a black screen: Ctrl+Alt+Del -> Task Manager -> run explorer.exe,
+// Put it next to topbar.exe. Recovery: Ctrl+Alt+Shift+E gives Windows' Explorer back (rescue.rs); from a black screen Ctrl+Alt+Del -> Task Manager -> run explorer.exe,
 // then `rs-shell --disable`; or sign in as another admin and run `reg delete` on the key printed by --enable.
 // Also: starts `rust-explorer.exe --desktop` (desktop icons), Win+D = show desktop / bring the windows back (winrust-common),
 // Win+E = file manager (rust-explorer.exe if next to us). Put rust-explorer.exe next to rs-shell.exe.
@@ -15,6 +15,7 @@ mod autostart;
 mod lnk;
 mod overlay;
 mod overlay_boot;
+mod rescue;
 mod restarts;
 mod runonce;
 mod schedule;

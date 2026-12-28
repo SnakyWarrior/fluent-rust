@@ -103,6 +103,11 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             open_update_page();
             repaint();
         }
+        (0, ID_WHOLE) => {
+            select_whole();
+            HOVER.set(None);
+            repaint();
+        }
         (0, ID_TRY) => {
             // its own process: the trial outlives this window and always puts the taskbar back
             match env::current_exe().and_then(|e| Command::new(e).arg("try").spawn()) {
@@ -183,7 +188,7 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             for i in big {
                 let warn = if PLUGINS[i].name == "wintools" { wt_warning(wt_selected(), PLUGINS[i].warn.get()) } else { PLUGINS[i].warn.get().to_string() };
                 text.push_str(&winrust_common::tables::brand(&format!("\n\n{}: {warn}", PLUGINS[i].title.get())));
-                if let Some(note) = (PLUGINS[i].name == RUST_EXPLORER).then(rx_guests_note).flatten() {
+                if let Some(note) = (PLUGINS[i].name == RUST_EXPLORER).then(rx_notes) {
                     text.push_str(&format!("\n{note}"));
                 }
             }

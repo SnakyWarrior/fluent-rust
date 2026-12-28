@@ -56,7 +56,7 @@ impl State {
             l.word = if self.rm.contains(&i) {
                 Some((t!("Будет удалён", "Will be removed", ar: "سيُزال", ja: "削除されます", pt: "Será removido", zh: "将被移除", es: "Se quitará", de: "Wird entfernt", fr: "Sera supprimé", tr: "Kaldırılacak", tw: "將會移除", uk: "Буде видалено", pl: "Zostanie usunięte"), true))
             } else if self.add.contains(&i) {
-                let msg = if PLUGINS[i].name == "wintools" && wt_action() == WtAction::Reconfigure {
+                let msg = if installed {
                     t!("Будет обновлён", "Will be updated", ja: "更新されます", pt: "Será atualizado", zh: "将被更新", es: "Se actualizarán", tw: "將會更新", uk: "Буде оновлено", de: "Wird aktualisiert", pl: "Zostanie zaktualizowane")
                 } else {
                     t!("Будет установлен", "Will be installed", ar: "سيُثبّت", ja: "インストールされます", pt: "Será instalado", zh: "将被安装", es: "Se instalará", de: "Wird installiert", fr: "Sera installé", tr: "Yüklenecek", tw: "將會安裝", uk: "Буде встановлено", pl: "Zostanie zainstalowane")
@@ -119,6 +119,7 @@ pub(super) fn secondary() -> Option<(usize, &'static str)> {
         3 => Some((ID_BACK, t!("К параметрам", "Options", ar: "الخيارات", ja: "オプション", pt: "Opções", zh: "选项", es: "Opciones", de: "Zu den Optionen", tr: "Seçenekler", tw: "選項", uk: "До параметрів", pl: "Opcje"))),
         0 if UPD_ONLY.get() => Some((ID_BACK, t!("Назад", "Back", ar: "رجوع", ja: "戻る", pt: "Voltar", zh: "上一步", es: "Atrás", de: "Zurück", fr: "Retour", tr: "Geri", tw: "上一步", ko: "뒤로", uk: "Назад", pl: "Wstecz"))),
         0 if any_stale() && diff() != (vec![], vec![]) => Some((ID_UPD_PAGE, t!("Обновить…", "Update…", de: "Aktualisieren…", ar: "تحديث…", ja: "更新…", pt: "Atualizar…", zh: "更新…", es: "Actualizar…", tw: "更新…", uk: "Оновити…", pl: "Zaktualizuj…"))), // else the primary button is this one
+        0 if !whole_selected() => Some((ID_WHOLE, t!("Вся оболочка", "Whole shell", tw: "整個介面"))),
         _ => None,
     }
 }
@@ -245,6 +246,8 @@ pub(crate) unsafe fn headline(ui: &Ui, s: &State, over: Option<usize>) {
             let (sub, fg) = if let Some(i) = over {
                 let d = if PLUGINS[i].name == "wintools" { wt_hover_desc(PLUGINS[i].desc.get()) } else { kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].desc.get()).to_string() };
                 (winrust_common::tables::brand(&d), SOFT)
+            } else if HOVER.get() == Some(ID_WHOLE) {
+                (t!("Выбирает всё, что заменяет оболочку Windows: Проводник, «Пуск», поиск и мини-приложения Windows больше не работают в фоне.", "Picks everything that replaces Windows' shell: Windows' Explorer, Start, search and widgets no longer run in the background.", tw: "選取取代 Windows 介面的所有元件：Windows 的檔案總管、開始功能表、搜尋與小工具不再於背景執行。").into(), SOFT)
             } else if !msg.is_empty() {
                 (msg, if ok { SOFT } else { red })
             } else if !winrust_common::proc::elevated() {

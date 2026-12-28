@@ -83,13 +83,15 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 
 Run `target\release\plugin-launcher.exe` as administrator, pick the parts you want and press **Install**. To look first, **Try for 15 minutes without installing** runs the taskbar from a temporary folder and then puts everything back.
 
+**Whole shell** picks everything that stands in for Windows' own shell at once (`plugin-launcher install shell --yes` on the command line). Windows' Explorer still starts the session and is ended a few seconds later, once the Fluent taskbar and desktop are up; its Start menu, search and widgets stay off. The first sign-in of other users and safe mode keep Windows' own shell.
+
 The parts are not code-signed, so SmartScreen or an antivirus may warn about them: they are programs that start at sign-in, listen for the Win key and stand in for Explorer.
 
 ## Remove
 
 Open the installer and press **Remove**, or use *Settings > Apps > Installed apps*. Values in Windows are saved before they are changed and are put back.
 
-If the screen is ever left without a taskbar: Ctrl+Alt+Del > Task Manager > Run new task > `explorer.exe`, then run the installer and remove.
+**Ctrl + Alt + Shift + E** gives you Windows' Explorer back at any time. If the screen is ever left without a taskbar: Ctrl+Alt+Del > Task Manager > Run new task > `explorer.exe`, then run the installer and remove.
 
 ## Privacy
 

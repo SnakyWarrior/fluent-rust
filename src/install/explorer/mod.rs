@@ -9,6 +9,7 @@ mod dword_snapshot;
 mod guests;
 mod service_control;
 mod service_state;
+mod shell_parts;
 use dword_snapshot::{Dword, backup_and_set, restore, restore_once};
 use service_control::{change_start, current_state, ensure_state, is_stopped};
 
@@ -46,6 +47,7 @@ mod folder_bindings;
 mod service_trim;
 
 pub(crate) use folder_bindings::rx_folders_bak;
+pub(crate) use shell_parts::rx_notes;
 use folder_bindings::{clear_remaining_our_bindings, clear_user_switches, ensure_user_hive_loaded, export_folder_binding, export_sids, folder_verb_exists, our_folder_binding, restore_folder_bindings};
 use service_trim::{
     apply_service_trim, give_back_services, restore_service_trim, trim_read, trim_registry_error, trim_subkey,
@@ -85,7 +87,7 @@ pub(crate) fn rx_installed() -> bool {
 
 /// Installed programs that stop working once Explorer is replaced, as a note for the question before the install.
 /// Per-user installs are looked up in every signed-in user's hive: the elevated account may be another one.
-pub(crate) fn rx_guests_note() -> Option<String> {
+fn rx_guests_note() -> Option<String> {
     use i18n::reg::{get_text, subkeys};
     let list = r"Microsoft\Windows\CurrentVersion\Uninstall";
     let mut roots = vec![format!(r"HKLM\SOFTWARE\{list}"), format!(r"HKLM\SOFTWARE\WOW6432Node\{list}")];
@@ -189,6 +191,7 @@ pub(crate) fn rx_install() -> Result<(), String> {
         give_back_services();
         if first_setup {
             apply_service_trim();
+            soft(t!("меню «Пуск» и мини-приложения Windows", "Windows' Start menu and widgets", tw: "Windows 開始功能表與小工具"), shell_parts::turn_off());
             remove_dword(RX_SETUP_PENDING)?;
         }
         // the bar's Start panel and the search list Start Menu shortcuts only: without one rust-explorer has no entry (and no icon) there
@@ -229,6 +232,7 @@ pub(crate) fn rx_uninstall() -> Result<(), String> {
         return Ok(());
     }
     let service_restore = restore_service_trim();
+    soft(t!("меню «Пуск» и мини-приложения Windows", "Windows' Start menu and widgets", tw: "Windows 開始功能表與小工具"), shell_parts::give_back());
     // Windows may restart its shell again; our hooks off; then the shell back, unelevated, only if none is running
     if !AUTO_RESTART_SHELL.restore(trim_read, trim_write, remove_dword)? && rx_dir().join("rust-explorer.exe").is_file() {
         WARN.lock().unwrap().push(MISSING_AUTO_RESTART_BACKUP.get().into());

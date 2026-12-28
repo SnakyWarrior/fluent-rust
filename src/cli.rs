@@ -69,6 +69,7 @@ fn install_preview(args: Result<preview::PreviewArgs<'_>, preview::PreviewError>
 //
 //   plugin-launcher list
 //   plugin-launcher install <plugin>... --yes   (several names, or `all` for the defaults; without --yes it only prints warnings)
+//                                           `shell` = everything that stands in for Windows' own shell, Explorer included
 //   plugin-launcher uninstall <plugin>
 //   plugin-launcher rollback --yes [--settings]   (--settings: the settings of the user go too)
 //   plugin-launcher try [minutes]           (the bar for a while from a temporary folder, then everything as it was)
@@ -165,7 +166,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
                         kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].warn.get()).to_string()
                     };
                     say(&format!("{}: {}", PLUGINS[i].name, warn));
-                    if let Some(note) = (PLUGINS[i].name == RUST_EXPLORER).then(rx_guests_note).flatten() {
+                    if let Some(note) = (PLUGINS[i].name == RUST_EXPLORER).then(rx_notes) {
                         say(&note);
                     }
                 }

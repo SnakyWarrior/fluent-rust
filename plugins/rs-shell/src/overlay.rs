@@ -140,7 +140,7 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
     loop {
         // Poll every second until the handoff so the bar and the desktop only need ~3 s of stable checks before
         // Explorer is ended; after that the slower 3 s watch is enough.
-        thread::sleep(if replace && !killed { Duration::from_secs(1) } else { Duration::from_secs(3) });
+        crate::rescue::rest(if replace && !killed { Duration::from_secs(1) } else { Duration::from_secs(3) });
         schedule::apply(); // turns Night Light on and off at the user's times while the session runs
         if !policy.custom_desktop && native_retry.elapsed() >= Duration::from_secs(15) {
             native_retry = Instant::now();
@@ -159,6 +159,8 @@ fn overlay_watch(policy: DesktopPolicy, desktop: PathBuf, up: impl Fn() -> bool)
                 log(&format!("handoff to WinRust desktop (markers: {}, after {} s, not running: {:?})", startup_run(), began.elapsed().as_secs(), missing));
                 kill_shell_explorer();
                 killed = true;
+                // Explorer's helper for its own flyouts: ours stand in for them, and Windows starts it again if something needs it
+                winrust_common::proc::pids("ShellExperienceHost.exe").into_iter().filter(|&p| same_session(p)).for_each(winrust_common::proc::kill);
                 // Also with no Explorer to end: one that never became the shell ran no Run entry (#2954).
                 thread::sleep(Duration::from_millis(600));
                 // Pre-create rs-desktop's WorkerW before any autostart app runs so a live wallpaper app finds

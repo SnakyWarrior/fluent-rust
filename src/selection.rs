@@ -2,6 +2,9 @@
 
 pub(crate) const RUST_EXPLORER: &str = "rust-explorer";
 
+/// Everything that stands in for Windows' own shell, so that Explorer and its helpers need not run: one click, or `install shell`.
+pub(crate) const WHOLE_SHELL: [&str; 6] = ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "rust-settings", "wintools"];
+
 /// Parts that do not have the Windows 11 look yet: this release does not carry them, so they are neither offered nor installed.
 /// One an earlier release installed is still listed, to be removed.
 const NOT_FLUENT_YET: [&str; 3] = ["wiztree", "photoview", "rust-shortcuts"];
@@ -14,7 +17,7 @@ pub(crate) fn selected_by_default(name: &str, installed: bool) -> bool {
     name != RUST_EXPLORER || installed
 }
 
-/// Resolve explicit names and "all" in installer table order, regardless of the argument order.
+/// Resolve explicit names, "all" and "shell" in installer table order, regardless of the argument order.
 pub(crate) fn install_order<'a, I: Iterator<Item = usize>>(
     names: &[&'a str],
     defaults: impl Fn() -> I,
@@ -24,6 +27,8 @@ pub(crate) fn install_order<'a, I: Iterator<Item = usize>>(
     for &name in names {
         if name == "all" {
             indices.extend(defaults());
+        } else if name == "shell" {
+            indices.extend(WHOLE_SHELL.iter().filter_map(|n| find(n)));
         } else {
             indices.push(find(name).ok_or(name)?);
         }
@@ -107,6 +112,14 @@ mod tests {
         let find = |name: &str| plugins.iter().position(|&plugin| plugin == name);
         assert_eq!(install_order(&[RUST_EXPLORER, "all", "topbar"], defaults, find), Ok(vec![0, 1, 2]));
         assert_eq!(install_order(&["purge", "unknown"], defaults, find), Err("unknown"));
+    }
+
+    #[test]
+    fn the_whole_shell_is_installed_with_the_bar_before_explorer_goes() {
+        let plugins = ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "rust-settings", "wintools", "purge"];
+        let find = |name: &str| plugins.iter().position(|&plugin| plugin == name);
+        assert_eq!(install_order(&["shell"], || [].into_iter(), find), Ok(vec![0, 1, 2, 3, 4, 5]), "purge cannot be undone and stays out");
+        assert!(WHOLE_SHELL.into_iter().all(offered), "every part of it is in this release");
     }
 
     #[test]

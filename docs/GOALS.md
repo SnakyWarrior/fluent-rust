@@ -31,7 +31,7 @@ what, is said beside it.
 - [x] Task View (Win+Tab) with the virtual desktops along its foot
 - [x] Snap layouts (Win+Z) and the choice of the second window after a snap
 - [x] Snap layouts under the maximise button; beside Explorer once Windows' own are turned off in Settings
-- [ ] The whole shell without Explorer (*part*: the installer's *Explorer replacement* does it, desktop included; not yet lived with in the Fluent look)
+- [ ] The whole shell without Explorer (*part*: *Whole shell* in the installer does it, desktop included, and Windows' Explorer, Start, search and widgets stay off; not yet lived with in the Fluent look)
 - [ ] Widgets board
 - [x] A keyboard on the screen, in the language in use
 - [ ] Handwriting, voice typing
@@ -44,7 +44,7 @@ what, is said beside it.
 - [ ] Windows' own gestures: swipes from the screen's edges, three and four fingers
 - [ ] The screen that shuts down, the window that asks what to do with open programs
 - [ ] Safe mode and the first sign-in of a new user with our shell alone
-- [ ] A way back: Explorer returns by itself when our shell fails, and with one key (*part*: the one key is missing)
+- [ ] A way back: Explorer returns by itself when our shell fails, and with one key, Ctrl + Alt + Shift + E (*part*: built, not yet tried on a running PC)
 
 ## File Explorer
 
