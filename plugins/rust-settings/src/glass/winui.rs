@@ -1,8 +1,8 @@
 //! The Windows 11 styles: WinUI 3's cards, buttons, switches and sliders in place of the glass.
 
 use super::*;
-use winrust_common::style::{control_fill, fast_out_slow_in};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_LBUTTON};
+pub(crate) use winrust_common::style::winui::held;
+use winrust_common::style::{control_fill, faces, fast_out_slow_in};
 
 thread_local! { static DPI: std::cell::Cell<i32> = const { std::cell::Cell::new(96) }; }
 
@@ -11,9 +11,6 @@ pub(super) fn set_dpi(dpi: i32) { DPI.set(dpi); }
 pub(crate) fn on(t: &Theme) -> bool { !t.themed && !t.glass && winrust_common::style::style().is_win11() }
 
 fn p(v: f32) -> i32 { (v * DPI.get() as f32 / 96.0).round() as i32 }
-
-/// Whether what is under the pointer is being held down.
-pub(crate) fn held(over: bool) -> bool { over && unsafe { GetKeyState(VK_LBUTTON as i32) } < 0 }
 
 unsafe fn edged(g: *mut GpGraphics, r: RECT, color: u32, edge: (u32, f32)) {
     unsafe {
@@ -60,31 +57,24 @@ pub(crate) unsafe fn mark(g: *mut GpGraphics, x: i32, top: f32, bottom: f32, t: 
     unsafe { fill_rounded_on(g, RECT { left: x, top: top.round() as i32, right: x + p(3.0), bottom: bottom.round() as i32 }, t.accent, 1.0, p(3.0)) };
 }
 
-pub(super) unsafe fn slider(g: *mut GpGraphics, (l, r): (i32, i32), cy: i32, v: Option<f32>, t: &Theme) {
-    let h = p(4.0);
-    let bar = RECT { left: l, top: cy - h / 2, right: r, bottom: cy - h / 2 + h };
-    unsafe {
-        fill_rounded_on(g, bar, t.fg, if v.is_some() { 0.545 } else { 0.2 }, h);
-        let Some(v) = v else { return };
-        let x = l + ((r - l) as f32 * v.clamp(0.0, 1.0)) as i32;
-        let disc = |rad: i32, color: u32, a: f32| fill_rounded_on(g, RECT { left: x - rad, top: cy - rad, right: x + rad, bottom: cy + rad }, color, a, rad * 2);
-        fill_rounded_on(g, RECT { right: x, ..bar }, t.accent, 1.0, h);
-        disc(p(10.0) + 1, 0, 0.10);
-        disc(p(10.0), if t.light { WHITE } else { rgb(69, 69, 69) }, 1.0);
-        disc(p(if held(true) { 4.3 } else { 5.2 }), t.accent, 1.0);
-    }
+pub(super) unsafe fn slider(g: *mut GpGraphics, (l, r): (i32, i32), cy: i32, v: Option<f32>, t: &Theme, over: bool) {
+    let x = l + ((r - l) as f32 * v.unwrap_or(0.0).clamp(0.0, 1.0)) as i32;
+    let shapes = faces::slider((l, r), cy, x, p(1000.0) as f32 / 1000.0, (t.card, t.fg, t.accent), faces::Touch::now(over));
+    // without a value only its line, faint
+    let (shown, a) = if v.is_some() { (&shapes[..], 1.0) } else { (&shapes[..1], 0.4) };
+    for &(s, c) in shown { unsafe { fill_rounded_on(g, s, c, a, s.bottom - s.top) }; }
 }
 
 /// 40 x 20, ending at `right`; `at` 0 (off) .. 1 (on), None: disabled.
-pub(super) unsafe fn switch(g: *mut GpGraphics, right: i32, cy: i32, at: Option<f32>, t: &Theme) {
-    let r = RECT { left: right - p(40.0), top: cy - p(10.0), right, bottom: cy + p(10.0) };
-    let (d, dim) = (p(20.0), if at.is_some() { 1.0 } else { 0.4 });
+pub(super) unsafe fn switch(g: *mut GpGraphics, right: i32, cy: i32, at: Option<f32>, t: &Theme, over: bool) {
+    let (dim, touch) = if at.is_some() { (1.0, faces::Touch::now(over)) } else { (0.4, faces::Touch::default()) };
     let at = fast_out_slow_in(at.unwrap_or(0.0));
+    let s = faces::switch(RECT { left: right, top: cy, right, bottom: cy }, p(1000.0) as f32 / 1000.0, (t.card, t.fg, t.accent), at, touch);
+    let (knob, ink) = s.knob;
     unsafe {
-        fill_rounded_on(g, r, t.accent, at, d);
-        outline(g, r, t.fg, 0.55 * (1.0 - at) * dim, 1.0, d);
-        let (x, k) = (r.left + p(4.0) + (p(20.0) as f32 * at) as i32, p(6.0));
-        fill_rounded_on(g, RECT { left: x, top: cy - k, right: x + 2 * k, bottom: cy + k }, mix(t.fg, t.on_accent, at), 0.77 * dim + 0.23 * at, 2 * k);
+        fill_rounded_on(g, s.track, s.fill, at.max(touch.near), s.track.bottom - s.track.top);
+        outline(g, s.track, s.rim, dim, 1.0, s.track.bottom - s.track.top);
+        fill_rounded_on(g, knob, ink, dim, knob.bottom - knob.top);
     }
 }
 

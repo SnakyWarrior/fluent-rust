@@ -1,5 +1,5 @@
 //! WinUI 3's controls for the tools that draw with plain GDI: smooth rounded shapes, buttons and switches.
-use super::{control_fill, fast_out_slow_in, mix, style};
+use super::{control_fill, faces, fast_out_slow_in, mix, style};
 use windows_sys::Win32::{Foundation::RECT, Graphics::Gdi::*, UI::Input::KeyboardAndMouse::{GetKeyState, VK_LBUTTON}};
 
 fn bright(c: u32) -> u32 { (c & 255) * 299 + (c >> 8 & 255) * 587 + (c >> 16 & 255) * 114 }
@@ -8,7 +8,7 @@ fn bright(c: u32) -> u32 { (c & 255) * 299 + (c >> 8 & 255) * 587 + (c >> 16 & 2
 pub fn on_color(c: u32) -> u32 { if bright(c) > 150_000 { 0 } else { 0xFF_FFFF } }
 
 /// The ink on an accent fill: as Windows has it, white on a light window and black on a dark one, unless the accent is dark.
-fn on_accent(accent: u32, ground: u32) -> u32 { if on_color(ground) == 0 || bright(accent) < 90_000 { 0xFF_FFFF } else { 0 } }
+pub(super) fn on_accent(accent: u32, ground: u32) -> u32 { if on_color(ground) == 0 || bright(accent) < 90_000 { 0xFF_FFFF } else { 0 } }
 
 /// Whether the control under the pointer is being held down.
 pub fn held(over: bool) -> bool { over && unsafe { GetKeyState(VK_LBUTTON as i32) } < 0 }
@@ -76,13 +76,16 @@ pub fn button_colors(ground: u32, text: u32, accent: u32, b: Button) -> (u32, u3
     (c, if b.held { mix(c, text, 0.78) } else { text })
 }
 
+/// The line round a button filled with `c`.
+pub fn button_edge(c: u32, text: u32, accent: bool) -> u32 { mix(c, if accent { 0xFF_FFFF } else { text }, 0.08) }
+
 /// A button's shape on `ground`; the colour its text takes. `d` is twice its radius.
 ///
 /// # Safety
 /// As `round`.
 pub unsafe fn button(dc: HDC, r: RECT, d: i32, (ground, text, accent): (u32, u32, u32), b: Button) -> u32 {
     let (c, ink) = button_colors(ground, text, accent, b);
-    unsafe { framed(dc, r, c, mix(c, if b.accent { 0xFF_FFFF } else { text }, 0.08), d) };
+    unsafe { framed(dc, r, c, button_edge(c, text, b.accent), d) };
     if b.accent && !b.off { super::keep_solid(dc, r, d); }
     ink
 }
@@ -115,17 +118,10 @@ pub unsafe fn check(dc: HDC, r: RECT, (ground, text, accent): (u32, u32, u32), o
 /// # Safety
 /// As `round`.
 pub unsafe fn switch(dc: HDC, rc: RECT, scale: f32, (ground, text, accent): (u32, u32, u32), at: f32, over: bool) {
-    let p = |v: f32| (v * scale).round() as i32;
-    let (mid, down, at) = ((rc.top + rc.bottom) / 2, held(over), fast_out_slow_in(at));
-    let track = RECT { left: rc.right - p(40.0), top: mid - p(10.0), right: rc.right, bottom: mid + p(10.0) };
-    let fill = mix(mix(ground, text, if over { 0.05 } else { 0.0 }), mix(accent, ground, if down { 0.2 } else if over { 0.1 } else { 0.0 }), at);
-    let (h, wide) = (p(if over { 14.0 } else { 12.0 }), p(if down { 17.0 } else if over { 14.0 } else { 12.0 }));
-    let edge = p(if over { 3.0 } else { 4.0 });
-    let (from, to) = (track.left + edge, track.right - edge - wide);
-    let x = from + ((to - from) as f32 * at).round() as i32;
+    let s = faces::switch(rc, scale, (ground, text, accent), fast_out_slow_in(at), faces::Touch::now(over));
     unsafe {
-        framed(dc, track, fill, mix(mix(ground, text, 0.55), fill, at), p(20.0));
-        round(dc, RECT { left: x, top: mid - h / 2, right: x + wide, bottom: mid - h / 2 + h }, mix(mix(ground, text, 0.77), on_accent(accent, ground), at), h);
+        framed(dc, s.track, s.fill, s.rim, s.track.bottom - s.track.top);
+        round(dc, s.knob.0, s.knob.1, s.knob.0.bottom - s.knob.0.top);
     }
 }
 

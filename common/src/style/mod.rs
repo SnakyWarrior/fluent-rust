@@ -15,6 +15,7 @@ mod fluent;
 pub mod material;
 mod keep;
 pub use keep::{cover, keep_icon, keep_mask, keep_none, keep_opaque, keep_shade, keep_solid, paint_solid};
+pub mod faces;
 pub mod winui;
 mod fonts;
 mod glass;

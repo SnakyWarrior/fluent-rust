@@ -22,7 +22,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
         let switch = |ink: &mut Ink, i: usize, inner: RECT, r: RECT, on: Option<bool>| {
             if let Some(on) = on { ink.body(14.0, &security::on_label(on), RECT { right: inner.right - p(52), ..inner }, t.fg, DT_RIGHT); }
             let at = fx::FX.with_borrow_mut(|f| f.knob(i, on == Some(true))); // the knob glides
-            glass::with_canvas(mem, |g| glass::switch(g, inner.right, (r.top + r.bottom) / 2, on.map(|_| at), &t, a.dpi, false));
+            glass::with_canvas(mem, |g| glass::switch(g, inner.right, (r.top + r.bottom) / 2, on.map(|_| at), &t, (a.dpi, hover == Some(i)), false));
         };
         let (cl, cr) = col(cw, a.dpi);
         let tops = row_tops(&pg.rows);
@@ -86,7 +86,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                 Row::Header(_) | Row::Hint(..) | Row::Group(..) | Row::Sub(_) => {}
                 Row::Menu(e) => {
                     menu_row(ink, e, r, inner, &t, &p);
-                    glass::with_canvas(mem, |g| glass::switch(g, inner.right, (r.top + r.bottom) / 2, Some(fx::FX.with_borrow_mut(|f| f.knob(i, e.on))), &t, a.dpi, false));
+                    glass::with_canvas(mem, |g| glass::switch(g, inner.right, (r.top + r.bottom) / 2, Some(fx::FX.with_borrow_mut(|f| f.knob(i, e.on))), &t, (a.dpi, hover == Some(i)), false));
                 }
                 Row::Detail(d) => paint_detail(ink, mem, a, &t, d, r, inner, &p),
                 Row::Optional(_, title, on) => {
@@ -262,7 +262,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                         _ => None,
                     };
                     let colors = if matches!(dial, Dial::Bright) { glass::blue(&t) } else { glass::sound(&t) };
-                    glass::with_canvas(mem, |g| glass::slider(g, l, rt, (r.top + r.bottom) / 2, v, colors, &t, a.dpi));
+                    glass::with_canvas(mem, |g| glass::slider(g, l, rt, (r.top + r.bottom) / 2, v, colors, &t, (a.dpi, hover == Some(i))));
                     ink.body(14.0, &percent_text(v), RECT { left: l - p(64), right: l - p(16), ..inner }, t.dim, DT_RIGHT);
                 }
             }

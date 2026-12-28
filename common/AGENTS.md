@@ -49,6 +49,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `mem.rs`, `eco.rs`, `calm.rs`, `shell_block.rs`, `audio.rs`, `utf16.rs` | memory lists, efficiency mode (busy programs during a game; minimized programs), shell-process block guard (topbar + rtaskmgr), Core Audio (feature `audio`), UTF-16 rules |
 | `style/material.rs` | how see-through the Windows 11 material is and how much accent it has (`HKCU\Software\WinRust`); `glass_tint` hands both to every window, menu, panel and bar |
 | `style/keep.rs` | pictures and icons whose dark parts stay solid on Mica: `keep_none`, `keep_opaque`, `keep_icon`, `keep_solid`; `keep_shade` = a part darker than the ground |
+| `style/faces.rs` | where the parts of WinUI's switch and slider stand and their colours, once for GDI (`winui.rs`), the bar and the settings; a painter only puts the shapes down |
 | `drip.rs` | the accent mark of a chosen page on its way to the next one: every list with such a mark takes its two ends from here |
 | `account.rs` | who is signed in, for the head of Settings: name, address and picture |
 | `phone.rs` | Phone Link: whether it is there, its place beside Start and the Windows values that switch it |

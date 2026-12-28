@@ -194,9 +194,9 @@ pub(super) unsafe fn chosen(g: *mut GpGraphics, r: RECT, t: &Theme, d: i32) {
 }
 
 /// A slider from `l` to `r` (device px) at height `cy`, filled to `v` in the two colours; without a value only its track.
-pub(super) unsafe fn slider(g: *mut GpGraphics, l: i32, r: i32, cy: i32, v: Option<f32>, colors: (u32, u32), t: &Theme, dpi: i32) {
+pub(super) unsafe fn slider(g: *mut GpGraphics, l: i32, r: i32, cy: i32, v: Option<f32>, colors: (u32, u32), t: &Theme, (dpi, over): (i32, bool)) {
     let p = |v: i32| v * dpi / 96;
-    if winui::on(t) { return unsafe { winui::slider(g, (l, r), cy, v, t) }; }
+    if winui::on(t) { return unsafe { winui::slider(g, (l, r), cy, v, t, over) }; }
     let (h, rd) = (p(6), |v: i32| if t.square { 0 } else { v });
     let bar = RECT { left: l, top: cy - h / 2, right: r, bottom: cy - h / 2 + h };
     unsafe {
@@ -217,9 +217,9 @@ pub(super) unsafe fn slider(g: *mut GpGraphics, l: i32, r: i32, cy: i32, v: Opti
 }
 
 /// A switch that ends at `right`; `at` 0 (off) .. 1 (on), None: disabled. `warm`: the night light's amber knob.
-pub(super) unsafe fn switch(g: *mut GpGraphics, right: i32, cy: i32, at: Option<f32>, t: &Theme, dpi: i32, warm: bool) {
+pub(super) unsafe fn switch(g: *mut GpGraphics, right: i32, cy: i32, at: Option<f32>, t: &Theme, (dpi, over): (i32, bool), warm: bool) {
     let p = |v: i32| v * dpi / 96;
-    if winui::on(t) { return unsafe { winui::switch(g, right, cy, at, t) }; }
+    if winui::on(t) { return unsafe { winui::switch(g, right, cy, at, t, over) }; }
     let (w, h, rd) = (p(42), p(24), |v: i32| if t.square { 0 } else { v });
     let r = RECT { left: right - w, top: cy - h / 2, right, bottom: cy - h / 2 + h };
     unsafe {

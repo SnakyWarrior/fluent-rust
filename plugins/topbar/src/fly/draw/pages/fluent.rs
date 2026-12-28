@@ -164,22 +164,10 @@ pub(super) unsafe fn start_foot(dc: HDC, w: i32, h: i32, f_txt: HFONT, f_small: 
     }
 }
 
-/// Windows 11's slider: a thin line in the accent up to the knob, a disc with an accent dot.
-/// The dot is 0.86 of its size, whole and a sixth more under the pointer, 0.71 while held.
+/// Windows 11's slider.
 pub(super) unsafe fn slider(dc: HDC, k: Kind, rc: RECT, frac: f32, over: bool) {
-    use winrust_common::style::{FAST, NORMAL, fast_out_slow_in};
-    let (g, m) = (crate::slider::track_draw(slider_span(k, false, rc), frac), (rc.top + rc.bottom) / 2);
-    let key = 1_600_000 + rc.top;
-    let near = fast_out_slow_in(crate::slew(key, over, FAST, FAST));
-    let down = fast_out_slow_in(crate::slew(key + 100_000, crate::material::held(over), NORMAL, FAST));
-    let dot = crate::winui::scf(6.0 * (0.86 + 0.307 * near - 0.457 * down * near)).round() as i32;
-    let line = |left: i32, right: i32, c: u32| fill(dc, RECT { left, top: m - sc(2), right, bottom: m + sc(2) }, c, sc(4));
-    line(g.left, g.right, mix(pal().bg, pal().text, 0.55));
-    line(g.left, g.thumb_x.max(g.left + sc(4)), pal().accent);
-    let disc = |d: i32, c: u32| fill(dc, RECT { left: g.thumb_x - d, top: m - d, right: g.thumb_x + d, bottom: m + d }, c, 2 * d);
-    disc(sc(10) + 1, mix(pal().bg, 0, 0.25));
-    disc(sc(10), if style().light() { rgb(255, 255, 255) } else { rgb(69, 69, 69) });
-    disc(dot, pal().accent);
+    let g = crate::slider::track_draw(slider_span(k, false, rc), frac);
+    crate::winui::slider(dc, (g.left, g.right), (rc.top + rc.bottom) / 2, g.thumb_x, 1_600_000 + rc.top, over);
 }
 
 pub(in crate::fly::draw) unsafe fn quick(dc: HDC, w: i32, h: i32, fonts: [HFONT; 6]) {
