@@ -43,6 +43,29 @@ impl<'a> G<'a> {
         self.fill(R::new(x0, y, x1, y + 1.max(self.px(1.0) / 2)), c)
     }
 
+    /// WinUI's smoke: what is there stays to be seen, `by` of 255 darker.
+    pub fn shade(&self, r: R, by: u8) {
+        unsafe {
+            let mem = CreateCompatibleDC(self.dc);
+            let bmp = CreateCompatibleBitmap(self.dc, 1, 1); // black as it is made
+            let old = SelectObject(mem, bmp as HGDIOBJ);
+            GdiAlphaBlend(self.dc, r.l, r.t, r.w(), r.h(), mem, 0, 0, 1, 1, BLENDFUNCTION { BlendOp: AC_SRC_OVER, BlendFlags: 0, SourceConstantAlpha: by, AlphaFormat: 0 });
+            SelectObject(mem, old);
+            DeleteObject(bmp as HGDIOBJ);
+            DeleteDC(mem);
+        }
+    }
+
+    /// A sheet over the page: a dialog, a tooltip, a message. Windows 11 keeps it solid on Mica too.
+    pub fn sheet(&self, r: R, radius: i32, edge: Rgb) {
+        if !super::fluent() {
+            return self.round(r, radius, Some(self.th.panel), Some(edge));
+        }
+        let (c, rc) = (self.th.panel, windows_sys::Win32::Foundation::RECT { left: r.l, top: r.t, right: r.r, bottom: r.b });
+        unsafe { winrust_common::style::winui::framed(self.dc as _, rc, c.c(), c.lerp(self.th.text, 0.12).c(), 2 * radius) };
+        winrust_common::style::keep_solid(self.dc as _, rc, 2 * radius);
+    }
+
     pub fn vline(&self, x: i32, y0: i32, y1: i32, c: Rgb) {
         self.fill(R::new(x, y0, x + 1.max(self.px(1.0) / 2), y1), c)
     }

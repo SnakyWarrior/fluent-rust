@@ -1,5 +1,3 @@
-use std::ptr::null;
-use winapi::shared::windef::HWND;
 use super::*;
 
 /// Asks for the paint that found the state in use.
@@ -19,44 +17,92 @@ fn fit_buttons(widths: &mut [i32], icon: i32, room: i32) {
     }
 }
 
+/// Where the text of the title's search starts.
+pub const SEARCH_TEXT: f64 = 47.0;
+
+/// Windows 11's search in the title, over the middle of what the buttons of the window leave.
+fn title_search(g: &G, w: i32) -> R {
+    let from = g.px(56.0 + 24.0) + g.text_w(t!("Диспетчер задач", "Task Manager", ar: "إدارة المهام", ja: "タスク マネージャー", pt: "Gerenciador de Tarefas", zh: "任务管理器", es: "Administrador de tareas", de: "Task-Manager", fr: "Gestionnaire des tâches", tr: "Görev Yöneticisi", tw: "工作管理員", uk: "Диспетчер завдань", pl: "Menedżer zadań"), Font::Small);
+    let to = winrust_common::kit::frame::room(w, g.s as f32);
+    let wide = g.px(600.0).min(to - from).max(0);
+    let l = ((w - g.px(30.0) - wide) / 2).min(to - wide).max(from);
+    R::new(l, g.px(9.0), l + wide, g.px(41.0))
+}
+
+/// The button that opens the names, and the pages under it, 40 px apart; the settings lie at the bottom.
+fn fluent_nav(top: i32, nav_w: i32, h: i32, px: &impl Fn(f64) -> i32) -> (R, Vec<R>) {
+    let item = |y: i32| R::new(px(4.0), y, nav_w - px(4.0), y + px(36.0));
+    let mut next = top + px(45.0);
+    let items = NAV.iter().map(|n| {
+        if n.0 == Page::Settings {
+            return item((h - px(41.0)).max(top));
+        }
+        let r = item(next);
+        next += px(40.0);
+        r
+    });
+    let items = items.collect();
+    (R::new(px(4.0), top + px(5.0), px(44.0), top + px(41.0)), items)
+}
+
+/// What the sign and the edges of a card on "What's slow" take from its text.
+pub const HINT_PAD: f64 = 64.0;
+
 impl App {
+    pub fn search_focused(&self) -> bool {
+        unsafe { self.search.handle.hwnd().is_some_and(|h| GetFocus() == h) }
+    }
+
     // ================= раскладка =================
     pub fn compute_layout(&self, g: &G, ui: &Ui, d: &Data, w: i32, h: i32) -> Lay {
         let s = g.s;
         let px = |v: f64| (v * s).round() as i32;
-        let nav_w = px(if ui.nav_open { NAV_W_OPEN } else { NAV_W });
+        let fluent = fluent();
+        let top = if fluent { px(TITLE_H) } else { 0 };
+        let nav_w = px(if !ui.nav_open { NAV_W } else if fluent { NAV_W_FLUENT } else { NAV_W_OPEN });
         let nav = R::new(0, 0, nav_w, h);
-        let nav_toggle = R::new(0, px(6.0), px(NAV_W), px(6.0 + 44.0));
-        let nav_items: Vec<R> = (0..NAV.len()).map(|i| R::new(0, px(56.0 + i as f64 * 44.0), nav_w, px(56.0 + i as f64 * 44.0 + 44.0))).collect();
-        let band = R::new(nav_w, 0, w, px(BAND_H));
-        let title = R::new(band.l + px(20.0), 0, band.l + px(320.0), band.b);
+        let (nav_toggle, nav_items) = if fluent {
+            fluent_nav(top, nav_w, h, &px)
+        } else {
+            (R::new(0, px(6.0), px(NAV_W), px(6.0 + 44.0)), (0..NAV.len()).map(|i| R::new(0, px(56.0 + i as f64 * 44.0), nav_w, px(56.0 + i as f64 * 44.0 + 44.0))).collect())
+        };
+        let band = R::new(nav_w, top, w, top + px(if fluent { BAND_H_FLUENT } else { BAND_H }));
+        let title = R::new(band.l + px(if fluent { 16.0 } else { 20.0 }), top, band.l + px(320.0), band.b);
         // кнопки справа налево
         let mut buttons = vec![];
-        let mut right = band.r - px(12.0);
+        let mut right = band.r - px(if fluent { 6.0 } else { 12.0 });
         // like Windows' own: with Explorer selected on "Processes" the button restarts it instead of taking the desktop away
         let restart = ui.page == Page::Processes && ui.sel.as_ref().and_then(|k| ui.rows.iter().find(|r| &r.key == k)).is_some_and(crate::restart::offered);
         let mut all = page_buttons(ui.page);
         if let Some(b) = all.iter_mut().find(|b| restart && b.0 == Btn::EndTask) {
             *b = (Btn::Restart, crate::restart::label(), '\u{E72C}');
         }
-        let mut widths: Vec<i32> = all.iter().map(|b| if b.1.is_empty() { px(ICON_BTN_W) } else { g.text_w(b.1, Font::Ui) + px(48.0) }).collect();
+        let mut widths: Vec<i32> = all.iter().map(|b| if b.1.is_empty() { px(ICON_BTN_W) } else if fluent { g.text_w(b.1, Font::Small) + px(44.0) } else { g.text_w(b.1, Font::Ui) + px(48.0) }).collect();
         let search_l = title.l + (g.text_w(page_title(ui.page), Font::Title) + px(20.0)).max(px(190.0));
         let cue_w = g.text_w(search_placeholder(), Font::Ui);
         let need_search = search_min_w(cue_w, s);
-        if ui.page_has_search() {
+        if fluent {
+            let room = right - search_l - px(8.0) * all.len() as i32;
+            fit_buttons(&mut widths, px(ICON_BTN_W), room);
+        } else if ui.page_has_search() {
             let room = right - search_l - need_search - px(12.0) - px(4.0) * all.len() as i32;
             fit_buttons(&mut widths, px(ICON_BTN_W), room);
         }
         for ((btn, label, glyph), bw) in all.into_iter().zip(widths).rev() {
-            let r = R::new(right - bw, px(10.0), right, px(10.0 + 32.0));
+            if fluent && btn == Btn::RunTask && !buttons.is_empty() {
+                right -= px(3.0); // the line after it
+            }
+            let y = top + px(if fluent { 9.0 } else { 10.0 });
+            let r = R::new(right - bw, y, right, y + px(32.0));
             buttons.push((r, btn, label, glyph));
-            right -= bw + px(4.0);
+            right -= bw + px(if fluent { 5.0 } else { 4.0 });
         }
         buttons.reverse();
         let btn_left = buttons.first().map_or(band.r, |b| b.0.l);
         let sw = px(SEARCH_MAX_LOGICAL).max(need_search).min((btn_left - px(12.0) - search_l).max(px(SEARCH_MIN_LOGICAL)));
         let sx = ((band.l + btn_left) / 2 - sw / 2 + px(60.0)).min(btn_left - px(12.0) - sw).max(search_l);
-        let search = R::new(sx, px(10.0), sx + sw, px(10.0 + 32.0));
+        let search = if fluent { title_search(g, w) } else { R::new(sx, px(10.0), sx + sw, px(10.0 + 32.0)) };
+        let sw = search.w();
         let search_cue = search_cue_for_width(sw, cue_w, s, lang!());
         let body = R::new(nav_w, band.b, w, h);
         let mut lay = Lay {
@@ -90,7 +136,7 @@ impl App {
         };
         if ui.has_table() {
             let cols = columns(ui.page);
-            let hh = px(if ui.page == Page::Processes { 56.0 } else { 36.0 });
+            let hh = px(if ui.page != Page::Processes { 36.0 } else if fluent { 52.0 } else { 56.0 });
             lay.header = R::new(body.l, body.t, body.r, body.t + hh);
             lay.rows_area = R::new(body.l, body.t + hh, body.r, body.b);
             lay.cols = order::shown(&order::whole(d.cfg.cols.get(&(ui.page as usize)), cols.len()));
@@ -163,120 +209,11 @@ impl App {
             Page::Performance => lay.perf_content_h,
             Page::Insights => {
                 let w = (lay.body.w() - g.px(48.0)).min(g.px(900.0));
-                d.hints().iter().map(|h| (g.wrap_h(h, Font::Ui, w - g.px(32.0)) + g.px(34.0)) as f64).sum::<f64>() + g.px(32.0) as f64
+                d.hints().iter().map(|h| (g.wrap_h(h, Font::Ui, w - g.px(HINT_PAD)) + g.px(34.0)) as f64).sum::<f64>() + g.px(32.0) as f64
             }
             _ => ui.rows.len() as f64 * g.px(ROW_H) as f64,
         }
     }
-
-    // ================= рисование =================
-    pub fn paint(&self, hwnd: HWND) {
-        let (Ok(d), Ok(mut ui)) = (self.data.try_borrow(), self.ui.try_borrow_mut()) else {
-            // the state is in use further up the stack: left invalid, the window would get WM_PAINT again at once, in a loop
-            unsafe {
-                ValidateRect(hwnd, null());
-                SetTimer(hwnd, REPAINT_TIMER, 15, None);
-            }
-            return;
-        };
-        unsafe {
-            let mut ps: PAINTSTRUCT = std::mem::zeroed();
-            let hdc = BeginPaint(hwnd, &mut ps);
-            let mut rc = std::mem::zeroed();
-            GetClientRect(hwnd, &mut rc);
-            let (w, h) = (rc.right, rc.bottom);
-            if w > 0 && h > 0 {
-                let mem = winapi::um::wingdi::CreateCompatibleDC(hdc);
-                let bmp = winapi::um::wingdi::CreateCompatibleBitmap(hdc, w, h);
-                let old = winapi::um::wingdi::SelectObject(mem, bmp as *mut _);
-                let g = G { dc: mem, seen: hdc, s: self.scale, th: ui.th, fonts: &self.fonts };
-                let lay = self.compute_layout(&g, &ui, &d, w, h);
-                // прокрутка не должна выходить за содержимое
-                let area_h = self.scroll_area_h(&ui, &lay);
-                let max_scroll = (self.content_height(&g, &ui, &lay, &d) - area_h).max(0.0);
-                ui.scroll = ui.scroll.clamp(0.0, max_scroll);
-                ui.lay = Some(lay);
-                // the wheel and the refresh move rows under a pointer that stands still
-                if ui.hover_list && ui.drag.is_none() && ui.col_drag.is_none() && ui.head_drag.is_none() {
-                    ui.hit = self.hit_test(&ui, ui.mouse.0, ui.mouse.1);
-                }
-                let ui = &*ui;
-                let Some(lay) = &ui.lay else { unreachable!() };
-                g.fill(R::new(ps.rcPaint.left, ps.rcPaint.top, ps.rcPaint.right, ps.rcPaint.bottom), ui.th.bg);
-                match ui.page {
-                    Page::Performance => self.draw_performance(&g, ui, &d, lay),
-                    Page::Insights => self.draw_insights(&g, ui, &d, lay),
-                    Page::Settings => self.draw_settings(&g, ui, &d, lay),
-                    _ => self.draw_table(&g, ui, &d, lay),
-                }
-                self.draw_band(&g, ui, &d, lay);
-                self.draw_nav(&g, ui, lay);
-                self.draw_overlay(&g, ui, lay.client);
-                self.draw_run_dialog(&g, ui, lay);
-                self.keep_looks(&g, ui, &d);
-                let whole = windows_sys::Win32::Foundation::RECT { left: 0, top: 0, right: w, bottom: h };
-                winrust_common::style::show_on_mica(hwnd as _, hdc as _, mem as _, whole, ui.th.nav.c(), Some(ui.th.bg.c()));
-                winapi::um::wingdi::SelectObject(mem, old);
-                winapi::um::wingdi::DeleteObject(bmp as *mut _);
-                winapi::um::wingdi::DeleteDC(mem);
-                if let Some(path) = layout_log_path() {
-                    // только для автотестов: где лежат кнопки, шапка и первая строка (физические пиксели клиентской области)
-                    let mut t = format!("scale={}\nrow0={:?}\nheader={:?}\n", self.scale, (lay.rows_area.l, lay.rows_area.t, lay.rows_area.r, lay.rows_area.b), (lay.header.l, lay.header.t, lay.header.r, lay.header.b));
-                    for (r, b, _, _) in &lay.buttons {
-                        t += &format!("{:?}={},{},{},{}\n", b, r.l, r.t, r.r, r.b);
-                    }
-                    for (i, r) in lay.nav_items.iter().enumerate() {
-                        t += &format!("nav{i}={},{},{},{}\n", r.l, r.t, r.r, r.b);
-                    }
-                    t += &format!("toggle={},{},{},{}\ncols={:?}\n", lay.nav_toggle.l, lay.nav_toggle.t, lay.nav_toggle.r, lay.nav_toggle.b, lay.col_x);
-                    t += &format!("run={},{},{},{}\nrunok={},{},{},{}\n", lay.run_panel.l, lay.run_panel.t, lay.run_panel.r, lay.run_panel.b, lay.run_ok.l, lay.run_ok.t, lay.run_ok.r, lay.run_ok.b);
-                    if ui.page == Page::Performance {
-                        t += &format!(
-                            "perf_main={},{},{},{}\nperf_vbar={},{},{},{}\nperf_content_h={:.0}\nperf_scroll={:.0}\nperf_max_scroll={:.0}\nperf_last_bottom={}\n",
-                            lay.perf_main.l, lay.perf_main.t, lay.perf_main.r, lay.perf_main.b,
-                            lay.vbar.l, lay.vbar.t, lay.vbar.r, lay.vbar.b,
-                            lay.perf_content_h, ui.scroll, max_scroll, lay.perf_last_bottom
-                        );
-                    }
-                    let _ = std::fs::write(path, t);
-                }
-            }
-            EndPaint(hwnd, &ps);
-        }
-        drop(ui);
-        self.place_search();
-        self.place_run_input();
-    }
-
-    /// Ставит поле поиска в шапку (оно настоящее, а рамка вокруг нарисована).
-    pub fn place_search(&self) {
-        let ui = self.ui.borrow();
-        let Some(lay) = &ui.lay else { return };
-        let show = ui.page_has_search() && !ui.run; // окно «Запустить новую задачу» убирает поиск
-        let s = self.scale;
-        let r = lay.search;
-        if self.search_rect.get() != r || self.search.visible() != show {
-            self.search_rect.set(r);
-            let lg = |v: i32| (v as f64 / s).round() as i32;
-            if let Some(h) = self.search.handle.hwnd() {
-                sys::place(h, s, (lg(r.l) + 10, lg(r.t) + 7), ((lg(r.w()) - 44).max(40), 20));
-            }
-            self.search.set_visible(show);
-        }
-        if self.search_cue.get() != lay.search_cue {
-            self.search_cue.set(lay.search_cue);
-            self.search.set_placeholder_text(Some(lay.search_cue));
-        }
-    }
-
-    pub fn invalidate(&self) {
-        if let Some(h) = self.win.handle.hwnd() {
-            unsafe { InvalidateRect(h, null(), 0) };
-        }
-    }
-
-    // ================= окно «Запустить новую задачу» =================
-
 }
 
 #[cfg(test)]

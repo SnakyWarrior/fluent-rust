@@ -9,10 +9,12 @@ impl App {
         let w = (lay.body.w() - g.px(48.0)).min(g.px(900.0));
         g.clip(lay.body);
         for h in d.hints() {
-            let th_h = g.wrap_h(&h, Font::Ui, w - g.px(32.0)) + g.px(24.0);
+            let th_h = g.wrap_h(&h, Font::Ui, w - g.px(HINT_PAD)) + g.px(24.0);
             let r = R::new(lay.body.l + g.px(24.0), y, lay.body.l + g.px(24.0) + w, y + th_h);
             g.round(r, g.px(6.0), Some(th.panel), Some(th.border));
-            g.text_wrapped(R::new(r.l + g.px(16.0), r.t + g.px(12.0), r.r - g.px(16.0), r.b - g.px(12.0)), &h, Font::Ui, th.text);
+            // WinUI's info bar: the sign on the first line
+            g.glyph(R::new(r.l + g.px(14.0), r.t + g.px(10.0), r.l + g.px(34.0), r.t + g.px(32.0)), '\u{E946}', th.accent, false);
+            g.text_wrapped(R::new(r.l + g.px(HINT_PAD - 16.0), r.t + g.px(12.0), r.r - g.px(16.0), r.b - g.px(12.0)), &h, Font::Ui, th.text);
             y += th_h + g.px(10.0);
         }
         g.unclip();
@@ -27,7 +29,7 @@ impl App {
             let (title, mut desc) = setting_text(*id);
             let fixed = *id == SettingId::Theme && crate::ui::theme_fixed();
             if fixed { desc = crate::ui::theme_fixed_note().into(); }
-            g.text(R::new(r.l + g.px(16.0), r.t + g.px(8.0), r.r - g.px(220.0), r.t + g.px(30.0)), title, Font::Semibold, th.text);
+            g.text(R::new(r.l + g.px(16.0), r.t + g.px(8.0), r.r - g.px(220.0), r.t + g.px(30.0)), title, if fluent() { Font::Ui } else { Font::Semibold }, th.text);
             g.text(R::new(r.l + g.px(16.0), r.t + g.px(30.0), r.r - g.px(220.0), r.b - g.px(6.0)), &desc, Font::Small, th.dim);
             let ctl = R::new(r.r - g.px(200.0), r.t, r.r - g.px(16.0), r.b);
             match id {
@@ -74,12 +76,12 @@ impl App {
         let th = g.th;
         let p = lay.run_panel;
         // затемняем рабочую область: окно читается как модальное
-        g.fill(lay.body, th.bg.lerp(Rgb(0, 0, 0), if th.dark { 0.45 } else { 0.10 }));
-        g.round(p, g.px(8.0), Some(th.panel), Some(th.dim.lerp(th.bg, 0.25)));
+        if fluent() { g.shade(lay.client, 77) } else { g.fill(lay.body, th.bg.lerp(Rgb(0, 0, 0), if th.dark { 0.45 } else { 0.10 })) }
+        g.sheet(p, g.px(8.0), th.dim.lerp(th.bg, 0.25));
         g.text(R::new(p.l + g.px(24.0), p.t + g.px(16.0), p.r - g.px(24.0), p.t + g.px(42.0)), t!("Запустить новую задачу", "Run new task", ar: "تشغيل مهمة جديدة", ja: "新しいタスクの実行", pt: "Executar nova tarefa", zh: "运行新任务", es: "Ejecutar nueva tarea", de: "Neuen Task ausführen", fr: "Exécuter une nouvelle tâche", tr: "Yeni görev çalıştır", tw: "執行新工作", uk: "Запустити нове завдання", pl: "Uruchom nowe zadanie"), Font::Semibold, th.text);
         g.text_right(lay.run_label, t!("Открыть:", "Open:", ar: "فتح:", ja: "開く:", pt: "Abrir:", zh: "打开:", es: "Abrir:", tw: "開啟：", uk: "Відкрити:", fr: "Ouvrir :", de: "Öffnen:", tr: "Aç:", pl: "Otwórz:"), Font::Ui, th.text);
         // рамка поля ввода: сам контрол лежит поверх неё (place_run_input)
-        g.round(lay.run_input, g.px(5.0), Some(th.bg), Some(th.border));
+        g.round(lay.run_input, g.px(5.0), Some(if fluent() { th.field } else { th.bg }), Some(th.border));
         let hint = R::new(lay.run_input.l, lay.run_input.b + g.px(6.0), p.r - g.px(24.0), lay.run_input.b + g.px(28.0));
         g.text(hint, t!("Имя программы, папки, документа или веб-адреса", "A program, folder, document or web address", ar: "برنامج أو مجلد أو مستند أو عنوان ويب", ja: "プログラム、フォルダー、ドキュメント、または Web アドレス", pt: "Um programa, pasta, documento ou endereço web", zh: "程序、文件夹、文档或网址", es: "Un programa, carpeta, documento o dirección web", tw: "程式、資料夾、檔案或網址", uk: "Ім'я програми, теки, документа або вебадреси", fr: "Un programme, un dossier, un document ou une adresse web", de: "Ein Programm, Ordner, Dokument oder eine Webadresse", tr: "Program, klasör, belge veya web adresi", pl: "Program, folder, dokument lub adres internetowy"), Font::Small, th.dim);
         let buttons = [
@@ -89,6 +91,14 @@ impl App {
         ];
         for (r, label, hit, primary) in buttons {
             let hov = ui.hit == hit;
+            if fluent() {
+                use winrust_common::style::winui;
+                let rc = windows_sys::Win32::Foundation::RECT { left: r.l, top: r.t, right: r.r, bottom: r.b };
+                let look = winui::Button { over: if hov { 1.0 } else { 0.0 }, held: hov && winui::held(true), accent: primary, ..Default::default() };
+                let ink = unsafe { winui::button(g.dc as _, rc, g.px(8.0), (th.panel.c(), th.text.c(), th.accent.c()), look) };
+                g.text_center(r, label, Font::Ui, Rgb(ink as u8, (ink >> 8) as u8, (ink >> 16) as u8));
+                continue;
+            }
             if primary {
                 g.round(r, g.px(5.0), Some(th.accent.lerp(if th.dark { Rgb(255, 255, 255) } else { Rgb(0, 0, 0) }, if hov { 0.18 } else { 0.0 })), None);
                 g.text_center(r, label, Font::Ui, if th.dark { Rgb(0, 0, 0) } else { Rgb(255, 255, 255) });
@@ -113,13 +123,13 @@ impl App {
                 y = my - h - g.px(8.0);
             }
             let r = R::new(x, y, x + w, y + h);
-            g.round(r, g.px(6.0), Some(th.panel), Some(th.dim.lerp(th.bg, 0.4)));
+            g.sheet(r, g.px(if fluent() { 4.0 } else { 6.0 }), th.dim.lerp(th.bg, 0.4));
             g.text_wrapped(R::new(r.l + g.px(12.0), r.t + g.px(8.0), r.r - g.px(12.0), r.b - g.px(8.0)), text, Font::Small, th.text);
         }
         if let Some((msg, _)) = &ui.toast {
             let tw = g.text_w(msg, Font::Ui).min(client.w() - g.px(160.0)) + g.px(40.0);
             let r = R::new(client.l + (client.w() - tw) / 2 + g.px(20.0), client.b - g.px(60.0), client.l + (client.w() + tw) / 2 + g.px(20.0), client.b - g.px(20.0));
-            g.round(r, g.px(6.0), Some(th.panel), Some(th.dim.lerp(th.bg, 0.5)));
+            g.sheet(r, g.px(if fluent() { 8.0 } else { 6.0 }), th.dim.lerp(th.bg, 0.5));
             g.text_center(r.inset(g.px(8.0)), msg, Font::Ui, th.text);
         }
     }

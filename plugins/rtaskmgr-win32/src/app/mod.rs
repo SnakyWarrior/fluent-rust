@@ -19,11 +19,12 @@ mod menu_signs;
 mod menus;
 mod mouse;
 mod navigate;
+mod paint;
 mod row_actions;
 mod search_edit;
 
 pub use columns::HeadDrag;
-pub use layout::{ICON_BTN_W, REPAINT_TIMER, TOAST_TIMER};
+pub use layout::{HINT_PAD, ICON_BTN_W, REPAINT_TIMER, SEARCH_TEXT, TOAST_TIMER};
 pub use menus::set_menu_theme;
 pub use navigate::{EDIT_KEYS, LIST_KEYS};
 pub(crate) use search_edit::{
@@ -52,6 +53,7 @@ pub enum Btn {
 pub enum Hit {
     None,
     NavToggle,
+    Search,
     Nav(usize),
     Button(Btn),
     /// The number of the header among the shown ones (`Lay::cols`).
@@ -229,6 +231,7 @@ pub struct App {
     pub scale: f64,
     pub edit_brush: Cell<isize>,
     pub search_rect: Cell<R>,
+    pub search_typing: Cell<bool>,
     pub search_cue: Cell<&'static str>,
     pub run_rect: Cell<R>,
     pub last_tick: Cell<Instant>,
@@ -277,6 +280,7 @@ pub(super) fn page_buttons(p: Page) -> Vec<(Btn, &'static str, char)> {
         Page::Startup => vec![(Btn::StartEnable, t!("Включить", "Enable", ar: "تمكين", ja: "有効にする", pt: "Ativar", zh: "启用", es: "Habilitar", de: "Aktivieren", fr: "Activer", tr: "Etkinleştir", tw: "啟用", uk: "Увімкнути", pl: "Włącz"), '\u{E73E}'), (Btn::StartDisable, t!("Отключить", "Disable", ar: "تعطيل", ja: "無効にする", pt: "Desativar", zh: "禁用", es: "Deshabilitar", de: "Deaktivieren", fr: "Désactiver", tr: "Devre dışı bırak", tw: "停用", uk: "Вимкнути", pl: "Wyłącz"), '\u{E711}'), (Btn::More, "", '\u{E712}')],
         Page::Rules => vec![(Btn::RuleDelete, t!("Удалить правило", "Delete rule", ar: "حذف القاعدة", ja: "ルールを削除", pt: "Excluir regra", zh: "删除规则", es: "Eliminar regla", de: "Regel löschen", fr: "Supprimer la règle", tr: "Kuralı sil", tw: "刪除規則", uk: "Видалити правило", pl: "Usuń regułę"), '\u{E74D}'), (Btn::More, "", '\u{E712}')],
         Page::History => vec![(Btn::More, "", '\u{E712}')],
+        Page::Performance if fluent() => vec![(Btn::RunTask, t!("Запустить новую задачу", "Run new task", ar: "تشغيل مهمة جديدة", ja: "新しいタスクの実行", pt: "Executar nova tarefa", zh: "运行新任务", es: "Ejecutar nueva tarea", de: "Neuen Task ausführen", fr: "Exécuter une nouvelle tâche", tr: "Yeni görev çalıştır", tw: "執行新工作", uk: "Запустити нове завдання", pl: "Uruchom nowe zadanie"), '\u{E710}'), (Btn::More, "", '\u{E712}')],
         Page::Boost => vec![(Btn::BoostOn, t!("Включить", "Enable", ar: "تمكين", ja: "有効にする", pt: "Ativar", zh: "启用", es: "Habilitar", de: "Aktivieren", fr: "Activer", tr: "Etkinleştir", tw: "啟用", uk: "Увімкнути", pl: "Włącz"), '\u{E73E}'), (Btn::BoostOff, t!("Выключить", "Disable", ar: "تعطيل", ja: "無効にする", pt: "Desativar", zh: "禁用", es: "Deshabilitar", de: "Deaktivieren", fr: "Désactiver", tr: "Devre dışı bırak", tw: "停用", uk: "Вимкнути", pl: "Wyłącz"), '\u{E711}')],
         _ => vec![],
     }

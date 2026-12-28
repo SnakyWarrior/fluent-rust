@@ -80,7 +80,7 @@ pub(super) fn item<'a>(d: &'a Data, dark: bool, full: bool) -> PerfItem<'a> {
         vec![]
     };
     let title = t!("ЦП", "CPU", ja: "CPU", pt: "CPU", zh: "CPU", es: "CPU", de: "CPU", fr: "Processeur", tw: "CPU", uk: "ЦП", pl: "Procesor");
-    PerfItem {
+    let mut item = PerfItem {
         kind: PerfKind::Cpu,
         title: title.into(),
         line1: tf!("{:.0}%  {} ГГц", "{:.0}%  {} GHz", ja: "{:.0}%  {} GHz", pt: "{:.0}%  {} GHz", zh: "{:.0}%  {} GHz", es: "{:.0}%  {} GHz", de: "{:.0} %  {} GHz", fr: "{ :.0} %  {} GHz", tr: "%{:.0}  {} GHz", tw: "{:.0}%  {} GHz", uk: "{:.0}%  {} ГГц", pl: "{:.0}%  {} GHz", last(&s.cpu), dec(speed as f64, 2)),
@@ -112,7 +112,15 @@ pub(super) fn item<'a>(d: &'a Data, dark: bool, full: bool) -> PerfItem<'a> {
         composition: None,
         legend,
         indent: 0,
+    };
+    if fluent() {
+        // Windows' own rows: the load and the speed, then the three counts, then how long it has been on
+        item.stat_cols = 3;
+        if full {
+            item.stats.insert(2, Default::default());
+        }
     }
+    item
 }
 
 #[cfg(test)]

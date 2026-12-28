@@ -23,6 +23,9 @@ impl App {
         if lay.nav_toggle.contains(x, y) {
             return Hit::NavToggle;
         }
+        if fluent() && ui.page_has_search() && lay.search.contains(x, y) {
+            return Hit::Search;
+        }
         if let Some(i) = lay.nav_items.iter().position(|r| r.contains(x, y)) {
             return Hit::Nav(i);
         }
@@ -94,7 +97,7 @@ impl App {
             let dc = GetDC(hwnd);
             let g = G { dc, seen: std::ptr::null_mut(), s: self.scale, th: ui.th, fonts: &self.fonts };
             let left = if c == 0 { name_x(&g, ui.page, row) } else { g.px(8.0) };
-            let w = left + g.text_w(text, Font::Ui) + g.px(8.0);
+            let w = left + g.text_w(text, cell_font()) + g.px(8.0);
             ReleaseDC(hwnd, dc);
             w
         };

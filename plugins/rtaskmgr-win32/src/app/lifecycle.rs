@@ -109,7 +109,7 @@ impl App {
             sys::set_titlebar(h, th);
         }
         unsafe {
-            let old = self.edit_brush.replace(winapi::um::wingdi::CreateSolidBrush(th.panel.c()) as isize);
+            let old = self.edit_brush.replace(winapi::um::wingdi::CreateSolidBrush(th.field.c()) as isize);
             if old != 0 {
                 winapi::um::wingdi::DeleteObject(old as _);
             }

@@ -28,6 +28,16 @@ pub fn bounds(h: HWND, scale: f64) -> ((i32, i32), (u32, u32)) {
     }
 }
 
+/// The frame is asked for anew, and the inside gets this logical size.
+pub fn reframe(h: HWND, inside: Option<((u32, u32), f64)>) {
+    let flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
+    unsafe { SetWindowPos(h, std::ptr::null_mut(), 0, 0, 0, 0, flags | SWP_NOSIZE) };
+    if let Some((size, scale)) = inside {
+        let (x, y) = winrust_common::kit::caption::around(h as _);
+        unsafe { SetWindowPos(h, std::ptr::null_mut(), 0, 0, physical(size.0 as i32, scale) + x, physical(size.1 as i32, scale) + y, flags) };
+    }
+}
+
 /// Puts a control at this corner of its parent, with this size.
 pub fn place(h: HWND, scale: f64, corner: (i32, i32), size: (i32, i32)) {
     let p = |v| physical(v, scale);

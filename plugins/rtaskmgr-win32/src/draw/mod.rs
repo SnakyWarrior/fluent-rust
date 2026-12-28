@@ -2,6 +2,8 @@
 use crate::{data::*, model::*, ui::*};
 
 mod graph;
+mod header;
+mod nav;
 mod overlays;
 mod perf_cpu;
 mod perf_disk;
@@ -23,6 +25,11 @@ pub use perf_view::{GLayout, GraphSpec};
 pub const ROW_H: f64 = 28.0;
 pub const NAV_W: f64 = 48.0;
 pub const NAV_W_OPEN: f64 = 220.0;
+/// Windows 11 styles: the title of the window, its buttons, the open navigation, the name of the page.
+pub const TITLE_H: f64 = 52.0;
+pub const CAPTION_H: i32 = 30;
+pub const NAV_W_FLUENT: f64 = 240.0;
+pub const BAND_H_FLUENT: f64 = 50.0;
 pub const BAND_H: f64 = 52.0;
 /// Минимальная ширина колонки при перетаскивании границы (логические px).
 pub const COL_MIN: f64 = 48.0;
@@ -35,6 +42,11 @@ pub fn perf_items(d: &Data) -> Vec<PerfItem<'_>> {
 }
 
 pub fn series_color(i: usize, dark: bool) -> Rgb {
+    if fluent() {
+        // the task manager's of Windows: processor, memory, disk, network, graphics
+        let c = [Rgb(17, 125, 187), Rgb(139, 18, 174), Rgb(77, 166, 12), Rgb(167, 79, 1), Rgb(17, 125, 187)][i.min(4)];
+        return if dark { c.lerp(Rgb(255, 255, 255), 0.25) } else { c };
+    }
     let c = [Rgb(10, 132, 255), Rgb(94, 92, 230), Rgb(48, 209, 88), Rgb(255, 159, 10), Rgb(191, 90, 242)][i.min(4)]; // Apple system blue, indigo, green, orange, purple
     if dark { c } else { c.lerp(Rgb(0, 0, 0), 0.18) }
 }

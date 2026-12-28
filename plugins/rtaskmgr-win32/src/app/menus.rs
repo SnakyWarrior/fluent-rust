@@ -107,7 +107,7 @@ impl App {
             out += &format!("\t{}", it.device);
         }
         out.push('\n');
-        for (k, v) in it.stats.iter().chain(it.facts.iter()) {
+        for (k, v) in it.stats.iter().filter(|s| !s.0.is_empty()).chain(it.facts.iter()) {
             // подписи кончаются на «:», «：» (китайский, японский) или « :» (французский)
             out += &format!("{}\t{}\n", k.trim_end_matches([':', '：']).trim_end(), v);
         }

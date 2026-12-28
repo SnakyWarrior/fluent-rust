@@ -60,6 +60,12 @@ fn shades(palette: &[u8]) -> Option<[u32; 2]> {
     Some([at(1)?, at(4)?])
 }
 
+/// One of the eight shades of Windows' accent, 0 the lightest and 3 the accent itself.
+pub fn accent_shade(i: usize) -> Option<u32> {
+    let palette = crate::reg::values(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent").into_iter().find(|v| v.0 == "AccentPalette")?.2;
+    palette.get(i * 4..i * 4 + 3).map(|c| rgb(c[0], c[1], c[2]))
+}
+
 /// The ground of a control over `bg`: WinUI's ControlFillColor at rest, under the pointer and held down.
 pub fn control_fill(bg: u32, light: bool, over: bool, held: bool) -> u32 {
     let (at_rest, lit, down) = if light { (0.7, 0.5, 0.3) } else { (0.059, 0.082, 0.031) };

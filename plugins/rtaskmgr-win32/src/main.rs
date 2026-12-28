@@ -215,7 +215,7 @@ fn main() {
 
     let ui = Ui {
         page,
-        nav_open: false,
+        nav_open: cfg.nav && ui::fluent(),
         th: ui::current_theme(true),
         last_style: winrust_common::style::style(),
         rows: vec![],
@@ -253,6 +253,7 @@ fn main() {
         scale,
         edit_brush: Cell::new(0),
         search_rect: Cell::new(R::new(0, 0, 0, 0)),
+        search_typing: Cell::new(false),
         search_cue: Cell::new(cue),
         run_rect: Cell::new(R::new(0, 0, 0, 0)),
         last_tick: Cell::new(Instant::now()),

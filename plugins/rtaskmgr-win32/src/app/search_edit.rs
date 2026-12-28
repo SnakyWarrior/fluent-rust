@@ -11,7 +11,7 @@ pub(crate) const SEARCH_MAX_LOGICAL: f64 = 440.0;
 pub(crate) fn search_placeholder_for(l: Lang) -> &'static str {
     match l {
         Lang::Ru => "Введите имя, издателя или PID для поиска",
-        Lang::En => "Type a name, publisher or PID to search",
+        Lang::En => "Type a name, publisher, or PID to search",
         Lang::Ja => "名前、発行元、または PID を入力して検索",
         Lang::Pt => "Digite um nome, editor ou PID para pesquisar",
         Lang::Zh => "输入名称、发布者或 PID 进行搜索",

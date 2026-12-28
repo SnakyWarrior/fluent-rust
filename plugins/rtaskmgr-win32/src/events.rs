@@ -46,7 +46,21 @@ pub(crate) fn run_loop(app: Rc<App>, show: bool) {
     let minimized = std::cell::Cell::new(false);
     let a = app.clone();
     let _raw = nwg::bind_raw_event_handler(&app.win.handle, 0x10000, move |hwnd, msg, w, l| -> Option<isize> {
+        if crate::ui::fluent() {
+            let at = |[x, y]: [i32; 2], across, zoomed| {
+                let free = a.ui.try_borrow().is_ok_and(|u| u.lay.as_ref().is_some_and(|l| y < l.band.t && !(u.page_has_search() && l.search.contains(x, y))));
+                winrust_common::kit::frame::hit([x, y], across, a.scale as f32, crate::draw::CAPTION_H, zoomed, free)
+            };
+            if let Some(r) = unsafe { winrust_common::kit::frame::message(hwnd as _, msg, w, l, at) } {
+                return Some(r);
+            }
+        }
         match msg {
+            // the search is drawn another way while it is typed in
+            WM_COMMAND if l != 0 && a.search.handle.hwnd() == Some(l as _) && matches!((w >> 16) as u16, EN_SETFOCUS | EN_KILLFOCUS) => {
+                a.invalidate();
+                None
+            }
             WM_PAINT => {
                 a.paint(hwnd);
                 Some(0)
@@ -58,6 +72,7 @@ pub(crate) fn run_loop(app: Rc<App>, show: bool) {
             m if style_msg != 0 && m == style_msg => {
                 winrust_common::style::reload();
                 a.apply_theme();
+                crate::sys::reframe(hwnd, None);
                 a.update_tray_meter();
                 None
             }
@@ -173,7 +188,7 @@ pub(crate) fn run_loop(app: Rc<App>, show: bool) {
                 let Ok(ui) = a.ui.try_borrow() else { return None };
                 let th = ui.th;
                 winapi::um::wingdi::SetTextColor(w as _, th.text.c());
-                winapi::um::wingdi::SetBkColor(w as _, th.panel.c());
+                winapi::um::wingdi::SetBkColor(w as _, th.field.c());
                 Some(a.edit_brush.get())
             },
             m if m == winrust_common::shortcuts::msg() => {
@@ -267,6 +282,9 @@ pub(crate) fn run_loop(app: Rc<App>, show: bool) {
         }
     })
     .unwrap();
+    // the title belongs to the page now: the saved size is that of the inside
+    let size = app.data.borrow().cfg.size;
+    crate::sys::reframe(hwnd, crate::ui::fluent().then_some((size, app.scale)));
     if show {
         // Show only after theme and paint/GATHERED handlers are bound so the first frame paints immediately
         // while tick 1 runs in the background (#2298).

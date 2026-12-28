@@ -44,7 +44,9 @@ impl App {
             Hit::NavToggle => {
                 let mut ui = self.ui.borrow_mut();
                 ui.nav_open = !ui.nav_open;
+                self.data.borrow_mut().cfg.nav = ui.nav_open;
             }
+            Hit::Search => self.search.set_focus(),
             Hit::Nav(i) => self.go_page(NAV[i].0),
             Hit::Button(b) => self.on_button(hwnd, b),
             Hit::ColResize(i) => {
@@ -234,7 +236,10 @@ impl App {
             Btn::BoostOn => self.do_act(Act::BoostOn),
             Btn::BoostOff => self.do_act(Act::BoostOff),
             Btn::More => {
-                let items = self.more_menu();
+                let mut items = self.more_menu();
+                if self.ui.borrow().page == Page::Performance {
+                    items = self.perf_menu(true).into_iter().chain([MI::Sep]).chain(items).collect();
+                }
                 let r = self.ui.borrow().lay.as_ref().and_then(|l| l.buttons.iter().find(|x| x.1 == Btn::More).map(|x| x.0));
                 if let Some(r) = r {
                     self.popup(hwnd, &items, r.r - 220, r.b + 2);

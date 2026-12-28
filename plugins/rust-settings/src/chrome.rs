@@ -2,33 +2,15 @@
 //! Windows' own (snap layouts, the system menu, dragging and double clicks keep working), and the scrollbar is a thin thumb.
 
 use super::*;
+use winrust_common::kit::frame;
 
-const BTN_W: i32 = 46;
 const BTN_H: i32 = 34;
 const MIN: (i32, i32) = (680, 440); // the smallest window, logical px
 
-thread_local! {
-    /// (the caption button under the pointer, the one held down) as HT* codes, 0: none.
-    static BTN: std::cell::Cell<(u32, u32)> = const { std::cell::Cell::new((0, 0)) };
-}
-
-/// The caption buttons from the left: hit code and rectangle (device px).
-fn buttons(cw: i32, dpi: i32) -> [(u32, RECT); 3] {
-    let p = |v: i32| v * dpi / 96;
-    [HTMINBUTTON, HTMAXBUTTON, HTCLOSE].map(|h| {
-        let k = match h {
-            HTMINBUTTON => 3,
-            HTMAXBUTTON => 2,
-            _ => 1,
-        };
-        (h, RECT { left: cw - p(BTN_W * k), top: 0, right: cw - p(BTN_W * (k - 1)), bottom: p(BTN_H) })
-    })
-}
+fn scale(dpi: i32) -> f32 { dpi as f32 / 96.0 }
 
 /// The right end of what may stand beside the caption buttons (device px).
-pub(super) fn title_right(cw: i32, dpi: i32) -> i32 {
-    cw - (BTN_W * 3 + 10) * dpi / 96
-}
+pub(super) fn title_right(cw: i32, dpi: i32) -> i32 { frame::room(cw, scale(dpi)) }
 
 fn within(r: &RECT, x: i32, y: i32) -> bool {
     x >= r.left && x < r.right && y >= r.top && y < r.bottom
@@ -50,126 +32,44 @@ pub(super) fn reuse(old: HWND, page: Option<usize>) -> bool {
     }
 }
 
-/// WM_NCCALCSIZE: the client area keeps Windows' side and bottom borders (they resize) and takes the caption's place.
-unsafe fn calc_size(hwnd: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
-    unsafe {
-        if wp == 0 {
-            return DefWindowProcW(hwnd, WM_NCCALCSIZE, wp, lp);
-        }
-        let r = &mut (*(lp as *mut NCCALCSIZE_PARAMS)).rgrc[0];
-        let top = r.top;
-        let res = DefWindowProcW(hwnd, WM_NCCALCSIZE, wp, lp);
-        // a maximized window hangs over the screen's edges by its border
-        r.top = top + if IsZoomed(hwnd) != 0 { GetSystemMetrics(SM_CYSIZEFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER) } else { 0 };
-        res
-    }
-}
-
-unsafe fn hit(hwnd: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
-    unsafe {
-        let def = DefWindowProcW(hwnd, WM_NCHITTEST, wp, lp);
-        if def != HTCLIENT as LRESULT {
-            return def;
-        }
-        let mut pt = POINT { x: lp as i16 as i32, y: (lp >> 16) as i16 as i32 };
-        ScreenToClient(hwnd, &mut pt);
-        let mut rc: RECT = std::mem::zeroed();
-        GetClientRect(hwnd, &mut rc);
-        let zoomed = IsZoomed(hwnd) != 0;
-        APP.with_borrow(|a| hit_at(a, pt.x, pt.y, rc.right, zoomed)) as LRESULT
-    }
-}
-
 /// What the client point (x, y) is for Windows: a caption button, the top resize edge, the draggable caption or the page.
 fn hit_at(a: &App, x: i32, y: i32, cw: i32, zoomed: bool) -> u32 {
     let p = |v: i32| v * a.dpi / 96;
-    if let Some((h, _)) = buttons(cw, a.dpi).iter().find(|(_, r)| within(r, x, y) && (zoomed || y >= p(4) || x >= cw - p(BTN_W))) {
-        return *h;
-    }
-    if !zoomed && y < p(6) {
-        return HTTOP;
-    }
     let busy = sidebar::at(a, x, y, cw).is_some() || x >= p(SIDE) && (draw::crumb_at(x, y) || !a.home && a.page == APPS_PAGE && within(&search_rect(cw, a.dpi).0, x, y));
     let free = !busy && y < p(if x < p(SIDE) { BAR_H } else { HEAD });
-    if free { HTCAPTION } else { HTCLIENT }
+    frame::hit([x, y], cw, scale(a.dpi), BTN_H, zoomed, free)
 }
 
 /// The messages of the frame; None leaves the message to the window procedure.
 pub(super) unsafe fn message(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
-    let is_btn = |h: usize| matches!(h as u32, HTMINBUTTON | HTMAXBUTTON | HTCLOSE);
-    let set = |v: (u32, u32)| {
-        if BTN.replace(v) != v {
-            unsafe { InvalidateRect(hwnd, null(), 0) };
-        }
-    };
     unsafe {
         match msg {
-            WM_NCCALCSIZE => Some(calc_size(hwnd, wp, lp)),
-            WM_NCHITTEST => Some(hit(hwnd, wp, lp)),
             WM_GETMINMAXINFO => {
                 let dpi = APP.with(|a| a.try_borrow().map_or(96, |a| a.dpi.max(96)));
                 (*(lp as *mut MINMAXINFO)).ptMinTrackSize = POINT { x: MIN.0 * dpi / 96, y: MIN.1 * dpi / 96 };
-                Some(0)
+                return Some(0);
             }
-            WM_NCMOUSEMOVE => {
-                set((if is_btn(wp) { wp as u32 } else { 0 }, BTN.get().1));
-                let mut te = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE | TME_NONCLIENT, hwndTrack: hwnd, dwHoverTime: 0 };
-                TrackMouseEvent(&mut te);
-                is_btn(wp).then_some(0)
-            }
-            WM_NCMOUSELEAVE => {
-                set((0, 0));
-                None
-            }
-            WM_NCLBUTTONDOWN | WM_NCLBUTTONDBLCLK => {
-                if APP.with_borrow_mut(|a| a.pick.take().is_some()) {
-                    InvalidateRect(hwnd, null(), 0);
-                }
-                // Windows' own handling would draw its old buttons over the page
-                is_btn(wp).then(|| {
-                    set((wp as u32, wp as u32));
-                    0
-                })
-            }
-            WM_NCLBUTTONUP if is_btn(wp) => {
-                let held = BTN.get().1;
-                set((wp as u32, 0));
-                if held == wp as u32 {
-                    let cmd = match held {
-                        HTMINBUTTON => SC_MINIMIZE,
-                        HTMAXBUTTON if IsZoomed(hwnd) != 0 => SC_RESTORE,
-                        HTMAXBUTTON => SC_MAXIMIZE,
-                        _ => SC_CLOSE,
-                    };
-                    PostMessageW(hwnd, WM_SYSCOMMAND, cmd as usize, 0);
-                }
-                Some(0)
-            }
-            _ => None,
+            WM_NCLBUTTONDOWN | WM_NCLBUTTONDBLCLK if APP.with_borrow_mut(|a| a.pick.take().is_some()) => { InvalidateRect(hwnd, null(), 0); }
+            _ => {}
         }
+        frame::message(hwnd, msg, wp, lp, |[x, y], cw, zoomed| APP.with_borrow(|a| hit_at(a, x, y, cw, zoomed)))
     }
 }
 
 pub(super) unsafe fn paint_buttons(mem: HDC, a: &App, t: &Theme, cw: i32, zoomed: bool, ink: &mut Ink) {
-    let (hot, held) = BTN.get();
+    let (hot, held) = frame::state();
     let red = rgb(196, 43, 28);
     unsafe {
         glass::with_canvas(mem, |g| {
-            for (h, r) in buttons(cw, a.dpi) {
+            for (h, r) in frame::buttons(cw, scale(a.dpi), BTN_H) {
                 if hot == h {
                     let k = if held == h { 0.6 } else { 1.0 };
                     if h == HTCLOSE { glass::fill_rounded_on(g, r, red, k, 0) } else { glass::fill_rounded_on(g, r, t.fg, 0.12 * k, 0) }
                 }
             }
         });
-        for (h, r) in buttons(cw, a.dpi) {
-            let glyph = match h {
-                HTMINBUTTON => "\u{E921}",
-                HTMAXBUTTON if zoomed => "\u{E923}",
-                HTMAXBUTTON => "\u{E922}",
-                _ => "\u{E8BB}",
-            };
-            ink.icon(10.0, glyph, r, if hot == h && h == HTCLOSE { rgb(255, 255, 255) } else { t.fg }, DT_CENTER);
+        for (h, r) in frame::buttons(cw, scale(a.dpi), BTN_H) {
+            ink.icon(10.0, frame::sign(h, zoomed), r, if hot == h && h == HTCLOSE { rgb(255, 255, 255) } else { t.fg }, DT_CENTER);
         }
     }
 }

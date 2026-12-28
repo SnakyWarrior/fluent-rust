@@ -15,6 +15,7 @@ pub mod color;
 mod combo;
 mod field;
 pub mod font;
+pub mod frame;
 pub mod print;
 mod list;
 pub mod form;

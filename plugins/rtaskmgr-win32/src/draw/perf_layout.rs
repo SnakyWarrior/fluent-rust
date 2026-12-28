@@ -46,16 +46,18 @@ pub fn perf_layout(vp: R, scale: f64, m: PerfMetrics) -> PerfLayout {
     let comp_y = graph.b + px(30.0);
     let stats_y = if m.has_composition { comp_y + px(22.0) + px(28.0) + px(18.0) } else { comp_y };
     let stat_cols = m.stat_cols.max(1);
-    let col_gap = px(20.0);
-    let col_w = px(200.0).min(((vp.w() - (stat_cols as i32 - 1) * col_gap) / stat_cols as i32).max(px(110.0)));
+    // Windows 11 keeps the numbers close together, with the facts beside them
+    let (gap, wide, room) = if !fluent() { (20.0, 200.0, 380.0) } else { (10.0, if stat_cols > 2 { 96.0 } else { 140.0 }, 250.0) };
+    let col_gap = px(gap);
+    let col_w = px(wide).min(((vp.w() - (stat_cols as i32 - 1) * col_gap) / stat_cols as i32).max(px(110.0)));
     let stat_rows = m.stats_count.div_ceil(stat_cols) as i32;
     let stats_bottom = if stat_rows == 0 { stats_y } else { stats_y + (stat_rows - 1) * px(66.0) + px(48.0) };
     // the facts go right of the stats when there is room, otherwise below them: in a narrow window the value
     // column used to start past the right edge and showed nothing (#170)
     let min_facts_x = vp.l + stat_cols as i32 * (col_w + col_gap) + px(40.0);
-    let side_by_side = vp.r - min_facts_x >= px(380.0);
+    let side_by_side = vp.r - min_facts_x >= px(room);
     let (facts_x, facts_y) = if side_by_side {
-        (min_facts_x.max(vp.r - px(520.0)), stats_y)
+        (if fluent() { min_facts_x } else { min_facts_x.max(vp.r - px(520.0)) }, stats_y)
     } else {
         (vp.l, if stat_rows == 0 { stats_y } else { stats_bottom + px(18.0) })
     };
@@ -95,7 +97,8 @@ pub fn perf_metrics(d: &Data, kind: PerfKind) -> PerfMetrics {
     match active {
         PerfKind::Cpu => {
             let layout = if d.cfg.cpu_graph == 1 && !d.series.cores.is_empty() { GLayout::Tiles } else { GLayout::Single };
-            PerfMetrics { layout, has_composition: false, stats_count: 6, stat_cols: 2, facts_count: 8 }
+            let (stats_count, stat_cols) = if fluent() { (7, 3) } else { (6, 2) };
+            PerfMetrics { layout, has_composition: false, stats_count, stat_cols, facts_count: 8 }
         }
         PerfKind::Mem => {
             let facts_count = mem_dimm_facts(&d.hw_mem).map_or(0, |(kind_txt, mfr)| {

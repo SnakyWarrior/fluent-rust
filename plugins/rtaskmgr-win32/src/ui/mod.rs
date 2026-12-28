@@ -37,6 +37,8 @@ pub struct Theme {
     pub heat1: Rgb, // … до большого
     pub warn: Rgb,
     pub bad: Rgb,
+    pub field: Rgb, // a field that is typed in
+    pub steps: bool, // the heat goes up in steps, as in Windows 11
 }
 
 /// Windows 98: grey face, white list, navy accent, whatever the light / dark choice says.
@@ -59,6 +61,8 @@ fn win98_theme() -> Theme {
         heat1: Rgb(128, 148, 216),
         warn: Rgb(128, 96, 0),
         bad: Rgb(160, 0, 0),
+        field: rgb(p.bg),
+        steps: false,
     }
 }
 
@@ -82,20 +86,25 @@ fn fluent_theme(dark: bool) -> Theme {
     use winrust_common::style::{pal, style, windows_accent};
     let rgb = |c: u32| Rgb(c as u8, (c >> 8) as u8, (c >> 16) as u8);
     let base = theme(dark);
-    let (ground, text) = if style().light() != dark { (rgb(pal().bg), rgb(pal().text)) }
-        else if dark { (Rgb(32, 32, 32), Rgb(255, 255, 255)) } else { (Rgb(243, 243, 243), Rgb(27, 27, 27)) };
+    // Windows' own greys: the black ground of our dark palette could not show a page that is darker than the Mica around it
+    let (ground, text) = if dark { (Rgb(32, 32, 32), Rgb(255, 255, 255)) } else { (Rgb(243, 243, 243), Rgb(27, 27, 27)) };
     let accent = if style().light() != dark { rgb(pal().accent) } else { windows_accent(!dark).map_or(base.accent, rgb) };
-    let bg = ground.lerp(Rgb(255, 255, 255), if dark { 0.03 } else { 0.5 });
+    let page = if dark { Rgb(25, 25, 25) } else { Rgb(249, 249, 249) };
+    // on Mica the page lets some of it through
+    let bg = if dark && winrust_common::style::transparency() { Rgb(18, 18, 18) } else { page };
+    let deep = winrust_common::style::accent_shade(if dark { 5 } else { 0 }).map_or(accent, rgb);
     Theme {
         bg, text, accent,
         nav: ground,
-        panel: bg.lerp(Rgb(255, 255, 255), if dark { 0.05 } else { 0.7 }),
+        panel: page.lerp(Rgb(255, 255, 255), if dark { 0.05 } else { 0.7 }),
         dim: text.lerp(bg, if dark { 0.22 } else { 0.38 }),
         border: bg.lerp(text, 0.08),
         sel: bg.lerp(text, 0.09),
         hover: bg.lerp(text, 0.05),
-        heat0: bg.lerp(accent, 0.13),
-        heat1: bg.lerp(accent, 0.55),
+        heat0: page.lerp(deep, if dark { 0.3 } else { 0.22 }),
+        heat1: page.lerp(deep, 1.0),
+        field: if dark { Rgb(30, 30, 30) } else { Rgb(255, 255, 255) },
+        steps: true,
         ..base
     }
 }
@@ -117,6 +126,8 @@ pub fn theme(dark: bool) -> Theme {
             heat1: Rgb(20, 98, 196),
             warn: Rgb(255, 214, 10),
             bad: Rgb(255, 69, 58),
+            field: Rgb(36, 36, 40),
+            steps: false,
         }
     } else {
         Theme {
@@ -134,6 +145,8 @@ pub fn theme(dark: bool) -> Theme {
             heat1: Rgb(102, 166, 240),
             warn: Rgb(178, 110, 0),
             bad: Rgb(215, 0, 21),
+            field: Rgb(255, 255, 255),
+            steps: false,
         }
     }
 }
@@ -177,11 +190,22 @@ pub enum Font {
     Huge,     // заголовок ресурса на странице «Производительность»
     Icons,    // значки (Segoe Fluent Icons)
     IconsSm,
+    Caption, // the buttons of the title and the arrow of the sorted column
+}
+
+/// Whether a Windows 11 style is on.
+pub fn fluent() -> bool {
+    winrust_common::style::style().is_win11()
+}
+
+/// The cells of a table.
+pub fn cell_font() -> Font {
+    if fluent() { Font::Small } else { Font::Ui }
 }
 
 pub struct Fonts {
-    f: [HFONT; 8],
-    runs: [std::cell::RefCell<run::Runs>; 8],
+    f: [HFONT; 9],
+    runs: [std::cell::RefCell<run::Runs>; 9],
 }
 
 fn mk(face: &str, px: i32, weight: i32) -> HFONT {
@@ -198,16 +222,19 @@ fn icon_face() -> &'static str {
 impl Fonts {
     pub fn new(s: f64) -> Fonts {
         let p = |x: f64| (x * s).round() as i32;
+        // WinUI's type ramp: body 14, caption 12, title 28
+        let [ui, bold, title, big, huge, small_icon] = if fluent() { [14.0, 14.0, 14.0, 16.0, 28.0, 12.0] } else { [13.0, 13.0, 22.0, 20.0, 30.0, 13.0] };
         Fonts {
             f: [
-                mk(winrust_common::style::sans_face(), p(13.0), 400),
+                mk(winrust_common::style::sans_face(), p(ui), 400),
                 mk(winrust_common::style::sans_face(), p(12.0), 400),
-                mk(winrust_common::style::sans_face(), p(13.0), 600),
-                mk(winrust_common::style::sans_face(), p(22.0), 600),
-                mk(winrust_common::style::sans_face(), p(20.0), 400),
-                mk(winrust_common::style::sans_face(), p(30.0), 300),
+                mk(winrust_common::style::sans_face(), p(bold), 600),
+                mk(winrust_common::style::sans_face(), p(title), 600),
+                mk(winrust_common::style::sans_face(), p(big), 400),
+                mk(winrust_common::style::sans_face(), p(huge), if fluent() { 600 } else { 300 }),
                 mk(icon_face(), p(16.0), 400),
-                mk(icon_face(), p(13.0), 400),
+                mk(icon_face(), p(small_icon), 400),
+                mk(icon_face(), p(10.0), 400),
             ],
             runs: Default::default(),
         }
@@ -227,7 +254,11 @@ impl Drop for Fonts {
 
 /// Цвет «тепловой» подсветки ячейки по доле от шкалы (корень — чтобы малые значения были заметны).
 pub fn heat(th: &Theme, value: f64, scale: f64) -> Rgb {
-    th.heat0.lerp(th.heat1, ((value / scale).max(0.0).sqrt()) as f32)
+    let share = (value / scale).max(0.0);
+    if th.steps {
+        return th.heat0.lerp(th.heat1, if share < 0.065 { 0.0 } else if share < 0.8 { 0.52 } else { 1.0 });
+    }
+    th.heat0.lerp(th.heat1, share.sqrt() as f32)
 }
 
 /// Человекочитаемые единицы.

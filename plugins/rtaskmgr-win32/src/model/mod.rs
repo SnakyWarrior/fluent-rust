@@ -29,7 +29,7 @@ pub static NAV: std::sync::LazyLock<[(Page, char, &'static str); 11]> = std::syn
     (Page::Processes, '\u{E9D9}', t!("Процессы", "Processes", ar: "العمليات", ja: "プロセス", pt: "Processos", zh: "进程", es: "Procesos", de: "Prozesse", fr: "Processus", tr: "İşlemler", tw: "處理程序", uk: "Процеси", pl: "Procesy")),
     (Page::Performance, '\u{E9D2}', t!("Производительность", "Performance", ar: "الأداء", ja: "パフォーマンス", pt: "Desempenho", zh: "性能", es: "Rendimiento", de: "Leistung", fr: "Performances", tr: "Performans", tw: "效能", uk: "Продуктивність", pl: "Wydajność")),
     (Page::History, '\u{E81C}', t!("Журнал приложений", "App history", ar: "محفوظات التطبيق", ja: "アプリの履歴", pt: "Histórico de apps", zh: "应用历史记录", es: "Historial de aplicaciones", de: "App-Verlauf", fr: "Historique des applications", tr: "Uygulama geçmişi", tw: "應用程式歷程記錄", uk: "Журнал програм", pl: "Historia aplikacji")),
-    (Page::Startup, '\u{EC4A}', t!("Автозагрузка", "Startup", ar: "بدء التشغيل", ja: "スタートアップ", pt: "Inicialização", zh: "启动项", es: "Inicio", de: "Autostart", fr: "Démarrage", tr: "Başlangıç", tw: "開機啟動", uk: "Автозавантаження", pl: "Autostart")),
+    (Page::Startup, '\u{EC4A}', t!("Автозагрузка", "Startup apps", ar: "بدء التشغيل", ja: "スタートアップ", pt: "Inicialização", zh: "启动项", es: "Inicio", de: "Autostart", fr: "Démarrage", tr: "Başlangıç", tw: "開機啟動", uk: "Автозавантаження", pl: "Autostart")),
     (Page::Users, '\u{E77B}', t!("Пользователи", "Users", ar: "المستخدمون", ja: "ユーザー", pt: "Usuários", zh: "用户", es: "Usuarios", de: "Benutzer", fr: "Utilisateurs", tr: "Kullanıcılar", tw: "使用者", uk: "Користувачі", pl: "Użytkownicy")),
     (Page::Details, '\u{EA37}', t!("Подробности", "Details", ar: "التفاصيل", ja: "詳細", pt: "Detalhes", zh: "详细信息", es: "Detalles", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", uk: "Подробиці", de: "Details", pl: "Szczegóły")),
     (Page::Services, '\u{E9F5}', t!("Службы", "Services", ar: "الخدمات", ja: "サービス", pt: "Serviços", zh: "服务", es: "Servicios", de: "Dienste", tr: "Hizmetler", tw: "服務", uk: "Служби", pl: "Usługi")),
@@ -127,6 +127,7 @@ pub struct Row {
     pub cells: Vec<String>,
     pub heat: Vec<Option<(f64, f64)>>, // (значение, шкала) для колонок-метрик
     pub sortv: Vec<f64>,               // числовые ключи сортировки; NaN — сортировать как текст
+    pub leaf: bool, // Efficiency mode, in some of its processes at least
     pub sev: u8,
     pub tip: String,
     pub pids: Vec<u32>,
