@@ -23,10 +23,14 @@ pub enum WtTool {
     Services = 8,
     Tasks = 9,
     Environment = 10,
+    Sysinfo = 11,
+    Firewall = 12,
+    Shares = 13,
+    Certificates = 14,
 }
 
 impl WtTool {
-    pub const ALL: [Self; 11] = [Self::Notepad, Self::Calc, Self::Regedit, Self::Events, Self::Devices, Self::Disks, Self::Player, Self::Notify, Self::Services, Self::Tasks, Self::Environment];
+    pub const ALL: [Self; 15] = [Self::Notepad, Self::Calc, Self::Regedit, Self::Events, Self::Devices, Self::Disks, Self::Player, Self::Notify, Self::Services, Self::Tasks, Self::Environment, Self::Sysinfo, Self::Firewall, Self::Shares, Self::Certificates];
 
     pub const fn id(self) -> &'static str {
         match self {
@@ -41,6 +45,10 @@ impl WtTool {
             Self::Services => "services",
             Self::Tasks => "tasks",
             Self::Environment => "environment",
+            Self::Sysinfo => "sysinfo",
+            Self::Firewall => "firewall",
+            Self::Shares => "shares",
+            Self::Certificates => "certificates",
         }
     }
 
@@ -65,6 +73,10 @@ impl WtTool {
             Self::Services => ("Службы WinRust", "WinRust Services"),
             Self::Tasks => ("Планировщик заданий WinRust", "WinRust Task Scheduler"),
             Self::Environment => ("Переменные среды WinRust", "WinRust Environment Variables"),
+            Self::Sysinfo => ("Сведения о системе WinRust", "WinRust System Information"),
+            Self::Firewall => ("Брандмауэр WinRust", "WinRust Firewall"),
+            Self::Shares => ("Общие папки WinRust", "WinRust Shared Folders"),
+            Self::Certificates => ("Сертификаты WinRust", "WinRust Certificates"),
         }
     }
 
@@ -93,26 +105,19 @@ impl WtTool {
             Self::Player => Some("wmplayer.exe"),
             Self::Services => Some("services.msc"),
             Self::Tasks => Some("taskschd.msc"),
+            Self::Sysinfo => Some("msinfo32.exe"),
+            Self::Firewall => Some("wf.msc"),
+            Self::Shares => Some("fsmgmt.msc"),
+            Self::Certificates => Some("certmgr.msc"), // and certlm.msc, those of the computer
             Self::Notify | Self::Environment => None,
         }
     }
 
     /// Map an MMC `.msc` snap-in basename to its corresponding `wintools` tool.
     pub fn from_msc(msc: &str) -> Option<Self> {
-        let base = msc.rsplit(['\\', '/']).next().unwrap_or(msc);
-        if base.eq_ignore_ascii_case("eventvwr.msc") {
-            Some(Self::Events)
-        } else if base.eq_ignore_ascii_case("devmgmt.msc") {
-            Some(Self::Devices)
-        } else if base.eq_ignore_ascii_case("diskmgmt.msc") {
-            Some(Self::Disks)
-        } else if base.eq_ignore_ascii_case("services.msc") {
-            Some(Self::Services)
-        } else if base.eq_ignore_ascii_case("taskschd.msc") {
-            Some(Self::Tasks)
-        } else {
-            None
-        }
+        let base = msc.rsplit(['\\', '/']).next().unwrap_or(msc).to_ascii_lowercase();
+        if base == "certlm.msc" { return Some(Self::Certificates); }
+        Self::ALL.into_iter().find(|t| base.ends_with(".msc") && t.replaces_hint() == Some(&base))
     }
 }
 
@@ -195,7 +200,8 @@ impl WtSelection {
             "notepad.exe" => self.has(WtTool::Notepad),
             "calc.exe" => self.has(WtTool::Calc),
             "regedit.exe" => self.has(WtTool::Regedit),
-            "mmc.exe" => [WtTool::Events, WtTool::Devices, WtTool::Disks, WtTool::Services, WtTool::Tasks].into_iter().any(|t| self.has(t)),
+            "mmc.exe" => self.tools().iter().any(|t| t.replaces_hint().is_some_and(|w| w.ends_with(".msc"))),
+            "msinfo32.exe" => self.has(WtTool::Sysinfo),
             "wmplayer.exe" => self.has(WtTool::Player),
             _ => false,
         }).collect()
@@ -221,10 +227,19 @@ pub fn selection_path() -> PathBuf {
     PathBuf::from(crate::launch::program_files_dir()).join("wintools").join(SELECTION_FILE)
 }
 
+/// In a file written since there are 15 tools; not a tool's name, so whoever reads the names passes over it.
+const SINCE_15: &str = "+15";
+
+/// All of the eleven tools there were before: the four that came later are wanted too.
+fn grown(sel: WtSelection, text: &str) -> WtSelection {
+    let before = WtSelection::from_bits((1 << 11) - 1);
+    if sel == before && !text.contains(SINCE_15) { WtSelection::ALL } else { sel }
+}
+
 /// Load a saved selection from `path`. If the file does not exist (legacy install), defaults to [`WtSelection::ALL`].
 pub fn load_from(path: &Path) -> WtSelection {
     match std::fs::read_to_string(path) {
-        Ok(text) => WtSelection::parse_saved(&text),
+        Ok(text) => grown(WtSelection::parse_saved(&text), &text),
         Err(e) if e.kind() == ErrorKind::NotFound => WtSelection::ALL,
         Err(_) => WtSelection::ALL,
     }
@@ -251,7 +266,7 @@ pub fn save_to(path: &Path, sel: WtSelection) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    std::fs::write(path, sel.format_lines()).map_err(|e| e.to_string())
+    std::fs::write(path, format!("{}{SINCE_15}\n", sel.format_lines())).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -262,7 +277,7 @@ mod tests {
     #[test]
     fn default_and_round_trip_serialization() {
         assert_eq!(WtSelection::default(), WtSelection::ALL);
-        assert_eq!(WtSelection::ALL.count(), 11);
+        assert_eq!(WtSelection::ALL.count(), 15);
         assert!(WtSelection::EMPTY.is_empty());
 
         let sub = WtSelection::EMPTY
@@ -311,7 +326,7 @@ mod tests {
         let reg_pl = WtSelection::EMPTY.with(WtTool::Regedit, true).with(WtTool::Player, true);
         assert_eq!(reg_pl.ifeo_targets(), vec!["regedit.exe", "wmplayer.exe"]);
 
-        // empty -> none, all -> all 5 WT_REPLACES in order
+        // empty -> none, all -> all WT_REPLACES in order
         assert!(WtSelection::EMPTY.ifeo_targets().is_empty());
         assert_eq!(WtSelection::ALL.ifeo_targets(), WT_REPLACES.to_vec());
     }
@@ -334,6 +349,7 @@ mod tests {
         assert_eq!(services.ifeo_targets(), vec!["mmc.exe"]);
         assert!(services.mmc_snapin_enabled("services.msc") && !services.mmc_snapin_enabled("taskschd.msc"));
         assert!(WtSelection::ALL.mmc_snapin_enabled("taskschd.msc") && !WtSelection::ALL.mmc_snapin_enabled("gpedit.msc"));
+        assert_eq!((WtTool::from_msc("certlm.msc"), WtTool::from_msc("WF.msc"), WtTool::from_msc("notepad.exe")), (Some(WtTool::Certificates), Some(WtTool::Firewall), None));
     }
 
     #[test]
@@ -367,6 +383,12 @@ mod tests {
         let sub = WtSelection::EMPTY.with(WtTool::Notepad, true).with(WtTool::Calc, true);
         save_to(&path, sub).unwrap();
         assert_eq!(load_from(&path), sub);
+
+        let eleven = WtSelection::from_bits((1 << 11) - 1);
+        std::fs::write(&path, eleven.format_lines()).unwrap();
+        assert_eq!(load_from(&path), WtSelection::ALL, "everything there was, before the newer tools came");
+        save_to(&path, eleven).unwrap();
+        assert_eq!(load_from(&path), eleven, "the newer ones were left out on purpose");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

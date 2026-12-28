@@ -41,7 +41,7 @@ fn read(k: &Key, name: &str) -> Option<(String, u32)> {
     }
 }
 
-fn load() -> Result<Vec<Row>, Fail> {
+pub(crate) fn load() -> Result<Vec<Row>, Fail> {
     let mut rows = vec![];
     for place in 0..2 {
         let k = open(place, KEY_READ)?;
@@ -51,7 +51,7 @@ fn load() -> Result<Vec<Row>, Fail> {
             if unsafe { RegEnumValueW(k.0, i, name.as_mut_ptr(), &mut n, null(), null_mut(), null_mut(), null_mut()) } != 0 { break; }
             let name = text_of(&name[..n as usize]);
             let Some((value, REG_SZ | REG_EXPAND_SZ)) = read(&k, &name) else { continue };
-            rows.push(Row { key: format!("{place}{name}"), about: lines(&value), cells: vec![name, value, place_name(place).into()], state: place as u32 });
+            rows.push(Row { key: format!("{place}{name}"), about: lines(&value), cells: vec![name, value, place_name(place).into()], state: place as u32, ..Row::default() });
         }
     }
     Ok(rows)
@@ -133,6 +133,7 @@ pub fn run() {
         tool: "environment",
         title: t!("Переменные среды", "Environment Variables", ar: "متغيرات البيئة", ja: "環境変数", pt: "Variáveis de Ambiente", zh: "环境变量", es: "Variables de entorno", de: "Umgebungsvariablen", fr: "Variables d’environnement", tr: "Ortam Değişkenleri", tw: "環境變數", ko: "환경 변수", uk: "Змінні середовища", pl: "Zmienne środowiskowe"),
         cols: vec![(name_label(), 260), (t!("Значение", "Value", ar: "القيمة", ja: "値", pt: "Valor", zh: "值", es: "Valor", de: "Wert", fr: "Valeur", tr: "Değer", tw: "值", ko: "값", uk: "Значення", pl: "Wartość"), 580), (for_label(), 130)],
+        places: vec![],
         commands: vec![
             Command { id: NEW, glyph: "\u{E710}", label: new_label(), row: false },
             Command { id: EDIT, glyph: "\u{E70F}", label: edit_label(), row: true },

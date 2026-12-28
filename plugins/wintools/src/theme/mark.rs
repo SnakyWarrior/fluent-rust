@@ -11,7 +11,7 @@ pub(super) fn tree_mark(h: HWND, dc: HDC) {
     let item = send(h, TVM_GETNEXTITEM, TVGN_CARET as usize, 0);
     // the control reads which item it is from the rectangle it answers in
     let mut r = RECT::default();
-    unsafe { *(&raw mut r).cast::<isize>() = item };
+    unsafe { (&raw mut r).cast::<isize>().write_unaligned(item) };
     if item == 0 || send(h, TVM_GETITEMRECT, 0, &mut r as *mut _ as isize) == 0 { return; }
     let (a, b, moves) = MARKS.with_borrow_mut(|m| {
         if m.len() > 8 { m.retain(|&w, _| unsafe { IsWindow(w as HWND) } != 0); }

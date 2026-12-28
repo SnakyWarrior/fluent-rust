@@ -18,6 +18,7 @@ pub(super) fn rows(hub: usize) -> Vec<Row> {
             more::row("project"),
             more::row("remotedesktop"),
             page(CLIPBOARD_PAGE, t!("Журнал, синхронизация, очистка", "Cut and copy history, sync, clear", tw: "剪下和複製歷程記錄、同步、清除")),
+            more::row("tools"),
             more::row("parts"),
             page(WINRUST_UPDATE_PAGE, t!("Версия, проверка и установка", "Version, check and install", tw: "版本、檢查與安裝")),
             page(ABOUT_PAGE, t!("Характеристики устройства, Windows и Fluent", "Device, Windows and Fluent specifications", tw: "裝置、Windows 與 Fluent 規格")),

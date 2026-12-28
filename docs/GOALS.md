@@ -97,11 +97,13 @@ what, is said beside it.
 - [ ] Terminal, and the window of console programs
 - [ ] Resource Monitor
 - [ ] Performance Monitor
-- [ ] System Information, System Configuration
+- [x] System Information
+- [ ] System Configuration
 - [ ] Disk Cleanup, Optimise Drives
 - [ ] Character Map, the font viewer
 - [x] Printer queue
-- [ ] Local users and groups, shared folders, policies, certificates, firewall rules (the rest of the consoles)
+- [x] Shared folders, certificates, firewall rules
+- [ ] Local users and groups, policies (the rest of the consoles)
 - [ ] Quick Assist, Steps Recorder
 - [ ] Narrator
 - [ ] A shop for programs over winget, in place of the Store's window

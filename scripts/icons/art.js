@@ -3,6 +3,7 @@
     "app": "#0078D4", "explorer": "#E6A832", "settings": "#4E8BFF", "topbar": "#2BB3A8",
     "wiztree": "#22B8CF", "photoview": "#8B5CF6", "calc": "#3B82F6", "notepad": "#10B981",
     "regedit": "#0EA5E9", "events": "#F59E0B", "devices": "#6366F1", "disks": "#14B8A6", "services": "#64748B", "tasks": "#0EA5E9", "environment": "#22A06B", "queue": "#2F7DD1",
+    "sysinfo": "#0EA5E9", "firewall": "#EF6C3A", "shares": "#E6A832", "certificates": "#22A06B",
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
     "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6"
@@ -173,6 +174,17 @@
     ].join("");
   }
 
+  // the consoles drawn for Fluent Rust; `g`: the gradient of the variant, `rim`: the colour of its outlines
+  function consoleArt(id, g, rim) {
+    const G = `url(#${g})`, P = `fill="{{paper}}" stroke="{{${rim}}}" stroke-width="1.8"`, L = `stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"`;
+    return {
+      "sysinfo": `<rect x="7" y="10" width="50" height="35" rx="6" ${P}/><path d="M24 54h16M32 45v9" ${L}/><circle cx="32" cy="27.5" r="12" fill="${G}"/><path d="M32 26.5v6.5" stroke="{{paper}}" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="21.5" r="2" fill="{{paper}}"/>`,
+      "firewall": `<rect x="8" y="12" width="48" height="40" rx="6" ${P}/><path d="M8 25.5h48M8 38.5h48M24 12v13.500M40 25.500v13M24 38.500V52" fill="none" stroke="${G}" stroke-width="4"/>`,
+      "shares": `<path d="M8 18a5 5 0 0 1 5-5h12l5 6h21a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5Z" fill="${G}"/><circle cx="25" cy="33" r="5.500" fill="{{paper}}"/><circle cx="40" cy="33" r="5.500" fill="{{paper}}"/><path d="M16 47a9 7 0 0 1 18 0ZM31 47a9 7 0 0 1 18 0Z" fill="{{paper}}"/>`,
+      "certificates": `<rect x="7" y="11" width="50" height="36" rx="6" ${P}/><path d="M16 22h24M16 31h14" ${L}/><path d="M37 42v16l6-4 6 4V42Z" fill="${G}"/><circle cx="43" cy="38" r="9.500" fill="${G}" stroke="{{paper}}" stroke-width="2"/>`,
+    }[id];
+  }
+
   function extraAInner(id, u, sub) {
     switch (id) {
       case "app":
@@ -207,6 +219,7 @@
         <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
         <circle cx="45" cy="44" r="12" fill="url(#a2_${u})" stroke="{{paper}}" stroke-width="2"/>
         <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      case "sysinfo": case "firewall": case "shares": case "certificates": return consoleArt(id, `a2_${u}`, "rim");
       case "queue": return `
         <rect x="18" y="7" width="28" height="20" rx="4" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
         <rect x="7" y="21" width="50" height="26" rx="7" fill="url(#a2_${u})"/>
@@ -342,6 +355,7 @@
         <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
         <circle cx="45" cy="44" r="12" fill="url(#c1_${u})" stroke="{{paper}}" stroke-width="2"/>
         <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+      case "sysinfo": case "firewall": case "shares": case "certificates": return wrapC(u, consoleArt(id, `c1_${u}`, "rim"));
       case "queue": return wrapC(u, `
         <rect x="18" y="7" width="28" height="20" rx="4" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
         <rect x="7" y="21" width="50" height="26" rx="7" fill="url(#c1_${u})"/>
@@ -456,6 +470,7 @@
         <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
         <circle cx="45" cy="44" r="12" fill="url(#e1_${u})" stroke="{{paper}}" stroke-width="2"/>
         <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+      case "sysinfo": case "firewall": case "shares": case "certificates": return wrapE(u, consoleArt(id, `e1_${u}`, "ink"));
       case "queue": return wrapE(u, `
         <rect x="18" y="7" width="28" height="20" rx="4" fill="{{paper}}" stroke="{{ink}}" stroke-width="1.8"/>
         <rect x="7" y="21" width="50" height="26" rx="7" fill="url(#e1_${u})"/>

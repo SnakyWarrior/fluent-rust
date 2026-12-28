@@ -50,6 +50,8 @@ pub(super) fn rows() -> Vec<Row> {
         head(t!("Безопасность", "Security", tw: "安全性")),
         page(SECURITY_PAGE, t!("Антивирус, браузер, брандмауэр и защита сети устройства", "Antivirus, browser, firewall and network protection for your device", tw: "裝置的防毒、瀏覽器、防火牆與網路保護")),
         more::row("findmydevice"),
+        consoles::firewall(),
+        consoles::certificates(),
         head(t!("Разрешения Windows", "Windows permissions", tw: "Windows 權限")),
     ];
     rows.extend(more::of(PRIVACY_PAGE).into_iter().skip(1)); // the first stands under Security

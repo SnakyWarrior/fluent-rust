@@ -140,7 +140,7 @@ mod tests {
             assert!(st.bundle_checked());
         }
         // Unchecking the last app unchecks the bundle
-        assert!(!st.toggle_tool(WtTool::Environment));
+        assert!(!st.toggle_tool(WtTool::ALL[WtTool::ALL.len() - 1]));
         assert!(!st.bundle_checked());
         assert_eq!(st.selected, WtSelection::EMPTY);
 

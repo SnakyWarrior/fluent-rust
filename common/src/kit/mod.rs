@@ -9,6 +9,7 @@ use windows_sys::Win32::{
     UI::{HiDpi::GetDpiForWindow, WindowsAndMessaging::*},
 };
 
+pub mod bars;
 mod button;
 pub mod caption;
 pub mod color;

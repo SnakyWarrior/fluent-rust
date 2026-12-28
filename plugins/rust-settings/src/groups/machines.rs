@@ -32,9 +32,7 @@ pub(crate) fn set_printer(name: &str) -> Option<String> {
 
 /// Our own window of the documents that wait, or `else_` while the tools are not installed.
 fn queue(name: &str, else_: Cmd) -> Cmd {
-    if !default_apps::installed(r"wintools\wintools.exe") { return else_; }
-    let dir = std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into());
-    Cmd::Open(format!(r"{dir}\wintools\wintools.exe"), format!("queue \"{name}\""))
+    consoles::ours(format!("queue \"{name}\""), else_)
 }
 
 pub(super) fn printers() -> Vec<Row> {

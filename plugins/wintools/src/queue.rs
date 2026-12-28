@@ -2,8 +2,8 @@
 //! default printer without a name.
 use crate::{board::{self, Board, Command, Fail, Row}, gui::*};
 use std::{ptr::{null, null_mut}, sync::{Mutex, OnceLock, atomic::{AtomicU32, Ordering::Relaxed}}};
-use windows_sys::Win32::{Graphics::Printing::*, System::Threading::{INFINITE, WaitForSingleObject}, UI::Shell::{ShellExecuteW, StrFormatByteSizeW}};
-use winrust_common::{t, tf};
+use windows_sys::Win32::{Graphics::Printing::*, System::Threading::{INFINITE, WaitForSingleObject}, UI::Shell::ShellExecuteW};
+use winrust_common::{sysinfo::size, t, tf};
 
 const PAUSE: usize = 1;
 const RESUME: usize = 2;
@@ -25,11 +25,6 @@ impl Drop for Printer { fn drop(&mut self) { unsafe { ClosePrinter(self.0) }; } 
 fn open(rights: u32) -> Result<Printer, Fail> {
     let (mut p, how) = (PRINTER_HANDLE { Value: null_mut() }, PRINTER_DEFAULTSW { pDatatype: null_mut(), pDevMode: null_mut(), DesiredAccess: rights });
     if unsafe { OpenPrinterW(w(name()).as_ptr(), &mut p, &how) } == 0 { Err(Fail::last()) } else { Ok(Printer(p)) }
-}
-
-unsafe fn str_at(p: *const u16) -> String {
-    if p.is_null() { return String::new(); }
-    unsafe { String::from_utf16_lossy(std::slice::from_raw_parts(p, (0..).take_while(|&i| *p.add(i) != 0).count())) }
 }
 
 /// What a document does, its most telling state first. Empty: it waits its turn.
@@ -70,11 +65,6 @@ fn pages(done: u32, all: u32) -> String {
     match (done, all) { (0, 0) => String::new(), (0, n) | (n, 0) => n.to_string(), (d, n) => format!("{d} / {n}") }
 }
 
-fn size(bytes: u32) -> String {
-    let mut b = [0u16; 32];
-    if bytes == 0 || unsafe { StrFormatByteSizeW(bytes as i64, b.as_mut_ptr(), 32) }.is_null() { String::new() } else { unsafe { str_at(b.as_ptr()) } }
-}
-
 /// The printer's own state. One that is set to work offline does not say so in it.
 fn state(p: &Printer) -> u32 {
     let mut need = 0;
@@ -105,7 +95,7 @@ fn load() -> Result<Vec<Row>, Fail> {
         let when = crate::events::rows::local_time(&format!("{}-{:02}-{:02}T{:02}:{:02}:{:02}Z", s.wYear, s.wMonth, s.wDay, s.wHour, s.wMinute, s.wSecond));
         let (doc, told) = (str_at(j.pDocument), str_at(j.pStatus));
         let says = if told.is_empty() { doing(j.Status).to_string() } else { told };
-        Row { key: j.JobId.to_string(), about: format!("{doc}\n{says}").trim().to_string(), cells: vec![doc, says, str_at(j.pUserName), pages(j.PagesPrinted, j.TotalPages), size(j.Size), when], state: j.Status }
+        Row { key: j.JobId.to_string(), about: format!("{doc}\n{says}").trim().to_string(), cells: vec![doc, says, str_at(j.pUserName), pages(j.PagesPrinted, j.TotalPages), size(j.Size as u64), when], state: j.Status, ..Row::default() }
     }).collect())
 }
 
@@ -193,6 +183,7 @@ pub fn run(args: &[String]) {
             (t!("Размер", "Size", tw: "大小"), 100),
             (t!("Отправлен", "Submitted", tw: "已送出"), 180),
         ],
+        places: vec![],
         commands: vec![
             Command { id: PAUSE, glyph: "\u{E769}", label: t!("Приостановить", "Pause", tw: "暫停"), row: true },
             Command { id: RESUME, glyph: "\u{E768}", label: t!("Продолжить", "Resume", tw: "繼續"), row: true },
@@ -210,7 +201,7 @@ mod tests {
 
     #[test]
     fn only_what_a_document_can_do_is_offered() {
-        let can = |state| [PAUSE, RESUME, RESTART, CANCEL].map(|c| on(c, &Row { key: String::new(), cells: vec![], about: String::new(), state }));
+        let can = |state| [PAUSE, RESUME, RESTART, CANCEL].map(|c| on(c, &Row { key: String::new(), cells: vec![], about: String::new(), state, ..Row::default() }));
         assert_eq!(can(JOB_STATUS_PRINTING), [true, false, true, true]);
         assert_eq!(can(JOB_STATUS_PAUSED), [false, true, true, true]);
         assert_eq!(can(JOB_STATUS_DELETING), [false; 4]);

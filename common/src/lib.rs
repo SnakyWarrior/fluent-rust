@@ -72,6 +72,7 @@ pub mod startmenu;
 pub mod startup;
 pub mod store;
 pub mod style;
+pub mod sysinfo;
 pub mod tables;
 pub mod terminal;
 pub mod touch;

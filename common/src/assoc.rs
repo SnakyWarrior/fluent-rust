@@ -1,8 +1,8 @@
 //! File types and Windows programs that WinRust registers as handlers and redirects: shared by the installer (wintools and
 //! Photo Viewer) and by the Default apps page of rust-settings, so the lists cannot drift apart.
 
-/// Windows' programs that wintools stands in for. mmc.exe: only eventvwr/devmgmt/diskmgmt/services/taskschd.msc, the rest passes through.
-pub const WT_REPLACES: [&str; 5] = ["notepad.exe", "calc.exe", "regedit.exe", "mmc.exe", "wmplayer.exe"];
+/// Windows' programs that wintools stands in for. mmc.exe: only the consoles in `WtTool::from_msc`, the rest passes through.
+pub const WT_REPLACES: [&str; 6] = ["notepad.exe", "calc.exe", "regedit.exe", "mmc.exe", "wmplayer.exe", "msinfo32.exe"];
 
 /// (ProgID, name in "Open with" and RegisteredApplications, wintools command, what it is, extensions).
 pub const WT_TYPES: [(&str, &str, &str, &str, &[&str]); 2] = [

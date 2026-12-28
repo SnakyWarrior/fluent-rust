@@ -27,11 +27,6 @@ fn open(m: &Sc, name: &str, rights: u32) -> Result<Sc, Fail> {
     if h.is_null() { Err(Fail::last()) } else { Ok(Sc(h)) }
 }
 
-unsafe fn str_at(p: *const u16) -> String {
-    if p.is_null() { return String::new(); }
-    unsafe { String::from_utf16_lossy(std::slice::from_raw_parts(p, (0..).take_while(|&i| *p.add(i) != 0).count())) }
-}
-
 /// Startup types in the order they are offered: (name, SERVICE_ start type, delayed).
 fn types() -> [(&'static str, u32, bool); 4] {
     [
@@ -73,13 +68,19 @@ fn config(s: &Sc) -> Option<Config> {
     }
 }
 
-fn load() -> Result<Vec<Row>, Fail> {
+pub(crate) const PROGRAMS: ENUM_SERVICE_TYPE = SERVICE_WIN32;
+pub(crate) const DRIVERS: ENUM_SERVICE_TYPE = SERVICE_DRIVER;
+
+fn load() -> Result<Vec<Row>, Fail> { all(PROGRAMS) }
+
+/// The services of a kind, `PROGRAMS` or `DRIVERS`.
+pub(crate) fn all(kinds: ENUM_SERVICE_TYPE) -> Result<Vec<Row>, Fail> {
     let m = manager()?;
     let (mut need, mut count, mut from) = (0, 0, 0);
     let mut b: Vec<u64> = vec![0; 32768]; // 256 KB, the most one call gives
     let mut rows = vec![];
     loop {
-        let ok = unsafe { EnumServicesStatusExW(m.0, SC_ENUM_PROCESS_INFO, SERVICE_WIN32, SERVICE_STATE_ALL, b.as_mut_ptr().cast(), (b.len() * 8) as u32, &mut need, &mut count, &mut from, null()) } != 0;
+        let ok = unsafe { EnumServicesStatusExW(m.0, SC_ENUM_PROCESS_INFO, kinds, SERVICE_STATE_ALL, b.as_mut_ptr().cast(), (b.len() * 8) as u32, &mut need, &mut count, &mut from, null()) } != 0;
         let code = unsafe { GetLastError() };
         if !ok && code != ERROR_MORE_DATA { return Err(Fail::os(code)); }
         for s in unsafe { std::slice::from_raw_parts(b.as_ptr().cast::<ENUM_SERVICE_STATUS_PROCESSW>(), count as usize) } {
@@ -90,7 +91,7 @@ fn load() -> Result<Vec<Row>, Fail> {
             let running = st.dwCurrentState != SERVICE_STOPPED;
             let state = if running { RUNNING } else { 0 } | if st.dwControlsAccepted & SERVICE_ACCEPT_STOP != 0 { CAN_STOP } else { 0 } | if c.start == 3 { DISABLED } else { 0 };
             let id = if st.dwProcessId != 0 { format!(" · PID {}", st.dwProcessId) } else { String::new() };
-            rows.push(Row { cells: vec![shown, status_text(st.dwCurrentState).into(), kind.into(), c.account], about: format!("{}\n\n{name}{id}\n{}", c.about, c.path).trim().to_string(), key: name, state });
+            rows.push(Row { cells: vec![shown, status_text(st.dwCurrentState).into(), kind.into(), c.account], about: format!("{}\n\n{name}{id}\n{}", c.about, c.path).trim().to_string(), key: name, state, ..Row::default() });
         }
         if ok { return Ok(rows); }
     }
@@ -198,6 +199,7 @@ pub fn run() {
             (type_label(), 230),
             (t!("Вход от имени", "Log on as", ar: "تسجيل الدخول باسم", ja: "ログオン", pt: "Fazer logon como", zh: "登录为", es: "Iniciar sesión como", de: "Anmelden als", fr: "Ouvrir une session en tant que", tr: "Oturum açma hesabı", tw: "登入身分", ko: "다음으로 로그온", uk: "Вхід як", pl: "Logowanie jako"), 220),
         ],
+        places: vec![],
         commands: vec![
             Command { id: START, glyph: "\u{E768}", label: t!("Запустить", "Start", ar: "بدء", ja: "開始", pt: "Iniciar", zh: "启动", es: "Iniciar", de: "Starten", fr: "Démarrer", tr: "Başlat", tw: "啟動", ko: "시작", uk: "Запустити", pl: "Uruchom"), row: true },
             Command { id: STOP, glyph: "\u{E71A}", label: t!("Остановить", "Stop", ar: "إيقاف", ja: "停止", pt: "Parar", zh: "停止", es: "Detener", de: "Beenden", fr: "Arrêter", tr: "Durdur", tw: "停止", ko: "중지", uk: "Зупинити", pl: "Zatrzymaj"), row: true },
@@ -216,7 +218,7 @@ mod tests {
 
     #[test]
     fn only_what_a_service_can_do_is_offered() {
-        let r = |state| Row { key: String::new(), cells: vec![], about: String::new(), state };
+        let r = |state| Row { key: String::new(), cells: vec![], about: String::new(), state, ..Row::default() };
         let can = |state| [START, STOP, RESTART, TYPE].map(|c| on(c, &r(state)));
         assert_eq!(can(0), [true, false, false, true]);
         assert_eq!(can(DISABLED), [false, false, false, true]);

@@ -2,22 +2,22 @@
 use super::*;
 use winrust_common::wintools::WtTool;
 
-pub(crate) const ID_WT_TOOL: usize = 200; // + 0..11: individual app checkbox in the wintools panel
+pub(crate) const ID_WT_TOOL: usize = 200; // + 0..15: individual app checkbox in the wintools panel
 pub(crate) const ID_WT_TOGGLE_ALL: usize = 220; // "Select all" / "Clear all" in the wintools panel
 pub(crate) const ID_WT_PILL: usize = 221; // clickable "Choose apps / N of all" pill on the wintools tile
 
 pub(crate) fn wt_panel_boxes(w: f32) -> (Box4, Box4, Box4) {
-    panel_boxes(w, 488.0)
+    panel_boxes(w, 536.0)
 }
 
 pub(crate) fn wt_tool_box(w: f32, index: usize) -> Box4 {
     let (d, _, _) = wt_panel_boxes(w);
-    let col = (index / 6) as f32;
-    let row = (index % 6) as f32;
+    let col = (index / 8) as f32;
+    let row = (index % 8) as f32;
     let gap_x = 12.0;
-    let gap_y = 8.0;
+    let gap_y = 6.0;
     let cell_w = (d[2] - d[0] - 48.0 - gap_x) / 2.0;
-    let cell_h = 48.0;
+    let cell_h = 42.0;
     let x = d[0] + 24.0 + col * (cell_w + gap_x);
     let y = d[1] + 82.0 + row * (cell_h + gap_y);
     [x, y, x + cell_w, y + cell_h]

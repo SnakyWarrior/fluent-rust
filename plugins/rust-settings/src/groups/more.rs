@@ -15,7 +15,7 @@ pub(crate) struct More {
 
 const fn m(up: usize, keys: &'static [&'static str], glyph: &'static str, name: fn() -> &'static str, about: fn() -> &'static str, rows: fn() -> Vec<Row>) -> More { More { keys, name, about, glyph, up, rows } }
 
-pub(crate) const COUNT: usize = 49;
+pub(crate) const COUNT: usize = 50;
 /// In the order of the pages that lead to them.
 pub(crate) static MORE: [More; COUNT] = [
     m(SYSTEM_PAGE, &["activation"], "\u{E930}", || t!("Активация", "Activation", tw: "啟用"), || t!("Состояние активации, ключ продукта", "Activation state, subscriptions, product key", tw: "啟用狀態、訂閱、產品金鑰"), people::activation),
@@ -67,6 +67,7 @@ pub(crate) static MORE: [More; COUNT] = [
     m(ACCOUNTS_PAGE, &["workplace"], "\u{E821}", || t!("Доступ к учётной записи места работы или учёбы", "Access work or school", tw: "存取公司或學校資源"), || t!("Почта, приложения и сеть организации", "Organization resources like email, apps, and network", tw: "電子郵件、應用程式和網路等組織資源"), signin::work),
     m(TIME_PAGE, &["speech"], "\u{E720}", || t!("Голосовые функции", "Speech", tw: "語音"), || t!("Голоса, скорость, микрофон", "Voices, their speed, microphone", tw: "語音、速度、麥克風"), tongues::speech),
     m(TYPING_PAGE, &["keyboardadvanced", "keyboard-advanced"], "\u{E765}", || t!("Дополнительные параметры клавиатуры", "Advanced keyboard settings", tw: "進階鍵盤設定"), || t!("Метод ввода по умолчанию, смена языка", "Default input method, switching languages", tw: "預設輸入法、切換語言"), tongues::keyboard),
+    m(SYSTEM_PAGE, &["tools", "administrativetools"], "\u{EC7A}", || t!("Инструменты Windows", "Windows Tools", tw: "Windows 工具"), || t!("Устройства, диски, службы, брандмауэр, сертификаты", "Devices, disks, services, firewall rules, certificates", tw: "裝置、磁碟、服務、防火牆規則、憑證"), consoles::rows),
 ];
 
 /// The number of the page `key` names.

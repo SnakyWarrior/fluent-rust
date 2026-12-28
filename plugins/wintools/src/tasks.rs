@@ -94,7 +94,7 @@ unsafe fn row(t: &IRegisteredTask) -> windows::core::Result<Row> {
             cells: vec![t.Name()?.to_string(), state_text(state).into(), triggers(&xml), date(t.NextRunTime().unwrap_or(0.0)), last, result],
             about: [about, author, path.clone(), command].iter().filter(|s| !s.trim().is_empty()).map(|s| s.trim().to_string()).collect::<Vec<_>>().join("\n"),
             key: path,
-            state: match state { TASK_STATE_RUNNING => RUNNING, TASK_STATE_DISABLED => OFF, _ => 0 },
+            state: match state { TASK_STATE_RUNNING => RUNNING, TASK_STATE_DISABLED => OFF, _ => 0 }, ..Row::default()
         })
     }
 }
@@ -237,6 +237,7 @@ pub fn run() {
             (t!("Прошлый запуск", "Last run", ar: "آخر تشغيل", ja: "前回の実行", pt: "Última execução", zh: "上次运行", es: "Última ejecución", de: "Letzte Ausführung", fr: "Dernière exécution", tr: "Son çalışma", tw: "上次執行", ko: "마지막 실행", uk: "Останній запуск", pl: "Ostatnie uruchomienie"), 135),
             (t!("Результат", "Result", ar: "النتيجة", ja: "結果", pt: "Resultado", zh: "结果", es: "Resultado", de: "Ergebnis", fr: "Résultat", tr: "Sonuç", tw: "結果", ko: "결과", uk: "Результат", pl: "Wynik"), 90),
         ],
+        places: vec![],
         commands: vec![
             Command { id: NEW, glyph: "\u{E710}", label: new_label(), row: false },
             Command { id: RUN, glyph: "\u{E768}", label: t!("Выполнить", "Run", ar: "تشغيل", ja: "実行", pt: "Executar", zh: "运行", es: "Ejecutar", de: "Ausführen", fr: "Exécuter", tr: "Çalıştır", tw: "執行", ko: "실행", uk: "Виконати", pl: "Uruchom"), row: true },

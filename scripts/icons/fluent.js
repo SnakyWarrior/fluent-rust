@@ -52,6 +52,14 @@
       "tasks": () => `<rect x="7" y="7" width="44" height="50" rx="7" fill="${W}"/><path d="M7 20v-6a7 7 0 0 1 7-7h30a7 7 0 0 1 7 7v6z" fill="${A}"/>${line("M16 30h18", soft, 3.6)}${line("M16 39h11", soft, 3.6)}
         <circle cx="44" cy="44" r="15" fill="${B}" ${S}/>${line("M44 35.5V45l6 4", "#FFF", 3.6)}`,
       "environment": () => `<rect x="5" y="9" width="54" height="46" rx="8" fill="${A}"/>${line("M24 20c-5 0-5 3-5 6s-1 6-4 6c3 0 4 3 4 6s0 6 5 6", W, 4)}${line("M40 20c5 0 5 3 5 6s1 6 4 6c-3 0-4 3-4 6s0 6-5 6", W, 4)}<circle cx="32" cy="32" r="3.8" fill="${R}"/>`,
+      "sysinfo": () => `<path d="M24 46h16l2 11H22z" fill="${deep}"/><rect x="17" y="54" width="30" height="5" rx="2.500" fill="${B}"/><rect x="5" y="7" width="54" height="41" rx="8" fill="${A}"/>
+        <circle cx="32" cy="27.500" r="14" fill="${W}" ${S}/>${line("M32 26.500v8", soft, 4.2)}<circle cx="32" cy="20.500" r="2.600" fill="${R}"/>`,
+      "firewall": () => `<rect x="4" y="10" width="50" height="42" rx="7" fill="${A}"/>${line("M4 24h50M4 38h50M20 10v14M37 24v14M20 38v14", W, 3.4)}
+        <path d="M45 27c5 3.500 9.500 4.300 14 4.600v12c0 8-5.500 13-14 16-8.500-3-14-8-14-16v-12c4.500-.3 9-1.100 14-4.600z" fill="${R}" ${S}/>${line("M39 44l4.500 4.500 8-9", "#FFF", 3.8)}`,
+      "shares": () => `<path d="M5 17a6 6 0 0 1 6-6h11.600a6 6 0 0 1 4.300 1.800L31 17h22a6 6 0 0 1 6 6v26a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z" fill="url(#y2)"/><path d="M5 28a6 6 0 0 1 6-6h42a6 6 0 0 1 6 6v21a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z" fill="url(#y1)" ${S}/>
+        <circle cx="24" cy="35" r="5.800" fill="${W}"/><circle cx="41" cy="35" r="5.800" fill="${W}"/><path d="M14 52a10 9 0 0 1 20 0zM31 52a10 9 0 0 1 20 0z" fill="${W}"/>`,
+      "certificates": () => `<rect x="5" y="8" width="54" height="40" rx="7" fill="${W}"/><path d="M5 19v-4a7 7 0 0 1 7-7h40a7 7 0 0 1 7 7v4z" fill="${A}"/>${line("M14 28h22", soft, 3.6)}${line("M14 37h13", soft, 3.6)}
+        <path d="M38 44v16l7-4.500 7 4.500V44z" fill="${deep}"/><circle cx="45" cy="39" r="11" fill="${R}" ${S}/><circle cx="45" cy="39" r="4.500" fill="${W}"/>`,
       "queue": () => `<rect x="17" y="6" width="30" height="24" rx="5" fill="${soft}"/><rect x="5" y="20" width="54" height="29" rx="8" fill="${A}" ${S}/><circle cx="50" cy="28.5" r="2.8" fill="${R}"/>
         <rect x="15" y="35" width="34" height="23" rx="5" fill="${W}" ${S}/>${line("M23 43.5h18", soft, 3.4)}${line("M23 50.5h11", soft, 3.4)}`,
       "reshell": () => `<rect x="6" y="6" width="52" height="52" rx="12" fill="${A}"/>${line("M44.5 25A15 15 0 1 0 47 32", W, 5)}${line("M46 15.5V25.5H36", W, 5)}`,

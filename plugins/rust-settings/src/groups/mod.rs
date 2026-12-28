@@ -8,6 +8,7 @@ mod apps;
 mod ask;
 mod background;
 mod clock;
+mod consoles;
 mod contrast;
 mod devices;
 mod forms;

@@ -66,18 +66,14 @@ fn trusted_candidates(exe: &str, dirs: &TrustedDirs) -> Vec<String> {
             push(&mut out, &dirs.windows, "notepad.exe");
             if let Some(wow) = &dirs.syswow64 { push(&mut out, wow, "notepad.exe"); }
         }
-        "calc.exe" => {
-            push(&mut out, &dirs.system32, "calc.exe");
-            if let Some(wow) = &dirs.syswow64 { push(&mut out, wow, "calc.exe"); }
+        "calc.exe" | "mmc.exe" | "msinfo32.exe" => {
+            push(&mut out, &dirs.system32, exe);
+            if let Some(wow) = &dirs.syswow64 { push(&mut out, wow, exe); }
         }
         "regedit.exe" => {
             push(&mut out, &dirs.windows, "regedit.exe");
             if let Some(wow) = &dirs.syswow64 { push(&mut out, wow, "regedit.exe"); }
             push(&mut out, &dirs.system32, "regedit.exe");
-        }
-        "mmc.exe" => {
-            push(&mut out, &dirs.system32, "mmc.exe");
-            if let Some(wow) = &dirs.syswow64 { push(&mut out, wow, "mmc.exe"); }
         }
         "wmplayer.exe" => {
             let pf = dirs.program_files.trim_end_matches(['\\', '/']);
@@ -128,7 +124,7 @@ fn full_path_with(program: &str, dirs: &TrustedDirs, is_file: impl Fn(&str) -> b
         return Some(found.clone());
     }
     // 32-bit processes may invoke 64-bit System32 tools via <Windows>\Sysnative\<exe>; map to System32 (or Windows for regedit.exe).
-    if matches!(exe, "notepad.exe" | "calc.exe" | "mmc.exe" | "regedit.exe") {
+    if matches!(exe, "notepad.exe" | "calc.exe" | "mmc.exe" | "msinfo32.exe" | "regedit.exe") {
         let win = dirs.windows.trim_end_matches(['\\', '/']);
         let sys32 = dirs.system32.trim_end_matches(['\\', '/']);
         if !win.is_empty() && !sys32.is_empty() && normalized.eq_ignore_ascii_case(&format!(r"{win}\Sysnative\{exe}")) {
@@ -170,15 +166,14 @@ pub fn route_with(program: &str, args: &[String], enabled: WtSelection) -> To {
         }
         // another computer, or eventvwr's switches for a saved log (/l: opens an .evtx file), a channel or a query: ours has none of these
         "mmc.exe" if !args.iter().any(|a| ["/computer", "/l:", "/c:", "/f:", "/q:", "/v:"].iter().any(|s| a.to_lowercase().starts_with(s))) => {
-            match args.iter().map(|a| name(a)).find(|a| a.ends_with(".msc")).as_deref() {
-                Some("eventvwr.msc") if enabled.mmc_snapin_enabled("eventvwr.msc") => To::Tool("events", None),
-                Some("devmgmt.msc") if enabled.mmc_snapin_enabled("devmgmt.msc") => To::Tool("devices", None),
-                Some("diskmgmt.msc") if enabled.mmc_snapin_enabled("diskmgmt.msc") => To::Tool("disks", None),
-                Some("services.msc") if enabled.mmc_snapin_enabled("services.msc") => To::Tool("services", None),
-                Some("taskschd.msc") if enabled.mmc_snapin_enabled("taskschd.msc") => To::Tool("tasks", None),
+            let msc = args.iter().map(|a| name(a)).find(|a| a.ends_with(".msc")).unwrap_or_default();
+            match WtTool::from_msc(&msc) {
+                Some(tool) if enabled.has(tool) => To::Tool(tool.id(), (msc == "certlm.msc").then(|| "machine".into())),
                 _ => To::Windows,
             }
         }
+        // its switches write a report or ask another computer
+        "msinfo32.exe" if enabled.has(WtTool::Sysinfo) && args.is_empty() => To::Tool("sysinfo", None),
         // Windows also starts Media Player as its OLE server (`wmplayer.exe /Play -Embedding`) for its own
         // file types: the file is not on the command line, it comes through COM. wintools cannot be that
         // server, and an empty Player window would leave the program that asked for it waiting.
@@ -304,8 +299,8 @@ mod tests {
 
     #[test]
     fn a_shell_start_is_waited_for_and_hands_on_its_exit_code() {
-        let cmd = std::env::var("ComSpec").unwrap();
-        assert_eq!(run_and_wait("open", &cmd, "/c exit 7", None, SW_HIDE), Ok(7));
+        let (cmd, dir) = (std::env::var("ComSpec").unwrap(), std::env::var("SystemRoot").unwrap()); // another test moves the current folder
+        assert_eq!(run_and_wait("open", &cmd, "/c exit 7", Some(&dir), SW_HIDE), Ok(7));
         let missing = std::env::temp_dir().join(format!("wintools-missing-{}.exe", std::process::id()));
         assert_eq!(run_and_wait("open", &missing.display().to_string(), "", None, SW_HIDE), Err(ERROR_FILE_NOT_FOUND));
         let tmp = std::env::temp_dir().join(format!("wintools-cwd-dir-{}", std::process::id()));
@@ -506,6 +501,8 @@ mod tests {
         assert_eq!(r("regedit.exe", &["/s", "x.reg"]), To::Windows);
         assert_eq!(r("mmc.exe", &[&format!("{sys}devmgmt.msc")]), To::Tool("devices", None));
         assert_eq!(r("mmc.exe", &["services.msc"]), To::Tool("services", None));
+        assert_eq!(r("mmc.exe", &[r"C:\Windows\system32\certlm.msc"]), To::Tool("certificates", Some("machine".into())));
+        assert_eq!((r("mmc.exe", &["wf.msc"]), r("msinfo32.exe", &[]), r("msinfo32.exe", &["/report", "a.txt"])), (To::Tool("firewall", None), To::Tool("sysinfo", None), To::Windows));
         assert_eq!(r("mmc.exe", &["taskschd.msc"]), To::Tool("tasks", None));
         assert_eq!(r("mmc.exe", &["gpedit.msc"]), To::Windows);
         assert_eq!(r("mmc.exe", &["eventvwr.msc", "/computer=srv"]), To::Windows);

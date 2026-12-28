@@ -124,6 +124,7 @@ fn about(rows: Vec<Row>) -> Vec<Row> {
         }
         out.extend(plain(key, true, name, "", glyph, inside));
     }
+    out.extend(consoles::about());
     out
 }
 
@@ -154,6 +155,7 @@ fn network(rows: Vec<Row>) -> Vec<Row> {
     }
     // Windows keeps airplane mode here
     out.extend(rows::bt_rows().into_iter().filter(|r| matches!(op(r), Some(Op::Air))).map(|r| hint(r, t!("Отключает всю беспроводную связь", "Stop all wireless communications", tw: "停止所有無線通訊"))));
+    out.push(consoles::shares());
     out.extend(folds::help("help-net", t!("Сеть", "Network & internet", tw: "網路和網際網路"), &[]));
     out
 }

@@ -111,7 +111,7 @@ fn rows_of(page: usize) -> Vec<Row> {
     })
 }
 
-fn about_rows() -> Vec<Row> {
+pub(crate) fn about_rows() -> Vec<Row> {
     let head = |s: &str| Row::Header(s.into());
     let reg = |n| sys::string(HKEY_LOCAL_MACHINE, NT, n).unwrap_or_default();
     let build: u32 = reg("CurrentBuild").parse().unwrap_or(0);

@@ -20,6 +20,8 @@ pub(super) unsafe extern "system" fn style_child(h: HWND, _: LPARAM) -> i32 {
     if many || boxed || class == "listbox" {
         unsafe { SetWindowSubclass(h, Some(edge_proc), 3, many as usize) };
     }
+    let scrolls = boxed && (many || class != "edit") || matches!(class.as_str(), "listbox" | "richedit50w") && style::style().is_win11();
+    if scrolls { winrust_common::kit::bars::dress_bars(h) } else { winrust_common::kit::bars::undress_bars(h) }
     if style::style().is_win11() && fluent(h, &class, many) { return 1; }
     match class.as_str() {
         "richedit50w" => colour(h),

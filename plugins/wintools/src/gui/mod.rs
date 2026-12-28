@@ -19,6 +19,12 @@ pub fn w(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 
+/// The text at a pointer Windows gave; null gives none.
+pub unsafe fn str_at(p: *const u16) -> String {
+    if p.is_null() { return String::new(); }
+    unsafe { String::from_utf16_lossy(std::slice::from_raw_parts(p, (0..).take_while(|&i| *p.add(i) != 0).count())) }
+}
+
 pub fn from_w(b: &[u16]) -> String {
     String::from_utf16_lossy(&b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())])
 }
@@ -90,7 +96,7 @@ pub fn window(class: &str, title: &str, width: i32, height: i32, proc: Proc, sty
 }
 
 /// (tool, Russian name, English name); the position + 1 is the icon resource id (app.rc).
-const TOOLS: [(&str, &str, &str); 12] = [
+const TOOLS: [(&str, &str, &str); 16] = [
     ("notepad", "Блокнот WinRust", "WinRust Notepad"),
     ("calc", "Калькулятор WinRust", "WinRust Calculator"),
     ("regedit", "Редактор реестра WinRust", "WinRust Registry Editor"),
@@ -102,6 +108,10 @@ const TOOLS: [(&str, &str, &str); 12] = [
     ("services", "Службы WinRust", "WinRust Services"),
     ("tasks", "Планировщик заданий WinRust", "WinRust Task Scheduler"),
     ("environment", "Переменные среды WinRust", "WinRust Environment Variables"),
+    ("sysinfo", "Сведения о системе WinRust", "WinRust System Information"),
+    ("firewall", "Брандмауэр WinRust", "WinRust Firewall"),
+    ("shares", "Общие папки WinRust", "WinRust Shared Folders"),
+    ("certificates", "Сертификаты WinRust", "WinRust Certificates"),
     ("queue", "Очередь печати WinRust", "WinRust Print Queue"),
 ];
 

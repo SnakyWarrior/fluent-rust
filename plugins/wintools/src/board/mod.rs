@@ -5,13 +5,16 @@ use std::cell::{Cell, OnceCell, RefCell};
 use winrust_common::{ask, kit::{self, Kind}, t};
 
 mod form;
-pub use form::{Field, form};
+mod places;
+pub use {form::{Field, form}, places::Place};
 
+#[derive(Clone, Default)]
 pub struct Row {
     pub key: String, // what `act` is told
     pub cells: Vec<String>,
     pub about: String,
     pub state: u32, // the tool's own
+    pub place: usize, // where it belongs, of `Board::places`
 }
 
 pub struct Command {
@@ -33,9 +36,11 @@ pub struct Board {
     pub tool: &'static str,
     pub title: &'static str,
     pub cols: Vec<(&'static str, i32)>,
+    /// What the list can show, at the left; none: all rows are one list.
+    pub places: Vec<Place>,
     pub commands: Vec<Command>,
     pub open: usize, // the command of a double click and Enter
-    pub sort: usize, // the column it is sorted by at first
+    pub sort: usize, // the column it is sorted by at first; usize::MAX: as they come
     /// What the tool was started with, to start it the same way as administrator.
     pub arg: String,
     /// The text under the list while no row is chosen.
@@ -66,7 +71,7 @@ struct Data { rows: Vec<Row>, shown: Vec<usize>, sort: (usize, bool) }
 thread_local! {
     static BOARD: OnceCell<Board> = const { OnceCell::new() };
     static DATA: RefCell<Data> = RefCell::default();
-    static CTL: Cell<[isize; 3]> = const { Cell::new([0; 3]) }; // list, text, search
+    static CTL: Cell<[isize; 4]> = const { Cell::new([0; 4]) }; // list, text, search, places
     static BUSY: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -74,11 +79,11 @@ fn ctl_h(i: usize) -> HWND { CTL.get()[i] as HWND }
 
 fn board<R>(f: impl FnOnce(&Board) -> R) -> R { BOARD.with(|b| f(b.get().expect("set by run"))) }
 
-/// The rows that hold `needle`, in the order of column `sort.0`.
-fn order(rows: &[Row], needle: &str, sort: (usize, bool)) -> Vec<usize> {
+/// The rows of `place` that hold `needle`, in the order of column `sort.0`.
+fn order(rows: &[Row], place: usize, needle: &str, sort: (usize, bool)) -> Vec<usize> {
     let needle = needle.to_lowercase();
     let mut v: Vec<(String, usize)> = rows.iter().enumerate()
-        .filter(|(_, r)| needle.is_empty() || r.cells.iter().chain([&r.about]).any(|c| c.to_lowercase().contains(&needle)))
+        .filter(|(_, r)| r.place == place && (needle.is_empty() || r.cells.iter().chain([&r.about]).any(|c| c.to_lowercase().contains(&needle))))
         .map(|(i, r)| (r.cells.get(sort.0).map(|c| c.to_lowercase()).unwrap_or_default(), i)).collect();
     v.sort();
     if sort.1 { v.reverse(); }
@@ -90,7 +95,7 @@ fn show() {
     let needle = text(ctl_h(2));
     let key = chosen(|r| r.key.clone());
     let (rows, at) = DATA.with_borrow_mut(|d| {
-        d.shown = order(&d.rows, &needle, d.sort);
+        d.shown = order(&d.rows, places::at(), &needle, d.sort);
         let at = key.and_then(|k| d.shown.iter().position(|&i| d.rows[i].key == k));
         (d.shown.iter().map(|&i| d.rows[i].cells.clone()).collect::<Vec<_>>(), at)
     });
@@ -142,7 +147,7 @@ fn command(h: HWND, id: usize) {
     if !allowed().contains(&(id, true)) { return; }
     // the question pumps messages: nothing stays borrowed meanwhile
     let (ask, about_row) = board(|b| (b.ask, b.commands.iter().any(|c| c.id == id && c.row)));
-    let row = if about_row { chosen(|r| Row { key: r.key.clone(), cells: r.cells.clone(), about: r.about.clone(), state: r.state }) } else { None };
+    let row = if about_row { chosen(Row::clone) } else { None };
     let Some(answer) = ask(h, id, row.as_ref()) else { return };
     work(h, Some((id, row.map(|r| r.key).unwrap_or_default(), answer)));
 }
@@ -160,7 +165,8 @@ fn create(h: HWND) {
     let about = ctl(h, "EDIT", "", WS_VSCROLL | (ES_MULTILINE | ES_READONLY) as u32, WS_EX_CLIENTEDGE, ABOUT);
     let search = ctl(h, "EDIT", "", WS_TABSTOP | ES_AUTOHSCROLL as u32, WS_EX_CLIENTEDGE, SEARCH);
     send(search, EM_SETCUEBANNER, 1, w(t!("Поиск", "Search", ar: "بحث", ja: "検索", pt: "Pesquisar", zh: "搜索", es: "Buscar", de: "Suchen", fr: "Rechercher", tr: "Ara", tw: "搜尋", ko: "검색", uk: "Пошук", pl: "Szukaj")).as_ptr() as isize);
-    CTL.set([list as isize, about as isize, search as isize]);
+    CTL.set([list as isize, about as isize, search as isize, 0]);
+    board(|b| { places::create(h, &b.places); places::turn(&b.places, &b.cols) });
     let sort = board(|b| b.sort);
     DATA.with_borrow_mut(|d| d.sort = (sort, false));
     sort_mark(list, sort, true);
@@ -191,8 +197,10 @@ fn arrange(h: HWND) {
     put(REFRESH, refresh_label());
     let left = (cx - gap - px(280)).max(x + gap);
     place(ctl_h(2), left, (bar - px(32)) / 2, cx - gap - left, px(32));
-    place(ctl_h(0), 0, bar, cx, cy - bar - low);
-    place(ctl_h(1), gap, cy - low + gap, cx - 2 * gap, low - 2 * gap);
+    let side = if ctl_h(3).is_null() { 0 } else { px(places::WIDE) };
+    place(ctl_h(3), gap, bar, side - gap, cy - bar - gap);
+    place(ctl_h(0), side, bar, cx - side, cy - bar - low);
+    place(ctl_h(1), side + gap, cy - low + gap, cx - side - 2 * gap, low - 2 * gap);
 }
 
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -202,6 +210,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         WM_GETMINMAXINFO => unsafe { (*(lp as *mut MINMAXINFO)).ptMinTrackSize = POINT { x: px(760), y: px(420) } },
         WM_NOTIFY => {
             let (id, code) = notification(lp);
+            if places::chosen(id, code, lp) { board(|b| places::turn(&b.places, &b.cols)); }
             if id != LIST { return 0; }
             match code {
                 LVN_ITEMCHANGED if unsafe { (*(lp as *const NMLISTVIEW)).uNewState } & LVIS_SELECTED != 0 => picked(),
@@ -277,11 +286,13 @@ mod tests {
 
     #[test]
     fn rows_are_found_by_any_text_and_sorted_by_a_column() {
-        let r = |name: &str, state: &str, about: &str| Row { key: name.into(), cells: vec![name.into(), state.into()], about: about.into(), state: 0 };
+        let r = |name: &str, state: &str, about: &str| Row { key: name.into(), cells: vec![name.into(), state.into()], about: about.into(), ..Row::default() };
         let rows = [r("beta", "2", "prints"), r("Alpha", "3", ""), r("gamma", "1", "")];
-        assert_eq!(order(&rows, "", (0, false)), [1, 0, 2], "the case of letters does not matter");
-        assert_eq!(order(&rows, "", (1, false)), [2, 0, 1]);
-        assert_eq!(order(&rows, "", (0, true)), [2, 0, 1]);
-        assert_eq!(order(&rows, "PRINT", (0, false)), [0]);
+        assert_eq!(order(&rows, 0, "", (0, false)), [1, 0, 2], "the case of letters does not matter");
+        assert_eq!(order(&rows, 0, "", (1, false)), [2, 0, 1]);
+        assert_eq!(order(&rows, 0, "", (0, true)), [2, 0, 1]);
+        assert_eq!(order(&rows, 0, "PRINT", (0, false)), [0]);
+        assert_eq!(order(&rows, 0, "", (usize::MAX, false)), [0, 1, 2], "as they came");
+        assert!(order(&rows, 1, "", (0, false)).is_empty(), "another place");
     }
 }
