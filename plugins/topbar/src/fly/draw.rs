@@ -103,7 +103,7 @@ thread_local! { static CANVAS: RefCell<crate::surface::Surface> = RefCell::defau
 pub(super) fn release_canvas() { CANVAS.take(); forget_moving(); }
 pub(super) unsafe fn paint(hw: HWND, k: Kind) {
     let _t = crate::liquid::Span::new("panel-frame");
-    if k == Kind::Cal { cal11::grow(hw); } else if k == Kind::Quick && crate::fluent() { resize_state_panel(hw, k); } // the player comes and goes with the music
+    if k == Kind::Cal { cal11::grow(hw); } else if k == Kind::Quick && crate::fluent() { resize_state_panel(hw, k); } else if k == Kind::Menu { menus::more::grow(hw); } // the player comes and goes with the music
     let mut ps: PAINTSTRUCT = zeroed();
     let wdc = BeginPaint(hw, &mut ps);
     let mut cr: RECT = zeroed();
@@ -112,7 +112,7 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
         EndPaint(hw, &ps);
         return;
     }
-    BUSY.set(k == Kind::Cal && cal11::growing());
+    BUSY.set(k == Kind::Cal && cal11::growing() || k == Kind::Menu && menus::more::growing());
     // Keep the many antialiased GDI+ writes in a CPU-accessible DIB.
     let glass = fly_glass(k);
     let win7_start = k == Kind::Start && crate::start_win7();

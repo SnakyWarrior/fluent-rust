@@ -104,8 +104,8 @@ pub(super) fn run() {
             }
             if matches!(p.as_str(), "bar" | "bar-hover" | "bar-full") { paint::preview_bar(p == "bar-hover", p == "bar-full"); } else if p == "previews" { thumbs::preview_previews(); } else if p.starts_with("osd") { popups::preview_osd(p == "osd-fast"); } else if p == "clip" { hist::preview(); } else if p == "emoji" { emoji::show(); } else if p == "settings" {
                 settings::bar_settings();
-            } else if p == "bar-menu" {
-                fly::context_menu(barmon::width() / 2);
+            } else if matches!(p.as_str(), "bar-menu" | "winx") {
+                if p == "winx" { start_menu(barmon::width() / 2) } else { fly::context_menu(barmon::width() / 2) }
             } else if p == "menu" {
                 // an app button's menu with three windows, laid out like app_menu's; nothing in it acts
                 let row = |t: &str| fly::MItem::new(t).closable();

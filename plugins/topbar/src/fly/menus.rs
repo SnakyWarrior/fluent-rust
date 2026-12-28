@@ -85,6 +85,7 @@ pub fn menu(cx: i32, head: Option<(HICON, &'static str, String, String)>, items:
     MPICK.set(Some(Box::new(pick)));
     MCLOSE.set(None);
     MKEYS.set((String::new(), Vec::new()));
+    more::reset();
     MENU_X.set(cx); // center x along a horizontal bar, center y along a side bar
     open_panel_replacing(Kind::Menu, old);
 }
@@ -96,6 +97,7 @@ pub fn mark_menu(on: usize) {
 }
 
 pub(super) fn pick_menu(i: usize) {
+    if more::press(i) { return; }
     let pick = MPICK.take();
     close();
     MCLOSE.take();
@@ -131,12 +133,14 @@ pub fn menu_keys(keys: Vec<&'static str>) {
             it.label += &format!(" ({})", k.to_uppercase());
         }
     });
-    MKEYS.set((String::new(), keys));
+    menu_letters(keys);
 }
+/// The same without writing them after the names, as Windows' own menu.
+pub fn menu_letters(keys: Vec<&'static str>) { MKEYS.set((String::new(), keys)); }
 
 /// (top, bottom) of each menu item in logical px, and the panel height.
 pub(super) fn menu_rows() -> (Vec<(i32, i32)>, i32) {
-    let mut y = if MHEAD.with_borrow(|h| h.is_some()) { mhead_h() + 9 } else { 6 };
+    let mut y = if MHEAD.with_borrow(|h| h.is_some()) { mhead_h() + 9 } else if crate::fluent() { 4 } else { 6 };
     // a long menu on a small or scaled screen gets lower rows instead of running off it
     let row = MITEMS.with_borrow(|m| {
         let count = |f: fn(&MItem) -> bool| m.iter().filter(|i| f(i)).count() as i32;
@@ -150,13 +154,13 @@ pub(super) fn menu_rows() -> (Vec<(i32, i32)>, i32) {
                 if it.sep {
                     y += 9;
                 }
-                let h = if it.head { MCAPTION } else if it.sub.is_empty() { row } else { row + MSUB };
+                let h = if it.part.is_some() { (row as f32 * more::out()) as i32 } else if it.head { MCAPTION } else if it.sub.is_empty() { row } else { row + MSUB };
                 y += h;
                 (y - h, y)
             })
             .collect()
     });
-    (rows, y + 6)
+    (rows, y + if crate::fluent() { 4 } else { 6 })
 }
 
 /// Height of a section caption row (logical px).
@@ -283,6 +287,7 @@ pub(crate) fn admin_label() -> &'static str {
 
 
 mod actions;
+pub(super) mod more;
 pub(in crate::fly) use actions::{app_menu, app_menu_of, app_menu_path, open_mixer, output_title, safe_admin_target};
 pub(crate) use actions::{output_menu, speaker_menu};
 #[cfg(test)]

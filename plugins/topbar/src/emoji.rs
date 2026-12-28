@@ -19,6 +19,7 @@ mod input;
 mod kaomoji;
 mod keys;
 mod recent;
+mod solid;
 mod state;
 mod symbols;
 mod tab;
@@ -280,7 +281,7 @@ unsafe fn paint(hw: HWND) {
         }
     }
 
-    if !draw_color_emojis(mem, &rc, &color_draws) {
+    if !solid::draw_color_emojis(mem, &rc, &color_draws) {
         for &(ch, r, is_tab, col) in &color_draws {
             SelectObject(mem, if is_tab { f_tab } else { f_emoji } as _);
             text(mem, ch, r, col, DT_CENTER);

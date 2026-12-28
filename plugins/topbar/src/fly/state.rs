@@ -99,12 +99,14 @@ pub struct MItem {
     pub danger: bool,
     pub sep: bool,
     pub close: bool, // a window's row: a × on hover (and a middle click) closes that window only (#401)
+    pub more: bool,  // holds the `part` rows after it, which unfold under it (menus/more.rs)
+    pub part: Option<&'static str>, // one of those rows: its icon
     pub head: bool,  // a section caption (a jump list's "Tasks"): small dim text, not clickable
 }
 
 impl MItem {
     pub fn new(label: impl Into<String>) -> Self {
-        MItem { icon: null_mut(), label: label.into(), sub: String::new(), tag: Default::default(), hint: "".into(), on: false, danger: false, sep: false, close: false, head: false }
+        MItem { icon: null_mut(), label: label.into(), sub: String::new(), tag: Default::default(), hint: "".into(), on: false, danger: false, sep: false, more: false, part: None, close: false, head: false }
     }
     pub fn head(label: impl Into<String>) -> Self {
         MItem { head: true, ..MItem::new(label) }
@@ -119,6 +121,14 @@ impl MItem {
     }
     pub fn two_lines(mut self, sub: String, icon: HICON, tag: (String, String)) -> Self {
         (self.sub, self.icon, self.tag) = (sub, icon, tag);
+        self
+    }
+    pub fn more(mut self) -> Self {
+        self.more = true;
+        self
+    }
+    pub fn part(mut self, glyph: &'static str) -> Self {
+        self.part = Some(glyph);
         self
     }
     pub fn on(mut self, on: bool) -> Self {
@@ -157,7 +167,7 @@ thread_local! {
 /// The menu's width and row height without the open menu's own adjustments: the settings' Bar menu editor draws
 /// its picture of the menu at the same size (the Mac's menus are narrower and denser).
 pub(crate) fn menu_width() -> i32 { if crate::mac() { 252 } else { MW } }
-pub(crate) fn menu_row_h() -> i32 { if crate::mac() { 30 } else { MROW } }
+pub(crate) fn menu_row_h() -> i32 { if crate::mac() { 30 } else if crate::fluent() { 32 } else { MROW } }
 
 /// The menu's width, row height and header height: the Mac's menus are narrower and denser.
 pub(super) fn mw() -> i32 {

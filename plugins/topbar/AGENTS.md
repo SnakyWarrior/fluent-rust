@@ -26,6 +26,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `dim/` | optional idle taskbar dimming (`mod.rs`, `state.rs`): smoothstep fade after mouse leaves, reveal on hover/keys/flyouts/menus, paused under fullscreen |
 | `discord.rs` | Discord's unread count, read from its window title ("(3) Discord \| Friends"). Under Explorer the app's own ove |
 | `emoji.rs` | Win+. / Win+; without Explorer (#581): borderless Windows 11 Fluent emoji & symbol picker. Captures the foregr |
+| `emoji/solid.rs` | draws the emoji in colour and keeps their black parts solid on the glass. |
 | `emoji/recent.rs` | the emoji used last, saved for the next start of the bar. |
 | `emoji/tab.rs`, `emoji/kaomoji.rs` | the three pages (emoji, symbols, kaomoji) and the faces of the third. |
 | `emoji/font.rs` | leaves out the emoji that the font of this Windows does not have. |
@@ -45,7 +46,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/centre.rs` + `fly/centre/` | the notification centre of the Windows 11 styles, a window of its own over the calendar, as wide as a pop-up (`TOAST_WIDTH`); while it shows (`SHOWS`) new notifications slide into it (`look`) and nothing pops up: `list.rs` = rows by app (notes of one title share a card that opens), scroll and the dragged card, `mouse.rs`, `paint.rs`. Look at it with `topbar --preview notes` (made-up ones). |
 | `fly/draw.rs` | drawing the flyouts. |
 | `fly/hover.rs` | which rows of Start a moving pointer repaints. |
-| `fly/menus.rs` | context menus and the output device list. |
+| `fly/menus.rs` | context menus and the output device list. `menus/more.rs` = a row whose choices unfold under it (`MItem::more`, `MItem::part`), in place of a second menu at the side. |
 | `fly/menu_keys.rs` | the arrows, Home, End and Enter in a menu. |
 | `fly/panel_keys.rs` | the keyboard in the quick settings, Wi-Fi and Bluetooth panels. |
 | `fly/project.rs` | Win+P: how the displays work together. |
@@ -67,7 +68,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `icon_contrast.rs` | readable variants of tray (badge-aware) and app icons |
 | `island/` | the Dynamic Island (`mod.rs`, `draw.rs`, `feed.rs`, `gfx.rs`, `layout.rs`, `tick.rs`, `wnd.rs`): a pill (or a notch hanging from the top edge) in the middle of the top of the primary screen |
 | `lang.rs` | the keyboard layout button |
-| `launch.rs` | starting our other programs and media keys. |
+| `launch.rs` | starting our other programs and media keys. `launch/winx.rs` = Win+X in the Windows 11 styles (`topbar --preview winx`). |
 | `layout_state.rs` | layout structs, drag/slide state, shell hook helpers, and attention blink state. |
 | `link.rs` | Which network icon the bar shows: the connection in use, not just any adapter that happens to be connected. Pu |
 | `lowbat.rs` | The low battery notice while Explorer (which shows Windows' own) is not there: once at 15 % and once at 10 % in a discharge |

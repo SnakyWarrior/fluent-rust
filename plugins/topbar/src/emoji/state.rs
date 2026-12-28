@@ -157,6 +157,7 @@ pub(super) unsafe fn make_font(px: i32, face: &str, weight: i32) -> HFONT {
 
 pub unsafe fn close_picker() {
     super::keys::OPEN_HW.store(0, Ordering::SeqCst);
+    solid::forget();
     let hw = HW.get();
     if !hw.is_null() {
         KillTimer(hw, super::input::CLOSE_TIMER);
@@ -220,23 +221,6 @@ fn cached_items(tab: Tab, cat: u8, query: &str, mru: &[&'static str], tw: bool) 
 pub(super) fn current_items() -> Rc<[&'static str]> {
     let tw = lang!() == winrust_common::Lang::ZhTw;
     QUERY.with_borrow(|q| MRU.with_borrow(|mru| cached_items(TAB.get(), CAT.get(), q, mru, tw)))
-}
-
-pub(super) unsafe fn draw_color_emojis(mem: HDC, rc: &RECT, draws: &[(&str, RECT, bool, u32)]) -> bool {
-    let px_grid = sc(20);
-    let px_tab = sc(14);
-    let batch: Vec<(&str, RECT, i32, u32)> = draws
-        .iter()
-        .map(|&(ch, r, is_tab, col)| (ch, r, if is_tab { px_tab } else { px_grid }, col))
-        .collect();
-    winrust_common::dwrite::draw_text_batch(
-        mem,
-        *rc,
-        "Segoe UI Emoji",
-        400,
-        DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
-        &batch,
-    )
 }
 
 /// Win+. / Win+;: opens the emoji picker near the active caret (or cursor), toggling closed if already open.

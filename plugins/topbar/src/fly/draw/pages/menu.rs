@@ -76,9 +76,11 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                 }
                 // the row stays lit while the pointer is on its ×
                 let lit = hot(*a) || hot(Act::MenuClose(i));
-                glow(dc, rc.top * 4096 + rc.left + 1_000_000, lit, *rc, pal().bg, if it.danger { mix(pal().bg, BAD, 0.22) } else { pal().hover }, sc(8));
+                let win11 = crate::fluent();
+                let row = if win11 { RECT { left: rc.left - sc(2), right: rc.right + sc(2), top: rc.top + sc(2), bottom: (rc.bottom - sc(2)).max(rc.top + sc(2)) } } else { *rc };
+                glow(dc, rc.top * 4096 + rc.left + 1_000_000, lit, row, pal().bg, if it.danger { mix(pal().bg, BAD, 0.22) } else { pal().hover }, sc(if win11 { 4 } else { 8 }));
                 // plain text rows: a window's own icon is the only picture; the current choice gets an accent dot
-                let mut lx = rc.left + sc(14);
+                let mut lx = rc.left + sc(if win11 { 10 } else { 14 });
                 if !it.icon.is_null() {
                     crate::mac::draw_icon(dc, it.icon, lx as f32, ((rc.top + rc.bottom) / 2 - sc(8)) as f32, sc(16) as f32, 0.0);
                     lx += sc(26);
@@ -92,8 +94,20 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                     }
                     rx = xr.left - sc(6);
                 }
-                if it.on && crate::fluent() {
-                    fluent::chosen(dc, *rc);
+                // what a row holds comes out of it as it unfolds
+                let ink = |c: u32| if it.part.is_some() { mix(pal().bg, c, menus::more::out()) } else { c };
+                if let Some(glyph) = it.part {
+                    SelectObject(dc, f_gs);
+                    text(dc, glyph, RECT { left: lx + sc(4), right: lx + sc(24), ..*rc }, ink(pal().text), DT_CENTER);
+                    lx += sc(36);
+                }
+                if it.more {
+                    SelectObject(dc, f_gs);
+                    text(dc, if menus::more::asked() { "\u{E70E}" } else { "\u{E70D}" }, RECT { left: rx - sc(16), right: rx + sc(4), ..*rc }, pal().dim, DT_CENTER);
+                    rx -= sc(20);
+                }
+                if it.on && win11 {
+                    fluent::chosen(dc, row);
                 } else if it.on {
                     let (cy, d) = ((rc.top + rc.bottom) / 2, sc(4));
                     fill(dc, RECT { left: rx - 2 * d, top: cy - d, right: rx, bottom: cy + d }, pal().accent, 2 * d);
@@ -104,7 +118,7 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                     text(dc, &it.hint, RECT { left: lx, right: rx, ..*rc }, mix(pal().dim, pal().bg, 0.25), DT_RIGHT);
                 }
                 SelectObject(dc, f_txt);
-                text(dc, &it.label, RECT { left: lx, right: rx - match it.hint.chars().count() { 0 => 0, 1..=2 => sc(20), _ => sc(96) }, ..*rc }, if it.on && !crate::fluent() { pal().accent } else { col }, DT_LEFT);
+                text(dc, &it.label, RECT { left: lx, right: rx - match it.hint.chars().count() { 0 => 0, 1..=2 => sc(20), _ => sc(96) }, ..*rc }, if it.on && !crate::fluent() { pal().accent } else { ink(col) }, DT_LEFT);
             }
         });
 }

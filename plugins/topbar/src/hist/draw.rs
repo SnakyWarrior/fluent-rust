@@ -10,6 +10,13 @@ unsafe fn draw_card_border(dc: HDC, r: RECT, fill_c: u32, border_c: u32, border_
     if crate::style().light() && !crate::style().square() {
         crate::fill(dc, RECT { top: r.top + crate::sc(1), bottom: r.bottom + crate::sc(2), ..r }, crate::mix(crate::pal().bg, crate::pal().dim, 0.16), rad);
     }
+    if border_c == crate::pal().accent && crate::fluent() {
+        // drawn as a line: what is filled with the accent stays solid, and here the glass shows inside it
+        crate::fill(dc, r, fill_c, rad);
+        let argb = 0xFF00_0000 | (border_c & 0xFF) << 16 | border_c & 0xFF00 | border_c >> 16 & 0xFF;
+        crate::fly::fill_outline_alpha(dc, crate::snapview::inset(r, border_px / 2), 0, argb, border_px as f32, rad);
+        return;
+    }
     crate::fill(dc, r, border_c, rad);
     let inner = RECT {
         left: r.left + border_px,

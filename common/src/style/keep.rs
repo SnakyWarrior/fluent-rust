@@ -43,6 +43,11 @@ pub fn keep_shade(dc: HDC, r: RECT, d: i32, a: u8) {
     keep(dc, at, |i, j| if inside(r, d, r.left + i, r.top + j) { a } else { 0 });
 }
 
+/// The same for a part of any shape: `alpha` tells how solid pixel (x, y) of it is.
+pub fn keep_mask(dc: HDC, at: [i32; 4], alpha: impl Fn(i32, i32) -> u8) {
+    if at[2] > 0 && at[3] > 0 && at[2] * at[3] <= 1 << 20 { keep(dc, at, alpha); }
+}
+
 fn keep(dc: HDC, [x, y, w, h]: [i32; 4], alpha: impl Fn(i32, i32) -> u8) {
     // where the painter cuts the icon off lies something else
     let mut cut = RECT::default();
