@@ -87,7 +87,7 @@ pub(super) unsafe fn target(path: &str, installed: &std::path::Path) -> Option<T
 }
 
 pub(super) unsafe fn window(w: HWND, exe: &str) -> bool {
-    if !std::path::Path::new(exe).file_name().is_some_and(|name| name.eq_ignore_ascii_case("rust-explorer.exe")) {
+    if !std::path::Path::new(exe).file_name().is_some_and(|name| name.eq_ignore_ascii_case("rust-explorer.exe") || name.eq_ignore_ascii_case("rs-files.exe")) {
         return false;
     }
     let mut class = [0; 32];

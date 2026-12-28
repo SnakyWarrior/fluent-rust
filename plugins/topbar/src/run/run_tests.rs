@@ -331,7 +331,10 @@ fn detects_remote_desktop_and_vm_windows_without_catching_dialogs_or_local_apps(
 
 #[test]
 fn win_digits_are_ours_until_turned_off() {
-    use super::hook_match::win_digit;
+    use super::hook_match::{magnifier_key, win_digit};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_ADD, VK_ESCAPE, VK_OEM_MINUS, VK_OEM_PLUS, VK_SUBTRACT};
+    assert_eq!([magnifier_key(VK_OEM_PLUS as u32, false), magnifier_key(VK_OEM_MINUS as u32, false), magnifier_key(VK_ESCAPE as u32, false)], [Some(1), None, None]);
+    assert_eq!([magnifier_key(VK_ADD as u32, true), magnifier_key(VK_SUBTRACT as u32, true), magnifier_key(VK_ESCAPE as u32, true)], [Some(1), Some(2), Some(0)]);
     use crate::i18n::shortcuts as sc;
     for (i, vk) in (b'1'..=b'9').enumerate() {
         assert_eq!(win_digit(sc::MOD_WIN, vk as u32, false), Some(i));

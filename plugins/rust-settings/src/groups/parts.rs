@@ -43,6 +43,13 @@ fn flip_explorer() {
     note(t!("Действует со следующего входа в Windows", "Takes hold at the next sign-in", tw: "下次登入 Windows 時生效").into());
 }
 
+/// Whether the taskbar and Win+E open folders in Windows' Explorer, where ours is installed as a file manager only.
+fn folders() -> Option<bool> {
+    let alone = winrust_common::file_manager()?.file_name()?.eq_ignore_ascii_case("rs-files.exe");
+    alone.then(|| winrust_common::replacement_file_manager().is_none())
+}
+fn flip_folders() { if folders() == Some(true) { reg::delete_value(SHELL, "ReplaceExplorer"); } else { reg::set_dword(SHELL, "ReplaceExplorer", 0); } }
+
 /// The snap layouts under a maximize button, when they show at all.
 fn flyout() -> Option<bool> { Some(!winrust_common::shell_opts::snap_flyout_ours()) }
 fn flip_flyout() {
@@ -58,6 +65,7 @@ pub(super) fn rows() -> Vec<Row> {
         Row::Caption(t!("Выключенная часть Windows не запускается: вместо неё работает Fluent. Включите её здесь, чтобы вернуть", "A part of Windows that is off does not start: Fluent does its work. Turn it on here to have it back", tw: "關閉的 Windows 部分不會啟動，由 Fluent 代替。在此開啟即可還原").into()),
         head(t!("Оболочка", "Shell", tw: "介面")),
         hint(switch(t!("Проводник Windows как оболочка", "Windows' Explorer as the shell", tw: "以 Windows 檔案總管作為介面"), explorer, flip_explorer, "\u{E8B7}"), if explorer().is_none() { t!("Нужна замена Проводника из установщика Fluent Rust", "Needs the Explorer replacement of Fluent Rust's installer", tw: "需要 Fluent Rust 安裝程式中的檔案總管取代功能") } else { t!("Панель задач, рабочий стол и окна папок; действует со следующего входа", "Taskbar, desktop and folder windows; takes hold at the next sign-in", tw: "工作列、桌面與資料夾視窗；下次登入時生效") }),
+        hint(switch(t!("Папки открывает Проводник Windows", "Folders open in Windows' Explorer", tw: "以 Windows 檔案總管開啟資料夾"), folders, flip_folders, "\u{E8B7}"), t!("Значок Проводника на панели и Win + E", "The Explorer button on the taskbar and Win + E", tw: "工作列上的檔案總管按鈕與 Win + E")),
         row("StartMenuExperienceHost.exe", t!("Меню «Пуск» Windows", "Windows' Start menu", tw: "Windows 開始功能表"), t!("Fluent показывает своё", "Fluent shows its own", tw: "Fluent 會顯示自己的")),
         hint(switch(t!("Макеты Windows под кнопкой «Развернуть»", "Windows' snap layouts under the maximize button", tw: "最大化按鈕下的 Windows 貼齊版面配置"), flyout, flip_flyout, "\u{E7C4}"), t!("Выключено: показываются макеты Fluent; если видны оба, войдите в Windows заново", "Off: Fluent's show there; sign in again if both do", tw: "關閉：顯示 Fluent 的版面配置；若兩者都出現，請重新登入")),
         row("Widgets.exe", t!("Мини-приложения", "Widgets", tw: "小工具"), t!("Панель новостей и погоды", "The board with news and weather", tw: "新聞與天氣面板")),

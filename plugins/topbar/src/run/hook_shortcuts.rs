@@ -3,7 +3,7 @@
 use super::*;
 use super::desktops::switch_desktop;
 use super::hook::held_mods;
-use super::hook_match::{ShellHook, ctrl_esc_start, first_press, match_shell_hook, match_window_mgmt_hook, matches_bar_toggle, matches_emoji_hook, matches_win_q_fallback, owns_shell_hook, panel_key, win_digit};
+use super::hook_match::{ShellHook, ctrl_esc_start, first_press, magnifier_key, match_shell_hook, match_window_mgmt_hook, matches_bar_toggle, matches_emoji_hook, matches_win_q_fallback, owns_shell_hook, panel_key, win_digit};
 use super::synth::{queue_mask, suppress_start};
 
 pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool {
@@ -233,6 +233,11 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
             eat_win();
             PostMessageW(BAR.load(Relaxed) as HWND, WIN_EMOJI, 0, 0);
         }
+        return true;
+    }
+    // Win+Plus, Win+Minus, Win+Esc: the magnifier; a held key goes on zooming
+    if !THEIR_PANELS.load(Relaxed) && cur == sc::MOD_WIN && let Some(go) = magnifier_key(k.vkCode, crate::magnify::ON.load(Relaxed)) {
+        if down0 { eat_win(); PostMessageW(BAR.load(Relaxed) as HWND, MAGNIFY, go, 0); }
         return true;
     }
     // Win+Z: the snap layouts are Explorer's too; without it and in the Windows 11 styles, ours

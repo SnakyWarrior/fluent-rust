@@ -112,6 +112,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `swipes.rs` | Windows' own three-finger swipe setting and the directions the bar takes over from Explorer; the backup file and how a run that was killed is recovered (pure, tested). |
 | `switcher.rs` | the Alt+Tab grid. `switcher/tasks.rs` = Task View (Win+Tab): the same grid over the whole work area, with the virtual desktops along its foot. |
 | `keyboard.rs` | the keyboard on the screen; it never takes the focus. |
+| `magnify.rs` | the magnifier: Win+Plus, Win+Minus, Win+Esc and its small window. |
 | `system_theme.rs` | syncs Windows `SystemUsesLightTheme` with the bar theme and restores it on exit. |
 | `taskbar.rs` | hiding the stock Windows taskbar and bringing it back. |
 | `thumbs/` | window cards with live DWM previews for Alt+Tab and app-button hover (#92) (`mod.rs`, `cards.rs`, `icons.rs`, `preview_click.rs`, `preview_draw.rs`, `preview_move.rs` = how the previews come, glide to the next app and go (`topbar --preview previews`), `preview_state.rs`, `preview_wnd.rs`, `thumbs_tests.rs`). |

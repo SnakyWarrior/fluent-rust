@@ -226,3 +226,13 @@ fn a_held_win_shortcut_acts_once_per_press() {
     // UAC or the lock screen took the releases: the next Win press starts over
     assert_eq!(presses(&[win, one, win, one]), 2, "a lost release");
 }
+/// What a key with Win held asks of the magnifier: 1 in, 2 out, 0 off. Only plus is its own while it is off.
+pub(crate) fn magnifier_key(vk: u32, on: bool) -> Option<usize> {
+    match vk as u16 {
+        VK_OEM_PLUS | VK_ADD => Some(1),
+        VK_OEM_MINUS | VK_SUBTRACT if on => Some(2),
+        VK_ESCAPE if on => Some(0),
+        _ => None,
+    }
+}
+

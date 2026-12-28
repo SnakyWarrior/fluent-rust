@@ -12,6 +12,7 @@ mod bar;
 mod cache;
 mod corners;
 mod fluent;
+pub mod material;
 mod keep;
 pub use keep::{keep_icon, keep_none, keep_opaque};
 pub mod winui;
@@ -188,6 +189,7 @@ fn store(s: Style) {
 
 /// Re-read every cached value on the next call (invoked when another program broadcasts a look change).
 pub fn reload() {
+    colors_changed();
     atmos::reload();
     invalidate_bar();
     invalidate_glass();

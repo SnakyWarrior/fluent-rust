@@ -2,22 +2,23 @@
 //! accent. It goes on and off with Windows' own "Transparency effects". Painters keep drawing on a solid ground; it is taken
 //! out on the way to the screen.
 use super::*;
-use winrust_common::{shell_opts, style::{glass_tint, high_contrast, transparency, windows_accent}};
+use winrust_common::{shell_opts, style::{glass_tint, material, high_contrast, transparency, windows_accent}};
 
 const PROP: &str = "winrust_material";
 
 pub(crate) fn on() -> bool { fluent() && (transparency() || accented().is_some()) }
 
 /// "Show accent color on Start and taskbar": Windows' first darker shade of it. Windows has the choice on dark only.
+/// An amount of accent chosen for the material goes before it: then the bar and Start are like every other window.
 fn accented() -> Option<u32> {
-    (shell_opts::accent_on_bar() && !style().light() && !high_contrast()).then(|| windows_accent(true)).flatten()
+    (material::accent() == material::Accent::Windows && shell_opts::accent_on_bar() && !style().light() && !high_contrast()).then(|| windows_accent(true)).flatten()
 }
 
 /// The colour under everything and how much of it covers the blur; all of it without "Transparency effects".
 fn ground_tint() -> (u32, u8) {
     let (tint, alpha) = glass_tint();
     match accented() {
-        Some(a) => (a, if transparency() { 0xD0 } else { 0xFF }),
+        Some(a) => (a, if transparency() { alpha } else { 0xFF }),
         None => (tint, alpha),
     }
 }

@@ -121,7 +121,7 @@ pub(super) fn run() {
             } else if p == "output" {
                 let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
                 fly::output_menu(false);
-            } else if p == "tasks" { switcher::tasks::preview(); } else if p == "keyboard" { keyboard::toggle(); } else if p == "project" { fly::project(); } else if p == "run" { run::run_dialog(); } else if p == "snap" || p == "assist" {
+            } else if p == "tasks" { switcher::tasks::preview(); } else if p == "keyboard" { keyboard::toggle(); } else if p == "project" { fly::project(); } else if p == "magnify" { magnify::preview(); } else if p == "run" { run::run_dialog(); } else if p == "snap" || p == "assist" {
                 preview_snap(p == "assist");
             } else if p == "lang" {
                 lang::preview_picker();

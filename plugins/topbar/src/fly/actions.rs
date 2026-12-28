@@ -162,7 +162,7 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
                 crate::quick::set(true, !crate::quick::airplane().unwrap_or(false));
             }
             3 => {
-                let (nar, mag) = (crate::quick::running("Narrator.exe"), crate::quick::running("Magnify.exe"));
+                let (nar, mag) = (crate::quick::running("Narrator.exe"), crate::magnify::ON.load(Relaxed) || crate::quick::running("Magnify.exe"));
                 let (sticky, filter) = (crate::quick::sticky_keys(), crate::quick::filter_keys());
                 let items = vec![
                     MItem::new(t!("Экранный диктор", "Narrator", ar: "الراوي", ja: "ナレーター", pt: "Narrador", zh: "讲述人", es: "Narrador", de: "Sprachausgabe", fr: "Narrateur", tr: "Ekran Okuyucusu", tw: "朗讀程式", uk: "Екранний диктор", pl: "Narrator")).hint("Win+Ctrl+Enter").on(nar),

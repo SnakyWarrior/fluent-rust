@@ -79,7 +79,7 @@ pub(super) unsafe fn window_of(menu: HMENU) -> HWND {
 /// `hwnd` is a window of this process.
 pub unsafe fn dress(hwnd: HWND, glass: bool) -> bool {
     let (tint, alpha) = glass_over(menu_ground());
-    let alpha = alpha.max(0xB8);
+    let alpha = if super::fluent::chosen().0.is_some() { alpha } else { alpha.max(0xB8) }; // a chosen one is for all alike
     let want = if glass { 1 << 32 | tint as isize | (alpha as isize) << 24 } else { 1 };
     unsafe {
         if GetPropW(hwnd, DRESSED) as isize == want { return false; }

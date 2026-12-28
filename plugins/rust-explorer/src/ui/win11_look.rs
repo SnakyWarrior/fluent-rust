@@ -49,7 +49,6 @@ pub(crate) fn accent() -> u32 {
 
 /// Where a 16 px command glyph is painted in the accent: boxes `[left, top, right, bottom]` in its own 16 x 16 square.
 pub(crate) type Tint = &'static [[i32; 4]];
-pub(super) const TINT_NEW: Tint = &[[4, 4, 12, 12]];
 pub(super) const TINT_SORT: Tint = &[[8, 0, 17, 16]];
 pub(super) const TINT_SIDE: Tint = &[[10, 0, 16, 16]];
 pub(super) const TINT_SHARE: Tint = &[[4, 0, 17, 11]];

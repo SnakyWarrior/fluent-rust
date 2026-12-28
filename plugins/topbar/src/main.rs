@@ -51,6 +51,7 @@ mod snip; // which capture hotkey the bar owns (pure: host-tested)
 mod shotcfg; // screenshot settings, names, upload arguments (pure: host-tested)
 mod shot;
 mod keyboard;
+mod magnify;
 mod lang;
 mod settings;
 mod shared; // the look files other programs may write

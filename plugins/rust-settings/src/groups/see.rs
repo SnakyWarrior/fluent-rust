@@ -36,12 +36,16 @@ pub(super) fn text_size() -> Vec<Row> {
 }
 
 pub(super) fn effects() -> Vec<Row> {
-    vec![
+    let mut rows = vec![
         toggle(t!("Всегда показывать полосы прокрутки", "Always show scrollbars", tw: "一律顯示捲軸"), "", r"Control Panel\Accessibility", "DynamicScrollbars", 0, 1),
         toggle(t!("Эффекты прозрачности", "Transparency effects", tw: "透明效果"), t!("Фон некоторых окон просвечивает", "Make some window backgrounds see-through", tw: "讓部分視窗背景透明"), PERSONALIZE, "EnableTransparency", 1, 1),
+    ];
+    rows.extend(personal::material_rows());
+    rows.extend([
         switch(t!("Эффекты анимации", "Animation effects", tw: "動畫效果"), knobs::animations, knobs::flip_animations, "\u{E768}"),
         knobs::NOTE_TIME.row(t!("Скрывать уведомления через", "Dismiss notifications after this amount of time", tw: "在此時間後關閉通知")),
-    ]
+    ]);
+    rows
 }
 
 // ---- the pointer ----
@@ -152,9 +156,11 @@ fn press(keys: &[u16]) {
     unsafe { SendInput(all.len() as u32, all.as_ptr(), size_of::<INPUT>() as i32) };
 }
 
-fn magnified() -> Option<bool> { Some(runs("Magnify.exe")) }
+/// Our taskbar's magnifier, while it is on.
+fn ours() -> bool { unsafe { IsWindowVisible(FindWindowW(windows_sys::w!("topbar_magnify"), std::ptr::null())) != 0 } }
+fn magnified() -> Option<bool> { Some(ours() || runs("Magnify.exe")) }
 fn flip_magnifier() {
-    if magnified() == Some(true) { press(&[VK_LWIN, VK_ESCAPE]) } else { _ = run_file(null_mut(), "magnify.exe", ""); }
+    if magnified() == Some(true) { press(&[VK_LWIN, VK_ESCAPE]) } else { press(&[VK_LWIN, VK_OEM_PLUS]) } // the taskbar answers it, or Windows without it
     std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_millis(1200)); ping(); });
 }
 
@@ -173,16 +179,22 @@ static VIEW: Choice = Choice {
 };
 
 pub(super) fn magnifier() -> Vec<Row> {
-    vec![
+    let mut rows = vec![
         hint(switch(t!("Экранная лупа", "Magnifier", tw: "放大鏡"), magnified, flip_magnifier, "\u{E71E}"), t!("Win и плюс включает, Win и Esc выключает", "Windows and plus turns it on, Windows and Esc turns it off", tw: "Windows 鍵和加號開啟，Windows 鍵和 Esc 關閉")),
         STEP.row(t!("Шаг увеличения", "Zoom increment", tw: "縮放增量")),
-        VIEW.row(t!("Вид", "View", tw: "檢視")),
-        toggle(t!("Сглаживать края изображений и текста", "Smooth edges of images and text", tw: "使影像和文字的邊緣平滑"), "", MAGNIFIER, "UseBitmapSmoothing", 1, 1),
         toggle(t!("Инвертировать цвета", "Invert colors", tw: "反轉色彩"), "", MAGNIFIER, "Invert", 1, 0),
-        toggle(t!("Следить за указателем мыши", "Follow my mouse pointer", tw: "跟隨我的滑鼠指標"), "", MAGNIFIER, "FollowMouse", 1, 1),
-        toggle(t!("Следить за фокусом клавиатуры", "Follow my keyboard focus", tw: "跟隨我的鍵盤焦點"), "", MAGNIFIER, "FollowFocus", 1, 0),
         toggle(t!("Следить за текстовым курсором", "Follow my text cursor", tw: "跟隨我的文字游標"), "", MAGNIFIER, "FollowCaret", 1, 0),
-    ]
+    ];
+    // what only Windows' own magnifier knows, which opens where our taskbar does not run
+    if unsafe { FindWindowW(windows_sys::w!("topbar"), std::ptr::null()) }.is_null() {
+        rows.extend([
+            VIEW.row(t!("Вид", "View", tw: "檢視")),
+            toggle(t!("Сглаживать края изображений и текста", "Smooth edges of images and text", tw: "使影像和文字的邊緣平滑"), "", MAGNIFIER, "UseBitmapSmoothing", 1, 1),
+            toggle(t!("Следить за указателем мыши", "Follow my mouse pointer", tw: "跟隨我的滑鼠指標"), "", MAGNIFIER, "FollowMouse", 1, 1),
+            toggle(t!("Следить за фокусом клавиатуры", "Follow my keyboard focus", tw: "跟隨我的鍵盤焦點"), "", MAGNIFIER, "FollowFocus", 1, 0),
+        ]);
+    }
+    rows
 }
 
 pub(super) fn narrator() -> Vec<Row> {

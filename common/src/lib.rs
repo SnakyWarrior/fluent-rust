@@ -115,14 +115,21 @@ pub fn wlan_api() -> bool {
     })
 }
 
-/// The installed rust-explorer.
+/// The installed rust-explorer: the one of the whole shell, else the file manager alone.
 pub fn file_manager() -> Option<PathBuf> {
-    Some(PathBuf::from(launch::program_files_dir()).join(r"rust-explorer\rust-explorer.exe")).filter(|p| p.is_file())
+    let at = |p| Some(PathBuf::from(launch::program_files_dir()).join(p)).filter(|p| p.is_file());
+    at(r"rust-explorer\rust-explorer.exe").or_else(|| at(FILES_ALONE))
 }
+const FILES_ALONE: &str = r"winrust-files\rs-files.exe";
 
-/// Redirect Windows Explorer entry points only while the replacement is enabled.
+/// Redirect Windows Explorer entry points only while the replacement is enabled. The file manager installed alone is there
+/// to be used: it takes them too, unless the replacement was switched off (0).
 pub fn replacement_file_manager() -> Option<PathBuf> {
-    (reg::get_dword(r"HKCU\Software\rs-shell", "ReplaceExplorer") == Some(1)).then(file_manager).flatten()
+    match reg::get_dword(r"HKCU\Software\rs-shell", "ReplaceExplorer") {
+        Some(1) => file_manager(),
+        None => file_manager().filter(|p| p.ends_with(FILES_ALONE)),
+        _ => None,
+    }
 }
 
 /// "Show in folder": opens `path`'s folder with the file selected in the installed rust-explorer, else in Windows Explorer.
@@ -430,7 +437,7 @@ mod tests {
         assert_eq!(super::style::data_file("style.txt"), Some(real_pd_path.join(r"WinRust\style.txt")));
         assert_eq!(super::mem::auto_file(), Some(real_pd_path.join(r"WinRust\autopurge.txt")));
         assert_eq!(super::file(), Some(real_pd_path.join(r"WinRust\lang.txt")));
-        assert_eq!(super::file_manager(), Some(real_pf_path.join(r"rust-explorer\rust-explorer.exe")).filter(|p| p.is_file()));
+        assert_eq!(super::file_manager(), [r"rust-explorer\rust-explorer.exe", r"winrust-files\rs-files.exe"].map(|p| real_pf_path.join(p)).into_iter().find(|p| p.is_file()));
         assert_eq!(
             super::apps::own_start_menus(),
             vec![format!(r"{}\microsoft\windows\start menu\programs\", real_pd.trim_end_matches('\\').to_lowercase())]

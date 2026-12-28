@@ -1,6 +1,7 @@
 //! Personalization: colours, themes, Start, and the look of Fluent Rust itself.
 
 use super::*;
+use winrust_common::style::{self as st, material};
 
 const PREVALENCE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
@@ -16,6 +17,7 @@ pub(super) fn colors() -> Vec<Row> {
     rows.extend([
         toggle_row(t!("Эффекты прозрачности", "Transparency effects", ar: "تأثيرات الشفافية", ja: "透明効果", pt: "Efeitos de transparência", zh: "透明效果", es: "Efectos de transparencia", de: "Transparenzeffekte", fr: "Effets de transparence", tr: "Saydamlık efektleri", tw: "透明效果", ko: "투명 효과", uk: "Ефекти прозорості", pl: "Efekty przezroczystości"), PERSONALIZE, "EnableTransparency", 1, 1),
     ]);
+    rows.extend(material_rows());
     let mut inside = vec![Row::Caption(t!("Недавние цвета", "Recent colors", tw: "最近使用的色彩").into()), Row::Accents(0), Row::Caption(t!("Цвета Windows", "Windows colors", tw: "Windows 色彩").into())];
     inside.extend(themes::grid(0));
     inside.extend([
@@ -30,6 +32,28 @@ pub(super) fn colors() -> Vec<Row> {
     ]));
     rows
 }
+
+/// Under "Transparency effects", while they are on: how the material of all our windows looks.
+pub(super) fn material_rows() -> Vec<Row> {
+    if !(st::style().is_win11() && st::transparency()) { return vec![]; }
+    vec![
+        knobs::hint(SEE_THROUGH.row(t!("Прозрачность Mica", "Mica transparency", tw: "Mica 透明度")), t!("Одинаково для окон, Проводника, «Пуска», панели задач и меню", "The same for windows, File Explorer, Start, the taskbar and menus", tw: "視窗、檔案總管、開始、工作列和功能表皆相同")),
+        knobs::hint(TINT.row(t!("Акцентный цвет в Mica", "Accent color in Mica", tw: "Mica 中的輔色")), t!("Сколько акцентного цвета в фоне", "How much of the accent color the background takes", tw: "背景採用多少輔色")),
+    ]
+}
+
+static SEE_THROUGH: knobs::Choice = knobs::Choice {
+    glyph: "\u{EB42}",
+    items: || material::SEE.iter().map(|v| format!("{v} %")).collect(),
+    cur: || Some(material::see_through()),
+    set: material::set_see_through,
+};
+static TINT: knobs::Choice = knobs::Choice {
+    glyph: "\u{E790}",
+    items: || [t!("Как в Windows", "As in Windows", tw: "與 Windows 相同"), t!("Нет", "None", tw: "無"), t!("Слабо", "Soft", tw: "柔和"), t!("Средне", "Medium", tw: "中等"), t!("Сильно", "Strong", tw: "強烈")].map(String::from).to_vec(),
+    cur: || Some(material::accent() as usize),
+    set: |i| if let Some(&a) = material::ACCENTS.get(i) { material::set_accent(a) },
+};
 
 static ACCENT: knobs::Choice = knobs::Choice {
     glyph: "\u{E790}",

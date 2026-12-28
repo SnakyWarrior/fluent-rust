@@ -202,7 +202,7 @@ unsafe fn dropdown(dc: HDC, key: i32, r: RECT, glyph: &str, tint: Tint, title: &
     glow(dc, key, r, pal().bg, pal().hover, sc(8), lit(key, r));
     let old = SelectObject(dc, kept_font(16, 400, winrust_common::style::icon_face()) as HFONT);
     let sign = if wide { rc(r.left, r.top, r.left + sc(34), r.bottom) } else { r };
-    if glyph.is_empty() { lines(dc, sign, 16, 4, pal().text); } else { two_tone(dc, glyph, sign, tint, true); }
+    if glyph.is_empty() { lines(dc, sign, 16, 4, pal().text); } else if key == NEW { plus_ring(dc, sign); } else { two_tone(dc, glyph, sign, tint, true); }
     if wide {
         SelectObject(dc, kept_font(12, 400, ui_face()) as HFONT);
         let end = r.left + sc(34) + label_width(dc, title);
@@ -213,6 +213,26 @@ unsafe fn dropdown(dc: HDC, key: i32, r: RECT, glyph: &str, tint: Tint, title: &
         }
     }
     SelectObject(dc, old);
+}
+
+/// New's sign, a plus in a ring. Drawn: the font's own ring is fitted to whole pixels at this size and comes out with corners.
+unsafe fn plus_ring(dc: HDC, r: RECT) {
+    use windows_sys::Win32::Graphics::GdiPlus::*;
+    let (mut g, mut pen): (*mut GpGraphics, *mut GpPen) = (ptr::null_mut(), ptr::null_mut());
+    if GdipCreateFromHDC(dc, &mut g) != 0 { return; }
+    let argb = |c: u32| 0xFF00_0000 | (c & 0xFF) << 16 | c & 0xFF00 | c >> 16 & 0xFF;
+    // the middle of a pixel: the plus and the ring's four sides lie on whole ones
+    let (x, y) = (((r.left + r.right) / 2) as f32 + 0.5, ((r.top + r.bottom) / 2) as f32 + 0.5);
+    let (ring, arm) = (sc(7) as f32, sc(3) as f32 + 0.5);
+    GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+    GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
+    GdipCreatePen1(argb(pal().text), sc(1) as f32, UnitPixel, &mut pen);
+    GdipDrawEllipse(g, pen, x - ring, y - ring, 2.0 * ring, 2.0 * ring);
+    GdipSetPenColor(pen, argb(accent()));
+    GdipDrawLine(g, pen, x - arm, y, x + arm, y);
+    GdipDrawLine(g, pen, x, y - arm, x, y + arm);
+    GdipDeletePen(pen);
+    GdipDeleteGraphics(g);
 }
 
 pub(super) unsafe fn commands(dc: HDC, l: &Layout, can_back: bool, can_fwd: bool, focused: bool, query: Option<&str>, folder: &str) {
@@ -229,7 +249,7 @@ pub(super) unsafe fn commands(dc: HDC, l: &Layout, can_back: bool, can_fwd: bool
         SelectObject(dc, if r.top < sc(88) { f_nav } else { f_glyph });
         two_tone(dc, g, r, tint, enabled);
     }
-    dropdown(dc, NEW, l.new, "\u{ECC8}", TINT_NEW, new_label());
+    dropdown(dc, NEW, l.new, "\u{ECC8}", &[], new_label());
     dropdown(dc, SORT, l.sort, "\u{E8CB}", TINT_SORT, tip_text(SORT));
     dropdown(dc, VIEW, l.view, if thumbs { "\u{E80A}" } else { "" }, &[], viewmode::title());
     dropdown(dc, SIDE, l.side, "\u{E90D}", TINT_SIDE, details_label());

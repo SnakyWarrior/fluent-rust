@@ -35,7 +35,16 @@ what, is said beside it.
 - [ ] Widgets board
 - [x] A keyboard on the screen, in the language in use
 - [ ] Handwriting, voice typing
-- [ ] Lock screen and sign-in screen (Windows lets no other program draw these)
+- [ ] Emoji panel (*part*: emoji and symbols; no GIFs, no kaomoji)
+- [ ] The candidate window of Japanese, Chinese and Korean typing
+- [x] The language and keyboard switch beside the clock
+- [x] The Win+X menu
+- [ ] Snapping a window by dragging it to an edge, and the snap bar at the top (Windows' own does it today)
+- [ ] The pill of Caps Lock and Num Lock, and of airplane mode
+- [ ] Windows' own gestures: swipes from the screen's edges, three and four fingers
+- [ ] The screen that shuts down, the window that asks what to do with open programs
+- [ ] Safe mode and the first sign-in of a new user with our shell alone
+- [ ] A way back: Explorer returns by itself when our shell fails, and with one key
 
 ## File Explorer
 
@@ -48,6 +57,9 @@ what, is said beside it.
 - [ ] Editing permissions, and disk quotas (*part*: open Windows' own sheet)
 - [x] Opening, saving and choosing a folder, colour or font in all our programs; network drives
 - [ ] The Open and Save windows of other programs
+- [ ] Packed files opened as folders, in every format Windows reads
+- [ ] Phones and cameras (MTP), OneDrive and other clouds in the navigation pane
+- [ ] Thumbnails and previews without Windows' own handlers
 
 ## Settings
 
@@ -59,6 +71,7 @@ what, is said beside it.
 - [x] A switch for each part of Windows' shell that ours stands in for: off and back on
 - [ ] Every page to the last level (*part*: setting up Windows Hello and joining an organisation stay in Windows' own, which lets no other program do it)
 - [ ] What is left only in Control Panel
+- [ ] Every address that opens Settings (`ms-settings:`) comes to ours, by the owner's choice
 
 ## Apps and tools
 
@@ -72,10 +85,31 @@ what, is said beside it.
 - [ ] Disk space map (*look*)
 - [ ] Keyboard shortcuts (*look*)
 - [ ] Spotify and lyrics beside the taskbar (*look*)
-- [ ] Paint, Snipping Tool's editor, Clock, Sound Recorder, Camera, Sticky Notes
-- [ ] Terminal, Resource Monitor, Performance Monitor
+- [ ] Calculator: graphs
+- [ ] Notepad: spelling
+- [ ] Paint
+- [ ] Snipping Tool's editor and its recording of the screen
+- [ ] Clock: alarms, timers, stopwatch, focus
+- [ ] Sound Recorder
+- [ ] Camera
+- [ ] Sticky Notes
+- [ ] Terminal, and the window of console programs
+- [ ] Resource Monitor
+- [ ] Performance Monitor
+- [ ] System Information, System Configuration
+- [ ] Disk Cleanup, Optimise Drives
+- [ ] Character Map, the font viewer
+- [ ] Printer queue
+- [ ] Local users and groups, shared folders, policies, certificates, firewall rules (the rest of the consoles)
+- [ ] Quick Assist, Steps Recorder
+- [ ] Narrator
+- [ ] A shop for programs over winget, in place of the Store's window
+- [ ] The game bar
+- [ ] Phone Link's own window (*part*: its state is beside Start)
+- [ ] Mail, Calendar, Weather, Maps
 - [ ] Windows Security (*part*: its state and main switches are in Settings)
-- [ ] Magnifier, Remote Desktop
+- [x] Magnifier (zoom with Win+Plus, Win+Minus, Win+Esc)
+- [ ] Remote Desktop
 
 ## Windows and dialogs
 
@@ -84,14 +118,28 @@ what, is said beside it.
 - [x] Run (Win+R): the small window, or the mode of our file search when that is installed
 - [ ] Copy and move progress (*part*: ours in File Explorer, Windows' own elsewhere)
 - [ ] Message boxes of other programs
+- [ ] The question which program opens an unknown file, wherever it is asked
+- [ ] What a device asks when it is plugged in (AutoPlay)
+- [ ] Bluetooth pairing, Wi-Fi password, VPN and network sign-in windows
+- [ ] The window that asks for a name and password (network folders, remote computers)
+- [ ] Installing and removing a program: the old wizards' frame, *Programs and Features*
+- [ ] The windows of a program that stopped answering or closed by an error
+- [ ] The menus and title bars of old programs that Windows draws itself
 - [x] Print (Photos, Notepad) and Project (Win+P)
 - [ ] Share and Cast windows
-- [ ] The UAC prompt and Ctrl+Alt+Del (protected by Windows: they stay its own)
+
+## Closed by Windows
+
+Only a program of Microsoft's, or one that replaces parts of the system's security, may draw these. They stay Windows' own.
+
+- The lock screen, the sign-in screen, Ctrl+Alt+Del and the UAC prompt
+- Setting up Windows Hello, joining an organisation, choosing the default browser
+- Windows' first setup, the screens of an update that restarts, the recovery environment
 
 ## Everywhere
 
 - [x] The accent colour, dark and light mode of Windows
-- [x] Mica and acrylic, switched by Windows' *Transparency effects*
+- [x] Mica and acrylic, switched by Windows' *Transparency effects*; one choice each for how see-through it is and how much accent it takes
 - [x] WinUI's hover, press and movement times, switched off with Windows' *Animation effects*
 - [x] Icons in Fluent style, one set for all programs
 - [x] No ads, no telemetry, no account
