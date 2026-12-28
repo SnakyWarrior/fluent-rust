@@ -7,6 +7,8 @@ thread_local! {
     pub(super) static BAR_WORK: Cell<(i32, i32, i32, i32)> = const { Cell::new((-1, -1, -1, -1)) }; // last work area reserved by place()
     pub(super) static BAR_OWN_WORK: Cell<(i32, i32, i32, i32)> = const { Cell::new((-1, -1, -1, -1)) }; // same, with only topbar's own strip
     pub(super) static BAR_SCREEN: Cell<[i32; 4]> = const { Cell::new([0, 0, 0, 0]) }; // bar monitor when BAR_WORK was computed
+    /// Explorer's taskbar was there when `place` asked for room: what it answered counts its own strip, for as long as it stays.
+    pub(super) static ASKED_EXPLORER: Cell<bool> = const { Cell::new(false) };
     pub(super) static LAST_APPBAR: Cell<(u32, i32, i32, i32, i32)> = const { Cell::new((u32::MAX, 0, 0, 0, 0)) }; // last (edge, rect) sent via ABM_SETPOS
     pub(super) static DISPLAY_AT: Cell<u64> = const { Cell::new(0) }; // timestamp of last WM_DISPLAYCHANGE
     pub(super) static DRIFT_GATE: Cell<(u64, u32)> = const { Cell::new((0, 0)) }; // work-area drift correction budget (#312)
@@ -35,24 +37,26 @@ pub(super) unsafe fn place(hwnd: HWND) {
     // (or, with "full screen" chosen in Oxid's settings, floats over them: mac::fit_app then sizes the exceptions)
     let over = if mac_dock() { mac::floats() } else { dock() && opt(Opt::DockSpace) == 0 };
     let strip = workarea::strip(bar_h(), dock_gap(), i18n::style::autohide() || over);
+    let theirs = !find_other("Shell_TrayWnd").is_null();
+    ASKED_EXPLORER.set(theirs);
     if vert() {
         let left = i18n::style::side() == i18n::style::Side::Left;
         ab.uEdge = if left { ABE_LEFT } else { ABE_RIGHT };
         ab.rc = if left { RECT { left: mx, top: my, right: mx + strip, bottom: my + cy } } else { RECT { left: mx + cx - strip, top: my, right: mx + cx, bottom: my + cy } };
         SHAppBarMessage(ABM_QUERYPOS, &mut ab);
-        if left { ab.rc.left = mx + sane_edge(ab.rc.left - mx, cx) } else { ab.rc.right = mx + cx - sane_edge(mx + cx - ab.rc.right, cx) }
+        if left { ab.rc.left = mx + sane_edge(theirs, ab.rc.left - mx, cx) } else { ab.rc.right = mx + cx - sane_edge(theirs, mx + cx - ab.rc.right, cx) }
         if left { ab.rc.right = ab.rc.left + strip } else { ab.rc.left = ab.rc.right - strip }
     } else if at_top() {
         ab.uEdge = ABE_TOP;
         ab.rc = RECT { left: mx, top: my, right: mx + cx, bottom: my + strip };
         SHAppBarMessage(ABM_QUERYPOS, &mut ab);
-        ab.rc.top = my + sane_edge(ab.rc.top - my, cy);
+        ab.rc.top = my + sane_edge(theirs, ab.rc.top - my, cy);
         ab.rc.bottom = ab.rc.top + strip;
     } else {
         ab.uEdge = ABE_BOTTOM;
         ab.rc = RECT { left: mx, top: my + cy - strip, right: mx + cx, bottom: my + cy };
         SHAppBarMessage(ABM_QUERYPOS, &mut ab);
-        ab.rc.bottom = my + cy - sane_edge(my + cy - ab.rc.bottom, cy);
+        ab.rc.bottom = my + cy - sane_edge(theirs, my + cy - ab.rc.bottom, cy);
         ab.rc.top = ab.rc.bottom - strip;
     }
     let ab_key = (ab.uEdge, ab.rc.left, ab.rc.top, ab.rc.right, ab.rc.bottom);
@@ -146,9 +150,10 @@ pub(crate) unsafe fn mac_glass(hwnd: HWND) {
 
 /// How far from its screen edge the bar may sit after ABM_QUERYPOS (room left for other appbars). Explorer sometimes answers
 /// with a far-off edge (a stale or huge appbar entry), and the work area then shrank to half the screen (#106): past a
-/// quarter of the screen, or off it, the bar goes back to the edge.
-pub(super) fn sane_edge(offset: i32, size: i32) -> i32 {
-    if (0..=size / 4).contains(&offset) { offset } else { 0 }
+/// quarter of the screen, or off it, the bar goes back to the edge. Without Explorer's taskbar (`theirs`) our own list of
+/// appbars is taken off afterwards, so the bar's strip is at the edge itself.
+pub(super) fn sane_edge(theirs: bool, offset: i32, size: i32) -> i32 {
+    if theirs && (0..=size / 4).contains(&offset) { offset } else { 0 }
 }
 
 pub(super) unsafe fn set_work_area(mut want: RECT) {

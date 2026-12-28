@@ -468,9 +468,10 @@ mod bar_tests {
 
     #[test]
     fn a_far_off_appbar_edge_goes_back_to_the_screen_edge() {
-        assert_eq!(super::sane_edge(48, 1080), 48); // another bar below ours: stack above it
-        assert_eq!(super::sane_edge(540, 1080), 0); // half the screen (#106)
-        assert_eq!(super::sane_edge(-20, 1080), 0);
+        assert_eq!(super::sane_edge(true, 48, 1080), 48); // another bar below ours: stack above it
+        assert_eq!(super::sane_edge(true, 540, 1080), 0); // half the screen (#106)
+        assert_eq!(super::sane_edge(true, -20, 1080), 0);
+        assert_eq!(super::sane_edge(false, 48, 1080), 0); // Explorer has no taskbar: nothing stands below ours
     }
 
     /// The clock cell is measured from the time and the date in the bar's own fonts, so the air around the block is the

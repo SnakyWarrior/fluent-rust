@@ -132,7 +132,8 @@ pub(crate) fn refresh_status() {
         THEIR_PANELS.store(up && !fluent(), Relaxed);
         let was = EXPLORER_UP.swap(up, Relaxed);
         if was != up || n == 1 { rest_on_maximize(); }
-        if was && !up {
+        // it can come and go between two of these looks while the bar starts: then `place` still has its answer
+        if (was || placement::ASKED_EXPLORER.get()) && !up {
             place(BAR.load(Relaxed) as HWND); // Explorer (started for Settings) is gone and took the reserved strip with it
             // icons that apps put into Explorer's (hidden) tray went with it: ask every app to register again, now with us.
             // The empty-tray check below misses this when some icons already reached the bar.

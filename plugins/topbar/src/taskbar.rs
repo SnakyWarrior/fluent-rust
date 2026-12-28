@@ -131,7 +131,10 @@ pub(super) unsafe fn restore_taskbar() {
         set_work_area(RECT { left: l, top: t, right: r, bottom: b });
         second::restore_work_areas();
     }
-    show_taskbar(saved.unwrap_or(ABS_ALWAYSONTOP as usize));
+    // with our whole shell running there is no Windows taskbar to bring back: starting Explorer only opened a folder window
+    if !tray()[0].is_null() || winrust_common::proc::pids("rs-shell.exe").is_empty() {
+        show_taskbar(saved.unwrap_or(ABS_ALWAYSONTOP as usize));
+    }
     forget_taskbar_state();
 }
 
