@@ -12,8 +12,7 @@ pub(super) unsafe fn draw(v: &View, item: &DRAWITEMSTRUCT) {
     let pill = RECT { left: r.left + v.px(4), right: r.right - v.px(4), top: r.top + v.px(1), bottom: r.bottom - v.px(1) };
     if item.itemState & ODS_SELECTED != 0 {
         winui::round(dc, pill, mix(ground, p.text, 0.08), v.px(8));
-        let mid = (r.top + r.bottom) / 2;
-        winui::round(dc, RECT { left: pill.left, right: pill.left + v.px(3), top: mid - v.px(8), bottom: mid + v.px(8) }, p.accent, v.px(3));
+        winui::mark(dc, pill, v.px(1000) as f32 / 1000.0, p.accent);
     }
     if item.itemState & (ODS_FOCUS | ODS_NOFOCUSRECT) == ODS_FOCUS { DrawFocusRect(dc, &pill); }
     let at = |left: i32, right: i32| RECT { left: r.left + v.px(left), right: r.right - v.px(right), ..r };
@@ -29,10 +28,9 @@ pub(super) unsafe fn draw(v: &View, item: &DRAWITEMSTRUCT) {
 
 /// The window: Mica, the title, the card under the list, the strip of the buttons.
 pub(super) unsafe fn window(h: HWND, v: &View, dc: HDC, r: RECT) {
-    let (bg, card) = kit::grounds();
-    fill(dc, r, bg);
+    fill(dc, r, kit::grounds().0);
     kit::caption::paint(h, dc, r.right, null_mut(), &v.fonts);
-    winui::framed(dc, v.card.get(), card, mix(bg, pal().text, 0.08), v.px(8));
+    kit::card(dc, v.card.get(), v.px(1000) as f32 / 1000.0);
     let y = r.bottom - v.px(STRIP);
     fill(dc, RECT { top: y, bottom: y + 1, ..r }, kit::divider());
 }

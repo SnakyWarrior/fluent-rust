@@ -1,5 +1,5 @@
 #![windows_subsystem = "windows"]
-// wintools <notepad|calc|regedit|events|devices|disks|player|services|tasks|environment|notify> [args]
+// wintools <notepad|calc|regedit|events|devices|disks|player|services|tasks|environment|queue|notify> [args]
 // Small replacements of the Windows accessories, one exe. Nothing of Windows is replaced or hooked.
 mod anim;
 mod board;
@@ -14,6 +14,7 @@ mod look_order;
 mod notepad;
 mod notify;
 mod player;
+mod queue;
 mod redirect;
 mod regedit;
 mod regperm;
@@ -24,7 +25,7 @@ mod tasks;
 mod theme;
 
 /// Order = icon resource ids 1.. in app.rc.
-const TOOLS: [&str; 11] = ["notepad", "calc", "regedit", "events", "devices", "disks", "player", "notify", "services", "tasks", "environment"];
+const TOOLS: [&str; 12] = ["notepad", "calc", "regedit", "events", "devices", "disks", "player", "notify", "services", "tasks", "environment", "queue"];
 
 fn main() {
     let mut args = std::env::args_os().skip(1);
@@ -65,7 +66,8 @@ fn main() {
         "services" => services::run(),
         "tasks" => tasks::run(),
         "environment" => environment::run(),
+        "queue" => queue::run(&rest_strings),
         "notify" => notify::run(&rest_strings),
-        _ => gui::info(std::ptr::null_mut(), winrust_common::t!("wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <title> <text>", "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <title> <text>", ar: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <title> <text>", tw: "用法：wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <標題> <內容>", uk: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <заголовок> <текст>", es: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <título> <texto>", de: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <title> <text>", pl: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <tytuł> <tekst>")),
+        _ => gui::info(std::ptr::null_mut(), winrust_common::t!("wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | queue <printer> | notify <title> <text>", "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | queue <printer> | notify <title> <text>", ar: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | queue <printer> | notify <title> <text>", tw: "用法：wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <標題> <內容>", uk: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <заголовок> <текст>", es: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <título> <texto>", de: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | queue <printer> | notify <title> <text>", pl: "wintools notepad | calc | regedit | events | devices | disks | player | services | tasks | environment | notify <tytuł> <tekst>")),
     }
 }

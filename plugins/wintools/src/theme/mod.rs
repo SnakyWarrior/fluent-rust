@@ -236,6 +236,7 @@ unsafe extern "system" fn post_restyle(h: HWND, _: LPARAM) -> i32 {
 }
 
 mod dress;
+mod boxed;
 mod mark;
 mod paint;
 use dress::style_child;

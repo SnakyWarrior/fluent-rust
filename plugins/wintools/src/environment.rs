@@ -138,7 +138,7 @@ pub fn run() {
             Command { id: EDIT, glyph: "\u{E70F}", label: edit_label(), row: true },
             Command { id: DELETE, glyph: "\u{E74D}", label: t!("Удалить", "Delete", ar: "حذف", ja: "削除", pt: "Excluir", zh: "删除", es: "Eliminar", de: "Löschen", fr: "Supprimer", tr: "Sil", tw: "刪除", ko: "삭제", uk: "Видалити", pl: "Usuń"), row: true },
         ],
-        open: EDIT, load, on: |_, _| true, ask, act,
+        open: EDIT, sort: 0, arg: String::new(), idle: String::new, watch: None, load, on: |_, _| true, ask, act,
     });
 }
 

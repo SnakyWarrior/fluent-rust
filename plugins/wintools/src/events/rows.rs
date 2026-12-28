@@ -44,7 +44,7 @@ fn order<'a>(rows: &mut [usize], (col, up): (usize, bool), at: impl Fn(usize) ->
 }
 
 /// "2026-12-14T10:11:12.5Z" (UTC) -> local "2026-12-14 13:11:12".
-pub(super) fn local_time(s: &str) -> String {
+pub(crate) fn local_time(s: &str) -> String {
     let n: Vec<u16> = s.split(['-', 'T', ':', '.', 'Z']).filter_map(|p| p.parse().ok()).take(6).collect();
     let [y, mo, d, h, mi, sec] = n[..] else { return s.to_string() };
     let utc = SYSTEMTIME { wYear: y, wMonth: mo, wDayOfWeek: 0, wDay: d, wHour: h, wMinute: mi, wSecond: sec, wMilliseconds: 0 };

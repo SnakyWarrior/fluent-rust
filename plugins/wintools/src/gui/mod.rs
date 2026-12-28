@@ -90,7 +90,7 @@ pub fn window(class: &str, title: &str, width: i32, height: i32, proc: Proc, sty
 }
 
 /// (tool, Russian name, English name); the position + 1 is the icon resource id (app.rc).
-const TOOLS: [(&str, &str, &str); 11] = [
+const TOOLS: [(&str, &str, &str); 12] = [
     ("notepad", "Блокнот WinRust", "WinRust Notepad"),
     ("calc", "Калькулятор WinRust", "WinRust Calculator"),
     ("regedit", "Редактор реестра WinRust", "WinRust Registry Editor"),
@@ -102,6 +102,7 @@ const TOOLS: [(&str, &str, &str); 11] = [
     ("services", "Службы WinRust", "WinRust Services"),
     ("tasks", "Планировщик заданий WinRust", "WinRust Task Scheduler"),
     ("environment", "Переменные среды WinRust", "WinRust Environment Variables"),
+    ("queue", "Очередь печати WinRust", "WinRust Print Queue"),
 ];
 
 /// Sets a text property of a window's property store (PKEY_AppUserModel_* ids: 3 icon, 4 name, 5 app id).

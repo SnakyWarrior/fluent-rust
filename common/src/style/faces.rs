@@ -53,6 +53,13 @@ pub fn slider((l, r): (i32, i32), mid: i32, x: i32, scale: f32, (ground, text, a
     ]
 }
 
+/// The accent mark at the left end of a chosen row: 3 x 16 in its middle, 10 high while the row is held.
+pub fn mark(row: RECT, scale: f32, held: bool) -> RECT {
+    let p = |v: f32| (v * scale).round() as i32;
+    let (mid, half) = ((row.top + row.bottom) / 2, p(if held { 5.0 } else { 8.0 }));
+    RECT { left: row.left, top: mid - half, right: row.left + p(3.0), bottom: mid + half }
+}
+
 fn light(ground: u32) -> bool { super::winui::on_color(ground) == 0 }
 
 #[cfg(test)]
@@ -74,6 +81,14 @@ mod tests {
         }
         let knob = |near, down| wide(switch(RECT { left: 0, top: 0, right: 200, bottom: 60 }, 1.0, DARK, 1.0, Touch { near, down }).knob.0);
         assert_eq!([knob(0.0, 0.0), knob(1.0, 0.0), knob(1.0, 1.0)], [(12, 12), (14, 14), (17, 14)]);
+    }
+
+    #[test]
+    fn the_mark_stands_in_the_middle_of_its_row() {
+        let row = RECT { left: 4, top: 10, right: 200, bottom: 50 };
+        let m = mark(row, 1.0, false);
+        assert_eq!((m.left, m.top, m.right, m.bottom), (4, 22, 7, 38));
+        assert!(wide(mark(row, 1.0, true)).1 < wide(m).1);
     }
 
     #[test]

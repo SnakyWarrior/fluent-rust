@@ -1,5 +1,5 @@
 //! The controls of a tool in the picked style.
-use super::paint::{edge_proc, header_proc};
+use super::{boxed::edge_proc, paint::header_proc};
 use super::*;
 
 pub(super) unsafe extern "system" fn style_child(h: HWND, _: LPARAM) -> i32 {
@@ -18,7 +18,7 @@ pub(super) unsafe extern "system" fn style_child(h: HWND, _: LPARAM) -> i32 {
     unsafe { SetWindowTheme(h, w(theme).as_ptr(), null()) };
     let boxed = matches!(class.as_str(), "edit" | "syslistview32" | "systreeview32") && style::style().is_win11();
     if many || boxed || class == "listbox" {
-        unsafe { SetWindowSubclass(h, Some(edge_proc), 3, 0) };
+        unsafe { SetWindowSubclass(h, Some(edge_proc), 3, many as usize) };
     }
     if style::style().is_win11() && fluent(h, &class, many) { return 1; }
     match class.as_str() {

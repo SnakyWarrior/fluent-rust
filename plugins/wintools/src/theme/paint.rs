@@ -219,28 +219,6 @@ pub(super) fn menu_line(h: HWND) {
     }
 }
 
-/// DarkMode_Explorer has no edge for an edit box or a list box and Windows draws a thick white one: this puts the grey line of the other boxes there.
-pub(super) unsafe extern "system" fn edge_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
-    let done = unsafe { DefSubclassProc(h, msg, wp, lp) };
-    let fluent = style::style().is_win11();
-    if msg == WM_NCPAINT && (fluent || !style::style().light()) && unsafe { GetWindowLongW(h, GWL_EXSTYLE) } as u32 & WS_EX_CLIENTEDGE != 0 {
-        unsafe {
-            let mut r: RECT = std::mem::zeroed();
-            GetWindowRect(h, &mut r);
-            OffsetRect(&mut r, -r.left, -r.top);
-            let dc = GetWindowDC(h);
-            for colour in [if fluent { crate::anim::mix(pal().bg, pal().text, 0.14) } else { 0x9B9B9B }, pal().bg] {
-                let b = CreateSolidBrush(colour);
-                FrameRect(dc, &r, b);
-                DeleteObject(b);
-                InflateRect(&mut r, -1, -1);
-            }
-            ReleaseDC(h, dc);
-        }
-    }
-    done
-}
-
 /// On the list view: its header reports custom draw to the list, not to the main window.
 pub(super) unsafe extern "system" fn header_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
     if msg == WM_NOTIFY && unsafe { (*(lp as *const NMHDR)).code } == NM_CUSTOMDRAW {

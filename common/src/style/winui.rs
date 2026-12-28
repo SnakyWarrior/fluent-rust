@@ -125,6 +125,15 @@ pub unsafe fn switch(dc: HDC, rc: RECT, scale: f32, (ground, text, accent): (u32
     }
 }
 
+/// The accent mark (`faces::mark`) of the chosen row `r`.
+///
+/// # Safety
+/// As `round`.
+pub unsafe fn mark(dc: HDC, r: RECT, scale: f32, accent: u32) {
+    let m = faces::mark(r, scale, false);
+    unsafe { round(dc, m, accent, m.right - m.left) };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

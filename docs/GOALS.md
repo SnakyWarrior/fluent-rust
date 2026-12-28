@@ -99,7 +99,7 @@ what, is said beside it.
 - [ ] System Information, System Configuration
 - [ ] Disk Cleanup, Optimise Drives
 - [ ] Character Map, the font viewer
-- [ ] Printer queue
+- [x] Printer queue
 - [ ] Local users and groups, shared folders, policies, certificates, firewall rules (the rest of the consoles)
 - [ ] Quick Assist, Steps Recorder
 - [ ] Narrator

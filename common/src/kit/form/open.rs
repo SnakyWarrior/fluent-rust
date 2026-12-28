@@ -1,6 +1,6 @@
 //! The open form: its values, what the caller can change in it, and where everything stands.
 use super::Event;
-use crate::{kit::{Fonts, caption, dip, divider, fill, grounds, place, place_button, sheet::{self, PAD}, value, wide}, style::{mix, pal, winui}};
+use crate::{kit::{Fonts, caption, card, dip, divider, fill, grounds, place, place_button, sheet::{self, PAD}, value, wide}};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
 
@@ -130,9 +130,8 @@ impl Open {
     }
 
     pub(super) fn paint(&self, dc: HDC, r: RECT) {
-        let (bg, card) = grounds();
-        fill(dc, r, bg);
-        for &c in self.spots.borrow().iter() { unsafe { winui::framed(dc, c, card, mix(bg, pal().text, 0.08), dip(self.s, 8)) }; }
+        fill(dc, r, grounds().0);
+        for &c in self.spots.borrow().iter() { card(dc, c, self.s); }
         caption::paint(self.window, dc, r.right, null_mut(), &self.fonts);
         let y = self.strip.get();
         fill(dc, RECT { top: y, bottom: y + 1, ..r }, divider());

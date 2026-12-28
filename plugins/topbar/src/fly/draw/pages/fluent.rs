@@ -50,8 +50,7 @@ pub(super) unsafe fn chosen(dc: HDC, row: RECT) {
     ScreenToClient(FH.get(), &mut pt);
     let over = PtInRect(&row, pt) != 0;
     fill(dc, row, mix(pal().bg, pal().text, if over { 0.04 } else { 0.06 }), sc(8));
-    let (mid, half) = ((row.top + row.bottom) / 2, if crate::material::held(over) { sc(5) } else { sc(8) });
-    fill(dc, RECT { left: row.left, top: mid - half, right: row.left + sc(3), bottom: mid + half }, pal().accent, sc(3));
+    crate::winui::mark(dc, row, crate::material::held(over));
 }
 
 /// The search field under Start's top edge, and what is typed in it.

@@ -37,6 +37,12 @@ pub fn dip(s: f32, v: i32) -> i32 { (v as f32 * s).round() as i32 }
 /// The ground of a window, and the lighter layer its content lies on (WinUI's LayerFillColor).
 pub fn grounds() -> (u32, u32) { (pal().bg, style::card()) }
 
+/// A card of the lighter layer with its thin line, 4 px round.
+pub fn card(dc: HDC, r: RECT, s: f32) {
+    let (bg, card) = grounds();
+    unsafe { style::winui::framed(dc, r, card, mix(bg, pal().text, 0.08), dip(s, 8)) };
+}
+
 /// The line between them (DividerStroke).
 pub fn divider() -> u32 { let (bg, card) = grounds(); mix(mix(bg, card, 0.5), pal().text, 0.08) }
 

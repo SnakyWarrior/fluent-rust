@@ -101,7 +101,7 @@ pub(super) unsafe fn row(dc: HDC, rc: RECT, app: &AppEntry, idx: usize, [f_txt, 
     if sel { fill(dc, rc, shade(0.075), sc(8)); }
     glow(dc, 3_000_000 + idx as i32, OVER.get() == Some(Act::App(idx)), rc, if sel { shade(0.075) } else { pal().bg }, if sel { shade(0.075) } else { subtle_hover() }, sc(8));
     let mid = (rc.top + rc.bottom) / 2;
-    if sel { fill(dc, RECT { left: rc.left, top: mid - sc(8), right: rc.left + sc(3), bottom: mid + sc(8) }, pal().accent, sc(3)); }
+    if sel { crate::winui::mark(dc, rc, false); }
     let left = rc.left + sc(if typed { 10 } else { 9 });
     fill(dc, RECT { left, top: mid - sc(20), right: left + sc(40), bottom: mid + sc(20) }, shade(if sel { 0.12 } else { 0.066 }), sc(8));
     picture(dc, app, left + sc(8), mid - sc(12), sc(24), f_glyph);

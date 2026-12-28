@@ -1,6 +1,6 @@
 //! Windows 11's rows for a report list view: a real SysListView32 (keyboard, type-ahead, screen readers), painted by us.
 //! Tall rows with a rounded light under the pointer, the accent mark beside the chosen one, no lines between the columns.
-use super::{RING, buffered, dip, fill, line, scale};
+use super::{buffered, dip, fill, line, scale};
 use crate::style::{mix, pal, winui};
 use std::ptr::null_mut;
 use windows_sys::Win32::{
@@ -118,9 +118,7 @@ unsafe fn paint(h: HWND, dc: HDC, part: RECT, hot: usize) {
                 let level = match (chosen, light) { (true, true) => 0.06, (true, false) => 0.09, (false, true) => 0.06, _ => 0.0 };
                 if level > 0.0 { winui::round(dc, face, mix(ground, p.text, level), dip(k, 8)); }
                 if chosen {
-                    let (mid, half) = ((face.top + face.bottom) / 2, dip(k, 8));
-                    let mark = RECT { left: face.left, right: face.left + dip(k, RING), top: mid - half, bottom: mid + half };
-                    winui::round(dc, mark, if focused { p.accent } else { mix(ground, p.text, 0.45) }, dip(k, RING));
+                    winui::mark(dc, face, k, if focused { p.accent } else { mix(ground, p.text, 0.45) });
                 }
                 if focused && cues && state & LVIS_FOCUSED != 0 { DrawFocusRect(dc, &face); }
                 for col in 0..cols {

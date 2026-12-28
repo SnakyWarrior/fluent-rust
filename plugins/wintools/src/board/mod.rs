@@ -35,6 +35,13 @@ pub struct Board {
     pub cols: Vec<(&'static str, i32)>,
     pub commands: Vec<Command>,
     pub open: usize, // the command of a double click and Enter
+    pub sort: usize, // the column it is sorted by at first
+    /// What the tool was started with, to start it the same way as administrator.
+    pub arg: String,
+    /// The text under the list while no row is chosen.
+    pub idle: fn() -> String,
+    /// Waits, on a thread of its own, until something changed from outside; false: it cannot be told any more.
+    pub watch: Option<fn() -> bool>,
     pub load: fn() -> Result<Vec<Row>, Fail>,
     pub on: fn(usize, &Row) -> bool,
     /// In the window, before `act`: a question or a form. None: nothing is to be done.
@@ -103,7 +110,7 @@ fn chosen<R>(f: impl FnOnce(&Row) -> R) -> Option<R> {
 
 /// The chosen row changed: its text, and which commands are for it.
 fn picked() {
-    set_text(ctl_h(1), &chosen(|r| r.about.replace('\n', "\r\n")).unwrap_or_default());
+    set_text(ctl_h(1), &chosen(|r| r.about.clone()).unwrap_or_else(board(|b| b.idle)).replace('\n', "\r\n"));
     let h = unsafe { GetParent(ctl_h(0)) };
     for (id, on) in allowed() { unsafe { EnableWindow(GetDlgItem(h, (COMMAND + id) as i32), on as i32) }; }
 }
@@ -128,7 +135,7 @@ fn work(h: HWND, job: Option<(usize, String, String)>) {
 fn failed(h: HWND, e: &Fail) {
     let restart = t!("Для этого нужны права администратора. Перезапустить окно с ними?", "This needs administrator rights. Reopen this window with them?", ar: "يتطلب هذا حقوق المسؤول. هل تريد إعادة فتح النافذة بها؟", ja: "管理者権限が必要です。管理者としてこのウィンドウを開き直しますか?", pt: "Isto exige direitos de administrador. Reabrir esta janela com eles?", zh: "此操作需要管理员权限。是否以管理员身份重新打开此窗口？", es: "Esto requiere derechos de administrador. ¿Volver a abrir la ventana con ellos?", de: "Dafür sind Administratorrechte nötig. Fenster damit neu öffnen?", fr: "Cela demande des droits d’administrateur. Rouvrir cette fenêtre avec ces droits ?", tr: "Bunun için yönetici hakları gerekir. Pencere bu haklarla yeniden açılsın mı?", tw: "此動作需要系統管理員權限。要以系統管理員身分重新開啟此視窗嗎？", ko: "관리자 권한이 필요합니다. 관리자 권한으로 창을 다시 열까요?", uk: "Для цього потрібні права адміністратора. Відкрити вікно з ними?", pl: "To wymaga uprawnień administratora. Otworzyć okno ponownie z nimi?");
     if !e.denied || winrust_common::proc::elevated() { return info(h, &e.text); }
-    if msg_box(h, restart, MB_YESNO | MB_ICONINFORMATION) == IDYES { elevate(h, board(|b| b.tool)); }
+    if msg_box(h, restart, MB_YESNO | MB_ICONINFORMATION) == IDYES { elevate(h, &board(|b| format!("{} {}", b.tool, b.arg))); }
 }
 
 fn command(h: HWND, id: usize) {
@@ -154,7 +161,9 @@ fn create(h: HWND) {
     let search = ctl(h, "EDIT", "", WS_TABSTOP | ES_AUTOHSCROLL as u32, WS_EX_CLIENTEDGE, SEARCH);
     send(search, EM_SETCUEBANNER, 1, w(t!("Поиск", "Search", ar: "بحث", ja: "検索", pt: "Pesquisar", zh: "搜索", es: "Buscar", de: "Suchen", fr: "Rechercher", tr: "Ara", tw: "搜尋", ko: "검색", uk: "Пошук", pl: "Szukaj")).as_ptr() as isize);
     CTL.set([list as isize, about as isize, search as isize]);
-    sort_mark(list, 0, true);
+    let sort = board(|b| b.sort);
+    DATA.with_borrow_mut(|d| d.sort = (sort, false));
+    sort_mark(list, sort, true);
     let mut items: Vec<(usize, &str)> = vec![];
     board(|b| {
         for c in &b.commands {
@@ -240,10 +249,14 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 
 pub fn run(b: Board) {
     let class = format!("wintools-{}", b.tool);
-    let title = b.title;
+    let (title, watch) = (b.title, b.watch);
     BOARD.with(|c| _ = c.set(b));
     let h = window(&class, title, 1040, 680, proc, MAIN, 0);
     work(h, None);
+    if let Some(changed) = watch {
+        let h = h as usize;
+        std::thread::spawn(move || while changed() && unsafe { PostMessageW(h as HWND, WM_COMMAND, REFRESH, 0) } != 0 {});
+    }
     keep_focus(h);
     crate::gui::run(h, &[(false, VK_F5, REFRESH), (true, b'F' as u16, FIND)]);
 }

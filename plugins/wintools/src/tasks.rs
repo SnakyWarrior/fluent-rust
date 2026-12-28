@@ -244,7 +244,7 @@ pub fn run() {
             Command { id: TOGGLE, glyph: "\u{E7E8}", label: t!("Вкл./откл.", "Turn on or off", ar: "تشغيل أو إيقاف", ja: "有効/無効", pt: "Ativar ou desativar", zh: "启用/禁用", es: "Activar o desactivar", de: "Ein- oder ausschalten", fr: "Activer ou désactiver", tr: "Aç veya kapat", tw: "啟用/停用", ko: "켜기/끄기", uk: "Увімкнути чи вимкнути", pl: "Włącz lub wyłącz"), row: true },
             Command { id: DELETE, glyph: "\u{E74D}", label: t!("Удалить", "Delete", ar: "حذف", ja: "削除", pt: "Excluir", zh: "删除", es: "Eliminar", de: "Löschen", fr: "Supprimer", tr: "Sil", tw: "刪除", ko: "삭제", uk: "Видалити", pl: "Usuń"), row: true },
         ],
-        open: 0, load, on, ask, act,
+        open: 0, sort: 0, arg: String::new(), idle: String::new, watch: None, load, on, ask, act,
     });
 }
 

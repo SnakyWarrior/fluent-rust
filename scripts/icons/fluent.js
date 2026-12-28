@@ -52,6 +52,8 @@
       "tasks": () => `<rect x="7" y="7" width="44" height="50" rx="7" fill="${W}"/><path d="M7 20v-6a7 7 0 0 1 7-7h30a7 7 0 0 1 7 7v6z" fill="${A}"/>${line("M16 30h18", soft, 3.6)}${line("M16 39h11", soft, 3.6)}
         <circle cx="44" cy="44" r="15" fill="${B}" ${S}/>${line("M44 35.5V45l6 4", "#FFF", 3.6)}`,
       "environment": () => `<rect x="5" y="9" width="54" height="46" rx="8" fill="${A}"/>${line("M24 20c-5 0-5 3-5 6s-1 6-4 6c3 0 4 3 4 6s0 6 5 6", W, 4)}${line("M40 20c5 0 5 3 5 6s1 6 4 6c-3 0-4 3-4 6s0 6-5 6", W, 4)}<circle cx="32" cy="32" r="3.8" fill="${R}"/>`,
+      "queue": () => `<rect x="17" y="6" width="30" height="24" rx="5" fill="${soft}"/><rect x="5" y="20" width="54" height="29" rx="8" fill="${A}" ${S}/><circle cx="50" cy="28.5" r="2.8" fill="${R}"/>
+        <rect x="15" y="35" width="34" height="23" rx="5" fill="${W}" ${S}/>${line("M23 43.5h18", soft, 3.4)}${line("M23 50.5h11", soft, 3.4)}`,
       "reshell": () => `<rect x="6" y="6" width="52" height="52" rx="12" fill="${A}"/>${line("M44.5 25A15 15 0 1 0 47 32", W, 5)}${line("M46 15.5V25.5H36", W, 5)}`,
       "debloat": () => `<path d="M32 5c7 5.5 14 7 21 7.5a3 3 0 0 1 3 3V30c0 14-9 23-22.7 28.5a3.5 3.5 0 0 1-2.6 0C17 53 8 44 8 30V15.5a3 3 0 0 1 3-3C18 12 25 10.5 32 5z" fill="${A}"/>
         <path d="M32 5c7 5.5 14 7 21 7.5a3 3 0 0 1 3 3V30c0 14-9 23-22.7 28.5L32 58.7z" fill="${deep}" fill-opacity=".22"/>${line("M21 32l8 8 15-16", W, 5.5)}`,

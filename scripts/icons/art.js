@@ -2,7 +2,7 @@
   const APP_COLORS = {
     "app": "#0078D4", "explorer": "#E6A832", "settings": "#4E8BFF", "topbar": "#2BB3A8",
     "wiztree": "#22B8CF", "photoview": "#8B5CF6", "calc": "#3B82F6", "notepad": "#10B981",
-    "regedit": "#0EA5E9", "events": "#F59E0B", "devices": "#6366F1", "disks": "#14B8A6", "services": "#64748B", "tasks": "#0EA5E9", "environment": "#22A06B",
+    "regedit": "#0EA5E9", "events": "#F59E0B", "devices": "#6366F1", "disks": "#14B8A6", "services": "#64748B", "tasks": "#0EA5E9", "environment": "#22A06B", "queue": "#2F7DD1",
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
     "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6"
@@ -207,6 +207,13 @@
         <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
         <circle cx="45" cy="44" r="12" fill="url(#a2_${u})" stroke="{{paper}}" stroke-width="2"/>
         <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      case "queue": return `
+        <rect x="18" y="7" width="28" height="20" rx="4" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
+        <rect x="7" y="21" width="50" height="26" rx="7" fill="url(#a2_${u})"/>
+        <rect x="17" y="36" width="30" height="21" rx="4" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
+        <path d="M23 44h18M23 50h11" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="49" cy="29" r="2.6" fill="{{paper}}"/>`;
+
       case "environment": return `
         <rect x="8" y="11" width="48" height="42" rx="7" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
         <path d="M26 20c-5 0-5 3-5 6s-1 6-5 6c4 0 5 3 5 6s0 6 5 6M38 20c5 0 5 3 5 6s1 6 5 6c-4 0-5 3-5 6s0 6-5 6" fill="none" stroke="url(#a2_${u})" stroke-width="4" stroke-linecap="round"/>
@@ -335,6 +342,13 @@
         <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
         <circle cx="45" cy="44" r="12" fill="url(#c1_${u})" stroke="{{paper}}" stroke-width="2"/>
         <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+      case "queue": return wrapC(u, `
+        <rect x="18" y="7" width="28" height="20" rx="4" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
+        <rect x="7" y="21" width="50" height="26" rx="7" fill="url(#c1_${u})"/>
+        <rect x="17" y="36" width="30" height="21" rx="4" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
+        <path d="M23 44h18M23 50h11" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="49" cy="29" r="2.6" fill="{{paper}}"/>`);
+
       case "environment": return wrapC(u, `
         <rect x="8" y="11" width="48" height="42" rx="7" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.8"/>
         <path d="M26 20c-5 0-5 3-5 6s-1 6-5 6c4 0 5 3 5 6s0 6 5 6M38 20c5 0 5 3 5 6s1 6 5 6c-4 0-5 3-5 6s0 6-5 6" fill="none" stroke="url(#c1_${u})" stroke-width="4" stroke-linecap="round"/>
@@ -442,6 +456,13 @@
         <path d="M16 31h20M16 40h12" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
         <circle cx="45" cy="44" r="12" fill="url(#e1_${u})" stroke="{{paper}}" stroke-width="2"/>
         <path d="M45 37v7.5l5 3" fill="none" stroke="{{paper}}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+      case "queue": return wrapE(u, `
+        <rect x="18" y="7" width="28" height="20" rx="4" fill="{{paper}}" stroke="{{ink}}" stroke-width="1.8"/>
+        <rect x="7" y="21" width="50" height="26" rx="7" fill="url(#e1_${u})"/>
+        <rect x="17" y="36" width="30" height="21" rx="4" fill="{{paper}}" stroke="{{ink}}" stroke-width="1.8"/>
+        <path d="M23 44h18M23 50h11" stroke="{{ink}}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+        <circle cx="49" cy="29" r="2.6" fill="{{paper}}"/>`);
+
       case "environment": return wrapE(u, `
         <rect x="8" y="11" width="48" height="42" rx="7" fill="{{paper}}" stroke="{{ink}}" stroke-width="1.8"/>
         <path d="M26 20c-5 0-5 3-5 6s-1 6-5 6c4 0 5 3 5 6s0 6 5 6M38 20c5 0 5 3 5 6s1 6 5 6c-4 0-5 3-5 6s0 6-5 6" fill="none" stroke="url(#e1_${u})" stroke-width="4" stroke-linecap="round"/>

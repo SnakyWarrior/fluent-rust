@@ -38,6 +38,12 @@ pub(crate) unsafe fn button(dc: HDC, r: RECT, ground: u32, on: bool, over: bool)
     fill(dc, inset(r, 1), c, sc(8) - 2);
 }
 
+/// The accent mark at the left end of the chosen row, shorter while it is held.
+pub(crate) unsafe fn mark(dc: HDC, row: RECT, held: bool) {
+    let m = faces::mark(row, scf(1.0), held);
+    fill(dc, m, pal().accent, m.right - m.left);
+}
+
 /// WinUI's Slider along `(l, r)` with its knob at `x`; its dot slides between the states.
 pub(crate) unsafe fn slider(dc: HDC, span: (i32, i32), mid: i32, x: i32, key: i32, over: bool) {
     let near = fast_out_slow_in(slew(key, over, FAST, FAST));

@@ -6,7 +6,7 @@ use super::*;
 use winrust_common::assoc::{PV_APP, PV_EXTS, PV_PROG, WT_REPLACES, WT_TYPES};
 
 /// True when `rel` is a file under Program Files, where the installer puts our tools.
-fn installed(rel: &str) -> bool {
+pub(crate) fn installed(rel: &str) -> bool {
     std::path::PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into())).join(rel).is_file()
 }
 

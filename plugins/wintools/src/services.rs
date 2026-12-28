@@ -204,7 +204,7 @@ pub fn run() {
             Command { id: RESTART, glyph: "\u{E777}", label: t!("Перезапустить", "Restart", ar: "إعادة التشغيل", ja: "再起動", pt: "Reiniciar", zh: "重启", es: "Reiniciar", de: "Neu starten", fr: "Redémarrer", tr: "Yeniden başlat", tw: "重新啟動", ko: "다시 시작", uk: "Перезапустити", pl: "Uruchom ponownie"), row: true },
             Command { id: TYPE, glyph: "\u{E713}", label: type_label(), row: true },
         ],
-        open: TYPE, load, on, ask, act,
+        open: TYPE, sort: 0, arg: String::new(), idle: String::new, watch: None, load, on, ask, act,
     });
 }
 

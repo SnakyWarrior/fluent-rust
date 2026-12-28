@@ -53,7 +53,5 @@ pub(super) unsafe fn paint_card(n: &Now, dc: HDC, r: RECT, ground: u32, id: u32,
 pub unsafe fn mark(dc: HDC, r: RECT, id: u32) {
     if unfolded(id) != Some(true) { return; }
     let Some((inset, scale)) = with(|n| (n.painter.inset, n.scale)) else { return };
-    let sc = |v: i32| (v as f32 * scale).round() as i32;
-    let (left, mid) = (r.left + sc(inset), (r.top + r.bottom) / 2);
-    unsafe { super::super::winui::round(dc, RECT { left, right: left + sc(3), top: mid - sc(8), bottom: mid + sc(8) }, super::super::windows_accent(super::super::style().light()).unwrap_or(super::super::pal().accent), sc(3)) };
+    unsafe { super::super::winui::mark(dc, RECT { left: r.left + (inset as f32 * scale).round() as i32, ..r }, scale, super::super::windows_accent(super::super::style().light()).unwrap_or(super::super::pal().accent)) };
 }

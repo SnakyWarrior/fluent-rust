@@ -8,7 +8,7 @@ use winrust_common::{t, tf};
 
 mod copy;
 mod message;
-mod rows;
+pub(crate) mod rows;
 mod saved;
 use message::{Publishers, message, said};
 use rows::{level, local_time};

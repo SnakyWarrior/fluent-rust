@@ -251,11 +251,10 @@ impl Win {
     }
 
     pub(super) fn paint(&self, h: HWND, dc: HDC, r: RECT) {
-        let (bg, card) = kit::grounds();
-        kit::fill(dc, r, bg);
+        kit::fill(dc, r, kit::grounds().0);
         kit::caption::paint(h, dc, r.right, self.icon, &self.fonts);
         for &c in &self.pages[self.page].1.cards {
-            unsafe { winui::framed(dc, c, card, mix(bg, pal().text, 0.08), dip(self.s, 8)) };
+            kit::card(dc, c, self.s);
         }
         kit::fill(dc, RECT { top: self.strip, bottom: self.strip + 1, ..r }, kit::divider());
         if self.page != 0 { return; }
@@ -265,7 +264,7 @@ impl Win {
             // Windows turns the bar of a nearly full drive red
             let color = if used as f64 / all as f64 > 0.9 { style::BAD } else { pal().accent };
             unsafe {
-                winui::round(dc, b, mix(card, pal().text, 0.14), self.p(6));
+                winui::round(dc, b, mix(kit::grounds().1, pal().text, 0.14), self.p(6));
                 let to = b.left + ((b.right - b.left) as f64 * used as f64 / all as f64) as i32;
                 winui::round(dc, RECT { right: to.max(b.left + self.p(6)), ..b }, color, self.p(6));
             }

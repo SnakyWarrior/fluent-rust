@@ -30,6 +30,13 @@ pub(crate) fn set_printer(name: &str) -> Option<String> {
     (!done).then(|| t!("Не удалось выбрать принтер", "Could not choose the printer", tw: "無法選擇印表機").into())
 }
 
+/// Our own window of the documents that wait, or `else_` while the tools are not installed.
+fn queue(name: &str, else_: Cmd) -> Cmd {
+    if !default_apps::installed(r"wintools\wintools.exe") { return else_; }
+    let dir = std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into());
+    Cmd::Open(format!(r"{dir}\wintools\wintools.exe"), format!("queue \"{name}\""))
+}
+
 pub(super) fn printers() -> Vec<Row> {
     let mut rows = links::new_printers(&PRINTERS.get().unwrap_or_default().0);
     rows.push(head(t!("Принтеры и сканеры", "Printers & scanners", tw: "印表機與掃描器")));
@@ -39,7 +46,7 @@ pub(super) fn printers() -> Vec<Row> {
         Some((names, own)) => for n in names {
             let ui = |what: &str| Cmd::Open("rundll32.exe".into(), format!("printui.dll,PrintUIEntry /{what} /n \"{n}\""));
             let open = t!("Открыть", "Open", tw: "開啟");
-            let mut inside = vec![push(t!("Очередь печати", "Print queue", tw: "列印佇列"), open, ui("o"))];
+            let mut inside = vec![push(t!("Очередь печати", "Print queue", tw: "列印佇列"), open, queue(&n, ui("o")))];
             if n != own { inside.push(push(t!("Принтер по умолчанию", "Default printer", tw: "預設印表機"), t!("Сделать основным", "Set as default", tw: "設為預設值"), Cmd::Printer(n.clone()))); }
             inside.extend([push(t!("Настройки печати", "Printing preferences", tw: "列印喜好設定"), open, ui("e")), push(t!("Свойства принтера", "Printer properties", tw: "印表機內容"), open, ui("p")), links::remove_row(&n)]);
             rows.extend(plain(folds::key(&n), false, &n, if n == own { t!("По умолчанию", "Default", tw: "預設") } else { "" }, "\u{E749}", inside));
