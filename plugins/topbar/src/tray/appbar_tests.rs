@@ -380,3 +380,14 @@ fn left_and_right_secondary_bars_stack_with_third_party_appbars() {
     assert_eq!(hidden_own, side);
     assert_eq!(reg.work_for(side, hidden_own), [2020, 50, 3840, 1280]);
 }
+
+#[test]
+fn a_window_of_this_program_is_never_taken_for_another_bar() {
+    unsafe {
+        let h = CreateWindowExW(0, wide("STATIC").as_ptr(), null(), WS_POPUP, 0, 0, 10, 10, null_mut(), null_mut(), null_mut(), null());
+        let host = LiveHost { apply: Vec::new(), notify: Vec::new() };
+        assert!(host.is_own_bar(h as isize)); // though it is not the known bar
+        assert!(!host.is_own_bar(0) && !host.is_own_bar(GetDesktopWindow() as isize));
+        DestroyWindow(h);
+    }
+}

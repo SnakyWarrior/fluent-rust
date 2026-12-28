@@ -248,14 +248,19 @@ pub(super) unsafe fn answer_with(reg: &mut AppBarRegistry, d: &[u8], host: &mut 
     }
 }
 
-struct LiveHost { apply: Vec<[i32; 4]>, notify: Vec<(isize, u32)> }
+pub(super) struct LiveHost { pub apply: Vec<[i32; 4]>, pub notify: Vec<(isize, u32)> }
 unsafe fn monitor_rect_from(hmon: HMONITOR) -> [i32; 4] {
     let mut mi: MONITORINFO = zeroed();
     mi.cbSize = size_of::<MONITORINFO>() as u32;
     if GetMonitorInfoW(hmon, &mut mi) != 0 { let r = mi.rcMonitor; [r.left, r.top, r.right, r.bottom] } else { barmon::rect() }
 }
 impl AppBarHost for LiveHost {
-    fn is_own_bar(&self, hwnd: isize) -> bool { let h = hwnd as HWND; !h.is_null() && (hwnd == BAR.load(Relaxed) || second::is_bar(h)) }
+    // by process: the bar claims its strip while it starts, before `BAR` is known. Taken for another program's it was reserved twice,
+    // and maximized windows stopped one bar short.
+    fn is_own_bar(&self, hwnd: isize) -> bool {
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(hwnd as HWND, &mut pid) != 0 && pid == std::process::id() }
+    }
     fn monitor_of(&self, rc: [i32; 4]) -> [i32; 4] { unsafe { monitor_rect_from(MonitorFromRect(&RECT { left: rc[0], top: rc[1], right: rc[2], bottom: rc[3] }, MONITOR_DEFAULTTONEAREST)) } }
     fn primary_mon(&self) -> [i32; 4] { unsafe { monitor_rect_from(MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY)) } }
     fn own_work(&self, mon: [i32; 4]) -> [i32; 4] { unsafe { placement::own_work_for(mon) } }

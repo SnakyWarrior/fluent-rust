@@ -1,7 +1,7 @@
-//! Window icons that follow the style and the chosen variant (A, B, C; %ProgramData%\WinRust\icons.txt). Each program
-//! carries them as resources `id * 100 + variant * 10 + look`, drawn by scripts/make-icons.mjs (C is the Fluent set); `id` is its plain icon's.
+//! Window icons that follow the style. Each program carries them as resources `id * 100 + 20 + look`, drawn by
+//! scripts/make-icons.mjs; `id` is its plain icon's.
 use crate::style::{Style, style};
-use std::{path::{Path, PathBuf}, sync::Mutex};
+use std::{path::Path, sync::Mutex};
 use windows_sys::Win32::{
     Foundation::HWND,
     System::LibraryLoader::GetModuleHandleW,
@@ -11,48 +11,16 @@ use windows_sys::Win32::{
 
 pub mod native;
 
-pub fn file() -> Option<PathBuf> {
-    crate::style::data_file("icons.txt")
-}
-
-fn parse(s: &str) -> u8 {
-    match s.trim() {
-        "a" => 0,
-        "b" => 1,
-        _ => 2,
-    }
-}
-
-/// 0 = A, 1 = B, 2 = C (the default, as the exe icons are).
-pub fn variant() -> u8 {
-    parse(&crate::style::read_file("icons.txt").unwrap_or_default())
-}
+/// Whether the programs show Windows' own icons; else the Fluent ones drawn for them.
+pub fn like_windows() -> bool { native::on() }
 
 /// The caller announces it with `style::broadcast()`.
-pub fn try_set_variant(v: u8) -> std::io::Result<()> {
-    crate::style::write_file("icons.txt", ["a", "b", "c"][v.min(2) as usize])
-}
-
-pub fn set_variant(v: u8) {
-    let _ = try_set_variant(v);
-}
-
-/// What Settings offers as "App icons": 0-2 the variants, 3 Windows' own.
-pub fn choice() -> u8 { if native::on() { 3 } else { variant() } }
-
-/// The caller announces it with `style::broadcast()`.
-pub fn try_set_choice(v: u8) -> std::io::Result<()> {
-    native::choose(v == 3)?;
-    if v < 3 { try_set_variant(v) } else { Ok(()) }
-}
-
-/// The resource of the blue folder in rust-explorer.exe.
-pub const BLUE_FOLDER: u16 = 90;
+pub fn try_set_like_windows(on: bool) -> std::io::Result<()> { native::choose(on) }
 
 /// Fluent Explorer's picture on its windows, its pin and its Start entry (%ProgramData%\WinRust\explorer-icon.txt):
-/// 0 WinRust's folder, 1 the blue folder it had before, 2 Windows' own Explorer. As it comes it goes with the other icons.
+/// 0 our folder, 2 Windows' own Explorer. As it comes it goes with the other icons.
 pub fn explorer_look() -> u8 {
-    crate::style::read_file("explorer-icon.txt").and_then(|s| s.trim().parse().ok()).filter(|&v| v <= 2).unwrap_or(if native::on() { 2 } else { 0 })
+    crate::style::read_file("explorer-icon.txt").and_then(|s| s.trim().parse().ok()).filter(|v| [0, 2].contains(v)).unwrap_or(if native::on() { 2 } else { 0 })
 }
 
 /// The caller announces it with `style::broadcast()`.
@@ -61,22 +29,17 @@ pub fn try_set_explorer_look(v: u8) -> std::io::Result<()> {
 }
 
 /// The file and icon index of Fluent Explorer's picture (`exe`) when another than WinRust's is chosen; None for WinRust's.
-pub fn explorer_source(exe: &str) -> Option<(String, i32)> {
-    source_of(explorer_look(), exe)
+pub fn explorer_source() -> Option<(String, i32)> {
+    source_of(explorer_look())
 }
 
-fn source_of(look: u8, exe: &str) -> Option<(String, i32)> {
-    match look {
-        1 => Some((exe.to_string(), -i32::from(BLUE_FOLDER))),
-        2 => Some((format!(r"{}\explorer.exe", std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into())), 0)),
-        _ => None,
-    }
+fn source_of(look: u8) -> Option<(String, i32)> {
+    (look == 2).then(|| (format!(r"{}\explorer.exe", std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into())), 0))
 }
 
 /// `apply(hwnd, 1)` for Fluent Explorer's own windows, with the picture `explorer_look` chose.
 pub fn apply_explorer(hwnd: HWND) {
-    let exe = std::env::current_exe().unwrap_or_default().to_string_lossy().into_owned();
-    let Some((file, index)) = explorer_source(&exe) else { return apply_own(hwnd, 1) };
+    let Some((file, index)) = explorer_source() else { return apply_own(hwnd, 1) };
     if !apply_from(hwnd, &file, index) { apply_own(hwnd, 1) }
 }
 
@@ -84,7 +47,7 @@ pub fn apply_explorer(hwnd: HWND) {
 pub fn chosen_source(exe: &str) -> Option<(String, i32)> {
     let path = Path::new(exe);
     let name = path.file_name()?.to_str()?.to_ascii_lowercase();
-    if matches!(name.as_str(), "rust-explorer.exe" | "rs-files.exe") { return explorer_source(exe); }
+    if matches!(name.as_str(), "rust-explorer.exe" | "rs-files.exe") { return explorer_source(); }
     if name == "wintools.exe" { return None; } // many tools: their windows and shortcuts name the right one
     native::file(path, 1).map(|f| (f.display().to_string(), 0))
 }
@@ -129,13 +92,13 @@ fn look(s: Style, light: bool) -> u16 {
     }
 }
 
-/// The icon resource of program `id` for the current style and variant.
+/// The icon resource of program `id` for the current style.
 pub fn resource(id: u16) -> u16 {
     let s = style();
-    id * 100 + variant() as u16 * 10 + look(s, s.light())
+    id * 100 + 20 + look(s, s.light())
 }
 
-/// Gives `hwnd` the icon of program `id` for the current style and variant. Call it once the window exists and on
+/// Gives `hwnd` the icon of program `id` for the current style. Call it once the window exists and on
 /// every `style::msg()`; a program without these resources keeps the icon it has.
 pub fn apply(hwnd: HWND, id: u16) {
     let native = std::env::current_exe().ok().and_then(|exe| native::file(&exe, id));
@@ -162,7 +125,6 @@ mod tests {
 
     #[test]
     fn every_style_has_a_drawn_look() {
-        assert_eq!((parse("a\r\n"), parse("b"), parse(""), parse("x")), (0, 1, 2, 2));
         for s in ALL {
             assert!(look(s, false) < 8 && look(s, true) < 8);
         }

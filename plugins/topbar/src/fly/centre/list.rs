@@ -166,7 +166,7 @@ impl List {
 
     /// The thumb at the right edge, if there is more than shows.
     pub(super) fn thumb(&self) -> Option<RECT> {
-        if self.furthest() <= 0.0 { return None; }
+        if self.furthest() <= 0.0 || self.high <= 0 { return None; } // no room yet: the window is still growing
         let long = (self.high * self.high / self.total).max(sc(24));
         let top = sc(head()) + (self.scroll / self.furthest() * (self.high - long) as f32) as i32;
         Some(RECT { left: self.wide - sc(9), top, right: self.wide - sc(3), bottom: top + long })

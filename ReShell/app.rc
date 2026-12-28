@@ -1,1 +1,4 @@
 1 ICON "app.ico"
+
+#define FLUENT_NAME "Fluent Shell Guard"
+#include "../assets/version.rc"

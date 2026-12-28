@@ -52,6 +52,7 @@ pub(crate) fn refresh() -> Result<(), String> {
 
 fn build(dir: &Path) -> std::io::Result<()> {
     fs::create_dir_all(dir)?;
+    if let Some(old) = dir.parent() { let _ = fs::remove_file(old.join("icons.txt")); } // the choice of icon sets there was once
     let dir = dir.to_path_buf();
     // the shell's items want an apartment of their own
     std::thread::spawn(move || {

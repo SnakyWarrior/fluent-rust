@@ -46,6 +46,7 @@ pub(crate) fn files_dir() -> PathBuf {
 pub(crate) const FILES_EXE: &str = "rs-files.exe";
 
 pub(crate) fn files_install() -> Result<(), String> {
+    if rx_dir().join("rust-explorer.exe").is_file() { return files_uninstall(); } // the whole Explorer has it already: no second copy
     with_payload(&["rust-explorer.exe"], |d| {
         let dst = files_dir().join(FILES_EXE);
         i18n::proc::kill_exe(&dst);

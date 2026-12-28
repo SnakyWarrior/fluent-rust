@@ -45,7 +45,9 @@ fn load(path: &str) -> Res {
     let w = wide(path);
     unsafe {
         let mut small = null_mut();
-        if ExtractIconExW(w.as_ptr(), 0, null_mut(), &mut small, 1) > 0 {
+        // our own programs show the picture chosen for them, as on the bar
+        let (file, index) = winrust_common::icons::chosen_source(path).unwrap_or_else(|| (path.to_string(), 0));
+        if ExtractIconExW(wide(&file).as_ptr(), index, null_mut(), &mut small, 1) > 0 {
             r.icon = small as isize;
         }
         let mut h = 0u32;

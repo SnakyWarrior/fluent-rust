@@ -201,6 +201,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
                     }
                 }
             }
+            crate::update::tidy();
             return if failed { 1 } else { 0 };
         }
         ["update", n] => match plugin_index(n) {

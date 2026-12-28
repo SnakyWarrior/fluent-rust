@@ -28,7 +28,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `power_mode.rs` | Windows' power mode (efficiency / balanced / performance), the undocumented overlay calls |
 | `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs`, `window_memory.rs` (a window opens with the size and place it closed with) | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`; `launch/typed.rs` = a line typed into Run, `settings/{mod,explorer}.rs`); for elevated programs `launch::trust_env` and `launch::as_user` |
 | `startmenu.rs` | per-user Start menu appearance preferences (`%APPDATA%\WinRust\start-menu.txt`, legacy grid migration, reload broadcast) |
-| `icons.rs`, `icons/native.rs` | the programs' window icons by style and variant; Windows' own ones from `%ProgramData%\WinRust\icons`, which the installer fills (`src/install/native_icons.rs`) |
+| `icons.rs`, `icons/native.rs` | the programs' window icons by style; Windows' own ones from `%ProgramData%\WinRust\icons`, which the installer fills (`src/install/native_icons.rs`) |
 | `tray_icons.rs` | the tray icons Windows remembers and which of them it shows: what the bar starts from and Settings lists |
 | `bar_defaults.rs` | the bar's settings while they have no file: what Windows' own taskbar shows (Windows 11 styles) |
 | `shell_opts.rs` | Windows' own shell switches that topbar and the file manager follow (bell, End task, desktops, most used apps, extensions) |

@@ -81,6 +81,11 @@ pub(crate) fn autoupdate_apply() -> Result<String, String> {
     r
 }
 
+/// The files moved aside by this and earlier updates go, unless an update runs now.
+pub(crate) fn tidy() {
+    if let Some(_lock) = UpdateLock::acquire() { sweep(); }
+}
+
 /// `autoupdate`: one check. Each file is on its own: a failed download leaves the others updated and itself as it was.
 /// Only the version explicitly approved by the user may override the scheduled update preference.
 pub(crate) fn autoupdate(approved: Option<&str>) -> Result<String, String> {

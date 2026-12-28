@@ -1,1 +1,4 @@
 1 ICON "app.ico"
+
+#define FLUENT_NAME "Fluent Folder Sizes"
+#include "../../assets/version.rc"

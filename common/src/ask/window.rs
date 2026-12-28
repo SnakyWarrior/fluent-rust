@@ -231,6 +231,7 @@ pub(super) fn run(ask: Ask) -> Option<(i32, bool)> {
         let h = CreateWindowExW(ex, class.as_ptr(), wide(&ask.title).as_ptr(), WS_POPUP | WS_CAPTION | WS_SYSMENU, at.x, at.y, 0, 0, owner, null_mut(), wc.hInstance, null());
         if h.is_null() { return None; }
         kit::frame(h);
+        crate::style::mica(h, -1, None);
         let s = kit::scale(h);
         let icon = ask.page.icon;
         let ticks = ask.tick.is_some();

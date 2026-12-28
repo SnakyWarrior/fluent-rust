@@ -1,6 +1,6 @@
 // Draws the app icons: node scripts/make-icons.mjs (needs Edge, which draws the SVG). Writes
 //  - each program's exe icon (variant C, Fluent, its own colour), and assets/logo.svg and logo.png, and
-//  - assets/icons/<app>/<a|b|c><look>.ico for the window icons that follow the style and the variant
+//  - assets/icons/<app>/<look>.ico for the window icons that follow the style
 //    (common/src/icons.rs), listed in the app's .rc under the marker line.
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -42,13 +42,12 @@ const LOOKS = [
 ];
 // the prototype's "light" theme: what the exe icons are drawn in
 const PAGE_LIGHT = P(true, true, "#EEF2F7", "#C2CDD9", "#E3EAF3", "#D4E0EE", "#0F62FE", "#141D29", "#506074");
-const VARIANTS = ["A", "B", "C"];
 const EXE_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256], WINDOW_SIZES = [16, 20, 24, 32, 48];
 
 const jobs = [];
 for (const [id, exe, , n] of APPS) {
   jobs.push({ file: exe, id, v: "C", look: PAGE_LIGHT, sizes: EXE_SIZES });
-  if (n) VARIANTS.forEach(v => LOOKS.forEach((look, l) => jobs.push({ file: `assets/icons/${id}/${v.toLowerCase()}${l}.ico`, id, v, look, sizes: WINDOW_SIZES })));
+  if (n) LOOKS.forEach((look, l) => jobs.push({ file: `assets/icons/${id}/${l}.ico`, id, v: "C", look, sizes: WINDOW_SIZES }));
 }
 
 const page = `<!doctype html><meta charset="utf-8"><pre id="out"></pre><script>
@@ -117,11 +116,11 @@ jobs.forEach((j, i) => {
   if (j.id === "oxid-settings") writeFileSync(join(dirname(path), "oxid.png"), pngs.at(-1));
 });
 
-const MARK = "// window icons by style and variant (scripts/make-icons.mjs): id * 100 + variant * 10 + look";
+const MARK = "// window icons by style (scripts/make-icons.mjs): id * 100 + 20 + look";
 for (const rc of new Set(APPS.filter(a => a[3]).map(a => a[2]))) {
   const path = join(root, rc);
-  const lines = APPS.filter(a => a[2] === rc).flatMap(([id, , , n]) => VARIANTS.flatMap((v, vi) => LOOKS.map((_, l) =>
-    `${n * 100 + vi * 10 + l} ICON "${relative(dirname(path), join(root, "assets/icons", id, `${v.toLowerCase()}${l}.ico`)).replace(/\\/g, "/")}"`)));
+  const lines = APPS.filter(a => a[2] === rc).flatMap(([id, , , n]) => LOOKS.map((_, l) =>
+    `${n * 100 + 20 + l} ICON "${relative(dirname(path), join(root, "assets/icons", id, `${l}.ico`)).replace(/\\/g, "/")}"`));
   const keep = readFileSync(path, "utf8").split(MARK)[0].trimEnd();
   writeFileSync(path, `${keep}\n\n${MARK}\n${lines.join("\n")}\n`);
 }
