@@ -1,9 +1,9 @@
 use crate::rows::*;
 use crate::state::*;
-use crate::{APP, wide};
-use std::{mem::zeroed, ptr::null};
+use crate::{APP, chrome, wide};
+use std::ptr::null;
 use windows_sys::Win32::{
-    Foundation::{HWND, POINT, RECT},
+    Foundation::{HWND, POINT},
     Graphics::Gdi::{ClientToScreen, InvalidateRect},
     UI::{Input::KeyboardAndMouse::VK_ESCAPE, WindowsAndMessaging::*},
 };
@@ -149,10 +149,8 @@ pub(super) unsafe fn record_key(hwnd: HWND, act: Action, vk: u32) {
 }
 
 pub(super) unsafe fn scroll_list(hwnd: HWND, position: impl FnOnce(i32, i32) -> i32) {
-    let mut rc: RECT = zeroed();
-    GetClientRect(hwnd, &mut rc);
     APP.with_borrow_mut(|a| {
-        let (page, limit) = scroll_bounds(&visible_items(a), (rc.bottom as f64 * 96.0 / a.dpi as f64).round() as i32);
+        let (page, limit) = scroll_bounds(&visible_items(a), chrome::page(hwnd, a.dpi).1);
         a.scroll = position(a.scroll, page).clamp(0, limit);
     });
     InvalidateRect(hwnd, null(), 0);
@@ -160,10 +158,8 @@ pub(super) unsafe fn scroll_list(hwnd: HWND, position: impl FnOnce(i32, i32) -> 
 
 /// Moves the picked row by what `by` makes of the list's height, see `pick_row`.
 pub(super) unsafe fn pick_list(hwnd: HWND, by: impl FnOnce(i32) -> i32) {
-    let mut rc: RECT = zeroed();
-    GetClientRect(hwnd, &mut rc);
     APP.with_borrow_mut(|a| {
-        let (page, _) = scroll_bounds(&visible_items(a), (rc.bottom as f64 * 96.0 / a.dpi as f64).round() as i32);
+        let (page, _) = scroll_bounds(&visible_items(a), chrome::page(hwnd, a.dpi).1);
         pick_row(a, by(page), page);
     });
     InvalidateRect(hwnd, null(), 0);

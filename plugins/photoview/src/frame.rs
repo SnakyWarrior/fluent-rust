@@ -16,8 +16,10 @@ pub(super) fn apply(hwnd: HWND) {
     set(DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(dark));
     // The immersive flag alone can keep a light caption when Windows uses Light.
     // Older Windows without explicit caption colors retains its own native frame.
-    set(DWMWA_CAPTION_COLOR, caption);
-    set(DWMWA_TEXT_COLOR, text);
+    if !crate::chrome::on() {
+        set(DWMWA_CAPTION_COLOR, caption);
+        set(DWMWA_TEXT_COLOR, text);
+    }
     winrust_common::style::menus(); // the right-click menu follows too
 }
 

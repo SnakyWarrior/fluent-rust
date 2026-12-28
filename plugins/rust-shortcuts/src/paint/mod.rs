@@ -1,10 +1,10 @@
 use crate::state::*;
-use crate::{wide, APP};
+use crate::{APP, chrome, wide};
 use std::{mem::zeroed, ptr::null_mut};
 use windows_sys::Win32::{
     Foundation::{HWND, RECT},
     Graphics::{Dwm::DwmSetWindowAttribute, Gdi::*, GdiPlus::*},
-    UI::{Controls::SetScrollInfo, WindowsAndMessaging::{GetClientRect, SB_VERT, SCROLLINFO, SIF_PAGE, SIF_POS, SIF_RANGE}},
+    UI::{Controls::{SetScrollInfo, ShowScrollBar}, WindowsAndMessaging::*},
 };
 use winrust_common::style::{mix, winui};
 
@@ -116,6 +116,9 @@ pub(crate) unsafe fn frame(hwnd: HWND) {
     set(36, t.fg);
     set(34, t.sep);
     set(33, if t.square { 1 } else { 2 });
+    // our own title and scroll bar come and go with the look
+    ShowScrollBar(hwnd, SB_VERT, !chrome::on() as i32);
+    SetWindowPos(hwnd, null_mut(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 }
 
 pub(crate) fn refresh_fonts() {
@@ -127,7 +130,7 @@ pub(crate) fn refresh_fonts() {
         let mk = |h: f32, w: i32, face: &str| unsafe {
             CreateFontW(-((h * a.dpi as f32 / 96.0).round() as i32), 0, 0, 0, w, 0, 0, 0, 1, 0, 0, 5, 0, wide(face).as_ptr()) as isize
         };
-        let new = [mk(14.0, 400, face), mk(22.0, 600, face), mk(15.0, 400, icons), mk(11.5, 400, face), mk(12.0, 600, face), mk(12.5, 600, face)];
+        let new = [mk(14.0, 400, face), mk(22.0, 600, face), mk(15.0, 400, icons), mk(if winrust_common::style::style().is_win11() { 12.0 } else { 11.5 }, 400, face), mk(12.0, 600, face), mk(12.5, 600, face)];
         for f in a.fonts.into_iter().filter(|&f| f != 0) {
             unsafe { DeleteObject(f as _) };
         }
@@ -152,38 +155,42 @@ mod sections;
 
 pub(crate) unsafe fn paint(hwnd: HWND) {
     refresh_fonts();
-    let mut rc: RECT = zeroed();
-    GetClientRect(hwnd, &mut rc);
     let (items, info) = APP.with_borrow_mut(|a| {
         let items = visible_items(a);
-        let (page, limit) = scroll_bounds(&items, (rc.bottom as f64 * 96.0 / a.dpi as f64).round() as i32);
+        let (page, limit) = scroll_bounds(&items, chrome::page(hwnd, a.dpi).1);
         a.scroll = a.scroll.clamp(0, limit);
         (items, SCROLLINFO { cbSize: size_of::<SCROLLINFO>() as u32, fMask: SIF_RANGE | SIF_PAGE | SIF_POS,
             nMax: limit + page - 1, nPage: page as u32, nPos: a.scroll, ..Default::default() })
     });
     // Changing scrollbar visibility changes the client width and can re-enter the window proc.
-    SetScrollInfo(hwnd, SB_VERT, &info, 1);
+    if !chrome::on() { SetScrollInfo(hwnd, SB_VERT, &info, 1); }
     let mut ps: PAINTSTRUCT = zeroed();
     let hdc = BeginPaint(hwnd, &mut ps);
+    let mut rc: RECT = zeroed();
     GetClientRect(hwnd, &mut rc);
-    let (cw, ch) = (rc.right, rc.bottom);
+    let (cw, all) = (rc.right, rc.bottom);
     let mem = CreateCompatibleDC(hdc);
-    let bmp = CreateCompatibleBitmap(hdc, cw, ch);
+    let bmp = CreateCompatibleBitmap(hdc, cw, all);
     let ob = SelectObject(mem, bmp);
     let t = theme();
     let on_accent = contrast_on(t.accent);
     let bgb = CreateSolidBrush(t.bg);
     FillRect(mem, &rc, bgb);
     DeleteObject(bgb);
+    winrust_common::style::keep_none();
 
     APP.with_borrow(|a| {
-        let cw_log = (cw as f64 * 96.0 / a.dpi as f64).round() as i32;
-        let ch_log = (ch as f64 * 96.0 / a.dpi as f64).round() as i32;
+        let (cw_log, ch_log) = chrome::page(hwnd, a.dpi);
+        let top = chrome::top() * a.dpi / 96;
+        let ch = all - top;
+        SetViewportOrgEx(mem, 0, top, null_mut()); // the page counts from under the title
 
         sections::draw_sidebar(mem, a, &t, on_accent, ch, ch_log);
         sections::draw_header(mem, a, &t, &items, cw_log);
         sections::draw_list(mem, a, &t, on_accent, &items, cw, ch, cw_log);
         sections::draw_footer(mem, a, &t, cw, ch);
+        SetViewportOrgEx(mem, 0, 0, null_mut());
+        if chrome::on() { chrome::draw(hwnd, mem, a, cw, ch_log); }
     });
 
     winrust_common::style::show_on_mica(hwnd, hdc, mem, rc, t.bg, Some(t.side));

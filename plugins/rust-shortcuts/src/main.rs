@@ -6,6 +6,7 @@
 #[macro_use]
 extern crate winrust_common;
 
+mod chrome;
 mod paint;
 mod rows;
 mod state;

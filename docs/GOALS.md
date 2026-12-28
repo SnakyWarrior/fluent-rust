@@ -80,10 +80,10 @@ what, is said beside it.
 - [x] Registry Editor, Event Viewer, Device Manager, Disk Management
 - [x] Services, Task Scheduler, Environment Variables
 - [x] A search of every file on the disk
-- [ ] Photos (*look*)
+- [x] Photos
 - [ ] Media Player (*part*: comes with the tools, its look is not finished)
-- [ ] Disk space map (*look*)
-- [ ] Keyboard shortcuts (*look*)
+- [x] Disk space map
+- [x] Keyboard shortcuts
 - [ ] Spotify and lyrics beside the taskbar (*look*)
 - [ ] Calculator: graphs
 - [ ] Notepad: spelling

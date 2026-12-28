@@ -5,6 +5,9 @@ rs-launcher.exe = plugins/rust-search/target/release/rs-launcher.exe
 Task manager.exe = target/release/rtaskmgr-win32.exe
 rs-du.exe = target/release/rs-du.exe
 topbar.exe = target/release/topbar.exe
+wiztree.exe = target/release/wiztree.exe
+photoview.exe = target/release/photoview.exe
+rust-shortcuts.exe = target/release/rust-shortcuts.exe
 reshell.exe = target/release/reshell.exe
 rust-explorer.exe = target/release/rust-explorer.exe
 rs-shell.exe = target/release/rs-shell.exe
@@ -13,5 +16,5 @@ rs-wallpaper.exe = target/release/rs-wallpaper.exe
 wintools.exe = target/release/wintools.exe
 debloat.exe = target/release/debloat.exe
 purge.exe = target/release/purge.exe
-# Left out until they have the Windows 11 look (selection.rs, NOT_FLUENT_YET; install/topbar.rs, retire): oxid-settings, wiztree,
-# photoview, view-bar-spotify, rusty-lyrics, rust-shortcuts. Their code stays in plugins\.
+# Left out until they have the Windows 11 look (install/topbar.rs, retire): oxid-settings, view-bar-spotify, rusty-lyrics.
+# Their code stays in plugins\.

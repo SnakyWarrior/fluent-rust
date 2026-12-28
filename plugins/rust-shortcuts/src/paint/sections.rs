@@ -19,6 +19,12 @@ fn scale_rd(dpi: i32, square: bool, v: i32) -> i32 {
     if square { 0 } else { scale_p(dpi, v) }
 }
 
+/// A tool's name as people know it: the Windows 11 look leaves out the program's own in brackets.
+fn named(tl: sc::Tool) -> &'static str {
+    let name = tl.name();
+    if winrust_common::style::style().is_win11() { name.split(" (").next().unwrap_or(name) } else { name }
+}
+
 pub(super) unsafe fn draw_sidebar(mem: HDC, a: &App, t: &Theme, on_accent: u32, ch: i32, ch_log: i32) {
     let p = |v: i32| scale_p(a.dpi, v);
     let pr = |r: [i32; 4]| scale_pr(a.dpi, r);
@@ -26,7 +32,8 @@ pub(super) unsafe fn draw_sidebar(mem: HDC, a: &App, t: &Theme, on_accent: u32, 
     let (f_body, f_ico, f_sm, f_bold) = (a.fonts[0], a.fonts[2], a.fonts[3], a.fonts[4]);
         // sidebar
         shape(mem, RECT { left: 0, top: 0, right: p(SIDE_W), bottom: ch }, t.side, 0);
-        shape(mem, RECT { left: p(SIDE_W) - 1, top: 0, right: p(SIDE_W), bottom: ch }, t.sep, 0);
+        let plain = winrust_common::style::style().is_win11(); // no lines between the parts, icons without a tile
+        if !plain { shape(mem, RECT { left: p(SIDE_W) - 1, top: 0, right: p(SIDE_W), bottom: ch }, t.sep, 0); }
 
         // search box
         let sr = pr(search_rect());
@@ -80,10 +87,9 @@ pub(super) unsafe fn draw_sidebar(mem: HDC, a: &App, t: &Theme, on_accent: u32, 
                 ("\u{E765}", t.accent, t!("Все установленные", "All installed", ar: "الكل مثبّت", ja: "インストール済みすべて", pt: "Todos instalados", zh: "全部已安装", es: "Todos los instalados", tw: "全部已安裝", uk: "Усі встановлені", fr: "Tous les programmes", de: "Alle installierten", tr: "Tüm yüklü olanlar", pl: "Wszystkie zainstalowane"), n)
             } else {
                 let tl = tools[idx - 1];
-                (tl.glyph(), tl.color(), tl.name(), customized_count(&a.table, Some(tl)))
+                (tl.glyph(), tl.color(), named(tl), customized_count(&a.table, Some(tl)))
             };
             let tile = RECT { left: r.left + p(10), top: r.top + p(6), right: r.left + p(32), bottom: r.top + p(28) };
-            let plain = winrust_common::style::style().is_win11(); // Windows' icons stand without a tile
             if !plain { shape(mem, tile, col, rd(8)); }
             text(mem, f_ico, glyph, tile, if plain { t.fg } else { contrast_on(col) }, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
             let mut right_lim = r.right - p(8);
@@ -100,7 +106,7 @@ pub(super) unsafe fn draw_sidebar(mem: HDC, a: &App, t: &Theme, on_accent: u32, 
                 text(mem, f_sm, ns, RECT { left: right_lim - nw, top: r.top, right: right_lim, bottom: r.bottom }, t.dim, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
                 right_lim -= nw + p(6);
             }
-            text(mem, f_body, label, RECT { left: tile.right + p(10), top: r.top, right: right_lim, bottom: r.bottom }, if active { t.fg } else { t.dim }, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+            text(mem, f_body, label, RECT { left: tile.right + p(10), top: r.top, right: right_lim, bottom: r.bottom }, if active || plain { t.fg } else { t.dim }, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
         }
 
         // show uninstalled toggle at bottom of sidebar
@@ -109,7 +115,7 @@ pub(super) unsafe fn draw_sidebar(mem: HDC, a: &App, t: &Theme, on_accent: u32, 
             shape(mem, sar, t.hover, rd(10));
         }
         let chk = RECT { left: sar.left + p(8), top: sar.top + p(7), right: sar.left + p(24), bottom: sar.top + p(23) };
-        shape(mem, chk, if a.show_all { t.accent } else { t.sep }, rd(4));
+        shape(mem, chk, if a.show_all { t.accent } else if plain { mix(t.bg, t.fg, 0.55) } else { t.sep }, rd(4));
         if !a.show_all {
             shape(mem, RECT { left: chk.left + 1, top: chk.top + 1, right: chk.right - 1, bottom: chk.bottom - 1 }, t.card, rd(3));
         } else {
@@ -129,7 +135,7 @@ pub(super) unsafe fn draw_header(mem: HDC, a: &App, t: &Theme, items: &[Item], c
         let act_count = items.iter().filter(|i| matches!(i, Item::Action(_))).count();
         let htitle = match a.nav {
             None => t!("Горячие клавиши", "Keyboard shortcuts", ar: "اختصارات لوحة المفاتيح", ja: "キーボードショートカット", pt: "Atalhos de teclado", zh: "快捷键设置", es: "Atajos de teclado", tw: "鍵盤快速鍵", uk: "Сполучення клавіш", fr: "Raccourcis clavier", de: "Tastenkürzel", tr: "Klavye kısayolları", pl: "Skróty klawiszowe"),
-            Some(tl) => tl.name(),
+            Some(tl) => named(tl),
         };
         let rr_btn = pr(reset_scope_rect(cw_log));
         text(mem, f_title, htitle, RECT { left: head_l, top: p(10), right: rr_btn.left - p(12), bottom: p(40) }, t.fg, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
@@ -140,7 +146,7 @@ pub(super) unsafe fn draw_header(mem: HDC, a: &App, t: &Theme, items: &[Item], c
         shape(mem, rr_btn, if a.armed_reset { t.bad } else { t.sep }, rd(10));
         shape(mem, RECT { left: rr_btn.left + 1, top: rr_btn.top + 1, right: rr_btn.right - 1, bottom: rr_btn.bottom - 1 }, rfill, rd(9));
         let rlbl = if a.armed_reset { t!("Нажмите ещё раз", "Click again", ar: "انقر مرة أخرى", ja: "もう一度クリック", pt: "Clique novamente", zh: "再次点击确认", es: "Haz clic de nuevo", tw: "再按一下確認", uk: "Натисніть ще раз", fr: "Cliquez à nouveau", de: "Erneut klicken", tr: "Tekrar tıkla", pl: "Kliknij ponownie") } else { t!("Сбросить всё", "Reset defaults", ar: "إعادة تعيين الافتراضيات", ja: "既定に戻す", pt: "Restaurar padrão", zh: "恢复默认", es: "Restablecer", tw: "重設為預設值", uk: "Скинути все", fr: "Réinitialiser", de: "Zurücksetzen", tr: "Varsayılana dön", pl: "Przywróć domyślne") };
-        text(mem, f_bold, rlbl, rr_btn, if a.armed_reset { 0x00FFFFFF } else { t.fg }, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        text(mem, if winrust_common::style::style().is_win11() { a.fonts[0] } else { f_bold }, rlbl, rr_btn, if a.armed_reset { 0x00FFFFFF } else { t.fg }, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
 }
 
@@ -169,9 +175,10 @@ pub(super) unsafe fn draw_list(mem: HDC, a: &App, t: &Theme, on_accent: u32, ite
             }
             match *it {
                 Item::Header(tl) => {
+                    let plain = winrust_common::style::style().is_win11();
                     let dot = RECT { left: p(row_l), top: top + p(11), right: p(row_l + 12), bottom: top + p(23) };
-                    shape(mem, dot, tl.color(), rd(6));
-                    text(mem, f_bold, tl.name(), RECT { left: dot.right + p(8), top, right: p(row_r), bottom: bot }, t.dim, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+                    if !plain { shape(mem, dot, tl.color(), rd(6)); }
+                    text(mem, f_bold, named(tl), RECT { left: if plain { dot.left } else { dot.right + p(8) }, top, right: p(row_r), bottom: bot }, if plain { t.fg } else { t.dim }, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
                 }
                 Item::Action(act) => {
                     let rr = RECT { left: p(row_l), top: top + p(3), right: p(row_r), bottom: bot - p(3) };
@@ -201,7 +208,7 @@ pub(super) unsafe fn draw_list(mem: HDC, a: &App, t: &Theme, on_accent: u32, ite
 
                         shape(mem, cb, if a.hover == Some(Hit::RecCancel) { t.accent } else { t.sep }, rd(8));
                         shape(mem, RECT { left: cb.left + 1, top: cb.top + 1, right: cb.right - 1, bottom: cb.bottom - 1 }, t.card, rd(7));
-                        text(mem, f_sm, t!("Отмена", "Cancel", ar: "إلغاء الأمر", ja: "中止", pt: "Cancelar", zh: "取消", es: "Cancelar", tw: "取消", uk: "Скасувати", fr: "Annuler", de: "Abbrechen", tr: "İptal", pl: "Anuluj"), cb, t.dim, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                        text(mem, f_sm, t!("Отмена", "Cancel", ar: "إلغاء الأمر", ja: "中止", pt: "Cancelar", zh: "取消", es: "Cancelar", tw: "取消", uk: "Скасувати", fr: "Annuler", de: "Abbrechen", tr: "İptal", pl: "Anuluj"), cb, if winrust_common::style::style().is_win11() { t.fg } else { t.dim }, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
                         let mods = a.rec_mods | if a.rec_win { sc::MOD_WIN } else { 0 };
                         let preview = if mods == 0 {
@@ -271,7 +278,7 @@ pub(super) unsafe fn draw_footer(mem: HDC, a: &App, t: &Theme, cw: i32, ch: i32)
     let p = |v: i32| scale_p(a.dpi, v);
     let f_sm = a.fonts[3];
         // footer status bar
-        shape(mem, RECT { left: p(SIDE_W), top: ch - p(FOOT_H), right: cw, bottom: ch - p(FOOT_H) + 1 }, t.sep, 0);
+        if !winrust_common::style::style().is_win11() { shape(mem, RECT { left: p(SIDE_W), top: ch - p(FOOT_H), right: cw, bottom: ch - p(FOOT_H) + 1 }, t.sep, 0); }
         let (fmsg, fcol) = match &a.status {
             Some((m, true)) => (m.as_str(), t.bad),
             Some((m, false)) => (m.as_str(), t.fg),

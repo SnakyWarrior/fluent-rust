@@ -3,15 +3,7 @@
 pub(crate) const RUST_EXPLORER: &str = "rust-explorer";
 
 /// Everything that stands in for Windows' own shell, so that Explorer and its helpers need not run: one click, or `install shell`.
-pub(crate) const WHOLE_SHELL: [&str; 6] = ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "rust-settings", "wintools"];
-
-/// Parts that do not have the Windows 11 look yet: this release does not carry them, so they are neither offered nor installed.
-/// One an earlier release installed is still listed, to be removed.
-const NOT_FLUENT_YET: [&str; 3] = ["wiztree", "photoview", "rust-shortcuts"];
-
-pub(crate) fn offered(name: &str) -> bool {
-    !NOT_FLUENT_YET.contains(&name)
-}
+pub(crate) const WHOLE_SHELL: [&str; 8] = ["rust-search", "rtaskmgr-win32", "photoview", "topbar", RUST_EXPLORER, "rust-settings", "rust-shortcuts", "wintools"];
 
 pub(crate) fn selected_by_default(name: &str, installed: bool) -> bool {
     name != RUST_EXPLORER || installed
@@ -119,7 +111,6 @@ mod tests {
         let plugins = ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "rust-settings", "wintools", "purge"];
         let find = |name: &str| plugins.iter().position(|&plugin| plugin == name);
         assert_eq!(install_order(&["shell"], || [].into_iter(), find), Ok(vec![0, 1, 2, 3, 4, 5]), "purge cannot be undone and stays out");
-        assert!(WHOLE_SHELL.into_iter().all(offered), "every part of it is in this release");
     }
 
     #[test]
@@ -172,9 +163,6 @@ mod tests {
         }
         assert!(preselected("rust-settings", false, true));
         assert!(!preselected("rust-settings", false, false)); // removed on purpose earlier: not picked again
-        for name in NOT_FLUENT_YET {
-            assert!(!preselected(name, false, true), "{name}");
-        }
     }
 
     #[test]

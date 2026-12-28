@@ -1,6 +1,6 @@
 //! The on-screen buttons (#1743): previous, rotate, print, next. They come up over the bottom of the picture when the mouse
 //! moves and go again once it rests elsewhere, in full screen with the pointer. Each does what its key does.
-use crate::{APP, full, wide, wndproc::{KeyAction, run}};
+use crate::{APP, chrome, full, wide, wndproc::{KeyAction, run}};
 use std::{cell::Cell, ptr::{null, null_mut}};
 use windows_sys::Win32::{
     Foundation::*,
@@ -66,6 +66,9 @@ fn set(hwnd: HWND, b: Bar) {
 
 /// Sees every message before the viewer does; Some = it was for the buttons.
 pub(crate) fn message(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
+    if chrome::on() {
+        return None; // the frame has them
+    }
     let p = ((lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32);
     let b = BAR.get();
     match msg {
@@ -174,7 +177,7 @@ fn text(dc: HDC, s: &str, mut r: RECT, colour: u32, font: HFONT) {
 }
 
 /// A surface in the style's colours that lets the picture through a little; `f` draws on it in client coordinates.
-fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
+pub(crate) fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
     let (w, h) = (r.right - r.left, r.bottom - r.top);
     unsafe {
         let mem = CreateCompatibleDC(dc);

@@ -11,12 +11,15 @@ mod album;
 mod anim;
 mod buttons;
 mod cache;
+mod chrome;
 mod decode;
+mod film;
 mod frame;
 mod full;
 mod menu;
 mod print;
 mod render;
+mod scaler;
 mod slides;
 mod wndproc;
 use std::{
@@ -38,7 +41,27 @@ pub(crate) const WM_SCALED: u32 = WM_APP + 2; // lparam = Box<(u32, cache::Scale
 pub(crate) const TIMER_HQ: usize = 1;
 pub(crate) const HQ_DELAY_MS: u32 = 80;
 pub(crate) const FULL_SCALE_MAX_PIXELS: i64 = 4_000_000; // <= 16 MB caches full downscaled copy for instant panning
-pub(crate) const BG: [u8; 3] = [24, 22, 22]; // BGR of rgb(22, 22, 24), the shared graphite
+const BG: [u8; 3] = [24, 22, 22]; // BGR of rgb(22, 22, 24), the shared graphite
+
+/// What lies round and under a picture (BGR): the window's own ground in the Windows 11 look.
+pub(crate) fn ground() -> [u8; 3] {
+    if !winrust_common::style::style().is_win11() { return BG; }
+    let [r, g, b, _] = winrust_common::style::pal().bg.to_le_bytes();
+    [b, g, r]
+}
+
+/// The part of the window the picture has for itself.
+pub(crate) fn area(hwnd: HWND) -> RECT {
+    let mut rc = RECT::default();
+    unsafe { GetClientRect(hwnd, &mut rc) };
+    chrome::stage(rc.right, rc.bottom)
+}
+
+/// How wide and high that part is.
+pub(crate) fn room(hwnd: HWND) -> (f64, f64) {
+    let r = area(hwnd);
+    ((r.right - r.left) as f64, (r.bottom - r.top) as f64)
+}
 
 pub(crate) static GEN: AtomicU32 = AtomicU32::new(0); // newest load; older decodes that finish late are dropped
 pub(crate) static DECODING: AtomicU32 = AtomicU32::new(0);
@@ -98,7 +121,7 @@ pub(crate) fn open(hwnd: HWND, path: &Path) {
 }
 
 pub(crate) fn load(hwnd: HWND) {
-    render::cancel_hq(hwnd);
+    scaler::cancel_hq(hwnd);
     let found = APP.with_borrow_mut(|a| {
         (a.zoom, a.off) = (None, (0.0, 0.0));
         a.small.clear();
@@ -126,12 +149,12 @@ pub(crate) fn start_decode(hwnd: HWND) {
         return; // already on its way: a second copy would arrive later and undo a turn made meanwhile
     }
     DECODING.fetch_add(1, Relaxed);
-    let h = hwnd as isize;
+    let (h, bg) = (hwnd as isize, ground());
     std::thread::spawn(move || {
         decode::com_init();
-        let r = decode::decode_with_alpha(&path.to_string_lossy(), BG).map_err(|e| e.message());
+        let r = decode::decode_with_alpha(&path.to_string_lossy(), bg).map_err(|e| e.message());
         unsafe { PostMessageW(h as HWND, WM_IMG, 0, Box::into_raw(Box::new((g, r))) as isize) };
-        anim::play(h, g, &path, BG);
+        anim::play(h, g, &path, bg);
     });
 }
 
@@ -145,12 +168,11 @@ pub(crate) fn zoom_at(a: &mut App, p: (f64, f64), z2: f64, cw: f64, ch: f64) {
     a.zoom = Some(z2);
 }
 
-/// One step of the wheel or of a key: `k` times closer, with what is under `p` staying there.
+/// One step of the wheel or of a key: `k` times closer, with what is under the client point `p` staying there.
 pub(crate) fn zoom_by(hwnd: HWND, p: (f64, f64), k: f64) {
-    let mut rc: RECT = unsafe { std::mem::zeroed() };
-    unsafe { GetClientRect(hwnd, &mut rc) };
-    let (cw, ch) = (rc.right as f64, rc.bottom as f64);
-    render::cancel_hq(hwnd);
+    let (at, (cw, ch)) = (area(hwnd), room(hwnd));
+    let p = (p.0 - at.left as f64, p.1 - at.top as f64);
+    scaler::cancel_hq(hwnd);
     APP.with_borrow_mut(|a| {
         a.immediate_hq = false;
         if let (Some(i), Some((z, x, y))) = (&a.img, view(a, cw, ch)) {
@@ -195,14 +217,13 @@ pub(crate) fn kept(off: f64, size: f64, area: f64) -> f64 {
 
 /// File, place in the folder, size and the zoom it is shown at.
 pub(crate) fn title(hwnd: HWND) {
-    let mut rc: RECT = unsafe { std::mem::zeroed() };
-    unsafe { GetClientRect(hwnd, &mut rc) };
+    let (cw, ch) = room(hwnd);
     let update = APP.with_borrow_mut(|a| {
         let t = match (a.files.get(a.idx), &a.img) {
             (Some(p), img) => {
                 let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 let size = img.as_ref().map_or(String::new(), |i| format!("  {}x{}", i.w, i.h));
-                let zoom = view(a, rc.right as f64, rc.bottom as f64).map_or(String::new(), |(z, _, _)| format!("  {} %", (z * 100.0).round()));
+                let zoom = view(a, cw, ch).map_or(String::new(), |(z, _, _)| format!("  {} %", (z * 100.0).round()));
                 format!("{name}  ({}/{}){size}{zoom}  - {}", a.idx + 1, a.files.len(), winrust_common::t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", pl: "Przeglądarka zdjęć"))
             }
             _ => winrust_common::t!("Просмотр фото", "Photo viewer", ar: "عارض الصور", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", pl: "Przeglądarka zdjęć").into(),
@@ -232,6 +253,7 @@ fn main() {
         if hwnd.is_null() { return; }
         winrust_common::icons::apply(hwnd, 1);
         frame::apply(hwnd);
+        SetWindowPos(hwnd, null_mut(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED); // its own frame counts from the start
         ShowWindow(hwnd, winrust_common::window_memory::restore(hwnd, "photoview"));
         if let Some(p) = std::env::args_os().nth(1) {
             open(hwnd, Path::new(&p));

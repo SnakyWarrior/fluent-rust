@@ -61,13 +61,10 @@ fn transform(orientation: u16) -> i32 {
     }
 }
 
-/// Decodes `path` into top-down premultiplied BGRA (EXIF-rotated, alpha not yet composited).
-pub(crate) fn decode_pbgra(path: &str) -> Result<Img> {
+/// How the camera was held (EXIF), 1: upright.
+fn orientation(dec: &IWICBitmapDecoder, frame: &IWICBitmapFrameDecode) -> u16 {
     unsafe {
-        let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
-        let dec = f.CreateDecoderFromFilename(&HSTRING::from(path), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
-        let frame = dec.GetFrame(0)?;
-        let orientation = frame
+        frame
             .GetMetadataQueryReader()
             .and_then(|q| {
                 let mut v = windows::Win32::System::Com::StructuredStorage::PROPVARIANT::default();
@@ -76,7 +73,47 @@ pub(crate) fn decode_pbgra(path: &str) -> Result<Img> {
                 q.GetMetadataByName(if tiff { w!("/ifd/{ushort=274}") } else { w!("/app1/ifd/{ushort=274}") }, &mut v)?;
                 u16::try_from(&v)
             })
-            .unwrap_or(1);
+            .unwrap_or(1)
+    }
+}
+
+/// The middle square of `path`, `side` px, premultiplied. Much lighter than the whole picture: the decoder scales while it reads.
+pub(crate) fn square(path: &str, side: i32) -> Result<Vec<u8>> {
+    unsafe {
+        let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+        let dec = f.CreateDecoderFromFilename(&HSTRING::from(path), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
+        let frame = dec.GetFrame(0)?;
+        let (mut w, mut h) = (0u32, 0u32);
+        frame.GetSize(&mut w, &mut h)?;
+        let k = side as f64 / w.min(h).max(1) as f64;
+        let to = |v: u32| ((v as f64 * k).round() as u32).max(side as u32);
+        let conv = f.CreateFormatConverter()?;
+        conv.Initialize(&frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
+        let scaler = f.CreateBitmapScaler()?;
+        scaler.Initialize(&conv, to(w), to(h), WICBitmapInterpolationModeFant)?;
+        // turned after the cut: in memory, where it costs nothing
+        let cut = WICRect { X: (to(w) as i32 - side) / 2, Y: (to(h) as i32 - side) / 2, Width: side, Height: side };
+        let mut px = vec![0u8; (side * side * 4) as usize];
+        scaler.CopyPixels(&cut, side as u32 * 4, &mut px)?;
+        let t = transform(orientation(&dec, &frame));
+        if t == 0 {
+            return Ok(px);
+        }
+        let bmp = f.CreateBitmapFromMemory(side as u32, side as u32, &GUID_WICPixelFormat32bppPBGRA, side as u32 * 4, &px)?;
+        let r = f.CreateBitmapFlipRotator()?;
+        r.Initialize(&bmp, WICBitmapTransformOptions(t))?;
+        r.CopyPixels(std::ptr::null(), side as u32 * 4, &mut px)?;
+        Ok(px)
+    }
+}
+
+/// Decodes `path` into top-down premultiplied BGRA (EXIF-rotated, alpha not yet composited).
+pub(crate) fn decode_pbgra(path: &str) -> Result<Img> {
+    unsafe {
+        let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+        let dec = f.CreateDecoderFromFilename(&HSTRING::from(path), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
+        let frame = dec.GetFrame(0)?;
+        let orientation = orientation(&dec, &frame);
         let conv = f.CreateFormatConverter()?;
         conv.Initialize(&frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
         let mut src: IWICBitmapSource = conv.cast()?;

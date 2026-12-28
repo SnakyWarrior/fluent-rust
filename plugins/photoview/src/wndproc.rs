@@ -1,8 +1,8 @@
 use crate::{
     APP, DECODING, GEN, SCALE_GEN, TIMER_HQ, WM_IMG, WM_SCALED, start_decode,
-    anim, buttons, cache, decode, frame, full, go, menu, open, slides, title, view, wide, zoom_by,
+    anim, area, buttons, cache, chrome, decode, film, frame, full, go, menu, open, room, slides, title, view, wide, zoom_by,
 };
-use crate::render::{cancel_hq, paint, spawn_hq_scale, wanted_scale, wheel_zoom_factor};
+use crate::{render::{paint, wanted_scale, wheel_zoom_factor}, scaler::{cancel_hq, spawn_hq_scale}};
 use std::{path::Path, ptr::null, sync::{Arc, atomic::Ordering::Relaxed}};
 use windows_sys::Win32::{
     Foundation::*,
@@ -34,9 +34,8 @@ pub(crate) fn run(hwnd: HWND, act: KeyAction) {
         KeyAction::Reveal | KeyAction::Background => menu::file(hwnd, act),
         KeyAction::Slides => slides::toggle(hwnd),
         KeyAction::Zoom(closer) => {
-            let mut rc: RECT = unsafe { std::mem::zeroed() };
-            unsafe { GetClientRect(hwnd, &mut rc) };
-            zoom_by(hwnd, (rc.right as f64 / 2.0, rc.bottom as f64 / 2.0), wheel_zoom_factor(if closer { 120 } else { -120 }));
+            let r = area(hwnd);
+            zoom_by(hwnd, ((r.left + r.right) as f64 / 2.0, (r.top + r.bottom) as f64 / 2.0), wheel_zoom_factor(if closer { 120 } else { -120 }));
         }
         KeyAction::ActualSize | KeyAction::Fit => {
             let one = act == KeyAction::ActualSize;
@@ -72,16 +71,12 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
         if msg == winrust_common::style::msg() {
             frame::refresh(hwnd);
             winrust_common::icons::apply(hwnd, 1);
+            chrome::restyled(hwnd);
             return 0;
         }
-        if let Some(r) = slides::message(hwnd, msg, wp).or_else(|| buttons::message(hwnd, msg, wp, lp)).or_else(|| anim::message(hwnd, msg, lp)) {
+        if let Some(r) = slides::message(hwnd, msg, wp).or_else(|| chrome::message(hwnd, msg, wp, lp)).or_else(|| film::message(hwnd, msg, lp)).or_else(|| buttons::message(hwnd, msg, wp, lp)).or_else(|| anim::message(hwnd, msg, lp)) {
             return r;
         }
-        let client = || {
-            let mut rc: RECT = std::mem::zeroed();
-            GetClientRect(hwnd, &mut rc);
-            (rc.right as f64, rc.bottom as f64)
-        };
         match msg {
             WM_CREATE => {
                 let dpi = GetDpiForSystem() as i32;
@@ -93,6 +88,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             WM_THEMECHANGED | WM_SETTINGCHANGE => {
                 let result = DefWindowProcW(hwnd, msg, wp, lp);
                 frame::refresh(hwnd);
+                chrome::restyled(hwnd);
                 result
             }
             WM_PAINT => {
@@ -160,7 +156,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             WM_TIMER => {
                 if wp == TIMER_HQ {
                     KillTimer(hwnd, TIMER_HQ);
-                    let (cw, ch) = client();
+                    let (cw, ch) = room(hwnd);
                     let job = APP.with_borrow_mut(|a| {
                         let (key, _, _) = wanted_scale(a, cw as i32, ch as i32)?;
                         if a.small.get(key).is_some() || a.pending_scale == Some(key) {
@@ -189,7 +185,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             }
             WM_MOUSEMOVE => {
                 let (x, y) = ((lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32);
-                let (cw, ch) = client();
+                let (cw, ch) = room(hwnd);
                 let moved = APP.with_borrow_mut(|a| {
                     let Some((px, py)) = a.drag else { return false };
                     a.immediate_hq = false;
@@ -215,11 +211,11 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             }
             WM_LBUTTONDBLCLK => {
                 cancel_hq(hwnd);
-                let (cw, ch) = client();
+                let (at, (cw, ch)) = (area(hwnd), room(hwnd));
                 APP.with_borrow_mut(|a| {
                     a.immediate_hq = a.zoom.is_some();
                     if a.zoom.is_none() {
-                        crate::zoom_at(a, ((lp & 0xFFFF) as i16 as f64, (lp >> 16) as i16 as f64), 1.0, cw, ch);
+                        crate::zoom_at(a, (((lp & 0xFFFF) as i16 as i32 - at.left) as f64, ((lp >> 16) as i16 as i32 - at.top) as f64), 1.0, cw, ch);
                     } else {
                         (a.zoom, a.off) = (None, (0.0, 0.0));
                     }

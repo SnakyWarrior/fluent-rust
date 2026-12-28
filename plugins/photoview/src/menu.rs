@@ -55,6 +55,38 @@ fn background(path: &str) -> std::io::Result<()> {
     wallpaper::clear_screens()
 }
 
+/// What an action is called, then a tab and its key where it has one: in the menu, and beside a button.
+pub(crate) fn name(act: KeyAction) -> String {
+    let own = |a: Action| {
+        let key = shortcuts::get(a);
+        if key.is_none() { a.label().to_string() } else { format!("{}\t{}", a.label(), key.format()) }
+    };
+    match act {
+        KeyAction::Copy => t!("Копировать\tCtrl+C", "Copy\tCtrl+C", ja: "コピー\tCtrl+C", pt: "Copiar\tCtrl+C", zh: "复制\tCtrl+C", es: "Copiar\tCtrl+C", de: "Kopieren\tStrg+C", fr: "Copier\tCtrl+C", tr: "Kopyala\tCtrl+C", tw: "複製\tCtrl+C", uk: "Копіювати\tCtrl+C", ar: "نسخ\tCtrl+C", pl: "Kopiuj\tCtrl+C").into(),
+        KeyAction::Reveal => t!("Открыть расположение файла", "Open file location", ja: "ファイルの場所を開く", pt: "Abrir local do arquivo", zh: "打开文件所在的位置", es: "Abrir ubicación del archivo", de: "Dateispeicherort öffnen", fr: "Ouvrir l’emplacement du fichier", tr: "Dosya konumunu aç", tw: "開啟檔案位置", uk: "Відкрити розташування файлу", ar: "فتح موقع الملف", pl: "Otwórz lokalizację pliku").into(),
+        KeyAction::Background => t!("Сделать фоновым изображением рабочего стола", "Set as desktop background", ar: "تعيين كخلفية لسطح المكتب", ja: "デスクトップの背景に設定", pt: "Definir como plano de fundo da área de trabalho", zh: "设置为桌面背景", es: "Establecer como fondo de escritorio", de: "Als Desktophintergrund festlegen", fr: "Choisir comme arrière-plan du Bureau", tr: "Masaüstü arka planı olarak ayarla", tw: "設定為桌面背景", uk: "Зробити фоновим зображенням робочого стола", pl: "Ustaw jako tło pulpitu").into(),
+        KeyAction::Slides => t!("Слайд-шоу\tF5", "Slide show\tF5", ar: "عرض الشرائح\tF5", ja: "スライド ショー\tF5", pt: "Apresentação de slides\tF5", zh: "幻灯片放映\tF5", cs: "Prezentace\tF5", es: "Presentación\tF5", de: "Diashow\tF5", fr: "Diaporama\tF5", tr: "Slayt gösterisi\tF5", tw: "投影片放映\tF5", ko: "슬라이드 쇼\tF5", uk: "Слайд-шоу\tF5", pl: "Pokaz slajdów\tF5").into(),
+        KeyAction::FullScreen => if full::on() {
+                t!("Выйти из полноэкранного режима\tF11", "Exit full screen\tF11", ja: "全画面表示を終了\tF11", pt: "Sair da tela cheia\tF11", zh: "退出全屏\tF11", cs: "Ukončit režim celé obrazovky\tF11", es: "Salir de pantalla completa\tF11", de: "Vollbild beenden\tF11", fr: "Quitter le plein écran\tF11", tr: "Tam ekrandan çık\tF11", tw: "結束全螢幕\tF11", ko: "전체 화면 종료\tF11", uk: "Вийти з повноекранного режиму\tF11", pl: "Zamknij pełny ekran\tF11")
+            } else {
+                t!("Во весь экран\tF11", "Full screen\tF11", ja: "全画面表示\tF11", pt: "Tela cheia\tF11", zh: "全屏\tF11", cs: "Celá obrazovka\tF11", es: "Pantalla completa\tF11", de: "Vollbild\tF11", fr: "Plein écran\tF11", tr: "Tam ekran\tF11", tw: "全螢幕\tF11", ko: "전체 화면\tF11", uk: "На весь екран\tF11", pl: "Pełny ekran\tF11")
+            }.into(),
+        KeyAction::Zoom(true) => t!("Увеличить\tCtrl++", "Zoom in\tCtrl++").into(),
+        KeyAction::Zoom(false) => t!("Уменьшить\tCtrl+-", "Zoom out\tCtrl+-").into(),
+        KeyAction::Print => own(Action::PhotoPrint),
+        KeyAction::ActualSize => own(Action::PhotoActualSize),
+        KeyAction::Fit => own(Action::PhotoFit),
+        KeyAction::Rotate(true) => own(Action::PhotoRotateCw),
+        KeyAction::Rotate(false) => own(Action::PhotoRotateCcw),
+        KeyAction::Delete => own(Action::PhotoDelete),
+        KeyAction::Prev => own(Action::PhotoPrev),
+        KeyAction::Next => own(Action::PhotoNext),
+        KeyAction::First => own(Action::PhotoFirst),
+        KeyAction::Last => own(Action::PhotoLast),
+        KeyAction::Close => String::new(),
+    }
+}
+
 /// `lp`: the screen point, or -1 from the keyboard (the middle of the window then).
 pub(crate) fn open(hwnd: HWND, lp: LPARAM) {
     if shown().is_none() {
@@ -68,34 +100,21 @@ pub(crate) fn open(hwnd: HWND, lp: LPARAM) {
         unsafe { ClientToScreen(hwnd, &mut pt) };
     }
     let picture = APP.with_borrow(|a| a.img.is_some());
-    let own = |a: Action| {
-        let key = shortcuts::get(a);
-        if key.is_none() { a.label().to_string() } else { format!("{}\t{}", a.label(), key.format()) }
-    };
-    let copy = t!("Копировать\tCtrl+C", "Copy\tCtrl+C", ja: "コピー\tCtrl+C", pt: "Copiar\tCtrl+C", zh: "复制\tCtrl+C", es: "Copiar\tCtrl+C", de: "Kopieren\tStrg+C", fr: "Copier\tCtrl+C", tr: "Kopyala\tCtrl+C", tw: "複製\tCtrl+C", uk: "Копіювати\tCtrl+C", ar: "نسخ\tCtrl+C", pl: "Kopiuj\tCtrl+C");
-    let folder = t!("Открыть расположение файла", "Open file location", ja: "ファイルの場所を開く", pt: "Abrir local do arquivo", zh: "打开文件所在的位置", es: "Abrir ubicación del archivo", de: "Dateispeicherort öffnen", fr: "Ouvrir l’emplacement du fichier", tr: "Dosya konumunu aç", tw: "開啟檔案位置", uk: "Відкрити розташування файлу", ar: "فتح موقع الملف", pl: "Otwórz lokalizację pliku");
-    let background = t!("Сделать фоновым изображением рабочего стола", "Set as desktop background", ar: "تعيين كخلفية لسطح المكتب", ja: "デスクトップの背景に設定", pt: "Definir como plano de fundo da área de trabalho", zh: "设置为桌面背景", es: "Establecer como fondo de escritorio", de: "Als Desktophintergrund festlegen", fr: "Choisir comme arrière-plan du Bureau", tr: "Masaüstü arka planı olarak ayarla", tw: "設定為桌面背景", uk: "Зробити фоновим зображенням робочого стола", pl: "Ustaw jako tło pulpitu");
-    let show = t!("Слайд-шоу\tF5", "Slide show\tF5", ar: "عرض الشرائح\tF5", ja: "スライド ショー\tF5", pt: "Apresentação de slides\tF5", zh: "幻灯片放映\tF5", cs: "Prezentace\tF5", es: "Presentación\tF5", de: "Diashow\tF5", fr: "Diaporama\tF5", tr: "Slayt gösterisi\tF5", tw: "投影片放映\tF5", ko: "슬라이드 쇼\tF5", uk: "Слайд-шоу\tF5", pl: "Pokaz slajdów\tF5");
-    let full = if full::on() {
-        t!("Выйти из полноэкранного режима\tF11", "Exit full screen\tF11", ja: "全画面表示を終了\tF11", pt: "Sair da tela cheia\tF11", zh: "退出全屏\tF11", cs: "Ukončit režim celé obrazovky\tF11", es: "Salir de pantalla completa\tF11", de: "Vollbild beenden\tF11", fr: "Quitter le plein écran\tF11", tr: "Tam ekrandan çık\tF11", tw: "結束全螢幕\tF11", ko: "전체 화면 종료\tF11", uk: "Вийти з повноекранного режиму\tF11", pl: "Zamknij pełny ekran\tF11")
-    } else {
-        t!("Во весь экран\tF11", "Full screen\tF11", ja: "全画面表示\tF11", pt: "Tela cheia\tF11", zh: "全屏\tF11", cs: "Celá obrazovka\tF11", es: "Pantalla completa\tF11", de: "Vollbild\tF11", fr: "Plein écran\tF11", tr: "Tam ekran\tF11", tw: "全螢幕\tF11", ko: "전체 화면\tF11", uk: "На весь екран\tF11", pl: "Pełny ekran\tF11")
-    };
     // None: a line between two groups; `false`: greyed without a picture
     let items = [
-        Some((KeyAction::Copy, copy.to_string(), true)),
-        Some((KeyAction::Print, own(Action::PhotoPrint), picture)),
-        Some((KeyAction::Reveal, folder.to_string(), true)),
-        Some((KeyAction::Background, background.to_string(), picture)),
+        Some((KeyAction::Copy, name(KeyAction::Copy), true)),
+        Some((KeyAction::Print, name(KeyAction::Print), picture)),
+        Some((KeyAction::Reveal, name(KeyAction::Reveal), true)),
+        Some((KeyAction::Background, name(KeyAction::Background), picture)),
         None,
-        Some((KeyAction::ActualSize, own(Action::PhotoActualSize), picture)),
-        Some((KeyAction::Fit, own(Action::PhotoFit), picture)),
-        Some((KeyAction::Rotate(true), own(Action::PhotoRotateCw), picture)),
-        Some((KeyAction::Rotate(false), own(Action::PhotoRotateCcw), picture)),
-        Some((KeyAction::Slides, show.to_string(), slides::possible())),
-        Some((KeyAction::FullScreen, full.to_string(), true)),
+        Some((KeyAction::ActualSize, name(KeyAction::ActualSize), picture)),
+        Some((KeyAction::Fit, name(KeyAction::Fit), picture)),
+        Some((KeyAction::Rotate(true), name(KeyAction::Rotate(true)), picture)),
+        Some((KeyAction::Rotate(false), name(KeyAction::Rotate(false)), picture)),
+        Some((KeyAction::Slides, name(KeyAction::Slides), slides::possible())),
+        Some((KeyAction::FullScreen, name(KeyAction::FullScreen), true)),
         None,
-        Some((KeyAction::Delete, own(Action::PhotoDelete), true)),
+        Some((KeyAction::Delete, name(KeyAction::Delete), true)),
     ];
     let cmd = unsafe {
         let m = CreatePopupMenu();

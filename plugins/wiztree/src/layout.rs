@@ -92,6 +92,12 @@ impl App {
         else { self.navigate(id, 0); }
     }
 
+    /// Another folder on the way, with this one to come back to.
+    pub(crate) fn jump(&mut self, id: u32) {
+        self.history.push((self.cur, self.offset));
+        self.navigate(id, 0);
+    }
+
     pub(crate) fn back(&mut self) {
         if let Some((dir, offset)) = self.history.pop() {
             self.navigate(dir, offset);
@@ -105,8 +111,8 @@ impl App {
 
     /// The heights of the path bar above the map and the hint bar below it.
     pub(crate) fn bars(&self) -> (i32, i32) {
-        let k = self.dpi as f64 / 96.0;
-        ((44.0 * k) as i32, (30.0 * k) as i32)
+        let (top, bot) = crate::chrome::highs();
+        (top * self.dpi / 96, bot * self.dpi / 96)
     }
 
     /// Moves the hover to the cell under `lp`. When it changes, returns what to repaint in the client rect `rc`:
@@ -122,6 +128,21 @@ impl App {
 }
 
 thread_local! { pub(crate) static APP: RefCell<App> = RefCell::new(App { drive: 'C', cur: ROOT, dpi: 96, ..Default::default() }) }
+
+/// A drive that is not there, for a look at the window.
+pub(crate) fn made_up() {
+    const NAMES: [&str; 12] = ["Windows", "Program Files", "Users", "Games", "Videos", "Music.zip", "Backup.vhdx", "Photos", "Projects", "Temp", "pagefile.sys", "Notes.txt"];
+    let mut recs = HashMap::new();
+    for (i, n) in NAMES.iter().enumerate() {
+        let id = 100 + i as u32;
+        recs.insert(id, Rec { parent: ROOT, name: n.to_string(), dir: !n.contains('.'), alloc: 1 << 20, logical: 0 });
+        for k in 0..if n.contains('.') { 1 } else { 40u32 } {
+            let size = (60 - i as u64 * 4) * (1 << 30) / (k as u64 + 2);
+            recs.insert(1000 + i as u32 * 100 + k, Rec { parent: if n.contains('.') { ROOT } else { id }, name: format!("{n} {k}.bin"), dir: false, alloc: size, logical: size });
+        }
+    }
+    APP.with_borrow_mut(|a| a.tree = Some(build(recs)));
+}
 
 /// Squarified treemap: `items` (id, size) biggest first, laid out in the rectangle (x, y, w, h).
 pub(crate) fn squarify(items: &[(u32, u64)], (mut x, mut y, mut w, mut h): (f64, f64, f64, f64)) -> Vec<(u32, [f64; 4])> {

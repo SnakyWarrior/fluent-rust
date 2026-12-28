@@ -1,6 +1,7 @@
 //! The frame of a program's main window whose page reaches the top edge, as in Windows 11's own programs. The caption buttons
 //! lie on the page and are answered as Windows' own: snap layouts, the system menu, dragging and double clicks keep working.
-use super::dip;
+use super::{dip, fill, line};
+use crate::style::{keep_solid, mix, pal};
 use std::{cell::Cell, ptr::null};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::{Input::KeyboardAndMouse::{TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent}, WindowsAndMessaging::*}};
 
@@ -27,6 +28,22 @@ pub fn sign(button: u32, zoomed: bool) -> &'static str {
         HTMAXBUTTON if zoomed => "\u{E923}",
         HTMAXBUTTON => "\u{E922}",
         _ => "\u{E8BB}",
+    }
+}
+
+/// Draws the caption buttons as they stand now.
+pub fn paint(dc: HDC, across: i32, high: i32, zoomed: bool, t: &super::strip::Type) {
+    let (s, font) = (t.s, t.caption);
+    let ((hot, held), p) = (state(), pal());
+    for (h, r) in buttons(across, s, high) {
+        let red = h == HTCLOSE && hot == h;
+        if red {
+            fill(dc, r, mix(0x1C_2BC4, p.bg, if held == h { 0.1 } else { 0.0 }));
+            keep_solid(dc, r, 0);
+        } else if hot == h {
+            fill(dc, r, mix(p.bg, p.text, if held == h { 0.04 } else { 0.07 }));
+        }
+        line(dc, font, sign(h, zoomed), r, if red { 0xFF_FFFF } else { p.text }, DT_CENTER);
     }
 }
 

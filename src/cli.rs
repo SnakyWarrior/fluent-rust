@@ -179,11 +179,6 @@ pub(crate) fn cli(args: &[String]) -> i32 {
                     say(&tf!("{} уже установлен", "{} is already installed", ar: "{} مثبّت بالفعل", ja: "{} はインストール済みです", pt: "{} já está instalado", zh: "{} 已经安装", es: "{} ya está instalado", de: "{} ist bereits installiert", fr: "{} est déjà installé", tr: "{} zaten inik aslanım", tw: "{} 已經安裝", uk: "{} уже встановлено", pl: "{} jest już zainstalowany", PLUGINS[i].name));
                     continue;
                 }
-                if !offered(PLUGINS[i].name) {
-                    say(&tf!("{}: ещё не в стиле Windows 11, поэтому пока не устанавливается", "{} does not have the Windows 11 look yet, so it is not installed for now", tw: "{} 尚未具備 Windows 11 外觀，因此目前不會安裝", PLUGINS[i].name));
-                    failed = true;
-                    continue;
-                }
                 match install_plugin(i) {
                     Ok(m) => say(&m),
                     Err(e) => {

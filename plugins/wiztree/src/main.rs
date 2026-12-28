@@ -6,7 +6,9 @@
 // limitations: on the directory-walk path hard links count per entry, ReFS block clones can push allocated totals above physical usage,
 // inaccessible folders are skipped and reported in the status line, and on NTFS attribute lists are not followed
 // (extension records found in the MFT are merged; data outside the read MFT range can be missed).
+mod chrome;
 mod layout;
+mod paint;
 mod scan;
 mod ui;
 
@@ -78,7 +80,9 @@ fn main() {
         }
         let has = |f: &str| args.iter().any(|a| a == f);
         let drive = args.iter().find(|a| a.len() == 2 && a.ends_with(':')).and_then(|a| a.chars().next()).filter(char::is_ascii_alphabetic).map_or('C', |c| c.to_ascii_uppercase());
-        if IsUserAnAdmin() == 0 {
+        // a made-up drive, to look at the window without rights
+        let shown = cfg!(debug_assertions) && has("--preview");
+        if !shown && IsUserAnAdmin() == 0 {
             // raw volume access needs admin. Asked for once at most: on a PC that elevates without a prompt, a copy that
             // could not be raised started the next one forever (the cursor spun, nothing opened)
             let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
@@ -110,7 +114,7 @@ fn main() {
         winrust_common::icons::apply(hwnd, 1);
         title_bar(hwnd);
         ShowWindow(hwnd, winrust_common::window_memory::restore(hwnd, "wiztree"));
-        rescan(hwnd, drive);
+        if shown { layout::made_up(); } else { rescan(hwnd, drive); }
         let mut m: MSG = std::mem::zeroed();
         while winrust_common::msg::next(&mut m) {
             TranslateMessage(&m);
@@ -121,7 +125,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use crate::{layout::*, ui, ui::footer_hint};
+    use crate::{layout::*, ui, paint::footer_hint};
     use windows_sys::Win32::Foundation::RECT;
     use winrust_common::mft::*;
 

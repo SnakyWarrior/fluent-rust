@@ -2,12 +2,12 @@ use super::actions::{
     apply_shortcut, pick_list, picked_row, record_key, reset_caret_blink, set_search_focus,
     show_row_menu, start_recording, stop_recording,
 };
-use crate::APP;
+use crate::{APP, chrome};
 use crate::rows::*;
 use crate::state::*;
-use std::{mem::zeroed, ptr::null};
+use std::ptr::null;
 use windows_sys::Win32::{
-    Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
+    Foundation::{HWND, LPARAM, LRESULT, WPARAM},
     Graphics::Gdi::InvalidateRect,
     System::{DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard}, Memory::{GlobalLock, GlobalSize, GlobalUnlock}},
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
@@ -15,13 +15,9 @@ use windows_sys::Win32::{
 use winrust_common::shortcuts as sc;
 
 pub(super) unsafe fn on_lbutton_up(hwnd: HWND, lp: LPARAM) -> LRESULT {
-            let (x, y) = ((lp & 0xFFFF) as i16 as i32, ((lp >> 16) & 0xFFFF) as i16 as i32);
-            let mut rc: RECT = zeroed();
-            GetClientRect(hwnd, &mut rc);
             let h = APP.with_borrow_mut(|a| {
                 a.row = None;
-                let s = a.dpi as f64 / 96.0;
-                hit_test(a, (rc.right as f64 / s).round() as i32, (rc.bottom as f64 / s).round() as i32, (x as f64 / s).round() as i32, (y as f64 / s).round() as i32)
+                chrome::under(hwnd, a, lp)
             });
             match h {
                 Some(Hit::Search) => {
@@ -123,12 +119,7 @@ pub(super) unsafe fn on_rbutton_up(hwnd: HWND, lp: LPARAM) -> LRESULT {
             set_search_focus(hwnd, false);
             stop_recording();
             let (x, y) = ((lp & 0xFFFF) as i16 as i32, ((lp >> 16) & 0xFFFF) as i16 as i32);
-            let mut rc: RECT = zeroed();
-            GetClientRect(hwnd, &mut rc);
-            let h = APP.with_borrow(|a| {
-                let s = a.dpi as f64 / 96.0;
-                hit_test(a, (rc.right as f64 / s).round() as i32, (rc.bottom as f64 / s).round() as i32, (x as f64 / s).round() as i32, (y as f64 / s).round() as i32)
-            });
+            let h = APP.with_borrow(|a| chrome::under(hwnd, a, lp));
             if let Some(Hit::Row(act) | Hit::RowReset(act)) = h {
                 show_row_menu(hwnd, act, x, y);
             }
@@ -139,7 +130,7 @@ pub(super) unsafe fn on_rbutton_up(hwnd: HWND, lp: LPARAM) -> LRESULT {
 pub(super) unsafe fn on_menu_key(hwnd: HWND) -> LRESULT {
             if let Some(act) = picked_row() {
                 pick_list(hwnd, |_| 0); // the wheel may have taken it out of view
-                let at = APP.with_borrow(|a| row_top(a, act).map(|top| [SIDE_W + 38, top + 27].map(|v| v * a.dpi / 96)));
+                let at = APP.with_borrow(|a| row_top(a, act).map(|top| [SIDE_W + 38, chrome::top() + top + 27].map(|v| v * a.dpi / 96)));
                 if let Some([x, y]) = at {
                     show_row_menu(hwnd, act, x, y);
                 }

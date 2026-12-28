@@ -5,10 +5,10 @@ use actions::{
     TIMER_SEARCH_ANIM, TIMER_SEARCH_CARET, reload_state, scroll_list, set_search_focus,
     stop_recording,
 };
-use crate::APP;
+use crate::{APP, chrome};
 use crate::paint::{destroy_fonts, frame, paint, refresh_fonts};
 use crate::state::*;
-use std::{mem::zeroed, ptr::null};
+use std::ptr::null;
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
     Graphics::Gdi::InvalidateRect,
@@ -29,6 +29,9 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
     if msg == sc::msg() {
         reload_state(hwnd);
         return 0;
+    }
+    if let Some(r) = chrome::message(hwnd, msg, wp, lp) {
+        return r;
     }
     match msg {
         WM_PAINT => {
@@ -89,15 +92,9 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             1
         }
         WM_MOUSEMOVE => {
-            let (x, y) = ((lp & 0xFFFF) as i16 as i32, ((lp >> 16) & 0xFFFF) as i16 as i32);
-            let mut rc: RECT = zeroed();
-            GetClientRect(hwnd, &mut rc);
             let changed = APP.with_borrow_mut(|a| {
-                let s = a.dpi as f64 / 96.0;
-                let h = hit_test(a, (rc.right as f64 / s).round() as i32, (rc.bottom as f64 / s).round() as i32, (x as f64 / s).round() as i32, (y as f64 / s).round() as i32);
-                let c = a.hover != h;
-                a.hover = h;
-                c
+                let h = chrome::under(hwnd, a, lp);
+                std::mem::replace(&mut a.hover, h) != h
             });
             if changed {
                 InvalidateRect(hwnd, null(), 0);
