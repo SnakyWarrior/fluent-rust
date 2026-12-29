@@ -230,6 +230,7 @@ mod ink;
 mod inside;
 mod menu_ui;
 mod paint;
+mod pointer;
 mod pictures;
 mod popups;
 mod rows;

@@ -7,15 +7,14 @@ use std::sync::{
 };
 use windows::{
     Devices::{
-        Bluetooth::BluetoothDevice,
-        Enumeration::DeviceInformation,
         Radios::{Radio, RadioKind, RadioState},
     },
-    core::HSTRING,
 };
 use winrust_common::radios::switch;
 
 mod device;
+mod saved;
+use saved::list;
 pub use device::{connect, disconnect, pair, unpair};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -23,7 +22,17 @@ pub struct Dev {
     pub id: String,
     pub name: String,
     pub connected: bool,
+    pub kind: Kind,
+    pub glyph: &'static str,
+    /// Percent, while it is connected and says so.
+    pub battery: Option<u8>,
+    /// The day it was last connected.
+    pub last: Option<String>,
 }
+
+/// The three lists of Windows' own page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kind { Input, Audio, Other }
 
 #[derive(Default, Clone)]
 pub struct State {
@@ -67,26 +76,11 @@ pub fn refresh(done: impl FnOnce() + Send + 'static) {
         let bt: Vec<_> = rs.iter().filter(|r| r.Kind().is_ok_and(|k| k == RadioKind::Bluetooth)).collect();
         let bt_on = (!bt.is_empty()).then(|| bt.iter().any(|r| r.State().is_ok_and(|s| s == RadioState::On)));
         let air = (!rs.is_empty()).then(|| rs.iter().all(|r| r.State().is_ok_and(|s| s != RadioState::On)));
-        let paired = if bt_on == Some(true) { list(true) } else { vec![] };
+        let paired = list(true); // without a radio too: what this PC knows does not go away with it
         with(|s| (s.bt, s.air, s.paired) = (bt_on, air, paired));
         BUSY.store(false, Relaxed);
         done();
     });
-}
-
-fn list(paired: bool) -> Vec<Dev> {
-    let Ok(sel) = BluetoothDevice::GetDeviceSelectorFromPairingState(paired) else { return vec![] };
-    let Ok(all) = DeviceInformation::FindAllAsyncAqsFilter(&sel).and_then(|a| a.join()) else { return vec![] };
-    let mut out: Vec<Dev> = all
-        .into_iter()
-        .filter_map(|d| {
-            let (id, name) = (d.Id().ok()?.to_string(), d.Name().ok()?.to_string());
-            let connected = paired && BluetoothDevice::FromIdAsync(&HSTRING::from(&id)).and_then(|a| a.join()).and_then(|b| b.ConnectionStatus()).is_ok_and(|c| c.0 == 1);
-            (!name.trim().is_empty()).then_some(Dev { id, name, connected })
-        })
-        .collect();
-    out.sort_by(|a, b| b.connected.cmp(&a.connected).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
-    out
 }
 
 /// Windows answers `Ok(DeniedByUser)` and leaves the radio alone when its "let apps control device radios" privacy setting is

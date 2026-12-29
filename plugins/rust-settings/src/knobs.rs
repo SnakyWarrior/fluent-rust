@@ -91,6 +91,15 @@ pub(crate) static WHEEL: Choice = Choice {
 pub(crate) fn hover_wheel() -> Option<bool> { get(SPI_GETMOUSEWHEELROUTING).map(|v| v == MOUSEWHEEL_ROUTING_MOUSE_POS) }
 pub(crate) fn flip_hover_wheel() { put_ptr(SPI_SETMOUSEWHEELROUTING, if hover_wheel() == Some(true) { 0 } else { MOUSEWHEEL_ROUTING_MOUSE_POS }) }
 
+pub(crate) fn shadow() -> Option<bool> { is::<SPI_GETCURSORSHADOW>() }
+pub(crate) fn flip_shadow() { flip_ptr::<SPI_GETCURSORSHADOW, SPI_SETCURSORSHADOW>() }
+pub(crate) fn sonar() -> Option<bool> { is::<SPI_GETMOUSESONAR>() }
+pub(crate) fn flip_sonar() { flip_ptr::<SPI_GETMOUSESONAR, SPI_SETMOUSESONAR>() }
+pub(crate) fn vanish() -> Option<bool> { is::<SPI_GETMOUSEVANISH>() }
+pub(crate) fn flip_vanish() { flip_ptr::<SPI_GETMOUSEVANISH, SPI_SETMOUSEVANISH>() }
+pub(crate) fn snap_button() -> Option<bool> { is::<SPI_GETSNAPTODEFBUTTON>() }
+pub(crate) fn flip_snap_button() { flip::<SPI_GETSNAPTODEFBUTTON, SPI_SETSNAPTODEFBUTTON>() }
+
 // ---- the keyboard ----
 
 pub(crate) static KEY_DELAY: Choice = Choice {
@@ -161,31 +170,6 @@ pub(crate) static NOTE_TIME: Choice = Choice {
     set: |i| if let Some(&s) = SECONDS.get(i) { put_ptr(SPI_SETMESSAGEDURATION, s) },
 };
 
-/// Sticky keys, filter keys and toggle keys share their layout: a size, then the flags, whose first bit is "on".
-fn help_flags<const GET: u32>() -> Option<[u32; 6]> {
-    let size = if GET == SPI_GETFILTERKEYS { 24 } else { 8 };
-    let mut v = [0u32; 6];
-    v[0] = size;
-    (unsafe { SystemParametersInfoW(GET, size, v.as_mut_ptr() as *mut c_void, 0) } != 0).then_some(v)
-}
-fn helps<const GET: u32>() -> Option<bool> { help_flags::<GET>().map(|v| v[1] & 1 != 0) }
-fn flip_help<const GET: u32, const SET: u32>() {
-    let Some(mut v) = help_flags::<GET>() else { return };
-    v[1] ^= 1;
-    unsafe { SystemParametersInfoW(SET, v[0], v.as_mut_ptr() as *mut c_void, KEEP) };
-}
-
-pub(crate) fn key_help_rows() -> [Row; 3] {
-    [
-        hint(switch(t!("Залипание клавиш", "Sticky keys", tw: "相黏鍵"), helps::<SPI_GETSTICKYKEYS>, flip_help::<SPI_GETSTICKYKEYS, SPI_SETSTICKYKEYS>, "\u{E765}"),
-            t!("Сочетания клавиш нажимаются по одной клавише", "Press one key at a time for keyboard shortcuts", tw: "一次按一個鍵來使用鍵盤快速鍵")),
-        hint(switch(t!("Фильтрация клавиш", "Filter keys", tw: "篩選鍵"), helps::<SPI_GETFILTERKEYS>, flip_help::<SPI_GETFILTERKEYS, SPI_SETFILTERKEYS>, "\u{E71C}"),
-            t!("Короткие и повторные нажатия не учитываются", "Ignore brief or repeated keystrokes", tw: "忽略短暫或重複的按鍵")),
-        hint(switch(t!("Озвучивание переключений", "Toggle keys", tw: "切換鍵"), helps::<SPI_GETTOGGLEKEYS>, flip_help::<SPI_GETTOGGLEKEYS, SPI_SETTOGGLEKEYS>, "\u{E767}"),
-            t!("Звук при нажатии Caps Lock, Num Lock и Scroll Lock", "Play a sound when you press Caps Lock, Num Lock or Scroll Lock", tw: "按下 Caps Lock、Num Lock 或 Scroll Lock 時播放音效")),
-    ]
-}
-
 /// A switch over a DWORD of the user's registry, with a line under its label unless `text` is empty.
 pub(crate) fn toggle(label: &str, text: &str, key: &'static str, name: &'static str, on_when: u32, default: u32) -> Row {
     let row = Row::Toggle { label: label.into(), key, name, on_when, default };
@@ -223,6 +207,5 @@ mod tests {
             assert!(cur.is_none_or(|i| i < n) && (cur.is_none() || !c.text().is_empty()));
         }
         assert!(mouse_speed().is_none_or(|v| (0.0..=1.0).contains(&v)));
-        assert!([helps::<SPI_GETSTICKYKEYS>(), helps::<SPI_GETFILTERKEYS>(), helps::<SPI_GETTOGGLEKEYS>()].iter().all(Option::is_some));
     }
 }

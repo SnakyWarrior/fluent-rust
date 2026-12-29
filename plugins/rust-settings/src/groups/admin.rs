@@ -12,12 +12,21 @@ const RDP: &str = r"SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations
 const CONNECT: &str = r"SOFTWARE\Policies\Microsoft\Windows\Connect";
 const FIND: &str = r"SOFTWARE\Microsoft\Settings\FindMyDevice";
 const GPU: &str = r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
+const SETUP: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\DeviceSetup";
+const HIBERBOOT: &str = r"SYSTEM\CurrentControlSet\Control\Session Manager\Power";
+const BOOT: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation";
+const FILES: &str = r"SYSTEM\CurrentControlSet\Control\FileSystem";
+const SUDO: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo";
+const EXPLORER: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer";
+/// Where apps may come from, in the order of the list.
+const SOURCES: [&str; 4] = ["Anywhere", "Recommendations", "PreferStore", "StoreOnly"];
 const DATA: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub(crate) enum Wide { Developer, AutoTime, AutoZone, Optional, Sync, Remote, Nla, Project, Pin, Find, Gpu }
+pub(crate) enum Wide { Developer, AutoTime, AutoZone, Optional, Sync, Remote, Nla, Project, Pin, Find, Gpu, Costly, FastStart, StartSound, LongPaths, Sudo, Source }
 
-const ALL: [(Wide, &str); 11] = [(Wide::Remote, "remote"), (Wide::Nla, "nla"), (Wide::Project, "project"), (Wide::Pin, "pin"), (Wide::Find, "find"), (Wide::Gpu, "gpu"),
+const ALL: [(Wide, &str); 17] = [(Wide::Costly, "costly"), (Wide::FastStart, "faststart"), (Wide::StartSound, "startsound"), (Wide::LongPaths, "longpaths"), (Wide::Sudo, "sudo"), (Wide::Source, "source"),
+    (Wide::Remote, "remote"), (Wide::Nla, "nla"), (Wide::Project, "project"), (Wide::Pin, "pin"), (Wide::Find, "find"), (Wide::Gpu, "gpu"),
     (Wide::Developer, "developer"), (Wide::AutoTime, "autotime"), (Wide::AutoZone, "autozone"), (Wide::Optional, "optional"), (Wide::Sync, "sync")];
 
 fn dword(key: &str, name: &str) -> Option<u32> { sys::dword(HKEY_LOCAL_MACHINE, key, name) }
@@ -34,6 +43,21 @@ pub(crate) fn find() -> Option<bool> { Some(dword(FIND, "LocationSyncEnabled") =
 /// 2: the graphics card plans its own work; 1: Windows does.
 pub(crate) fn gpu() -> Option<bool> { dword(GPU, "HwSchMode").map(|v| v == 2) }
 
+pub(crate) fn costly() -> Option<bool> { Some(dword(SETUP, "CostedNetworkPolicy") == Some(1)) }
+/// None: this PC cannot, for it keeps no hibernation file.
+pub(crate) fn fast_start() -> Option<bool> { dword(HIBERBOOT, "HiberbootEnabled").map(|v| v != 0) }
+pub(crate) fn start_sound() -> Option<bool> { Some(dword(BOOT, "DisableStartupSound") != Some(1)) }
+pub(crate) fn long_paths() -> Option<bool> { Some(dword(FILES, "LongPathsEnabled") == Some(1)) }
+/// 0 off, 1 in a new window, 2 without input, 3 in the same window.
+pub(crate) fn sudo() -> Option<usize> { Some(dword(SUDO, "Enabled").unwrap_or(0).min(3) as usize) }
+pub(crate) fn source() -> Option<usize> { let now = sys::string(HKEY_LOCAL_MACHINE, EXPLORER, "AicEnabled").unwrap_or_else(|| "Anywhere".into()); SOURCES.iter().position(|s| s.eq_ignore_ascii_case(&now)) }
+
+pub(crate) fn flip_costly() { flip(Wide::Costly, costly()) }
+pub(crate) fn flip_fast_start() { flip(Wide::FastStart, fast_start()) }
+pub(crate) fn flip_start_sound() { flip(Wide::StartSound, start_sound()) }
+pub(crate) fn flip_long_paths() { flip(Wide::LongPaths, long_paths()) }
+pub(crate) fn set_sudo(i: usize) { ask(Wide::Sudo, i.min(3) as u8) }
+pub(crate) fn set_source(i: usize) { ask(Wide::Source, i.min(3) as u8) }
 pub(crate) fn flip_remote() { flip(Wide::Remote, remote()) }
 pub(crate) fn flip_nla() { flip(Wide::Nla, nla()) }
 pub(crate) fn flip_project() { flip(Wide::Project, project()) }
@@ -62,9 +86,9 @@ fn ask(what: Wide, to: u8) {
     });
 }
 
-/// `rust-settings --admin <name> <0|1|2>`; the exit code says whether it was done.
+/// `rust-settings --admin <name> <0..3>`; the exit code says whether it was done.
 pub(crate) fn run(args: &[String]) -> i32 {
-    let (Some((what, _)), Some(on)) = (args.first().and_then(|n| ALL.iter().find(|a| a.1 == n)), args.get(1).and_then(|v| v.parse::<u32>().ok()).filter(|&v| v < 3)) else { return 2 };
+    let (Some((what, _)), Some(on)) = (args.first().and_then(|n| ALL.iter().find(|a| a.1 == n)), args.get(1).and_then(|v| v.parse::<u32>().ok()).filter(|&v| v < 4)) else { return 2 };
     let (to, on) = (on, on == 1);
     let done = match what {
         Wide::Developer => sys::set_hklm_dword(UNLOCK, "AllowDevelopmentWithoutDevLicense", on as u32),
@@ -78,6 +102,12 @@ pub(crate) fn run(args: &[String]) -> i32 {
         Wide::Pin => sys::set_hklm_dword(CONNECT, "RequirePinForPairing", to),
         Wide::Find => sys::set_hklm_dword(FIND, "LocationSyncEnabled", on as u32),
         Wide::Gpu => sys::set_hklm_dword(GPU, "HwSchMode", if on { 2 } else { 1 }),
+        Wide::Costly => sys::set_hklm_dword(SETUP, "CostedNetworkPolicy", on as u32),
+        Wide::FastStart => sys::set_hklm_dword(HIBERBOOT, "HiberbootEnabled", on as u32),
+        Wide::StartSound => sys::set_hklm_dword(BOOT, "DisableStartupSound", !on as u32),
+        Wide::LongPaths => sys::set_hklm_dword(FILES, "LongPathsEnabled", on as u32),
+        Wide::Sudo => sys::set_hklm_dword(SUDO, "Enabled", to),
+        Wide::Source => sys::set_hklm_string(EXPLORER, "AicEnabled", SOURCES[to as usize]),
         Wide::Sync => {
             system("net.exe", &["start", "w32time"]); // it is often asleep; "already running" is fine too
             system("w32tm.exe", &["/resync", "/force"])

@@ -15,7 +15,7 @@ pub(crate) struct More {
 
 const fn m(up: usize, keys: &'static [&'static str], glyph: &'static str, name: fn() -> &'static str, about: fn() -> &'static str, rows: fn() -> Vec<Row>) -> More { More { keys, name, about, glyph, up, rows } }
 
-pub(crate) const COUNT: usize = 58;
+pub(crate) const COUNT: usize = 64;
 /// In the order of the pages that lead to them.
 pub(crate) static MORE: [More; COUNT] = [
     m(SYSTEM_PAGE, &["activation"], "\u{E930}", || t!("Активация", "Activation", tw: "啟用"), || t!("Состояние активации, ключ продукта", "Activation state, subscriptions, product key", tw: "啟用狀態、訂閱、產品金鑰"), people::activation),
@@ -76,6 +76,12 @@ pub(crate) static MORE: [More; COUNT] = [
     m(FIRST_MORE + 51, &["deliveryoptimization", "delivery-optimization"], "\u{E774}", || t!("Оптимизация доставки", "Delivery Optimization", tw: "傳遞最佳化"), || t!("Загрузка с других ПК, активность", "Downloads from other PCs, activity monitor", tw: "從其他電腦下載、活動監視器"), update_options::sharing),
     m(SYSTEM_PAGE, &["screenshots"], "\u{E722}", || t!("Снимки экрана", "Screenshots", tw: "螢幕擷取畫面"), || t!("Клавиша Print Screen, папка, формат, запись экрана", "The Print Screen key, folder, format, screen recording", tw: "Print Screen 鍵、資料夾、格式、螢幕錄製"), topbar_opts::shots::rows),
     m(SYSTEM_PAGE, &["fileexplorer"], "\u{EC50}", || t!("Проводник", "File Explorer", tw: "檔案總管"), || t!("Размеры и даты папок, вставка файлов, переименование", "Sizes and dates of folders, pasting files, renaming", tw: "資料夾大小與日期、貼上檔案、重新命名"), topbar_opts::enhancements::rows),
+    m(MOUSE_PAGE, &["pointers", "mousepointers", "cursors"], "\u{E8B0}", || t!("Указатели мыши", "Mouse pointers", tw: "滑鼠指標"), || t!("Схема, картинка каждого указателя, тень", "The scheme, the picture of each pointer, shadow", tw: "配置、每個指標的圖片、陰影"), pointers::rows),
+    m(1, &["sounds", "soundscheme"], "\u{E767}", || t!("Звуки Windows", "Windows sounds", tw: "Windows 音效"), || t!("Звуковая схема, звуки событий", "Sound scheme, the sound of each event", tw: "音效配置、各事件的音效"), sounds::rows),
+    m(SYSTEM_PAGE, &["nearbysharing", "crossdevice"], "\u{E72D}", || t!("Обмен с устройствами поблизости", "Nearby sharing", tw: "附近分享"), || t!("Кто может отправлять, папка полученных файлов", "Discoverability, received files location", tw: "可搜尋性、接收檔案的位置"), nearby::rows),
+    m(NET_PAGE, &["knownnetworks", "network-wifisettings"], "\u{E701}", || t!("Известные сети Wi-Fi", "Manage known networks", tw: "管理已知網路"), || t!("Сети, которые помнит компьютер", "The Wi-Fi networks this PC remembers", tw: "此電腦記住的 Wi-Fi 網路"), known::rows),
+    m(ACCESS_PAGE, &["voiceaccess", "easeofaccess-speechrecognition"], "\u{E720}", || t!("Голос", "Voice", tw: "語音"), || t!("Голосовой доступ, голосовой ввод", "Voice access, voice typing", tw: "語音存取、語音輸入"), hear::by_voice),
+    m(PRIVACY_PAGE, &["privacy-voiceactivation"], "\u{E720}", || t!("Активация голосом", "Voice activation", tw: "語音啟用"), || t!("Приложения, которые ждут своего слова", "Apps that wait for a spoken word", tw: "等待語音字詞的應用程式"), privacy::voice),
 ];
 
 /// The number of the page `key` names.

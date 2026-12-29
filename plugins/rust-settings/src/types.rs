@@ -173,7 +173,7 @@ pub(crate) enum Cmd {
     Uninstall(String, Option<(String, i32)>),
     BtPair(String),
     BtDevice(String), // a paired device: click connects, right click offers to remove it
-    BtScan, Portal,
+    BtScan, Portal, Pointer(&'static str), // Pointer: another picture for one of the mouse pointers
     AppsSort,
     BtFiles(&'static str), // fsquirt.exe -send / -receive
     Check,

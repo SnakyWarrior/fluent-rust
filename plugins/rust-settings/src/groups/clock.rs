@@ -74,6 +74,7 @@ pub(super) fn date() -> Vec<Row> {
         hint(switch(t!("Устанавливать часовой пояс автоматически", "Set time zone automatically", tw: "自動設定時區"), admin::auto_zone, admin::flip_zone, "\u{E81D}"), t!("По местоположению; нужны права администратора", "By your location; needs administrator rights", tw: "依您的位置；需要系統管理員權限")),
         head(t!("Дополнительные параметры", "Additional settings", tw: "其他設定")),
         hint(push_with("\u{E895}", t!("Синхронизировать сейчас", "Sync now", tw: "立即同步"), t!("Синхронизировать", "Sync now", tw: "立即同步"), Cmd::Run(admin::sync)), t!("Сверить часы с сервером времени", "Set the clock by the time server", tw: "依時間伺服器校正時鐘")),
+        formats::time_server(),
         toggle(t!("Показывать секунды в часах на панели задач", "Show seconds in the taskbar's clock", tw: "在工作列時鐘中顯示秒數"), "", r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowSecondsInSystemClock", 1, 0),
         related(),
         page(more::id("regionlanguage"), t!("Страна, формат даты и времени", "Country, date and time formats", tw: "國家/地區、日期和時間格式")),
@@ -84,12 +85,12 @@ pub(super) fn date() -> Vec<Row> {
 
 // ---- how dates and times are written ----
 
-fn info(kind: u32) -> String {
+pub(super) fn info(kind: u32) -> String {
     let mut b = [0u16; 128];
     unsafe { GetLocaleInfoEx(null(), kind, b.as_mut_ptr(), 128) };
     text(&b)
 }
-fn set_info(kind: u32, v: &str) {
+pub(super) fn set_info(kind: u32, v: &str) {
     if unsafe { SetLocaleInfoW(LOCALE_USER_DEFAULT, kind, wide(v).as_ptr()) } != 0 {
         std::thread::spawn(|| unsafe { SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, wide("intl").as_ptr() as isize, SMTO_ABORTIFHUNG, 2000, null_mut()) });
     }
@@ -181,10 +182,12 @@ pub(super) fn region() -> Vec<Row> {
         head(t!("Регион", "Region", tw: "地區")),
         hint(COUNTRY.row(t!("Страна или регион", "Country or region", tw: "國家或地區")), t!("Windows и приложения подбирают по ней местные материалы", "Windows and apps might use it to give you local content", tw: "Windows 和應用程式可能會據此提供當地內容")),
     ]);
+    rows.push(formats::whole());
     rows.extend(plain("formats", true, t!("Региональный формат", "Regional format", tw: "地區格式"), t!("Так Windows и приложения пишут даты и время", "How Windows and some apps write dates and times", tw: "Windows 和部分應用程式的日期與時間格式"), "\u{E787}", vec![
         FIRST_DAY.row(t!("Первый день недели", "First day of week", tw: "每週的第一天")), SHORT_DATE.row(t!("Краткая дата", "Short date", tw: "簡短日期")), LONG_DATE.row(t!("Полная дата", "Long date", tw: "完整日期")),
         SHORT_TIME.row(t!("Краткое время", "Short time", tw: "簡短時間")), LONG_TIME.row(t!("Полное время", "Long time", tw: "完整時間")),
     ]));
+    rows.extend(formats::numbers());
     rows
 }
 

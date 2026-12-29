@@ -6,7 +6,7 @@ use knobs::{Choice, hint, switch, toggle};
 use winrust_common::reg;
 
 /// What an app may ask for: Windows' name of it, ours, and an icon.
-const ASKED: [(&str, fn() -> &'static str, &str); 14] = [
+const ASKED: [(&str, fn() -> &'static str, &str); 26] = [
     ("location", || t!("Местоположение", "Location", tw: "位置"), "\u{E81D}"),
     ("webcam", || t!("Камера", "Camera", tw: "相機"), "\u{E722}"),
     ("microphone", || t!("Микрофон", "Microphone", tw: "麥克風"), "\u{E720}"),
@@ -20,6 +20,18 @@ const ASKED: [(&str, fn() -> &'static str, &str); 14] = [
     ("radios", || t!("Радиомодули", "Radios", tw: "無線電"), "\u{E701}"),
     ("documentsLibrary", || t!("Документы", "Documents", tw: "文件"), "\u{E8A5}"),
     ("picturesLibrary", || t!("Изображения", "Pictures", tw: "圖片"), "\u{E8B9}"),
+    ("musicLibrary", || t!("Музыка", "Music library", tw: "音樂媒體櫃"), "\u{EC4F}"),
+    ("videosLibrary", || t!("Видео", "Videos", tw: "影片"), "\u{E714}"),
+    ("downloadsFolder", || t!("Папка «Загрузки»", "Downloads folder", tw: "下載資料夾"), "\u{E896}"),
+    ("broadFileSystemAccess", || t!("Файловая система", "File system", tw: "檔案系統"), "\u{E8B7}"),
+    ("phoneCall", || t!("Телефонные звонки", "Phone calls", tw: "通話"), "\u{E717}"),
+    ("userDataTasks", || t!("Задачи", "Tasks", tw: "工作"), "\u{E9D5}"),
+    ("bluetoothSync", || t!("Другие устройства", "Other devices", tw: "其他裝置"), "\u{E772}"),
+    ("graphicsCaptureProgrammatic", || t!("Снимки экрана и приложений", "Screenshots and screen recording", tw: "螢幕擷取畫面與螢幕錄製"), "\u{E722}"),
+    ("graphicsCaptureWithoutBorder", || t!("Снимки без рамки", "Screenshot borders", tw: "螢幕擷取畫面框線"), "\u{E7FB}"),
+    ("systemAIModels", || t!("Создание текста и изображений", "Text and image generation", tw: "文字與影像產生"), "\u{E8D2}"),
+    ("passkeys", || t!("Доступ к ключам доступа", "Passkey access", tw: "通行金鑰存取"), "\u{E8D7}"),
+    ("activity", || t!("Движение", "Motion", tw: "動作"), "\u{E805}"),
     ("appDiagnostics", || t!("Диагностика приложений", "App diagnostics", tw: "應用程式診斷"), "\u{E9D9}"),
 ];
 const CONSENT: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
@@ -98,6 +110,17 @@ fn flip_learns() {
     reg::set_dword(r"HKCU\Software\Microsoft\Personalization\Settings", "AcceptedPrivacyPolicy", on.into());
 }
 
+const WAKE: &str = r"Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps";
+/// Apps that answer to a spoken word.
+pub(super) fn voice() -> Vec<Row> {
+    vec![
+        toggle(t!("Приложения могут включаться голосом", "Let apps access voice activation services", tw: "允許應用程式存取語音啟用服務"), t!("Они слушают микрофон, ожидая своего слова", "They listen to the microphone for their word", tw: "它們會透過麥克風聆聽啟用字詞"), WAKE, "AgentActivationEnabled", 1, 1),
+        toggle(t!("И на заблокированном экране", "Let apps use voice activation when this device is locked", tw: "裝置鎖定時允許應用程式使用語音啟用"), "", WAKE, "AgentActivationOnLockScreenEnabled", 1, 0),
+        related(),
+        more::row("privacy-speech"),
+    ]
+}
+
 pub(super) fn inking() -> Vec<Row> {
     vec![hint(switch(t!("Личный словарь рукописного ввода и набора", "Custom inking and typing dictionary", tw: "自訂筆跡與輸入字典"), learns, flip_learns, "\u{E929}"), t!("Windows запоминает слова, которые вы пишете", "Windows learns the words you write", tw: "Windows 會學習您書寫的字詞"))]
 }
@@ -169,7 +192,7 @@ pub(super) fn access() -> Vec<Row> {
 }
 
 pub(super) fn keys() -> Vec<Row> {
-    let mut rows = Vec::from(knobs::key_help_rows());
+    let mut rows = key_help::rows();
     rows.push(hint(switch(t!("Подчёркивать клавиши доступа", "Underline access keys", tw: "為便捷鍵加上底線"), knobs::cues, knobs::flip_cues, "\u{E8DC}"), t!("В меню, даже когда Alt не нажат", "In menus, even when Alt is not held", tw: "在功能表中，即使未按住 Alt")));
     rows.push(toggle(t!("Print Screen открывает снимок экрана", "Use the Print screen key to open screen capture", tw: "使用 Print Screen 鍵開啟螢幕擷取"), "", r"Control Panel\Keyboard", "PrintScreenKeyForSnippingEnabled", 1, 1));
     rows.push(related());

@@ -125,6 +125,7 @@ pub(crate) fn about_rows() -> Vec<Row> {
         Row::Info(t!("Процессор", "Processor", ja: "プロセッサ", pt: "Processador", zh: "处理器", es: "Procesador", de: "Prozessor", fr: "Processeur", tr: "İşlemci", tw: "處理器", uk: "Процесор", ar: "المعالج", pl: "Procesor").into(), cpu.clone()),
         Row::Info(t!("Оперативная память", "Memory", ja: "メモリ", pt: "Memória", zh: "内存", es: "Memoria", de: "Arbeitsspeicher", fr: "Mémoire", tr: "Bellek", tw: "記憶體", uk: "Оперативна пам'ять", ar: "الذاكرة", pl: "Pamięć").into(), ram.clone()),
     ];
+    rows.extend(groups::devs::about());
     rows.extend(about_storage_rows());
     rows.extend([
         head("Windows"),

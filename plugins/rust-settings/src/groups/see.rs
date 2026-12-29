@@ -7,7 +7,7 @@ use std::ffi::c_void;
 use winrust_common::reg;
 
 const EASE: &str = r"HKCU\Software\Microsoft\Accessibility";
-const CURSORS: &str = r"HKCU\Control Panel\Cursors";
+use pointers::CURSORS;
 const FILTER: &str = r"Software\Microsoft\ColorFiltering";
 const MAGNIFIER: &str = r"Software\Microsoft\ScreenMagnifier";
 const KEEP: u32 = SPIF_UPDATEINIFILE | SPIF_SENDCHANGE;
@@ -50,8 +50,6 @@ pub(super) fn effects() -> Vec<Row> {
 
 // ---- the pointer ----
 
-/// The files of a pointer scheme go to these values, in this order (winuser's own).
-const PARTS: [&str; 17] = ["Arrow", "Help", "AppStarting", "Wait", "Crosshair", "IBeam", "NWPen", "No", "SizeNS", "SizeWE", "SizeNWSE", "SizeNESW", "SizeAll", "UpArrow", "Hand", "Pin", "Person"];
 const SCHEMES: [(&str, fn() -> &'static str); 3] = [
     ("Windows Aero", || t!("Белый", "White", tw: "白色")), ("Windows Black", || t!("Чёрный", "Black", tw: "黑色")), ("Windows Inverted", || t!("Инверсия", "Inverted", tw: "反轉")),
 ];
@@ -66,12 +64,8 @@ static STYLE: Choice = Choice {
     },
     set: |i| {
         let Some((scheme, _)) = SCHEMES.get(i) else { return };
-        let Some(files) = reg::get_text(r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Schemes", scheme) else { return };
-        for (part, file) in PARTS.iter().zip(files.split(',')) { _ = reg::set_str_err(CURSORS, part, file.trim(), true); }
-        reg::set_text(CURSORS, "", scheme);
-        reg::set_dword(CURSORS, "Scheme Source", 2);
+        if !pointers::apply_system(scheme) { return; }
         reg::set_dword(EASE, "CursorType", i as u32);
-        unsafe { SystemParametersInfoW(SPI_SETCURSORS, 0, null_mut(), KEEP) };
     },
 };
 
@@ -103,6 +97,7 @@ pub(super) fn pointer() -> Vec<Row> {
         head(t!("Касание", "Touch", tw: "觸控")),
         hint(switch(t!("Индикатор касания", "Touch indicator", tw: "觸控指示器"), touch, flip_touch, "\u{E815}"), t!("Круг там, где вы коснулись экрана", "A circle where you touch the screen", tw: "在您觸控螢幕的位置顯示圓圈")),
         related(),
+        more::row("pointers"),
         page(MOUSE_PAGE, t!("Кнопки, скорость указателя, прокрутка", "Buttons, mouse pointer speed, scrolling", tw: "按鈕、滑鼠指標速度、捲動")),
     ]
 }
@@ -145,7 +140,7 @@ pub(super) fn caret() -> Vec<Row> {
 fn runs(exe: &str) -> bool { !winrust_common::proc::pids(exe).is_empty() }
 
 /// Presses keys together, as the user would; Windows closes the magnifier only by them.
-fn press(keys: &[u16]) {
+pub(super) fn press(keys: &[u16]) {
     let key = |vk: u16, up: bool| {
         let mut i: INPUT = unsafe { std::mem::zeroed() };
         i.r#type = INPUT_KEYBOARD;

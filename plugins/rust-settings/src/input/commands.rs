@@ -9,6 +9,11 @@ fn arm(armed: &mut Option<String>, key: &str) -> bool {
     again
 }
 
+impl Cmd {
+    /// What waits for a second click: the row's name, and what it was given, for two devices may share a name.
+    pub(crate) fn armed_by(&self, label: &str) -> String { match self { Cmd::SureWith(_, word) => format!("{label}\0{word}"), _ => label.into() } }
+}
+
 pub(crate) fn once_more(label: &str) -> bool {
     APP.with_borrow_mut(|a| arm(&mut a.armed, label))
 }
@@ -27,7 +32,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     say(if ext::uninstall(&c) { tf!("Запущено удаление «{}»", "Uninstalling \"{}\"", ar: "جارٍ إلغاء تثبيت \"{}\"", ja: "「{}」をアンインストールしています", pt: "Desinstalando \"{}\"", zh: "正在卸载“{}”", es: "Desinstalando «{}»", de: "„{}“ wird deinstalliert", fr: "Désinstallation de « {} »", tr: "\"{}\" kaldırılıyor", tw: "正在解除安裝「{}」", uk: "Запущено видалення «{}»", pl: "Odinstalowywanie „{}”", label) } else { tf!("Не удалось запустить удаление «{}»", "Could not start uninstalling \"{}\"", ar: "تعذر بدء إلغاء تثبيت \"{}\"", ja: "「{}」のアンインストールを開始できませんでした", pt: "Não foi possível iniciar a desinstalação de \"{}\"", zh: "无法开始卸载“{}”", es: "No se pudo iniciar la desinstalación de «{}»", de: "Deinstallation von „{}“ konnte nicht gestartet werden", fr: "Impossible de démarrer la désinstallation de « {} »", tr: "\"{}\" kaldırma işlemi başlatılamadı", tw: "無法開始解除安裝「{}」", uk: "Не вдалося запустити видалення «{}»", pl: "Nie udało się rozpocząć odinstalowywania „{}”", label) });
                 }
             }
-            Cmd::Sure(_) | Cmd::SureWith(..) if !once_more(label) => {}
+            Cmd::Sure(_) | Cmd::SureWith(..) if !once_more(&cmd.armed_by(label)) => {}
             Cmd::Restore(path) => {
                 if once_more(label) {
                     security::restore(path);
@@ -52,6 +57,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
             }
             // never removes: a second click used to unpair the headset someone was trying to connect (#768)
             Cmd::BtDevice(id) => {
+                let label = bt::state().paired.iter().find(|d| d.id == id).map(|d| d.name.clone()).unwrap_or_default();
                 if bt::state().paired.iter().any(|d| d.id == id && d.connected) {
                     bt::disconnect(id, label.to_string(), ping);
                 } else {
@@ -207,6 +213,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                         say(t!("Сопряжение…", "Pairing…", ar: "جارٍ الاقتران…", ja: "ペアリング中…", pt: "Pareando…", zh: "正在配对…", es: "Emparejando…", de: "Koppeln …", fr: "Association…", tr: "Eşleştiriliyor…", tw: "正在配對…", uk: "Сполучення…", pl: "Parowanie…").into());
                         bt::pair(id, ping);
                     }
+                    Cmd::Pointer(part) => if let Some(m) = groups::pointers::choose(hwnd, part) { say(m) },
                     Cmd::BtScan => {
                         bt::scan(ping);
                         ping();

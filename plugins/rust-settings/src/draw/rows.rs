@@ -242,7 +242,10 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                 Row::Walls(line, half) => walls_row(mem, a, &t, ink, r, line, *half, &mut playing),
                 Row::Styles(k) | Row::Swatches(k) => pictures::gallery(mem, ink, a, &t, r, row, k),
                 Row::Arrange(k) => pictures::arrange(mem, ink, a, &t, r, k),
-                Row::Push(label, text, ..) => inside::button(mem, ink, a, &t, (r, inner), i, (label, hint, text), hover == Some(i)),
+                Row::Push(label, text, cmd, _) => {
+                    if let Cmd::Pointer(part) = cmd { pointer::draw(mem, part, r, a.dpi); }
+                    inside::button(mem, ink, a, &t, (r, inner), i, (label, hint, text), cmd, hover == Some(i))
+                }
                 Row::Hero(h) => inside::hero(mem, ink, a, &t, r, i, h, hover == Some(i)),
                 Row::Update(u) => inside::update(mem, ink, a, &t, r, inner, u),
                 Row::Keys(act) => hotkeys::paint(mem, ink, a, &t, (r, inner), i, *act, hint),

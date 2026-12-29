@@ -107,6 +107,8 @@ pub(super) fn developers() -> Vec<Row> {
         toggle(t!("Скрытые файлы", "Show hidden files", tw: "顯示隱藏的檔案"), "", ADVANCED, "Hidden", 1, 2),
         toggle(t!("Защищённые системные файлы", "Show protected system files", tw: "顯示受保護的系統檔案"), "", ADVANCED, "ShowSuperHidden", 1, 0),
         toggle(t!("Полный путь в заголовке", "Show full path in title bar", tw: "在標題列中顯示完整路徑"), "", r"Software\Microsoft\Windows\CurrentVersion\Explorer\CabinetState", "FullPath", 1, 0),
+        devs::empty_drives(),
     ]));
+    rows.extend(devs::rows());
     rows
 }

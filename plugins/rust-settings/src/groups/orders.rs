@@ -6,7 +6,7 @@ use std::{os::windows::process::CommandExt, process::Command};
 
 pub(super) struct Order { name: &'static str, fits: fn(&str) -> bool, run: fn(&str) -> bool }
 
-const ALL: [Order; 15] = [
+const ALL: [Order; 18] = [
     Order { name: "rename", fits: good_name, run: rename },
     Order { name: "feature-on", fits: word, run: |f| dism(&["/enable-feature", &format!("/featurename:{f}"), "/all"]) },
     Order { name: "feature-off", fits: word, run: |f| dism(&["/disable-feature", &format!("/featurename:{f}")]) },
@@ -21,6 +21,9 @@ const ALL: [Order; 15] = [
     Order { name: "update", fits: |t| wu::agent::ids(t).is_some(), run: wu::agent::run },
     Order { name: "updates", fits: wu::when::known, run: wu::when::set },
     Order { name: "uninstall-update", fits: wu::past::is_kb, run: wu::past::uninstall },
+    Order { name: "network", fits: |k| matches!(k, "Public" | "Private"), run: |k| shell("Get-NetConnectionProfile | Set-NetConnectionProfile -NetworkCategory $env:FLUENT_A", &[k]) },
+    Order { name: "old-language", fits: word, run: |tag| shell("Set-WinSystemLocale -SystemLocale $env:FLUENT_A", &[tag]) },
+    Order { name: "time-server", fits: formats::is_server, run: |s| { system("net.exe", &["start", "w32time"]); system("w32tm.exe", &["/config", &format!("/manualpeerlist:{s},0x9"), "/syncfromflags:manual", "/update"]) } },
     Order { name: "part", fits: |t| parts::known(t).is_some(), run: parts::set },
 ];
 
@@ -74,6 +77,7 @@ pub(super) fn ask(name: &'static str, text: String, done: &'static str) {
             "updates" if share => wu::past::SHARING.again(),
             "updates" => update_options::PRODUCTS.again(),
             "uninstall-update" => (wu::past::INSTALLED.again(), wu::RESTART.again()).0,
+            "network" => known::KIND.again(),
             _ => again(),
         }
         note(said.into());
@@ -98,7 +102,7 @@ pub(crate) fn run(args: &[String]) -> i32 {
 fn only_known_orders_with_a_fitting_word_are_taken() {
     let order = |a: &str, b: &str| run(&[a.to_string(), b.to_string()]);
     for (a, b) in [("format", "C"), ("rename", "a b"), ("rename", "123"), ("rename", "-x"), ("rename", "a-very-long-computer-name"), ("feature-on", "/x"), ("feature-on", "-x"), ("feature-off", "a b"), ("capability", "a\"b"),
-        ("camera-off", "ROOT\\NOT-A-CAMERA"), ("photo", "nothing"), ("language", "el;calc"), ("repair", "disk"), ("optimize", "C:\\x"), ("optimize", "/C"), ("user", "old"), ("update", "all"), ("updates", "pause=9"), ("uninstall-update", "KB1;x"), ("part", "lsass.exe=1")] {
+        ("camera-off", "ROOT\\NOT-A-CAMERA"), ("photo", "nothing"), ("language", "el;calc"), ("repair", "disk"), ("optimize", "C:\\x"), ("optimize", "/C"), ("user", "old"), ("update", "all"), ("updates", "pause=9"), ("uninstall-update", "KB1;x"), ("part", "lsass.exe=1"), ("network", "Domain"), ("old-language", "el;x"), ("time-server", "a b")] {
         assert_eq!(order(a, b), 2, "{a} {b}");
     }
     assert!(good_name("My-PC2") && word("Language.TextToSpeech") && !word(""));

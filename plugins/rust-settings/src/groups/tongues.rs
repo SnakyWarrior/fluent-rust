@@ -14,7 +14,7 @@ pub(super) fn mine() -> Vec<String> { reg::get_multi(PROFILE, "Languages") }
 // ---- languages ----
 
 /// Every language Windows knows that has a place too ("el-GR"): tag and name.
-static KNOWN: Slow<Vec<(String, String)>> = Slow::new(|| unsafe {
+pub(super) static KNOWN: Slow<Vec<(String, String)>> = Slow::new(|| unsafe {
     use windows_sys::Win32::Globalization::{EnumSystemLocalesEx, LOCALE_SPECIFICDATA};
     unsafe extern "system" fn one(name: *const u16, _: u32, all: LPARAM) -> windows_sys::core::BOOL {
         unsafe { if let Ok(s) = windows::core::PCWSTR(name).to_string() && s.contains('-') && !s.contains('_') { (*(all as *mut Vec<String>)).push(s); } }

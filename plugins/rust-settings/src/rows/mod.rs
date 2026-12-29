@@ -5,6 +5,7 @@ use super::*;
 
 
 mod app_meta;
+mod bluetooth;
 mod devices;
 mod layout;
 mod pages;
@@ -14,8 +15,9 @@ mod winrust_updates;
 
 pub(super) use layout::{Map, max_scroll, reveal_open_menu, row_at, row_height, row_top, row_tops, joined};
 
+pub(super) use bluetooth::{air_row, bt_rows};
 pub(super) use devices::{
-    bars, bt_rows, display_rows, network_rows, power_rows, sound_rows, storage_rows, toggle_row, wifi_offline,
+    bars, display_rows, network_rows, power_rows, sound_rows, storage_rows, toggle_row, wifi_offline,
 };
 pub(super) use pages::{page_visible, page_visible_with, pages, pages_for, topbar_installed};
 #[cfg(test)]

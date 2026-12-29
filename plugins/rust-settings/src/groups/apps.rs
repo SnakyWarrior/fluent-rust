@@ -68,12 +68,16 @@ pub(super) fn mouse() -> Vec<Row> {
         Row::Slider(t!("Скорость указателя", "Mouse pointer speed", tw: "滑鼠指標速度").into(), Dial::Mouse, None),
         hint(switch(t!("Повышенная точность указателя", "Enhance pointer precision", tw: "增強指標的準確性"), knobs::precise, knobs::flip_precise, "\u{E759}"), t!("Чем быстрее движется мышь, тем дальше уходит указатель", "The faster the mouse moves, the further the pointer goes", tw: "滑鼠移動越快，指標移動越遠")),
     ];
+    rows.insert(3, pointers::double_click());
     rows.extend(folds::plain("scroll", true, t!("Прокрутка", "Scrolling", tw: "捲動"), "", "\u{EC8F}", vec![
         knobs::WHEEL.row(t!("Строк за один шаг колеса", "Lines to scroll at a time", tw: "一次捲動的行數")),
         switch(t!("Прокручивать неактивные окна под указателем", "Scroll inactive windows when hovering over them", tw: "將滑鼠停留在非使用中視窗時捲動"), knobs::hover_wheel, knobs::flip_hover_wheel, "\u{E8CB}"),
     ]));
+    rows.extend(pointers::seeing());
+    rows.extend(key_help::mouse());
     rows.extend([
         head(t!("Связанные параметры", "Related settings", tw: "相關設定")),
+        more::row("pointers"),
         more::row("mousepointer"),
     ]);
     rows

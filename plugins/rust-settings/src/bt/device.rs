@@ -2,10 +2,9 @@
 
 use super::{BUSY, PIN_SHOWN, refresh, with};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use winrust_common::bt::{format_mac, matches_bt_endpoint};
+use winrust_common::bt::matches_bt_endpoint;
 use windows::{
     Devices::{
-        Bluetooth::BluetoothDevice,
         Enumeration::{DeviceInformation, DevicePairingKinds, DevicePairingResultStatus, DeviceUnpairingResultStatus},
     },
     Foundation::TypedEventHandler,
@@ -123,11 +122,7 @@ unsafe fn audio_ks(mac: &str, name: &str, connect: bool) -> windows::core::Resul
 
 fn toggle_connection(id: String, name: String, connect: bool, done: impl FnOnce() + Send + 'static) {
     std::thread::spawn(move || {
-        let mac = BluetoothDevice::FromIdAsync(&HSTRING::from(&id))
-            .and_then(|a| a.join())
-            .and_then(|b| b.BluetoothAddress())
-            .map(format_mac)
-            .unwrap_or_default();
+        let mac = super::saved::address(&id).to_uppercase();
         // by address first: the name alone also fits a second headset of the same model
         let accepted = [(mac.as_str(), ""), ("", name.as_str())].iter().any(|(mac, name)| unsafe { audio_ks(mac, name, connect) }.unwrap_or(0) > 0);
         let msg = if accepted {

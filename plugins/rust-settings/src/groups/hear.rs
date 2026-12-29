@@ -38,6 +38,17 @@ pub(super) fn audio() -> Vec<Row> {
     ]
 }
 
+/// Accessibility › Speech: the PC by voice.
+pub(super) fn by_voice() -> Vec<Row> {
+    vec![
+        hint(push_with("\u{E720}", t!("Голосовой доступ", "Voice access", tw: "語音存取"), t!("Включить", "Turn on", tw: "開啟"), Cmd::Run(|h| run_file(h, "VoiceAccess.exe", ""))), t!("Управление компьютером и ввод текста голосом", "Control your PC and write text using only your voice", tw: "只用您的聲音控制電腦並撰寫文字")),
+        hint(push_with("\u{E765}", t!("Голосовой ввод", "Voice typing", tw: "語音輸入"), t!("Начать", "Start", tw: "開始"), Cmd::Run(|_| { see::press(&[windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_LWIN, u16::from(b'H')]); None })), t!("Win+H в любом поле для текста", "Windows + H in any text box", tw: "在任何文字方塊中按 Windows + H")),
+        related(),
+        more::row("privacy-speech"),
+        more::row("speech"),
+    ]
+}
+
 // ---- captions: the values of Windows.Media.ClosedCaptioning, kept by the user's registry ----
 
 const CC: &str = r"Software\Microsoft\Windows\CurrentVersion\ClosedCaptioning";

@@ -6,37 +6,48 @@ use super::*;
 pub(crate) mod admin;
 mod apps;
 mod ask;
+mod attached;
 mod background;
+mod buttons;
 mod clock;
 mod consoles;
 mod contrast;
 mod devices;
+pub(crate) mod devs;
+mod formats;
 pub(crate) mod forms;
 mod frames;
 mod hear;
+mod key_help;
+mod known;
 mod hubs;
 mod links;
 mod machines;
 pub(crate) mod more;
 mod names;
+mod nearby;
 pub(crate) mod orders;
 mod parts;
 mod people;
 mod personal;
 mod photo;
+pub(crate) mod pointers;
 mod privacy;
 mod programs;
 mod reach;
 mod repair;
 mod see;
+mod sense;
 mod signin;
 pub(crate) mod slow;
+mod sounds;
 mod system;
 mod tongues;
 mod update_options;
 mod updates;
 mod users;
 pub(crate) use updates::rows as update_rows;
+pub(crate) use attached::rows as attached;
 pub(crate) use names::name;
 pub(crate) use frames::{framed, sections};
 pub(crate) use machines::set_printer;
@@ -123,6 +134,8 @@ pub(crate) fn link(i: usize) -> Row {
         _ => "",
     })
 }
+
+pub(crate) fn device_manager() -> Cmd { consoles::start(winrust_common::wintools::WtTool::Devices) }
 
 /// Asks for a new name of this PC; the elevated copy sets it.
 pub(crate) fn rename(hwnd: HWND) -> Option<String> {

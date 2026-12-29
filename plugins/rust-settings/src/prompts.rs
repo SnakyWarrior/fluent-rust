@@ -215,7 +215,7 @@ pub(super) unsafe fn wifi_menu(hwnd: HWND, x: i32, y: i32) {
         GetClientRect(hwnd, &mut rc);
         let device = APP.with_borrow(|a| {
             (!a.home).then(|| row_at_scrolled(a, rc.right, x, y)).flatten().and_then(|i| match a.pages.get(a.page)?.rows.get(i)? {
-                Row::Item(name, _, Cmd::BtDevice(id)) => Some((name.clone(), id.clone())),
+                Row::Group(_, key, ..) => bt::state().paired.into_iter().find(|d| d.id == *key).map(|d| (d.name, d.id)),
                 _ => None,
             })
         });

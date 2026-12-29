@@ -69,6 +69,8 @@ pub(super) fn themes() -> Vec<Row> {
         let now = if themes::current(x, shown.as_deref()) { t!("Используется", "In use", tw: "使用中") } else { "" };
         Row::Item(x.name.clone(), now.into(), Cmd::Theme(i))
     }));
+    rows.push(head(t!("Части темы", "What a theme is made of", tw: "佈景主題的組成")));
+    rows.extend([page(WALL_PAGE, t!("Фон рабочего стола", "The picture of the desktop", tw: "桌面背景")), page(COLORS_PAGE, t!("Цвет элементов, режим", "Accent color, color theme", tw: "輔色、色彩佈景主題")), sounds::scheme(), pointers::scheme()]);
     let mut icons = vec![];
     deskicon_rows::append(&mut icons); // desktop icons controlled by Windows' desktop icon settings
     icons.retain(|r| !matches!(r, Row::Header(_)));

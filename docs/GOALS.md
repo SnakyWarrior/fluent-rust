@@ -71,7 +71,8 @@ what, is said beside it.
 - [x] Accessibility, privacy, time and region, printers, AutoPlay, USB, fonts, games, video, activation, recovery
 - [x] Sign-in options, accounts, family, backup, work or school, Remote Desktop, projecting, optional features, cameras, touchpad, pen, languages, voices, VPN, printers, troubleshooting
 - [x] A switch for each part of Windows' shell that ours stands in for: off and back on
-- [ ] Every page to the last level (*part*: setting up Windows Hello and joining an organisation stay in Windows' own, which lets no other program do it)
+- [x] Saved Bluetooth devices (also without an adapter), mouse pointer schemes and pictures, sound schemes, Storage Sense, power buttons, nearby sharing, known networks, number formats, time server, terminal and sudo
+- [ ] Every page to the last level (*part*: setting up Windows Hello and joining an organisation stay in Windows' own, which lets no other program do it; still to make: sound format and balance of a device, data usage, Focus, text cursor indicator, a colour of one's own for the pointer)
 - [ ] What is left only in Control Panel
 - [ ] Every address that opens Settings (`ms-settings:`) comes to ours, by the owner's choice
 

@@ -11,11 +11,13 @@ use windows_sys::{
     core::GUID,
 };
 
-/// The message a WLAN event posts to the window: wParam = the ACM notification code.
-/// For `wlan_notification_acm_connection_complete` lParam is a `Box<(u32 reason, String profile)>` the window takes back.
+mod remembered;
+pub use remembered::saved_all;
 mod profile;
 pub use profile::{add_and_connect, add_eap_and_connect, saved};
 
+/// The message a WLAN event posts to the window: wParam = the ACM notification code.
+/// For `wlan_notification_acm_connection_complete` lParam is a `Box<(u32 reason, String profile)>` the window takes back.
 pub const WM_WIFI: u32 = 0x8000 + 1; // WM_APP + 1
 
 /// What a profile for the network needs (from the auth/cipher it announces). None in `Net::sec`: 802.1X, left to Windows.

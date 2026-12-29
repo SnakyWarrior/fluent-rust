@@ -17,6 +17,7 @@ pub(super) fn rows(hub: usize) -> Vec<Row> {
             more::row("activation"),
             more::row("troubleshoot"),
             more::row("recovery"),
+            more::row("nearbysharing"),
             more::row("project"),
             more::row("remotedesktop"),
             page(CLIPBOARD_PAGE, t!("Журнал, синхронизация, очистка", "Cut and copy history, sync, clear", tw: "剪下和複製歷程記錄、同步、清除")),
@@ -63,6 +64,7 @@ pub(super) fn rows(hub: usize) -> Vec<Row> {
             more::row("appsforwebsites"),
             more::row("videoplayback"),
             page(STARTUP_PAGE, t!("Приложения, которые запускаются при входе", "Apps that start automatically when you sign in", tw: "登入時自動啟動的應用程式")),
+            devs::sources(),
         ],
         _ => vec![
             more::row("dateandtime"),

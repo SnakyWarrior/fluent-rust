@@ -141,7 +141,7 @@ fn ids(t: Timeout) -> (&'static GUID, &'static GUID) {
 }
 
 /// The timeouts shown and set are those of the current power source: the other one keeps its own value.
-fn on_battery() -> bool {
+pub(crate) fn on_battery() -> bool {
     let mut s: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
     unsafe { GetSystemPowerStatus(&mut s) != 0 && s.ACLineStatus == 0 }
 }
@@ -150,7 +150,7 @@ pub fn timeout(t: Timeout) -> Option<u32> {
     read_value(ids(t), on_battery())
 }
 
-fn read_value((sub, set): (&GUID, &GUID), battery: bool) -> Option<u32> {
+pub(crate) fn read_value((sub, set): (&GUID, &GUID), battery: bool) -> Option<u32> {
     let g = active()?;
     let mut v = 0u32;
     let rc = unsafe {
@@ -168,7 +168,7 @@ pub fn timeout_text(t: Timeout) -> String {
 }
 
 /// "5 min", "1 h 30 min", "30 s": every part of a value set elsewhere (powercfg) shows.
-fn secs_text(s: u32) -> String {
+pub(crate) fn secs_text(s: u32) -> String {
     if s == 0 {
         return t!("Никогда", "Never", ar: "أبدًا", ja: "なし", pt: "Nunca", zh: "从不", es: "Nunca", de: "Nie", fr: "Jamais", tr: "Asla", tw: "永不", uk: "Ніколи", pl: "Nigdy").into();
     }
@@ -193,7 +193,7 @@ pub fn set_timeout(t: Timeout, i: usize) {
     }
 }
 
-fn write_value((sub, set): (&GUID, &GUID), battery: bool, value: u32) -> bool {
+pub(crate) fn write_value((sub, set): (&GUID, &GUID), battery: bool, value: u32) -> bool {
     let Some(g) = active() else { return false };
     unsafe {
         let rc = if battery { PowerWriteDCValueIndex(null_mut(), &g, sub, set, value) } else { PowerWriteACValueIndex(null_mut(), &g, sub, set, value) };
@@ -209,15 +209,19 @@ pub fn flip_asks_on_wake() { if let Some(on) = asks_on_wake() { for battery in [
 const BUTTONS: GUID = GUID::from_u128(0x4f971e89_eebd_4455_a8de_9e59040e7347);
 const LID_CLOSE: GUID = GUID::from_u128(0x5ca83367_6e45_459f_a27b_476b1d01c936);
 
+/// Whether this PC sleeps, and whether it hibernates.
+pub fn rests() -> (bool, bool) {
+    let mut c: SYSTEM_POWER_CAPABILITIES = unsafe { std::mem::zeroed() };
+    if !unsafe { GetPwrCapabilities(&mut c) } { return (false, false); }
+    (c.SystemS1 || c.SystemS2 || c.SystemS3 || c.AoAc, c.SystemS4 && c.HiberFilePresent && c.HiberFileType == 2) // HIBERFILE_TYPE_FULL; reduced is Fast Startup only
+}
+
 #[derive(Clone, Copy)]
 pub struct LidActions { sleep: bool, hibernate: bool }
 
 pub fn lid_actions() -> Option<LidActions> {
     let mut c: SYSTEM_POWER_CAPABILITIES = unsafe { std::mem::zeroed() };
-    (unsafe { GetPwrCapabilities(&mut c) } && c.LidPresent).then_some(LidActions {
-        sleep: c.SystemS1 || c.SystemS2 || c.SystemS3 || c.AoAc,
-        hibernate: c.SystemS4 && c.HiberFilePresent && c.HiberFileType == 2, // HIBERFILE_TYPE_FULL; reduced is Fast Startup only
-    })
+    (unsafe { GetPwrCapabilities(&mut c) } && c.LidPresent).then(|| { let (sleep, hibernate) = rests(); LidActions { sleep, hibernate } })
 }
 
 fn lid_name(value: u32) -> &'static str {

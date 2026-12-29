@@ -16,9 +16,9 @@ pub(crate) unsafe fn keep(mem: HDC, r: RECT, d: i32) {
 pub(crate) const ARROW: i32 = 40;
 
 /// Row::Push: a name and a button.
-pub(super) unsafe fn button(mem: HDC, ink: &mut Ink, a: &App, t: &Theme, (r, inner): (RECT, RECT), i: usize, (label, hint, text): (&str, Option<&str>, &str), hot: bool) {
+pub(super) unsafe fn button(mem: HDC, ink: &mut Ink, a: &App, t: &Theme, (r, inner): (RECT, RECT), i: usize, (label, hint, text): (&str, Option<&str>, &str), cmd: &Cmd, hot: bool) {
     let p = |v: i32| v * a.dpi / 96;
-    let armed = a.armed.as_deref() == Some(label);
+    let armed = a.armed.as_ref().is_some_and(|x| *x == cmd.armed_by(label));
     let text = if armed { t!("Нажмите ещё раз", "Click again", tw: "再按一次") } else { text };
     unsafe {
         let w = (text_width(mem, a.fonts[0], text) + p(24)).max(p(64));

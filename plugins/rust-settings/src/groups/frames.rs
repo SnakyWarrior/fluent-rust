@@ -30,7 +30,6 @@ pub(crate) fn framed(page: usize, rows: Vec<Row>) -> Vec<Row> {
         1 => sound(rows),
         2 => power(rows),
         NET_PAGE => network(rows),
-        BT_PAGE => bluetooth(rows),
         STORAGE_PAGE => storage(rows),
         ABOUT_PAGE => about(rows),
         _ => rows,
@@ -54,7 +53,7 @@ fn display(mut rows: Vec<Row>) -> Vec<Row> {
     out.extend(take!(rows, Op::Scale).into_iter().map(|r| hint(r, t!("Размер текста, приложений и других элементов", "Change the size of text, apps, and other items", tw: "變更文字、應用程式與其他項目的大小"))));
     out.extend(take!(rows, Op::Res).into_iter().map(|r| hint(r, t!("Подберите под подключённый дисплей", "Adjust the resolution to fit your connected display", tw: "調整解析度以符合已連接的顯示器"))));
     out.extend(take!(rows, Op::Orient));
-    out.extend(plain("displays", multi, t!("Несколько дисплеев", "Multiple displays", tw: "多部顯示器"), t!("Режим показа изображения", "Choose the presentation mode for your displays", tw: "選擇顯示器的簡報模式"), "\u{E7C4}", take!(rows, Op::Topology | Op::Primary | Op::BarHere)));
+    out.extend(plain("displays", multi, t!("Несколько дисплеев", "Multiple displays", tw: "多部顯示器"), t!("Режим показа изображения", "Choose the presentation mode for your displays", tw: "選擇顯示器的簡報模式"), "\u{E7C4}", take!(rows, Op::Topology | Op::Primary | Op::BarHere).into_iter().chain(devs::monitors()).collect()));
     out.push(related());
     wide.extend(take!(rows, Op::Hz));
     out.extend(plain("wide", false, t!("Дополнительные параметры дисплея", "Advanced display", tw: "進階顯示器"), t!("Сведения о дисплее, частота обновления", "Display information, refresh rate", tw: "顯示器資訊、重新整理頻率"), "\u{E7F4}", wide));
@@ -75,6 +74,7 @@ fn sound(rows: Vec<Row>) -> Vec<Row> {
             out.extend(plain("mixer", true, t!("Микшер громкости", "Volume mixer", tw: "音量混音程式"), &name, "\u{E9E9}", inside));
         }
     }
+    out.push(more::row("sounds"));
     out.push(push_with("\u{E713}", t!("Другие параметры звука", "More sound settings", tw: "更多音效設定"), t!("Открыть", "Open", tw: "開啟"), Cmd::Open("control.exe".into(), "mmsys.cpl".into())));
     out.extend(folds::help("help-sound", t!("Звук", "Sound", tw: "音效"), &[]));
     out
@@ -84,11 +84,12 @@ fn power(mut rows: Vec<Row>) -> Vec<Row> {
     let mut out: Vec<Row> = rows.extract_if(.., |r| matches!(r, Row::Header(_))).collect();
     let lid = take!(rows, Op::Lid { .. });
     let saver = take!(rows, Op::SaverAt);
-    let sleep = take!(rows, Op::Screen | Op::Sleep);
+    let sleep: Vec<Row> = take!(rows, Op::Screen | Op::Sleep).into_iter().chain(buttons::hibernate()).collect();
     out.extend(rows.into_iter().filter(|r| !matches!(r, Row::Cycle(_, text, Op::Nop) if text() == power::battery(0, 128, 0))));
     out.extend(plain("sleep", true, t!("Время отключения экрана и перехода в сон", "Screen, sleep, & hibernate timeouts", tw: "螢幕、睡眠和休眠逾時"), "", "\u{E7E8}", sleep));
     if !saver.is_empty() { out.extend(plain("saver", false, t!("Экономия энергии", "Energy saver", tw: "省電模式"), t!("Меньше расход энергии и фоновая работа", "Reduce energy use and background activity", tw: "減少耗電量與背景活動"), "\u{E863}", saver)); }
     if !lid.is_empty() { out.extend(plain("lid", false, t!("Крышка", "Lid controls", tw: "上蓋控制"), t!("Что происходит, когда крышка закрыта", "What closing the lid does", tw: "闔上上蓋時的動作"), "\u{E7F8}", lid)); }
+    out.extend(buttons::rows());
     out
 }
 
@@ -100,7 +101,7 @@ fn storage(rows: Vec<Row>) -> Vec<Row> {
     out.push(head(&name));
     out.extend(first);
     out.push(head(t!("Управление хранилищем", "Storage management", tw: "儲存空間管理")));
-    out.extend(sense.into_iter().map(|r| hint(r, t!("Освобождает место, удаляя временные файлы", "Automatically free up space, delete temporary files", tw: "自動釋放空間並刪除暫存檔案"))));
+    for r in sense { out.extend(card("sense", false, hint(r, t!("Освобождает место, удаляя временные файлы", "Automatically free up space, delete temporary files", tw: "自動釋放空間並刪除暫存檔案")), sense::rows())); }
     for (name, inside) in all { out.extend(plain("cleanup", true, &name, t!("Временные файлы и корзина", "Temporary files and the Recycle Bin", tw: "暫存檔案與資源回收筒"), "\u{EA99}", inside)); }
     out.push(more::row("savelocations"));
     let mut inside = vec![push(t!("Диски и тома", "Disks & volumes", tw: "磁碟與磁碟區"), t!("Открыть", "Open", tw: "開啟"), Cmd::Open("diskmgmt.msc".into(), String::new()))];
@@ -148,23 +149,12 @@ fn network(rows: Vec<Row>) -> Vec<Row> {
         }
     }
     // Windows keeps airplane mode here
-    out.extend(rows::bt_rows().into_iter().filter(|r| matches!(op(r), Some(Op::Air))).map(|r| hint(r, t!("Отключает всю беспроводную связь", "Stop all wireless communications", tw: "停止所有無線通訊"))));
+    out.push(hint(rows::air_row(), t!("Отключает всю беспроводную связь", "Stop all wireless communications", tw: "停止所有無線通訊")));
+    out.extend(known::profile());
+    out.push(more::row("knownnetworks"));
     out.push(consoles::shares());
     out.extend(folds::help("help-net", t!("Сеть", "Network & internet", tw: "網路和網際網路"), &[]));
     out
-}
-
-fn bluetooth(mut rows: Vec<Row>) -> Vec<Row> {
-    take!(rows, Op::Air);
-    let files = rows.iter().rposition(|r| matches!(r, Row::Item(_, _, Cmd::BtFiles(_)))).and_then(|end| rows[..end].iter().rposition(|r| matches!(r, Row::Header(_))));
-    if let Some(at) = files {
-        let mut inside = rows.split_off(at);
-        if let Row::Header(name) = inside.remove(0) {
-            rows.push(related());
-            rows.extend(plain("btfiles", true, &name, t!("По Bluetooth", "Via Bluetooth", tw: "透過藍牙"), "\u{E8DE}", inside));
-        }
-    }
-    rows
 }
 
 #[cfg(test)]
@@ -179,7 +169,8 @@ mod tests {
         }
         for page in [0, 2, STORAGE_PAGE] {
             let plain = || match page { 0 => rows::display_rows(), 2 => rows::power_rows(), _ => rows::storage_rows() };
-            assert_eq!(count(&framed(page, plain())), count(&plain()), "page {page}");
+            let added = match page { 0 => count(&devs::monitors()), 2 => count(&buttons::rows()) + count(&Vec::from_iter(buttons::hibernate())), _ => count(&sense::rows()) };
+            assert_eq!(count(&framed(page, plain())), count(&plain()) + added, "page {page}");
         }
     }
 

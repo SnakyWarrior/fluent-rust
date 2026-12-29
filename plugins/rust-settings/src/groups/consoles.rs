@@ -13,7 +13,7 @@ pub(super) fn ours(args: String, else_: Cmd) -> Cmd {
     Cmd::Open(format!(r"{}\wintools\wintools.exe", winrust_common::launch::program_files_dir()), args)
 }
 
-fn start(tool: WtTool) -> Cmd {
+pub(super) fn start(tool: WtTool) -> Cmd {
     let windows = match tool.replaces_hint() {
         Some(file) => Cmd::Open(file.into(), String::new()),
         None => Cmd::Open("rundll32.exe".into(), "sysdm.cpl,EditEnvironmentVariables".into()),
