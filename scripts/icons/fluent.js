@@ -23,11 +23,11 @@
         <rect x="11" y="7" width="43" height="17" rx="8.5" fill="url(#f1)" ${S}/>
         <rect x="20" y="29.5" width="27" height="15.5" rx="7.75" fill="${R}" ${S}/>`,
       // the folder alone: its handle is drawn over it in Windows' accent (common/src/icons/folder.rs)
-      "folder": () => `<path d="M5 17a6 6 0 0 1 6-6h11.6a6 6 0 0 1 4.3 1.8L31 17h22a6 6 0 0 1 6 6v26a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z" fill="url(#y2)"/>
-        <path d="M5 28a6 6 0 0 1 6-6h14.5a6 6 0 0 0 3.6-1.2l1.6-1.2A8 8 0 0 1 35.5 18H53a6 6 0 0 1 6 6v25a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z" fill="url(#y1)" ${S}/>`,
-      "explorer": () => `<path d="M5 17a6 6 0 0 1 6-6h11.6a6 6 0 0 1 4.3 1.8L31 17h22a6 6 0 0 1 6 6v26a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z" fill="url(#y2)"/>
-        <path d="M5 28a6 6 0 0 1 6-6h14.5a6 6 0 0 0 3.6-1.2l1.6-1.2A8 8 0 0 1 35.5 18H53a6 6 0 0 1 6 6v25a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z" fill="url(#y1)" ${S}/>
-        <path d="M17 55v-5.5a5.5 5.5 0 0 1 5.5-5.5h19a5.5 5.5 0 0 1 5.5 5.5V55z" fill="${R}"/><rect x="25" y="48.5" width="14" height="2.6" rx="1.3" fill="#8A2E0C" fill-opacity=".55"/>`,
+      "folder": () => `<g transform="translate(-5.93 -8) scale(1.185)"><path d="M5 17a6 6 0 0 1 6-6h11.6a6 6 0 0 1 4.3 1.8L31 17h22a6 6 0 0 1 6 6v29.25a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z" fill="url(#y2)"/>
+        <path d="M5 28a6 6 0 0 1 6-6h14.5a6 6 0 0 0 3.6-1.2l1.6-1.2A8 8 0 0 1 35.5 18H53a6 6 0 0 1 6 6v28.25a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z" fill="url(#y1)" ${S}/></g>`,
+      "explorer": () => `<g transform="translate(-5.93 -8) scale(1.185)"><path d="M5 17a6 6 0 0 1 6-6h11.6a6 6 0 0 1 4.3 1.8L31 17h22a6 6 0 0 1 6 6v29.25a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z" fill="url(#y2)"/>
+        <path d="M5 28a6 6 0 0 1 6-6h14.5a6 6 0 0 0 3.6-1.2l1.6-1.2A8 8 0 0 1 35.5 18H53a6 6 0 0 1 6 6v28.25a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z" fill="url(#y1)" ${S}/>
+        <path d="M17 58.25v-5.5a5.5 5.5 0 0 1 5.5-5.5h19a5.5 5.5 0 0 1 5.5 5.5v5.5z" fill="${R}"/><rect x="25" y="51.75" width="14" height="2.6" rx="1.3" fill="#8A2E0C" fill-opacity=".55"/></g>`,
       "settings": () => `<g transform="translate(32 32)">${gear(gearPath(8, 26, 20.5, 0.5), "url(#g1)")}<circle r="13.5" fill="#F4F7FA"/><circle r="10" fill="url(#u2)" ${S}/></g>`,
       "topbar": () => `<g transform="translate(32 32)">${gear(gearPath(8, 26, 20.5, 0.5), "url(#g1)")}<circle r="13.5" fill="#F4F7FA"/><circle r="10" fill="url(#u2)" ${S}/></g>`,
       "rust-search": () => `${line("M40 40L53 53", B, 10)}<circle cx="26.5" cy="26.5" r="21" fill="${A}"/><circle cx="26.5" cy="26.5" r="14" fill="${W}"/><path d="M17.5 26a9 9 0 0 1 9-9" fill="none" stroke="${soft}" stroke-width="3" stroke-linecap="round"/>`,
