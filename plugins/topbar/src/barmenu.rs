@@ -56,9 +56,9 @@ mod tests {
     fn default_order_has_section_breaks() {
         let s = shown(&default_order(), |_| true);
         assert_eq!(items(&default_order()), CATALOG.iter().copied().filter(|i| !OFF.contains(i)).collect::<Vec<_>>());
-        // Default breaks before bar settings and before the destructive tools.
-        assert_eq!(s.iter().filter(|(_, sep)| *sep).count(), 2);
-        for i in [BarSettings, Purge] {
+        // Default breaks before the windows, the bar, the settings and the destructive tools.
+        assert_eq!(s.iter().filter(|(_, sep)| *sep).count(), 4);
+        for i in [Cascade, Quiet, DiskCleaner, Purge] {
             assert!(s.iter().find(|(x, _)| *x == i).unwrap().1, "{i:?} keeps its break");
         }
         assert!(!s[0].1); // no divider over the first row
@@ -68,7 +68,8 @@ mod tests {
     #[test]
     fn file_order_wins_and_minus_hides() {
         let v = of("bars\ncascade\n-close\nstacked\n");
-        assert_eq!(items(&v), vec![BarSettings, Cascade, Stacked, TaskMgr, QuickSettings, WinSettings, Personalization, DiskCleaner, Hardware, Oxid, Purge]);
+        assert_eq!(items(&v)[..5], [BarSettings, Cascade, Stacked, TaskMgr, Explorer]);
+        assert_eq!(v.len(), CATALOG.len() - OFF.len());
     }
 
     #[test]
@@ -144,17 +145,16 @@ mod tests {
         assert!(shifted(&mut v, Cascade, true));
         assert_eq!(&v[..3], &[Entry::Item(Cascade), Entry::Divider, Entry::Item(Stacked)]);
         // the first item moved up wraps to the end, the dividers stay in their gaps
+        let gaps = |v: &[Entry]| v.iter().map(|e| *e == Entry::Divider).collect::<Vec<_>>();
+        let (first, second, last) = (CATALOG[0], CATALOG[1], CATALOG[CATALOG.len() - 1]);
         let mut w = whole_menu();
-        assert!(shifted(&mut w, Cascade, true));
-        assert_eq!(w[0], Entry::Item(CloseBar));
-        assert_eq!(w[1], Entry::Item(Stacked));
-        assert_eq!(w[18], Entry::Divider);
-        assert_eq!(w[19], Entry::Item(Cascade));
+        assert!(shifted(&mut w, first, true));
+        assert_eq!((&w[0], &w[1], w.last()), (&Entry::Item(last), &Entry::Item(second), Some(&Entry::Item(first))));
+        assert_eq!(gaps(&w), gaps(&whole_menu()));
         // the last item moved down wraps to the front
         let mut u = whole_menu();
-        assert!(shifted(&mut u, CloseBar, false));
-        assert_eq!(u[0], Entry::Item(CloseBar));
-        assert_eq!(u[1], Entry::Item(Stacked));
+        assert!(shifted(&mut u, last, false));
+        assert_eq!((&u[0], &u[1]), (&Entry::Item(last), &Entry::Item(second)));
         // an item that is not shown does not move
         let mut h = of("-lock\n");
         assert!(!shifted(&mut h, Lock, true));

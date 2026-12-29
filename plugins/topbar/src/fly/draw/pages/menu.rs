@@ -53,6 +53,7 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
             menu_heads(dc, f_small, pal().line);
         }
         MITEMS.with_borrow(|items| {
+            let signs = items.iter().any(|it| it.glyph.is_some());
             for (rc, a) in rs.iter().filter(|_| !crate::mac()) {
                 let Act::Menu(i) = *a else { continue };
                 let it = &items[i as usize];
@@ -96,17 +97,22 @@ pub(in crate::fly::draw) unsafe fn paint_menu(dc: HDC, k: Kind, w: i32, f_txt: H
                 }
                 // what a row holds comes out of it as it unfolds
                 let ink = |c: u32| if it.part.is_some() { mix(pal().bg, c, menus::more::out()) } else { c };
-                if let Some(glyph) = it.part {
+                if let Some(glyph) = it.part.or(it.glyph) {
+                    if it.part.is_some() { lx += sc(if signs { 30 } else { 4 }); }
                     SelectObject(dc, f_gs);
-                    text(dc, glyph, RECT { left: lx + sc(4), right: lx + sc(24), ..*rc }, ink(pal().text), DT_CENTER);
-                    lx += sc(36);
+                    text(dc, glyph, RECT { left: lx, right: lx + sc(20), ..*rc }, ink(if it.glyph.is_some() { col } else { pal().text }), DT_CENTER);
+                    lx += sc(if it.part.is_some() { 32 } else { 30 });
                 }
                 if it.more {
                     SelectObject(dc, f_gs);
                     text(dc, if menus::more::asked() { "\u{E70E}" } else { "\u{E70D}" }, RECT { left: rx - sc(16), right: rx + sc(4), ..*rc }, pal().dim, DT_CENTER);
                     rx -= sc(20);
                 }
-                if it.on && win11 {
+                if it.on && it.glyph.is_some() {
+                    SelectObject(dc, f_gs);
+                    text(dc, "\u{E73E}", RECT { left: rx - sc(16), right: rx + sc(4), ..*rc }, pal().accent, DT_CENTER);
+                    rx -= sc(20);
+                } else if it.on && win11 {
                     fluent::chosen(dc, row);
                 } else if it.on {
                     let (cy, d) = ((rc.top + rc.bottom) / 2, sc(4));

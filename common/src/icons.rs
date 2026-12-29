@@ -9,7 +9,9 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::{GetSystemMetrics, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_SHARED, LoadImageW, SM_CXICON, SM_CXSMICON, SendMessageW, WM_GETICON, WM_SETICON},
 };
 
+mod folder;
 pub mod native;
+pub mod picture;
 
 /// Whether the programs show Windows' own icons; else the Fluent ones drawn for them.
 pub fn like_windows() -> bool { native::on() }
@@ -18,9 +20,9 @@ pub fn like_windows() -> bool { native::on() }
 pub fn try_set_like_windows(on: bool) -> std::io::Result<()> { native::choose(on) }
 
 /// Fluent Explorer's picture on its windows, its pin and its Start entry (%ProgramData%\WinRust\explorer-icon.txt):
-/// 0 our folder, 2 Windows' own Explorer. As it comes it goes with the other icons.
+/// 0 our folder (as it comes), 2 the one this Windows has.
 pub fn explorer_look() -> u8 {
-    crate::style::read_file("explorer-icon.txt").and_then(|s| s.trim().parse().ok()).filter(|v| [0, 2].contains(v)).unwrap_or(if native::on() { 2 } else { 0 })
+    crate::style::read_file("explorer-icon.txt").and_then(|s| s.trim().parse().ok()).filter(|v| [0, 2].contains(v)).unwrap_or(0)
 }
 
 /// The caller announces it with `style::broadcast()`.
@@ -28,9 +30,9 @@ pub fn try_set_explorer_look(v: u8) -> std::io::Result<()> {
     crate::style::write_file("explorer-icon.txt", &v.min(2).to_string())
 }
 
-/// The file and icon index of Fluent Explorer's picture (`exe`) when another than WinRust's is chosen; None for WinRust's.
+/// The file and icon index of Fluent Explorer's picture: Windows' own, or our folder with its handle in the accent. None: the program's own.
 pub fn explorer_source() -> Option<(String, i32)> {
-    source_of(explorer_look())
+    source_of(explorer_look()).or_else(|| folder::file().map(|f| (f.display().to_string(), 0)))
 }
 
 fn source_of(look: u8) -> Option<(String, i32)> {
@@ -43,11 +45,21 @@ pub fn apply_explorer(hwnd: HWND) {
     if !apply_from(hwnd, &file, index) { apply_own(hwnd, 1) }
 }
 
+/// `chosen_source` for a shortcut: a file that will still be there when the accent has changed.
+pub fn lasting_source(exe: &str) -> Option<(String, i32)> {
+    if is_explorer(exe) { source_of(explorer_look()) } else { chosen_source(exe) }
+}
+
+fn is_explorer(exe: &str) -> bool {
+    let name = Path::new(exe).file_name().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+    matches!(name.as_str(), "rust-explorer.exe" | "rs-files.exe")
+}
+
 /// The file and icon index `exe` shows when it is one of our programs and another picture than its own is chosen.
 pub fn chosen_source(exe: &str) -> Option<(String, i32)> {
     let path = Path::new(exe);
     let name = path.file_name()?.to_str()?.to_ascii_lowercase();
-    if matches!(name.as_str(), "rust-explorer.exe" | "rs-files.exe") { return explorer_source(); }
+    if is_explorer(exe) { return explorer_source(); }
     if name == "wintools.exe" { return None; } // many tools: their windows and shortcuts name the right one
     native::file(path, 1).map(|f| (f.display().to_string(), 0))
 }

@@ -40,7 +40,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             let max = MAX_SCROLL.get();
             if max > 0 && delta != 0 {
                 let cur = SCROLL.get();
-                let next = (cur - delta * sc(36) / 120).clamp(0, max);
+                let next = (cur + winrust_common::glide::px(delta, sc(36))).clamp(0, max);
                 if next != cur {
                     SCROLL.set(next);
                     InvalidateRect(h, ptr::null(), 0);

@@ -8,8 +8,8 @@ const AIR: i32 = 7;
 const SIDE: i32 = 5;
 pub(super) const PAD: i32 = 12;
 /// Over the title of a card, where the time and the buttons are, and under its text.
-pub(super) const TOP: i32 = 40;
-const UNDER: i32 = 16;
+pub(super) const TOP: i32 = 34;
+const UNDER: i32 = 14;
 /// An app's row.
 pub(super) const APP: i32 = 37;
 /// Under a closed pile: the button that says how many more there are.

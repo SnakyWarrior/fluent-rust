@@ -208,6 +208,7 @@ pub(super) unsafe fn run(hwnd: HWND, menu: HMENU, key: usize, glass: bool, chang
         RedrawWindow(hwnd, null(), null_mut(), RDW_INVALIDATE | RDW_UPDATENOW | RDW_FRAME);
         DwmFlush();
         hide(hwnd, 0);
+        super::super::popup::redress(hwnd, glass); // hidden and shown again, Windows forgets the colour of the glass
         DestroyWindow(over);
     }
 }

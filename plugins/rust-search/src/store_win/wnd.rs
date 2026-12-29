@@ -39,6 +39,7 @@ pub unsafe fn open(main: HWND) {
     }
     ss(|s| *s = Store { hwnd: hw as isize, main: main as isize, scale, ..Default::default() });
     restyle(hw);
+    winrust_common::glide::attach(hw);
     ShowWindow(hw, SW_SHOW);
     winrust_common::fg::force(hw);
     load(hw);
@@ -113,7 +114,7 @@ unsafe extern "system" fn proc_(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRES
         WM_MOUSEWHEEL => {
             let n = shown().len();
             let d = ((wp >> 16) & 0xffff) as i16 as i32;
-            ss(|s| s.scroll = (s.scroll - d * 70 / 120).clamp(0, max_scroll(n)));
+            ss(|s| s.scroll = (s.scroll + winrust_common::glide::px(d, 70)).clamp(0, max_scroll(n)));
             InvalidateRect(h, null(), 0);
             0
         }

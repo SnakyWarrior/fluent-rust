@@ -31,7 +31,7 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, bottom: i32, f_txt
         if cy == top + DATE_H && !cm.show_clock {
             cal11::paint_date(dc, w, f_txt, f_gs);
         }
-        if cal11::folded() && !cal11::growing() { return cal11::paint_foot(dc, w, bottom, f_txt, f_semi, f_small, f_gs); }
+        if cal11::folded() && !cal11::growing() { return cal11::paint_foot(dc, w, bottom, f_txt, f_gs); }
         let (lm, win11) = (cal11::month(), cal11::on());
         let (y, m) = CAL.get();
         SelectObject(dc, f_title);
@@ -63,7 +63,7 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, bottom: i32, f_txt
         SelectObject(dc, f_txt);
         weeks::paint(dc, cy, &g, picked, f_txt, f_tiny);
         let page = calendar_page();
-        if win11 { cal11::paint_foot(dc, w, bottom, f_txt, f_semi, f_small, f_gs); }
+        if win11 { cal11::paint_foot(dc, w, bottom, f_txt, f_gs); }
         if !cm.show_rem && !cm.show_notifs {
             return;
         }

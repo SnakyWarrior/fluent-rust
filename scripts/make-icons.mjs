@@ -50,6 +50,8 @@ for (const [id, exe, , n] of APPS) {
   if (n) LOOKS.forEach((look, l) => jobs.push({ file: `assets/icons/${id}/${l}.ico`, id, v: "C", look, sizes: WINDOW_SIZES }));
 }
 
+jobs.push({ file: "assets/icons/explorer/folder.ico", id: "folder", v: "C", look: PAGE_LIGHT, sizes: [16, 20, 24, 32, 40, 48, 64, 96, 128, 256] });
+
 const page = `<!doctype html><meta charset="utf-8"><pre id="out"></pre><script>
 const THEMES = {};
 ${art}

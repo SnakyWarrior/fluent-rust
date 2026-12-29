@@ -28,7 +28,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `power_mode.rs` | Windows' power mode (efficiency / balanced / performance), the undocumented overlay calls |
 | `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs`, `window_memory.rs` (a window opens with the size and place it closed with) | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`; `launch/typed.rs` = a line typed into Run, `settings/{mod,explorer}.rs`); for elevated programs `launch::trust_env` and `launch::as_user` |
 | `startmenu.rs` | per-user Start menu appearance preferences (`%APPDATA%\WinRust\start-menu.txt`, legacy grid migration, reload broadcast) |
-| `icons.rs`, `icons/native.rs` | the programs' window icons by style; Windows' own ones from `%ProgramData%\WinRust\icons`, which the installer fills (`src/install/native_icons.rs`) |
+| `icons.rs`, `icons/native.rs`, `icons/folder.rs`, `icons/picture.rs` | the programs' window icons by style; Fluent Explorer's folder with its handle in Windows' accent (drawn once for each colour, `chosen_source` names the file); .ico files as pixels and back; Windows' own ones from `%ProgramData%\WinRust\icons`, which the installer fills (`src/install/native_icons.rs`) |
 | `tray_icons.rs` | the tray icons Windows remembers and which of them it shows: what the bar starts from and Settings lists |
 | `bar_defaults.rs` | the bar's settings while they have no file: what Windows' own taskbar shows (Windows 11 styles) |
 | `shell_opts.rs` | Windows' own shell switches that topbar and the file manager follow (bell, End task, desktops, most used apps, extensions) |
@@ -37,6 +37,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `numbers.rs` | commas and percents as typed into the two calculators (wintools, rust-search) |
 | `files.rs`, `wallpaper.rs` | file-manager commands subset, age-aware Temp cleaning (`clean_dir`), the desktop wallpaper bitmap |
 | `msg.rs` | `msg::next`: GetMessageW for every message loop. Never write `GetMessageW(..) > 0`: a UAC prompt can fail one call and end the program (#1533) |
+| `glide.rs` | the mouse wheel as a short glide for any window: `glide::attach(hwnd)` once it exists. Its WM_MOUSEWHEEL code has to take parts of a notch (`glide::px` for pixels) |
 | `frames.rs` | `frames::next(h, id)`: one `WM_TIMER` after the next screen frame. Use it for animation instead of a 15 / 16 ms `SetTimer` |
 | `scrollbar.rs` | the thumb of a scrollbar a window draws itself: its place, a press on the strip, dragging it (pure, tested) |
 | `quiet.rs` | the "Do not disturb" switch: Windows' own, shared by the bar, the notification centre and Settings; a file where Windows has none |

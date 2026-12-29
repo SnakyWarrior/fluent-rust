@@ -108,7 +108,7 @@ pub(super) unsafe fn start_menu(cx: i32) {
 }
 
 /// What an item of that menu does.
-unsafe fn start_action(to: &str, update: bool) {
+pub(crate) unsafe fn start_action(to: &str, update: bool) {
     let quiet = |c: &mut Command| { let _ = c.creation_flags(NO_WINDOW).spawn(); };
     match to {
         "!term" => open_terminal(),

@@ -18,6 +18,9 @@ pub(super) unsafe fn all(c: &mut Surface, cr: RECT, l: &List, over: Option<&Hit>
     SetBkMode(dc, TRANSPARENT as i32);
     crate::material::ground(dc, cr, pal().line, sc(16));
     let old = SelectObject(dc, body);
+    // the cards keep to the list: what covered a cut one afterwards would leave its icon black on the glass
+    let whole = SaveDC(dc);
+    IntersectClipRect(dc, cr.left, sc(head()), cr.right, sc(head()) + l.high);
     for r in l.rows.iter().rev() { // what comes out of a pile is under it
         let mut card = l.card(r);
         if card.bottom <= sc(head()) || card.top >= sc(head()) + l.high { continue; }
@@ -27,9 +30,7 @@ pub(super) unsafe fn all(c: &mut Surface, cr: RECT, l: &List, over: Option<&Hit>
         let Some(n) = l.notes.as_ref().and_then(|v| v.get(r.note)) else { continue };
         row(dc, r, n, card, gone, over, [body, small, tiny]);
     }
-    // the title's row and the foot over the cards that scroll under them
-    fill(dc, RECT { bottom: sc(head()), ..cr }, bg, 0);
-    fill(dc, RECT { top: sc(head()) + l.high, ..cr }, bg, 0);
+    RestoreDC(dc, whole);
     SelectObject(dc, body);
     let (quiet, clear) = buttons(cr.right, !l.rows.is_empty());
     text(dc, title(), RECT { left: sc(17), top: sc(13), right: quiet.left - sc(8), bottom: sc(37) }, pal().text, DT_LEFT);
@@ -105,7 +106,7 @@ unsafe fn row(dc: HDC, r: &Row, n: &Note, card: RECT, gone: f32, over: Option<&H
     fill(dc, if light { RECT { left: card.left + 1, top: card.top + 1, right: card.right - 1, bottom: card.bottom - 1 } } else { card }, ink(face), sc(8));
     let (left, right) = (card.left + sc(PAD), card.right - sc(PAD));
     SelectObject(dc, small);
-    text(dc, &n.time, RECT { left: card.left + sc(9), top: card.top + sc(3), right: button(card, 1).left, bottom: card.top + sc(27) }, ink(pal().text), DT_LEFT);
+    text(dc, &n.time, RECT { left, top: card.top + sc(5), right: button(card, 1).left, bottom: card.top + sc(29) }, ink(pal().text), DT_LEFT);
     let fold = r.more || r.many > 0;
     if inside { glyph(0, "\u{E711}", away, face); }
     if inside && fold || r.many > 0 && r.open {

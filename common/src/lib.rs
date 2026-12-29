@@ -47,6 +47,7 @@ pub mod mft_runs;
 pub mod mods;
 pub mod numbers;
 pub mod frames;
+pub mod glide;
 pub mod hdr;
 pub mod motion;
 pub mod msg;

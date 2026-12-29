@@ -64,7 +64,7 @@ pub(crate) fn start_lnk(name: &str) -> PathBuf {
 }
 
 pub(crate) fn shortcut(lnk: &Path, target: &Path, args: &str) -> Result<(), String> {
-    let icon = winrust_common::icons::chosen_source(&target.display().to_string()).map_or(String::new(), |(file, index)| format!("$s.IconLocation='{file},{index}'; "));
+    let icon = winrust_common::icons::lasting_source(&target.display().to_string()).map_or(String::new(), |(file, index)| format!("$s.IconLocation='{file},{index}'; "));
     run("powershell", &["-NoProfile", "-Command", &format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); $s.TargetPath='{}'; $s.Arguments='{args}'; {icon}$s.Save()", lnk.display(), target.display())])
 }
 

@@ -46,7 +46,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fly/centre.rs` + `fly/centre/` | the notification centre of the Windows 11 styles, a window of its own over the calendar, as wide as a pop-up (`TOAST_WIDTH`); while it shows (`SHOWS`) new notifications slide into it (`look`) and nothing pops up: `list.rs` = rows by app (notes of one title share a card that opens), scroll and the dragged card, `mouse.rs`, `paint.rs`. Look at it with `topbar --preview notes` (made-up ones). |
 | `fly/draw.rs` | drawing the flyouts. |
 | `fly/hover.rs` | which rows of Start a moving pointer repaints. |
-| `fly/menus.rs` | context menus and the output device list. `menus/more.rs` = a row whose choices unfold under it (`MItem::more`, `MItem::part`), in place of a second menu at the side. |
+| `fly/menus.rs` | context menus and the output device list. `menus/bar.rs` = the right-click menu of the bar itself, `menus/more.rs` = a row whose choices unfold under it (`MItem::more`, `MItem::part`), in place of a second menu at the side. |
 | `fly/menu_keys.rs` | the arrows, Home, End and Enter in a menu. |
 | `fly/panel_keys.rs` | the keyboard in the quick settings, Wi-Fi and Bluetooth panels. |
 | `fly/project.rs` | Win+P: how the displays work together. |
@@ -89,7 +89,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`bright_osd.rs`, `desk_osd.rs`, `fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`, `osd_move.rs` = how the volume pill rises and sinks; look at it with `topbar --preview osd`). `toast.rs`, `toast/drag.rs` and `toast_draw.rs` = a new notification, as Windows 11 slides it in; it can be dragged away. |
 | `power.rs` | the power button, its menus and the keys in front of the pins. |
 | `preview_material.rs` | Per-pixel background for the two window preview popups. A normal DWM window, rather than a layered window, kee |
-| `progress.rs` | an app's progress on its button (ITaskbarList3), drawn over the icon's lower edge. |
+| `progress.rs` | an app's progress on its button (ITaskbarList3), drawn over the icon's lower edge; in the Windows 11 styles under the icon, in place of the running mark (`line`, called by `paint::app_mark`). |
 | `ptp.rs` | a precision touchpad's HID reports put together into frames of contacts in mm (pure, tested). |
 | `quick/` | the quick settings states and switches; `source.rs`: the window of the player whose track the island shows |
 | `quiet.rs` | "Do not disturb": the switch `common::quiet` (Windows' own) as the bar sees it, read again every second. Ask `quiet::on()` before showing anything the user did not ask for. |

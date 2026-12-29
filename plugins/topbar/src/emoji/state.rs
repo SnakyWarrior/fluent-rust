@@ -270,6 +270,7 @@ pub unsafe fn show() {
             return;
         }
         HW.set(hw);
+        winrust_common::glide::attach(hw);
         let corner: i32 = 2; // DWMWCP_ROUND
         DwmSetWindowAttribute(hw, 33, &corner as *const i32 as _, 4);
     }

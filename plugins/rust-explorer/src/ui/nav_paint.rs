@@ -197,7 +197,7 @@ pub unsafe extern "system" fn nav_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) 
         }
         // one wheel notch (120) = two rows
         WM_MOUSEWHEEL => {
-            nav_scroll(h, -i32::from((wp >> 16) as u16 as i16) * sc(compact::cur().nav_row * 2) / 120);
+            nav_scroll(h, winrust_common::glide::px(i32::from((wp >> 16) as u16 as i16), sc(compact::cur().nav_row * 2)));
             if let Some((i, _, true)) = NAVDRAG.get() {
                 // the rows moved under a dragged item: its gap follows (the wheel gives screen coordinates)
                 let mut pt = POINT { x, y };

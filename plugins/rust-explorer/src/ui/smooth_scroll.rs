@@ -5,7 +5,7 @@
 use super::*;
 use std::{sync::OnceLock, time::Instant};
 
-const FILE: &str = "smooth-scroll";
+const FILE: &str = "smooth-scroll-off";
 const TAU_MS: f32 = 45.0;
 const FINISH_PX: f32 = 0.5;
 const MK_SHIFT: u32 = 0x0004;
@@ -23,13 +23,13 @@ thread_local! {
 
 fn dir() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer") }
 
-/// Reads the persisted smooth-scrolling flag from `dir` (default false when absent).
-pub(crate) fn load_in(dir: &Path) -> bool { dir.join(FILE).exists() }
+/// Reads the persisted smooth-scrolling flag from `dir`: it is on until switched off.
+pub(crate) fn load_in(dir: &Path) -> bool { !dir.join(FILE).exists() }
 
 /// Persists the smooth-scrolling flag inside `dir`.
 pub(crate) fn set_in(dir: &Path, on: bool) {
     let p = dir.join(FILE);
-    if on {
+    if !on {
         let _ = fs::create_dir_all(dir);
         let _ = fs::write(p, "1");
     } else {
@@ -175,7 +175,7 @@ pub(crate) fn cancel_all() {
 /// Intercepts vertical `WM_MOUSEWHEEL` on a folder list when smooth scrolling is enabled.
 /// Returns `true` when consumed; returns `false` for Ctrl/Shift modifiers, desktop, disabled state or zero lines.
 pub(crate) unsafe fn on_wheel(h: HWND, wp: WPARAM) -> bool {
-    if !on() || desk() || SendMessageW(h, LVM_GETVIEW, 0, 0) == LV_VIEW_LIST as isize { return false; }
+    if !on() || !winrust_common::motion::enabled() || desk() || SendMessageW(h, LVM_GETVIEW, 0, 0) == LV_VIEW_LIST as isize { return false; }
     let keys = (wp & 0xFFFF) as u32;
     if keys & (MK_CONTROL | MK_SHIFT) != 0 {
         cancel(h);
@@ -328,11 +328,11 @@ mod tests {
     fn persistence_round_trips_in_temp_dir() {
         let tmp = std::env::temp_dir().join(format!("winrust-smooth-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
-        assert!(!load_in(&tmp), "defaults to off when missing");
-        set_in(&tmp, true);
-        assert!(load_in(&tmp));
+        assert!(load_in(&tmp), "on until switched off");
         set_in(&tmp, false);
         assert!(!load_in(&tmp));
+        set_in(&tmp, true);
+        assert!(load_in(&tmp));
         let _ = fs::remove_dir_all(&tmp);
     }
 }

@@ -166,10 +166,12 @@ fn main() {
     let startup_asked = ifeo.as_deref().is_some_and(|a| a.to_lowercase().contains("/startup"));
     let page = if startup_asked { Page::Startup } else { NAV.get(cfg.view).map_or(Page::Processes, |n| n.0) };
 
-    // иконки из ресурса exe (id 1); если ресурса нет — системная
+    // Windows' own picture where it is chosen, else the exe's (id 1), else the system's
+    let chosen = winrust_common::icons::source(1).map(|s| s.0).filter(|f| f.ends_with(".ico"));
     let embed = nwg::EmbedResource::load(None).ok();
     let load_icon = |out: &mut nwg::Icon, size: (u32, u32)| {
-        let ok = embed.as_ref().is_some_and(|e| nwg::Icon::builder().source_embed(Some(e)).source_embed_id(1).size(Some(size)).build(out).is_ok());
+        let ok = chosen.as_ref().is_some_and(|f| nwg::Icon::builder().source_file(Some(f)).size(Some(size)).build(out).is_ok())
+            || embed.as_ref().is_some_and(|e| nwg::Icon::builder().source_embed(Some(e)).source_embed_id(1).size(Some(size)).build(out).is_ok());
         if !ok {
             nwg::Icon::builder().source_system(Some(nwg::OemIcon::Information)).build(out).unwrap();
         }
@@ -190,6 +192,7 @@ fn main() {
     // метка окна: по ней второй запуск находит это окно, не открывая доступ к процессу (UAC-граница)
     if let Some(h) = win.handle.hwnd() {
         single::mark_window(h);
+        winrust_common::icons::apply(h as _, 1); // from the first moment on, not at the first tick
     }
     let fonts = Fonts::new(scale);
     let cue = search_placeholder();

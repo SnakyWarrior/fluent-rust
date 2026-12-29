@@ -266,7 +266,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                 return unsafe { DefWindowProcW(h, msg, wp, lp) }; // on to the window, which has the menu
             }
         }
-        WM_MOUSEWHEEL => scroll(h, TOP.get() - (wp >> 16) as i16 as i32 * line / WHEEL_DELTA as i32),
+        WM_MOUSEWHEEL => scroll(h, TOP.get() + winrust_common::glide::px((wp >> 16) as i16 as i32, line)),
         WM_VSCROLL => {
             let mut s: SCROLLINFO = unsafe { std::mem::zeroed() };
             (s.cbSize, s.fMask) = (size_of::<SCROLLINFO>() as u32, SIF_TRACKPOS);
@@ -292,6 +292,7 @@ pub(super) fn create(parent: HWND) {
         RegisterClassW(&wc);
     }
     MAP.set(ctl(parent, "wintools-diskmap", "", WS_VSCROLL, 0, 2) as isize);
+    winrust_common::glide::attach(map_h());
 }
 
 #[cfg(test)]

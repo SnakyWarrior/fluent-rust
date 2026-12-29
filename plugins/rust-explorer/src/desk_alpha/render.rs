@@ -47,7 +47,8 @@ unsafe fn refresh_layout(list: HWND, cw: i32, ch: i32) {
     let sp = put(list, LVM_GETITEMSPACING, 0, 0) as u32;
     let cell_w = ((sp & 0xFFFF) as i32).max(icon_px + ui::sc(28));
     let count = (put(list, LVM_GETITEMCOUNT, 0, 0).max(0) as usize).min(rows_snap.len());
-    let (pad_top, gap, pad_bot) = (ui::sc(6), ui::sc(5), ui::sc(6));
+    let (pad_top, gap, pad_bot) = pads();
+    let one = put(list, LVM_GETSELECTEDCOUNT, 0, 0) == 1;
 
     let mut items = Vec::with_capacity(count);
     for i in 0..count {
@@ -64,10 +65,10 @@ unsafe fn refresh_layout(list: HWND, cw: i32, ch: i32) {
         let max_lbl_w = label_max_width(icon_px, cell_w);
         let (ref raw, ref name, is_dir, hdr, sys_idx) = rows_snap[i];
         let link = crate::desk_arrow::is_shortcut_name(raw); let clip = if hdr || !crate::clipcue::any() { crate::clipcue::NONE } else { crate::clipcue::state(&dir.join(raw.as_str())) };
-        let text_h = ensure_label(name, max_lbl_w, font_px, label_lines(sel)).map_or((font_px * 1.4).ceil() as i32, |v| v.3);
+        let text_h = ensure_label(name, max_lbl_w, font_px, label_lines(sel && one)).map_or((font_px * 1.4).ceil() as i32, |v| v.3);
         let (tile, _, lbl_top) = compute_tile_rect(cx, iy, icon_px, cell_w, text_h, pad_top, gap, pad_bot, cw, ch);
         let thumb_path = crate::desk_thumbs::thumb_path(&dir, raw, is_dir, hdr);
-        items.push(ItemLayout { idx: i, name: name.clone(), sys_idx, link, thumb_path, cx, iy, lbl_top, max_lbl_w, tile, sel, drop_lit, clip });
+        items.push(ItemLayout { idx: i, name: name.clone(), sys_idx, link, thumb_path, cx, iy, lbl_top, max_lbl_w, tile: within_cell(tile, (sp >> 16) as i32, sel && one), sel, open: sel && one, drop_lit, clip });
     }
     STATE.with_borrow_mut(|s| { s.items = Rc::new(items); s.icon_px = icon_px; s.font_px = font_px; s.cw = cw; s.ch = ch; });
 }
@@ -213,15 +214,15 @@ pub(super) unsafe fn render_core(list: HWND, dirty_opt: Option<RECT>, paint_dc: 
                 GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
                 GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
                 let (accent, rad) = (ui::pal().accent, ui::sc(4) as f32);
-
+                let light = winrust_common::style::mix(accent, 0xFF_FFFF, 0.3); // seen on dark wallpapers too
                 // Draw expanded labels over the neighbouring rows, without disturbing index order.
                 for it in items.iter().filter(|it| !it.sel).chain(items.iter().filter(|it| it.sel)) {
                     if !rects_intersect(rect_inflate(it.tile, 6), eff) { continue; }
                     let is_hot = hot == it.idx as isize;
                     if it.drop_lit { draw_rounded_rect(g, it.tile, rad, argb(96, accent), Some((argb(215, accent), 1.5))); }
-                    else if it.sel && is_hot { draw_rounded_rect(g, it.tile, rad, 0x4DFF_FFFF, Some((0x9EFF_FFFF, 1.0))); }
-                    else if it.sel { draw_rounded_rect(g, it.tile, rad, 0x3DFF_FFFF, Some((0x7AFF_FFFF, 1.0))); }
-                    else if is_hot { draw_rounded_rect(g, it.tile, rad, 0x24FF_FFFF, Some((0x3DFF_FFFF, 1.0))); }
+                    else if it.sel && is_hot { draw_rounded_rect(g, it.tile, rad, argb(0x80, light), Some((argb(0xE6, light), 1.0))); }
+                    else if it.sel { draw_rounded_rect(g, it.tile, rad, argb(0x66, light), Some((argb(0xC0, light), 1.0))); }
+                    else if is_hot { draw_rounded_rect(g, it.tile, rad, argb(0x33, light), Some((argb(0x59, light), 1.0))); }
 
                     let (ix, iy) = (it.cx - icon_px / 2, it.iy);
                     let gp_thumb = it.thumb_path.as_ref().map_or(ptr::null_mut(), |p| crate::desk_thumbs::get(p, icon_px));
@@ -236,7 +237,7 @@ pub(super) unsafe fn render_core(list: HWND, dirty_opt: Option<RECT>, paint_dc: 
                     }
                     if it.clip == crate::clipcue::COPY { draw_rounded_rect(g, it.tile, rad, 0, Some((argb(150, accent), 1.0))); } // copied: a thin accent outline
                     if !(edit_snap.is_some() && it.sel) {
-                        if let Some((lbl, lw, lh, _, pad)) = ensure_label(&it.name, it.max_lbl_w, font_px, label_lines(it.sel)) {
+                        if let Some((lbl, lw, lh, _, pad)) = ensure_label(&it.name, it.max_lbl_w, font_px, label_lines(it.open)) {
                             GdipDrawImageRectI(g, lbl as *mut GpImage, it.cx - lw / 2, it.lbl_top - pad, lw, lh);
                         }
                     }

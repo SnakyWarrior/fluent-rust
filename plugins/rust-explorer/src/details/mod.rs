@@ -239,6 +239,7 @@ pub(super) unsafe fn init(parent: HWND) {
     ENABLED.set(marker().exists());
     let inst = GetModuleHandleW(ptr::null());
     let h = CreateWindowExW(0, w("RxDetails").as_ptr(), ptr::null(), WS_CHILD | WS_VISIBLE, 0, 0, 0, 0, parent, 0 as _, inst, ptr::null());
+    winrust_common::glide::attach(h);
     WND.with(|w| w.set(h as isize));
 }
 

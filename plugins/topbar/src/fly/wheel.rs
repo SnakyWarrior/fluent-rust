@@ -72,6 +72,9 @@ fn apply_scroll_y(cur: i32, px: i32, max_y: i32) -> i32 {
     }
 }
 
+/// Whether Start scrolls by pixels now, not by rows: it glides.
+pub(super) fn by_pixels(_: HWND) -> bool { !crate::start_mac() && OPEN_PIN_GROUP.get().is_none() && !start_letters_active() }
+
 /// Handles `WM_MOUSEWHEEL` for `Kind::Start`: smooth proportional pixel scrolling on the app list,
 /// and accumulated 120-unit discrete steps on macOS Launchpad rows and open Pinned Group cards.
 pub(super) unsafe fn wheel_start(hw: HWND, delta: i16) {

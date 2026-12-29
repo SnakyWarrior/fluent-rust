@@ -26,14 +26,16 @@ pub(crate) unsafe fn prepare_browser_frame(h: HWND) {
 
 /// Shows a new window with `show`, but on screen only once it is painted: Windows puts a window up at once, and until its
 /// first WM_PAINT what it had at its first size is plain white (#2552). Painting right after `show` is still too late now and
-/// then; a cloaked window counts as visible, so it can paint before anyone sees it. The price is Windows' opening animation.
+/// then; a cloaked window counts as visible, so it can paint before anyone sees it. The price is Windows' opening
+/// animation: in the Windows 11 styles it stays, and the first paint comes while the window is still nearly clear.
 pub fn show_painted(h: HWND, show: impl FnOnce()) {
     unsafe {
         let cloak = |on: i32| { DwmSetWindowAttribute(h, DWMWA_CLOAK as u32, &on as *const _ as _, 4); };
-        cloak(1);
+        let hidden = !(winrust_common::style::style().is_win11() && winrust_common::motion::enabled());
+        if hidden { cloak(1); }
         show();
         RedrawWindow(h, ptr::null(), ptr::null_mut(), RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
-        cloak(0);
+        if hidden { cloak(0); }
     }
 }
 

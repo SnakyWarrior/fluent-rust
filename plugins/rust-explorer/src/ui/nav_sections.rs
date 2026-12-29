@@ -54,6 +54,7 @@ pub(crate) unsafe fn paint_heading(dc: HDC, it: &NavItem, i: usize, y: i32, righ
 
 pub fn nav_init(h: HWND) {
     NAVWND.set(h as isize);
+    winrust_common::glide::attach(h);
     NAVPINHOT.set(false);
     let home = PathBuf::from(env::var_os("USERPROFILE").unwrap_or_default());
     if win11::enabled() {

@@ -1,6 +1,7 @@
 //! An app's progress on its button (#2671): ITaskbarList3::SetProgressValue and SetProgressState arrive on our task band
 //! (tray/proc.rs), as the overlay icons do. A line over the icon's lower edge shows it: green, yellow while paused, red
-//! after an error, and a short piece going from left to right while the app cannot say how far it is.
+//! after an error, and a short piece going from left to right while the app cannot say how far it is. In the Windows 11
+//! styles it takes the place of the running mark under the icon, with the colours and the motion of WinUI's ProgressBar.
 
 use super::*;
 
@@ -27,6 +28,8 @@ struct Progress {
 }
 
 thread_local! {
+    /// How far each window's line is drawn (0..1), on its way to its value, and when that was.
+    static DRAWN: RefCell<Vec<(HWND, f32, u64)>> = const { RefCell::new(Vec::new()) };
     static ALL: RefCell<Vec<(HWND, Progress)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -91,7 +94,7 @@ pub(crate) unsafe fn receive(msg: u32, w: HWND, lp: LPARAM) {
     repaint();
     let bar = BAR.load(Relaxed) as HWND;
     if !bar.is_null() && new.is_some_and(|p| p.kind == Kind::Busy) && winrust_common::motion::enabled() {
-        SetTimer(bar, TIMER, STEP_MS, Some(tick));
+        SetTimer(bar, TIMER, if fluent() { 15 } else { STEP_MS }, Some(tick));
     }
 }
 
@@ -102,11 +105,62 @@ unsafe extern "system" fn tick(bar: HWND, _msg: u32, id: usize, _time: u32) {
 
 /// Closed windows take their progress along.
 pub(crate) fn forget_closed() {
+    DRAWN.with_borrow_mut(|v| v.retain(|e| unsafe { IsWindow(e.0) } != 0));
     ALL.with_borrow_mut(|all| all.retain(|&(w, _)| unsafe { IsWindow(w) } != 0));
+}
+
+/// The two pieces of WinUI's busy ProgressBar `ms` after its start, from and to in parts of the line. A round takes two seconds.
+fn busy(ms: u64) -> [(f32, f32); 2] {
+    let t = (ms % 2000) as f32 / 1000.0;
+    let go = |t: f32| { // its spline 0.4,0 0.6,1
+        let (mut lo, mut hi) = (0.0f32, 1.0f32);
+        let at = |s: f32, a: f32, b: f32| 3.0 * (1.0 - s) * (1.0 - s) * s * a + 3.0 * (1.0 - s) * s * s * b + s * s * s;
+        for _ in 0..12 { let m = (lo + hi) / 2.0; if at(m, 0.4, 0.6) < t { lo = m } else { hi = m } }
+        at(lo, 0.0, 1.0)
+    };
+    let piece = |wide: f32, from: f32, to: f32, t: f32| { let x = from + (to - from) * go(t.clamp(0.0, 1.0)); (x.clamp(0.0, 1.0), (x + wide).clamp(0.0, 1.0)) };
+    [piece(0.4, -0.4, 1.2, t / 1.5), piece(0.6, -0.9, 1.0, (t - 0.75) / 1.25)]
+}
+
+/// The line under an icon in the Windows 11 styles, `mid` its middle; false: nothing goes on, the running mark stays.
+pub(crate) unsafe fn line(dc: HDC, mid: i32, top: i32, wins: &[HWND]) -> bool {
+    let Some(p) = ALL.with_borrow(|all| pick(all, wins)).filter(|_| fluent()) else { return false };
+    let (wide, high, light) = (sc(24), sc(3), style().light());
+    let left = mid - wide / 2;
+    let whole = RECT { left, top, right: left + wide, bottom: top + high };
+    let part = |(a, b): (f32, f32), col: u32| {
+        let r = RECT { left: left + (wide as f32 * a).round() as i32, right: left + (wide as f32 * b).round() as i32, ..whole };
+        if r.right > r.left { fill(dc, RECT { right: r.right.max(r.left + high).min(whole.right), left: r.left.min(whole.right - high), ..r }, col, high); }
+    };
+    let (now, moves) = (now_ms(), winrust_common::motion::enabled());
+    part((0.0, 1.0), mix(pal().bg, pal().text, 0.28));
+    if p.kind == Kind::Busy {
+        for piece in busy(if moves { now } else { 1000 }) { part(piece, pal().accent); }
+        return true;
+    }
+    let goal = if p.value == 0 && p.kind != Kind::Running { 1.0 } else { p.value as f32 / FULL as f32 };
+    let at = DRAWN.with_borrow_mut(|v| {
+        let Some(e) = wins.first().and_then(|&w| { if !v.iter().any(|e| e.0 == w) { v.push((w, 0.0, now)); } v.iter_mut().find(|e| e.0 == w) }) else { return goal };
+        let gone = now.saturating_sub(e.2).clamp(8, 50) as f32;
+        e.1 = if !moves || (goal - e.1).abs() < 0.01 { goal } else { goal + (e.1 - goal) * (-gone / 90.0).exp() };
+        e.2 = now;
+        if e.1 != goal { BUSY.set(true); }
+        e.1
+    });
+    let col = match (p.kind, light) { // WinUI's caution and critical
+        (Kind::Paused, true) => rgb(0x9D, 0x5D, 0x00),
+        (Kind::Paused, _) => rgb(0xFC, 0xE1, 0x00),
+        (Kind::Failed, true) => rgb(0xC4, 0x2B, 0x1C),
+        (Kind::Failed, _) => rgb(0xFF, 0x99, 0xA4),
+        _ => pal().accent,
+    };
+    part((0.0, at), col);
+    true
 }
 
 /// The line over the lower edge of an icon at `x`, `y`; `glass`: on the Oxid dock, whose shapes let the glass through.
 pub(crate) unsafe fn paint(dc: HDC, x: i32, y: i32, size: i32, wins: &[HWND], glass: bool) {
+    if fluent() && !vert() && !glass { return; } // `line` has it
     let Some(p) = ALL.with_borrow(|all| pick(all, wins)) else { return };
     let step = if winrust_common::motion::enabled() { GetTickCount64() / STEP_MS as u64 } else { STEPS / 2 };
     let Some((at, len)) = piece(p, size, step) else { return };
@@ -168,6 +222,38 @@ mod tests {
         let steps: Vec<_> = (0..STEPS).map(|s| piece(p(Kind::Busy, 0), 24, s).unwrap()).collect();
         assert_eq!((steps[0], steps[7]), ((0, 8), (16, 8)));
         assert!(steps.windows(2).all(|s| s[0].0 < s[1].0));
+    }
+
+    #[test]
+    fn in_windows_11_the_line_takes_the_place_of_the_mark() {
+        if !fluent() { return; } // run with WINRUST_STYLE=win11-dark
+        unsafe {
+            let screen = GetDC(null_mut());
+            let (dc, bmp) = (CreateCompatibleDC(screen), CreateCompatibleBitmap(screen, 240, 20));
+            ReleaseDC(null_mut(), screen);
+            let old = SelectObject(dc, bmp);
+            fill(dc, RECT { left: 0, top: 0, right: 240, bottom: 20 }, pal().bg, 0);
+            let w = |n: usize| n as HWND;
+            ALL.with_borrow_mut(|v| *v = vec![(w(1), Progress { kind: Kind::Running, value: FULL / 2 }), (w(2), Progress { kind: Kind::Failed, value: 0 }), (w(3), Progress { kind: Kind::Busy, value: 0 })]);
+            DRAWN.with_borrow_mut(|v| *v = vec![(w(1), 0.5, 0), (w(2), 1.0, 0)]);
+            assert!((1..4).all(|n| line(dc, 60 * n as i32, 8, &[w(n)])) && !line(dc, 20, 8, &[w(9)]));
+            assert_eq!(GetPixel(dc, 60 - sc(6), 9), pal().accent);
+            assert_ne!(GetPixel(dc, 60 + sc(6), 9), pal().accent);
+            assert_eq!(GetPixel(dc, 120, 9), rgb(0xFF, 0x99, 0xA4));
+            ALL.with_borrow_mut(Vec::clear);
+            SelectObject(dc, old);
+            DeleteObject(bmp);
+            DeleteDC(dc);
+        }
+    }
+
+    #[test]
+    fn the_busy_line_is_winuis() {
+        assert_eq!(busy(0), [(0.0, 0.0); 2]);
+        let [a, b] = busy(750);
+        assert!((a.0 - 0.4).abs() < 0.02 && (a.1 - 0.8).abs() < 0.02 && b == (0.0, 0.0), "{a:?} {b:?}");
+        assert!(busy(1500)[0].0 >= 1.0 && busy(1500)[1].1 > 0.4);
+        assert!(busy(1999)[1].0 > 0.99);
     }
 
     /// Through the task band's own window procedure, up to the colours on the icon.

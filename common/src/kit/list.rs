@@ -24,6 +24,7 @@ pub fn dress_list(h: HWND, ground: u32) {
         let edge = GetWindowLongW(h, GWL_EXSTYLE);
         SetWindowLongW(h, GWL_EXSTYLE, edge & !(WS_EX_CLIENTEDGE as i32));
         SetWindowSubclass(h, Some(proc), ID, usize::MAX);
+        crate::glide::attach(h);
         SetWindowPos(h, null_mut(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         InvalidateRect(h, std::ptr::null(), 0);
     }

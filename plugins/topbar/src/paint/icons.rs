@@ -178,8 +178,13 @@ pub(crate) unsafe fn task_icon(dc: HDC, icon: HICON, x: i32, y: i32, size: i32, 
     }
     let badge = overlay_for(wins);
     if !badge.is_null() {
-        let d = (size * 3 / 5).max(1);
-        DrawIconEx(dc, x + size - d, y + size - d, badge, d, d, 0, null_mut(), DI_NORMAL);
+        if fluent() { // 16 of 24, a little over the corner
+            let (d, over) = ((size * 2 / 3).max(1), sc(3));
+            mac::draw_icon(dc, badge, (x + size - d + over) as f32, (y + size - d + over) as f32, d as f32, 0.0);
+        } else {
+            let d = (size * 3 / 5).max(1);
+            DrawIconEx(dc, x + size - d, y + size - d, badge, d, d, 0, null_mut(), DI_NORMAL);
+        }
     } else if let Some(n) = discord_for(wins) {
         count_badge(dc, x, y, size, &discord::label(n));
     } else if attention {
@@ -234,7 +239,7 @@ pub(crate) fn set_mark_color(exe: &str, c: Option<u32>) {
 /// length along the bar. Returns false when nothing was drawn or the mark is not the pill (no second pill next to it).
 pub(crate) unsafe fn app_mark(dc: HDC, mut r: RECT, along: i32, wins: &[HWND], col: u32, active: bool, vertical: bool) -> bool {
     let style = opt(Opt::IndicatorStyle);
-    if style >= 3 || wins.is_empty() {
+    if !vertical && progress::line(dc, (r.left + r.right) / 2, r.top, wins) || style >= 3 || wins.is_empty() {
         return false;
     }
     let col = mark_color(wins).map_or(col, |c| if active { c } else { mix(pal().bg, c, 0.65) });

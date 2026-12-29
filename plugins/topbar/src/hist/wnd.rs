@@ -225,7 +225,7 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
                 let ms = max_scroll(v, ph);
                 PANEL.with_borrow_mut(|p| {
                     if let Some(st) = p.as_mut() {
-                        st.scroll = (st.scroll - delta / 3).clamp(0, ms);
+                        st.scroll = (st.scroll + winrust_common::glide::px(delta, 40)).clamp(0, ms);
                     }
                 });
             });

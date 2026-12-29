@@ -101,12 +101,13 @@ pub struct MItem {
     pub close: bool, // a window's row: a × on hover (and a middle click) closes that window only (#401)
     pub more: bool,  // holds the `part` rows after it, which unfold under it (menus/more.rs)
     pub part: Option<&'static str>, // one of those rows: its icon
+    pub glyph: Option<&'static str>, // the sign of any other row; one that is on then has a check mark at its end
     pub head: bool,  // a section caption (a jump list's "Tasks"): small dim text, not clickable
 }
 
 impl MItem {
     pub fn new(label: impl Into<String>) -> Self {
-        MItem { icon: null_mut(), label: label.into(), sub: String::new(), tag: Default::default(), hint: "".into(), on: false, danger: false, sep: false, more: false, part: None, close: false, head: false }
+        MItem { icon: null_mut(), label: label.into(), sub: String::new(), tag: Default::default(), hint: "".into(), on: false, danger: false, sep: false, more: false, part: None, glyph: None, close: false, head: false }
     }
     pub fn head(label: impl Into<String>) -> Self {
         MItem { head: true, ..MItem::new(label) }
@@ -129,6 +130,10 @@ impl MItem {
     }
     pub fn part(mut self, glyph: &'static str) -> Self {
         self.part = Some(glyph);
+        self
+    }
+    pub fn glyph(mut self, glyph: &'static str) -> Self {
+        self.glyph = Some(glyph);
         self
     }
     pub fn on(mut self, on: bool) -> Self {

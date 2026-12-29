@@ -184,6 +184,7 @@ pub unsafe fn show(bar: HWND, _cx: i32) {
         return;
     }
     apply_window_style(hw, pw_px, ph_px);
+    winrust_common::glide::attach(hw);
 
     PANEL.set(Some(PanelState { hwnd: hw, bar, target, scroll: 0, sel: 0, hover: None, tracking: false, dragging: false, query: String::new(), shown }));
     PANEL_HW.store(hw as isize, Ordering::SeqCst);

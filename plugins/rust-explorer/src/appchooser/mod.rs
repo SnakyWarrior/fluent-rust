@@ -229,6 +229,7 @@ pub(super) unsafe fn choose(h: HWND, file: &Path) {
         for f in [ui_font, glyph_font] { DeleteObject(f as _); }
         return;
     }
+    winrust_common::glide::attach(win);
     let cr = client(win);
     let l = lay(cr.right, cr.bottom);
     let edit = CreateWindowExW(0, w("EDIT").as_ptr(), ptr::null(), WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL as u32, l.pill.left + sc(38), (l.pill.top + l.pill.bottom - sc(20)) / 2, l.pill.right - l.pill.left - sc(50), sc(20), win, 0 as _, inst, ptr::null());

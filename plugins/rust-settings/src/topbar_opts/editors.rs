@@ -156,7 +156,7 @@ pub(crate) fn run_action(id: u8) -> Option<String> {
             if let Some(d) = appdata_dir() { let _ = std::fs::remove_file(d.join("topbar-barmenu.txt")); }
             Some(t!("Меню панели сброшено", "The bar menu was reset", tw: "已重設工作列選單").into())
         }
-        30..=45 => { super::barmenu_ui::restore((id - 30) as usize); None }
+        30..=52 => { super::barmenu_ui::restore((id - 30) as usize); None }
         5 => {
             let mut list = st::themes();
             let n = (1..).find(|&k| !list.iter().any(|t| t.name == format!("Look {k}"))).unwrap_or(1);

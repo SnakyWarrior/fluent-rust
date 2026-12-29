@@ -154,19 +154,20 @@ unsafe fn apply_item_sel(list: HWND, mut want_fn: impl FnMut(&ItemLayout) -> boo
     let sp = put(list, LVM_GETITEMSPACING, 0, 0) as u32;
     let (cw, ch, px, fpx) = STATE.with_borrow(|s| (s.cw, s.ch, s.icon_px.max(1), s.font_px.max(10.0)));
     let cell_w = ((sp & 0xFFFF) as i32).max(px + ui::sc(28));
-    let (pad_top, gap, pad_bot) = (ui::sc(6), ui::sc(5), ui::sc(6));
+    let (pad_top, gap, pad_bot) = pads();
     let (mut changes, mut dirty) = (vec![], RECT { left: 0, top: 0, right: 0, bottom: 0 });
     STATE.with_borrow_mut(|s| {
-        for it in s.items_mut() {
-            let want = want_fn(it);
-            if want != it.sel {
-                let old = it.tile;
-                it.sel = want;
-                let th = ensure_label(&it.name, it.max_lbl_w, fpx, label_lines(want)).map_or((fpx * 1.4).ceil() as i32, |v| v.3);
+        let wants: Vec<bool> = s.items.iter().map(&mut want_fn).collect();
+        let one = wants.iter().filter(|&&w| w).count() == 1;
+        for (it, want) in s.items_mut().iter_mut().zip(wants) {
+            if want != it.sel || (want && one) != it.open {
+                let (old, turned) = (it.tile, want != it.sel);
+                (it.sel, it.open) = (want, want && one);
+                let th = ensure_label(&it.name, it.max_lbl_w, fpx, label_lines(it.open)).map_or((fpx * 1.4).ceil() as i32, |v| v.3);
                 let (new_r, _, lbl_top) = compute_tile_rect(it.cx, it.iy, px, cell_w, th, pad_top, gap, pad_bot, cw, ch);
-                it.tile = new_r; it.lbl_top = lbl_top;
+                it.tile = within_cell(new_r, (sp >> 16) as i32, it.open); it.lbl_top = lbl_top;
                 dirty = rect_union(dirty, rect_inflate(rect_union(old, new_r), 6));
-                if sync_list { changes.push((it.idx, want)); }
+                if sync_list && turned { changes.push((it.idx, want)); }
             }
         }
     });

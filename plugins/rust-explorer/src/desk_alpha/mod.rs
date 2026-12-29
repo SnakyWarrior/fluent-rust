@@ -52,7 +52,7 @@ struct CachedLabel { gp: *mut GpBitmap, w: i32, h: i32, text_h: i32, pad: i32, u
 impl Drop for CachedLabel { fn drop(&mut self) { if !self.gp.is_null() { unsafe { GdipDisposeImage(self.gp as *mut GpImage); } } } }
 
 #[derive(Clone)]
-struct ItemLayout { idx: usize, name: String, sys_idx: i32, link: bool, thumb_path: Option<PathBuf>, cx: i32, iy: i32, lbl_top: i32, max_lbl_w: i32, tile: RECT, sel: bool, drop_lit: bool, clip: u8 }
+struct ItemLayout { idx: usize, name: String, sys_idx: i32, link: bool, thumb_path: Option<PathBuf>, cx: i32, iy: i32, lbl_top: i32, max_lbl_w: i32, tile: RECT, sel: bool, open: bool, drop_lit: bool, clip: u8 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct DragGhostIcon {
@@ -114,7 +114,17 @@ fn rect_union(a: RECT, b: RECT) -> RECT {
     if rect_empty(a) { b } else if rect_empty(b) { a } else { RECT { left: a.left.min(b.left), top: a.top.min(b.top), right: a.right.max(b.right), bottom: a.bottom.max(b.bottom) } }
 }
 
-fn label_lines(selected: bool) -> u8 { if selected { u8::MAX } else { 2 } }
+/// `open`: the only icon selected. Its whole name shows, over the row below; of several each keeps to its own cell, as in Windows.
+fn label_lines(open: bool) -> u8 { if open { u8::MAX } else { 2 } }
+
+/// The room over the icon, between it and its name, and under the name.
+fn pads() -> (i32, i32, i32) { (crate::ui::sc(3), crate::ui::sc(4), crate::ui::sc(3)) }
+
+/// A tile that is not `open` ends before the next cell's begins.
+fn within_cell(mut tile: RECT, cell_h: i32, open: bool) -> RECT {
+    if !open && cell_h > 0 { tile.bottom = tile.bottom.min(tile.top + cell_h - 1); }
+    tile
+}
 /// Square-proportioned Win11 tile rect hugging the icon and actual wrapped label height.
 pub fn compute_tile_rect(cx: i32, iy: i32, icon_px: i32, cell_w: i32, text_h: i32, pad_top: i32, gap: i32, pad_bot: i32, cw: i32, ch: i32) -> (RECT, i32, i32) {
     let max_w = (icon_px + (icon_px * 11) / 10).max(icon_px + 34);
@@ -330,6 +340,8 @@ mod tests {
         let wrap = |sel| wrap_label("abcdefghijklmnopqrstuvwx", 50, label_lines(sel) as usize, &measure);
         assert_eq!(wrap(false).len(), 2);
         assert_eq!(wrap(true).concat(), "abcdefghijklmnopqrstuvwx");
+        let long = RECT { left: 0, top: 10, right: 74, bottom: 105 };
+        assert_eq!((within_cell(long, 92, false).bottom, within_cell(long, 92, true).bottom), (101, 105));
         let h = 19 * wrap(true).len() as i32;
         let (tile, _, top) = compute_tile_rect(70, 10, 50, 138, h, 6, 5, 6, 1920, 1080);
         assert_eq!(tile.bottom, top + h + 6);
@@ -347,7 +359,7 @@ mod tests {
     fn render_snapshot_shares_items_until_they_are_edited() {
         let item = |idx: usize| ItemLayout {
             idx, name: format!("Item {idx}"), sys_idx: 0, link: false, thumb_path: Some(PathBuf::from(format!(r"C:\Users\Public\Desktop\Item {idx}.png"))),
-            cx: 0, iy: 0, lbl_top: 0, max_lbl_w: 0, tile: RECT { left: 0, top: 0, right: 10, bottom: 10 }, sel: false, drop_lit: false, clip: 0,
+            cx: 0, iy: 0, lbl_top: 0, max_lbl_w: 0, tile: RECT { left: 0, top: 0, right: 10, bottom: 10 }, sel: false, open: false, drop_lit: false, clip: 0,
         };
         let mut s = DeskState { items: Rc::new(vec![item(0), item(1)]), ..Default::default() };
         // a render snapshot is the same list, not a copy of every name and path
@@ -551,7 +563,7 @@ mod tests {
                 s.icon_px = 48;
                 s.items = Rc::new(vec![ItemLayout {
                     idx: 0, name: "App".into(), sys_idx: 0, link: false, thumb_path: None, cx, iy, lbl_top: iy + 53, max_lbl_w: 68,
-                    tile, sel: false, drop_lit: false, clip: 0,
+                    tile, sel: false, open: false, drop_lit: false, clip: 0,
                 }]);
             });
             guard._suppress = Some(SuppressPostGuard::new());

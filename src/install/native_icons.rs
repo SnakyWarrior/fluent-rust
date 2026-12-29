@@ -10,6 +10,7 @@ use windows::{
     },
     core::HSTRING,
 };
+use winrust_common::icons::picture::{ico, pixels};
 use windows_sys::Win32::{Graphics::Gdi::*, UI::{Shell::SHDefExtractIconW, WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO}}};
 
 enum From { App(&'static str), File(&'static str, i32) }
@@ -106,40 +107,6 @@ fn file(name: &str, index: i32, size: i32) -> Option<Vec<u8>> {
         }
         Some(color)
     }
-}
-
-/// None when the picture has another size: a scaled one is left to whoever shows it.
-unsafe fn pixels(bitmap: HBITMAP, size: i32) -> Option<Vec<u8>> {
-    unsafe {
-        let mut b: BITMAP = std::mem::zeroed();
-        if GetObjectW(bitmap, size_of::<BITMAP>() as i32, (&raw mut b).cast()) == 0 || (b.bmWidth, b.bmHeight) != (size, size) { return None; }
-        let mut px = vec![0u8; (size * size * 4) as usize];
-        let mut bi: BITMAPINFO = std::mem::zeroed();
-        bi.bmiHeader = BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: size, biHeight: -size, biPlanes: 1, biBitCount: 32, ..std::mem::zeroed() };
-        let dc = GetDC(std::ptr::null_mut());
-        let lines = GetDIBits(dc, bitmap, 0, size as u32, px.as_mut_ptr().cast(), &mut bi, DIB_RGB_COLORS);
-        ReleaseDC(std::ptr::null_mut(), dc);
-        (lines == size).then_some(px)
-    }
-}
-
-fn ico(pictures: &[(i32, Vec<u8>)]) -> Vec<u8> {
-    let mut out: Vec<u8> = [0u16, 1, pictures.len() as u16].iter().flat_map(|v| v.to_le_bytes()).collect();
-    let mask = |s: i32| ((s + 31) / 32 * 4 * s) as usize;
-    let mut at = 6 + 16 * pictures.len();
-    for (s, px) in pictures {
-        let len = 40 + px.len() + mask(*s);
-        out.extend([*s as u8, *s as u8, 0, 0, 1, 0, 32, 0]);
-        out.extend([len as u32, at as u32].iter().flat_map(|v| v.to_le_bytes()));
-        at += len;
-    }
-    for (s, px) in pictures {
-        // BITMAPINFOHEADER: the height counts the mask too
-        out.extend([40, *s, s * 2, 1 | 32 << 16, 0, 0, 0, 0, 0, 0].iter().flat_map(|v| v.to_le_bytes()));
-        for row in px.chunks_exact(*s as usize * 4).rev() { out.extend(row); }
-        out.resize(out.len() + mask(*s), 0);
-    }
-    out
 }
 
 #[cfg(test)]

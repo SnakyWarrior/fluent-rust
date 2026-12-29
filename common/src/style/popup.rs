@@ -101,6 +101,15 @@ pub unsafe fn dress(hwnd: HWND, glass: bool) -> bool {
     true
 }
 
+/// Gives a popup its look anew, though nothing of it changed.
+pub(super) unsafe fn redress(hwnd: HWND, glass: bool) {
+    unsafe {
+        RemovePropW(hwnd, DRESSED);
+        dress(hwnd, glass);
+        menu_rim(hwnd);
+    }
+}
+
 /// Whether `dress` put this popup on glass.
 pub(super) unsafe fn on_clear(hwnd: HWND) -> bool { unsafe { GetPropW(hwnd, DRESSED) as isize > 1 } }
 

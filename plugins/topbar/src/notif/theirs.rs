@@ -10,6 +10,13 @@ use windows_sys::Win32::{Foundation::{HWND, RECT}, Graphics::Dwm::DwmGetWindowAt
 static UP: AtomicBool = AtomicBool::new(false);
 pub fn up() -> bool { UP.load(Relaxed) }
 
+/// When `poll` last found some, and whether Windows is left to show one of them.
+pub(super) static POLLED: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
+
+/// When theirs was last let be seen.
+static SHOWN: Mutex<Option<Instant>> = Mutex::new(None);
+pub(super) fn just() -> bool { SHOWN.lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_secs(6)) }
+
 const MARGINED: i32 = 396; // the card of 364 with 16 on each side
 
 unsafe fn cloaked(w: HWND) -> bool {
@@ -49,18 +56,27 @@ unsafe fn instead(w: HWND) {
         LIST.lock().unwrap().as_ref().map(|v| fresh(&mut SEEN.lock().unwrap(), v)).unwrap_or_default()
     };
     let mut new = look();
-    for _ in 0..5 {
+    for _ in 0..18 { // the list may be late by a second and more
         if !new.is_empty() { break; }
         std::thread::sleep(Duration::from_millis(80));
         new = look();
     }
-    if new.is_empty() { return unsafe { give_back(w) }; }
+    if new.is_empty() {
+        // the bar's own look was first, and ours is up already
+        if POLLED.lock().unwrap().is_some_and(|(at, left)| !left && at.elapsed() < Duration::from_secs(6)) { return; }
+        unsafe { give_back(w) };
+        look(); // what came while theirs was up has been seen
+        return;
+    }
     let mut files = stamp();
     loop {
-        let payloads = payloads();
-        let (theirs, ours): (Vec<Note>, Vec<Note>) = std::mem::take(&mut new).into_iter().partition(|n| buttons(&payloads, n));
+        let (theirs, ours) = share(std::mem::take(&mut new));
         if !ours.is_empty() { pop_up(ours); }
-        if !theirs.is_empty() { return unsafe { give_back(w) }; }
+        if !theirs.is_empty() {
+            unsafe { give_back(w) };
+            look();
+            return;
+        }
         // while theirs is up, though hidden, the next one comes without its window being shown anew
         while unsafe { IsWindow(w) != 0 && !cloaked(w) } && stamp() == files { std::thread::sleep(Duration::from_millis(250)); }
         if unsafe { IsWindow(w) == 0 || cloaked(w) } { return; }
@@ -72,6 +88,7 @@ unsafe fn instead(w: HWND) {
 /// Lets theirs be seen after all, clear of the bar, and keeps it there until it goes.
 unsafe fn give_back(w: HWND) {
     UP.store(true, Relaxed);
+    *SHOWN.lock().unwrap() = Some(Instant::now());
     let _aware = crate::tiler::Aware::new();
     unsafe {
         lift(w);
@@ -83,7 +100,15 @@ unsafe fn give_back(w: HWND) {
             n += 1;
         }
     }
+    *SHOWN.lock().unwrap() = Some(Instant::now());
     UP.store(false, Relaxed);
+}
+
+/// Those left to Windows, and ours.
+pub(super) fn share(new: Vec<Note>) -> (Vec<Note>, Vec<Note>) {
+    if !crate::fluent() { return (Vec::new(), new); }
+    let payloads = payloads();
+    new.into_iter().partition(|n| buttons(&payloads, n))
 }
 
 unsafe fn lift(w: HWND) {

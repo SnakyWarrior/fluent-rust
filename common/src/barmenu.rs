@@ -11,6 +11,13 @@ pub enum Item {
     SideBySide,
     ShowDesktop,
     TaskMgr,
+    Explorer,
+    Terminal,
+    Run,
+    Screenshot,
+    Quiet,
+    HideBar,
+    Centred,
     Lock,
     BarSettings,
     QuickSettings,
@@ -33,14 +40,14 @@ pub enum Entry {
 
 use Item::*;
 
-/// The catalog in its default order: Windows 10 items first, then WinRust items.
-pub const CATALOG: [Item; 16] = [
-    Cascade, Stacked, SideBySide, ShowDesktop, TaskMgr, Lock, BarSettings, QuickSettings,
-    WinSettings, Personalization, DiskCleaner, Hardware, Opacity, Oxid, Purge, CloseBar,
+/// The catalog in its default order: what is opened most, the windows, the bar itself, and the settings last, as in Windows.
+pub const CATALOG: [Item; 23] = [
+    TaskMgr, Explorer, Terminal, Run, Cascade, Stacked, SideBySide, ShowDesktop, Screenshot, Quiet, HideBar, Centred, Lock, Opacity,
+    DiskCleaner, Hardware, QuickSettings, Personalization, WinSettings, BarSettings, Oxid, Purge, CloseBar,
 ];
 
-/// Not on the menu until the user adds them in "Bar menu" (the window arrangers take their "Undo" row with them).
-pub const OFF: [Item; 7] = [Cascade, Stacked, SideBySide, ShowDesktop, Lock, Opacity, CloseBar];
+/// Not on the menu until the user adds them in "Bar menu" .
+pub const OFF: [Item; 3] = [Lock, Opacity, CloseBar];
 
 /// Stable key stored in `topbar-barmenu.txt`.
 pub fn key(i: Item) -> &'static str {
@@ -50,6 +57,13 @@ pub fn key(i: Item) -> &'static str {
         SideBySide => "sidebyside",
         ShowDesktop => "showdesk",
         TaskMgr => "taskmgr",
+        Explorer => "explorer",
+        Terminal => "terminal",
+        Run => "run",
+        Screenshot => "screenshot",
+        Quiet => "quiet",
+        HideBar => "hidebar",
+        Centred => "centred",
         Lock => "lock",
         BarSettings => "bars",
         QuickSettings => "quicksettings",
@@ -76,8 +90,15 @@ pub fn label(i: Item, op: u8) -> String {
         SideBySide => t!("Окна рядом", "Show windows side by side", ar: "إظهار النوافذ جنبًا إلى جنب", ja: "横に並べて表示", pt: "Mostrar janelas lado a lado", zh: "并排显示窗口", es: "Mostrar ventanas en paralelo", de: "Fenster nebeneinander anzeigen", fr: "Afficher les fenêtres côte à côte", tr: "Pencereleri yan yana göster", tw: "並排顯示視窗", ko: "창 나란히 배열", uk: "Вікна поруч", pl: "Pokaż okna obok siebie").to_string(),
         ShowDesktop => t!("Показать рабочий стол", "Show the desktop", ar: "إظهار سطح المكتب", ja: "デスクトップの表示", pt: "Mostrar a área de trabalho", zh: "显示桌面", es: "Mostrar el escritorio", de: "Desktop anzeigen", fr: "Afficher le Bureau", tr: "Masaüstünü göster", tw: "顯示桌面", ko: "바탕 화면 보이기", uk: "Показати робочий стіл", pl: "Pokaż pulpit").to_string(),
         TaskMgr => t!("Диспетчер задач", "Task Manager", ar: "إدارة المهام", ja: "タスク マネージャー", pt: "Gerenciador de Tarefas", zh: "任务管理器", es: "Administrador de tareas", de: "Task-Manager", fr: "Gestionnaire des tâches", tr: "Görev Yöneticisi", tw: "工作管理員", uk: "Диспетчер завдань", pl: "Menedżer zadań").to_string(),
+        Explorer => t!("Проводник", "File Explorer", tw: "檔案總管").to_string(),
+        Terminal => t!("Терминал", "Terminal", tw: "終端機").to_string(),
+        Run => t!("Выполнить", "Run", ar: "تشغيل", ja: "ファイル名を指定して実行", pt: "Executar", zh: "运行", es: "Ejecutar", de: "Ausführen", fr: "Exécuter", tr: "Çalıştır", tw: "執行", ko: "실행", uk: "Виконати", pl: "Uruchom").to_string(),
+        Screenshot => t!("Снимок экрана", "Take a screenshot", tw: "擷取螢幕畫面").to_string(),
+        Quiet => t!("Не беспокоить", "Do not disturb", tw: "勿擾").to_string(),
+        HideBar => t!("Автоматически скрывать панель", "Automatically hide the taskbar", tw: "自動隱藏工作列").to_string(),
+        Centred => t!("Значки по центру", "Center the icons", tw: "圖示置中").to_string(),
         Lock => t!("Заблокировать панель", "Lock the taskbar", ar: "قفل شريط المهام", ja: "タスク バーをロック", pt: "Bloquear a barra de tarefas", zh: "锁定任务栏", es: "Bloquear la barra de tareas", de: "Taskleiste fixieren", fr: "Verrouiller la barre des tâches", tr: "Görev çubuğunu kilitle", tw: "鎖定工作列", ko: "작업 표시줄 잠금", uk: "Заблокувати панель", pl: "Zablokuj pasek zadań").to_string(),
-        BarSettings => t!("Настройки панели", "Bar settings", ar: "إعدادات الشريط", ja: "バーの設定", pt: "Configurações da barra", zh: "任务栏设置", es: "Configuración de la barra", de: "Leisteneinstellungen", fr: "Paramètres de la barre", tr: "Çubuk ayarları", tw: "工作列設定", ko: "작업 표시줄 설정", uk: "Налаштування панелі", pl: "Ustawienia paska").to_string(),
+        BarSettings => t!("Параметры панели задач", "Taskbar settings", ar: "إعدادات الشريط", ja: "バーの設定", pt: "Configurações da barra", zh: "任务栏设置", es: "Configuración de la barra", de: "Leisteneinstellungen", fr: "Paramètres de la barre", tr: "Çubuk ayarları", tw: "工作列設定", ko: "작업 표시줄 설정", uk: "Налаштування панелі", pl: "Ustawienia paska").to_string(),
         QuickSettings => t!("Быстрые параметры", "Quick settings", ar: "الإعدادات السريعة", zh: "快速设置", tw: "快速設定", es: "Configuración rápida", ja: "クイック設定", pt: "Configurações rápidas", uk: "Швидкі параметри", fr: "Paramètres rapides", de: "Schnelleinstellungen", tr: "Hızlı ayarlar", pl: "Szybkie ustawienia").to_string(),
         WinSettings => t!("Параметры Windows", "Windows Settings", ar: "إعدادات Windows", ja: "Windows の設定", pt: "Configurações do Windows", zh: "Windows 设置", es: "Configuración de Windows", de: "Windows-Einstellungen", fr: "Paramètres Windows", tr: "Windows Ayarları", tw: "Windows 設定", uk: "Параметри Windows", pl: "Ustawienia systemu Windows").to_string(),
         Personalization => t!("Персонализация", "Personalization", ar: "التخصيص", ja: "個人用設定", pt: "Personalização", zh: "个性化", es: "Personalización", de: "Personalisierung", fr: "Personnalisation", tr: "Kişiselleştirme", tw: "個人化", ko: "개인 설정", uk: "Персоналізація", pl: "Personalizacja").to_string(),
@@ -90,12 +111,43 @@ pub fn label(i: Item, op: u8) -> String {
     }
 }
 
-/// Default Windows 10-like menu order with section breaks.
+/// The sign before the name.
+pub fn glyph(i: Item) -> &'static str {
+    match i {
+        TaskMgr => "\u{E9D9}",
+        Explorer => "\u{EC50}",
+        Terminal => "\u{E756}",
+        Run => "\u{E8A7}",
+        Cascade => "\u{E8C8}",
+        Stacked => "\u{E90E}",
+        SideBySide => "\u{E90D}",
+        ShowDesktop => "\u{E7F4}",
+        Screenshot => "\u{E7A8}",
+        Quiet => "\u{F2A3}",
+        HideBar => "\u{E73F}",
+        Centred => "\u{E8E3}",
+        Lock => "\u{E72E}",
+        Opacity => "\u{E706}",
+        DiskCleaner => "\u{EA99}",
+        Hardware => "\u{E88E}",
+        QuickSettings => "\u{E9E9}",
+        Personalization => "\u{E771}",
+        WinSettings | Oxid => "\u{E713}",
+        BarSettings => "\u{E90F}",
+        Purge => "\u{E74D}",
+        CloseBar => "\u{E711}",
+    }
+}
+
+/// The three that arrange the windows: the menu holds them under one row.
+pub fn arranges(i: Item) -> bool { matches!(i, Cascade | Stacked | SideBySide) }
+
+/// Default menu order with section breaks.
 pub fn default_order() -> Vec<Entry> {
     let mut v = Vec::new();
     for i in CATALOG {
         if OFF.contains(&i) { continue; }
-        if matches!(i, BarSettings | Purge) { v.push(Entry::Divider); }
+        if matches!(i, Cascade | Quiet | DiskCleaner | Purge) { v.push(Entry::Divider); }
         v.push(Entry::Item(i));
     }
     v

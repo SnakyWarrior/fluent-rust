@@ -237,7 +237,13 @@ pub fn poll(pop: bool) {
             WAITING.store(true, Relaxed);
             unsafe { windows_sys::Win32::Graphics::Gdi::InvalidateRect(super::BAR.load(Relaxed) as _, std::ptr::null(), 0) };
         }
-        if let Some(new) = new.filter(|v| pop && !v.is_empty() && welcome()) { pop_up(new); }
+        let Some((theirs, ours)) = new.filter(|v| pop && !v.is_empty() && welcome()).map(theirs::share) else { return };
+        *theirs::POLLED.lock().unwrap() = Some((Instant::now(), !theirs.is_empty()));
+        if !ours.is_empty() { pop_up(ours); }
+        if theirs.is_empty() { return; }
+        drop(_busy); // Windows' own pop-up has the buttons; ours comes only where that one does not
+        std::thread::sleep(std::time::Duration::from_millis(2500));
+        if !theirs::up() && !theirs::just() { pop_up(theirs); }
     });
 }
 

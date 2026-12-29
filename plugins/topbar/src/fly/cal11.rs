@@ -89,11 +89,11 @@ pub(super) unsafe fn grow(hw: HWND) {
 }
 pub(super) fn growing() -> bool { let t = TALL.get().0; on() && t != 0.0 && t != sc(cal_metrics().total_h) as f32 }
 
-fn fold_button() -> RECT { r(cal_w() - 41, 12, cal_w() - 17, 36) }
+fn fold_button() -> RECT { r(cal_w() - 45, 10, cal_w() - 17, 38) }
 /// Minus, plus and "Focus" in the foot that begins at `y`, in pixels.
 fn foot(y: i32) -> [RECT; 3] {
-    let at = |l: i32, r: i32| RECT { left: sc(l), top: y + sc(14), right: sc(r), bottom: y + sc(38) };
-    [at(17, 41), at(122, 146), at(cal_w() - 89, cal_w() - 17)]
+    let at = |l: i32, r: i32| RECT { left: sc(l), top: y + sc(12), right: sc(r), bottom: y + sc(40) };
+    [at(17, 45), at(121, 149), at(cal_w() - 105, cal_w() - 17)]
 }
 
 pub(super) fn rects() -> Vec<(RECT, Act)> {
@@ -110,7 +110,7 @@ pub(super) fn rects() -> Vec<(RECT, Act)> {
 pub(super) unsafe fn paint_date(dc: HDC, w: i32, f_txt: HFONT, f_gs: HFONT) {
     draw::pages::fluent::strip(dc, r(0, 0, w, DATE_H), sc(DATE_H) - 1);
     SelectObject(dc, f_txt);
-    text(dc, &date_without_year(&display_now()), r(16, 0, w - 48, DATE_H), pal().text, DT_LEFT);
+    text(dc, &date_without_year(&display_now()), r(17, 0, w - 48, DATE_H), pal().text, DT_LEFT);
     push(dc, fold_button(), Act::CalFold);
     SelectObject(dc, f_gs);
     text(dc, if folded() { "\u{E70E}" } else { "\u{E70D}" }, fold_button(), pal().text, DT_CENTER);
@@ -122,22 +122,15 @@ unsafe fn push(dc: HDC, rc: RECT, a: Act) {
 }
 
 /// The foot at the end of the window, over whatever is still there.
-pub(super) unsafe fn paint_foot(dc: HDC, w: i32, bottom: i32, f_txt: HFONT, f_semi: HFONT, f_small: HFONT, f_gs: HFONT) {
+pub(super) unsafe fn paint_foot(dc: HDC, w: i32, bottom: i32, f_txt: HFONT, f_gs: HFONT) {
     let y = bottom - sc(FOOT_H);
     draw::pages::fluent::strip(dc, RECT { left: 0, top: y, right: sc(w), bottom }, y);
     let ([less, more, go], left, ink) = (foot(y), crate::focus::left(), pal().text);
-    let mins = left.unwrap_or(crate::focus::minutes()).to_string();
-    SelectObject(dc, f_semi);
     let wide = |s: &str| winrust_common::dwrite::measure_text(dc, s, 0, 0).0;
-    let n = wide(&mins);
     SelectObject(dc, f_txt);
     let word = if left.is_some() { t!("мин осталось", "mins left", tw: "分鐘剩餘") } else { t!("мин", "mins", tw: "分鐘") };
-    let all = n + sc(4) + wide(word);
-    let x = if left.is_some() { less.left } else { (less.right + more.left - all) / 2 };
-    let line = RECT { left: x, right: go.left, ..less };
-    text(dc, word, RECT { left: x + n + sc(4), ..line }, mix(pal().bg, ink, 0.8), DT_LEFT);
-    SelectObject(dc, f_semi);
-    text(dc, &mins, line, ink, DT_LEFT);
+    let words = format!("{} {word}", left.unwrap_or(crate::focus::minutes()));
+    if left.is_some() { text(dc, &words, RECT { right: go.left, ..less }, ink, DT_LEFT) } else { text(dc, &words, RECT { left: less.right, right: more.left, ..less }, ink, DT_CENTER) }
     SelectObject(dc, f_gs);
     if left.is_none() {
         for (rc, a, sign) in [(less, Act::FocusLonger(false), "\u{E738}"), (more, Act::FocusLonger(true), "\u{E710}")] {
@@ -147,9 +140,9 @@ pub(super) unsafe fn paint_foot(dc: HDC, w: i32, bottom: i32, f_txt: HFONT, f_se
     }
     push(dc, go, Act::Focus);
     let (sign, word) = if left.is_some() { ("\u{EE95}", t!("Стоп", "Stop", tw: "停止")) } else { ("\u{F5B0}", t!("Фокус", "Focus", tw: "專注")) };
-    SelectObject(dc, f_small);
-    let from = (go.left + go.right - wide(word) - sc(17)) / 2;
-    text(dc, word, RECT { left: from + sc(17), ..go }, ink, DT_LEFT);
+    SelectObject(dc, f_txt);
+    let from = (go.left + go.right - wide(word) - sc(19)) / 2;
+    text(dc, word, RECT { left: from + sc(19), ..go }, ink, DT_LEFT);
     SelectObject(dc, f_gs);
     text(dc, sign, RECT { left: from, ..go }, ink, DT_LEFT);
 }
